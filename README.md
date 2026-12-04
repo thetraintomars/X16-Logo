@@ -9,7 +9,7 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
-> **Status:** Step 3 of 8: the interpreter core (words, lists, variables,
+> **Status:** Step 3 of 9: the interpreter core (words, lists, variables,
 > procedures, arithmetic; no turtle yet) runs on the X16 and passes the same
 > tests in the emulator as in the host build. Turtle graphics is Step 4.
 > See [docs/PLAN.md](docs/PLAN.md) for the architecture and roadmap.

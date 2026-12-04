@@ -168,6 +168,24 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
+- [ ] **Step 9 — Games.** Three loop styles, each with a demo program:
+      - *Turn-based* (blocking `READCHAR`/`READLIST`): tic-tac-toe with a
+        minimax opponent.
+      - *Text adventure* (`READLIST` parser, property-list world, room text
+        loaded from SD, optional dithered 640×480 room pictures): a small
+        adventure.
+      - *Real-time*: polling with `KEY?`/`WAIT` (snake), and event-driven
+        play (Breakout or Asteroids-style).
+
+      New machinery: sprites with speed and heading, moved by the 60 Hz
+      VSYNC IRQ outside Logo (`SETSPEED`); `WHEN` handlers for hardware
+      sprite collision, keys and timers, run safely between evaluator
+      steps (the IRQ only sets flags); tile-layer commands (`SETTILE`)
+      for boards, mazes and simulations; `TIMER`, joystick and mouse
+      input if not already done in Step 8.
+      Budget: today about 700 simple statements/s (≈10 per frame), so
+      anything per-frame belongs in native code; interpreter speed-ups
+      (procedure calls, variable lookup) come first.
 
 ## 9. Development environment
 
