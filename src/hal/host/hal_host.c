@@ -1,0 +1,160 @@
+/* hal_host.c — native build of the HAL for fast testing on macOS/Linux.
+ *
+ * Console  -> stdin/stdout
+ * Graphics -> in-memory 320x240 framebuffer, written as a PPM image on
+ *             shutdown if the LOGO_SCREEN environment variable names a file
+ * Sound    -> logged to stdout as "[snd ...]" lines when LOGO_TRACE_SND is set
+ * Banks    -> simulated; LOGO_BANKS sets the count (default 256 = 2 MB)
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "hal/hal.h"
+
+static uint8_t *banks;
+static uint16_t bank_count = 256;
+static uint8_t cur_bank;
+uint8_t *hal_host_window;
+
+static uint8_t fb[GFX_HEIGHT][GFX_WIDTH];
+static bool spr_visible;
+static int16_t spr_x = GFX_WIDTH / 2, spr_y = GFX_HEIGHT / 2;
+static bool trace_snd;
+
+void hal_init(void)
+{
+    const char *nb = getenv("LOGO_BANKS");
+    if (nb) {
+        long n = strtol(nb, NULL, 10);
+        if (n >= 2 && n <= 256)
+            bank_count = (uint16_t)n;
+    }
+    banks = calloc(bank_count, BANK_SIZE);
+    if (!banks) {
+        fprintf(stderr, "out of memory\n");
+        exit(2);
+    }
+    mem_bank_set(0);
+    trace_snd = getenv("LOGO_TRACE_SND") != NULL;
+    gfx_clear(0);
+}
+
+/* VERA default palette, first 16 entries (12-bit RGB expanded). */
+static const uint8_t pal16[16][3] = {
+    {0x00,0x00,0x00},{0xFF,0xFF,0xFF},{0x88,0x00,0x00},{0xAA,0xFF,0xEE},
+    {0xCC,0x44,0xCC},{0x00,0xCC,0x55},{0x00,0x00,0xAA},{0xEE,0xEE,0x77},
+    {0xDD,0x88,0x55},{0x66,0x44,0x00},{0xFF,0x77,0x77},{0x33,0x33,0x33},
+    {0x77,0x77,0x77},{0xAA,0xFF,0x66},{0x00,0x88,0xFF},{0xBB,0xBB,0xBB},
+};
+
+static void write_ppm(const char *path)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f) {
+        perror(path);
+        return;
+    }
+    fprintf(f, "P6\n%d %d\n255\n", GFX_WIDTH, GFX_HEIGHT);
+    for (int y = 0; y < GFX_HEIGHT; ++y)
+        for (int x = 0; x < GFX_WIDTH; ++x) {
+            uint8_t c = fb[y][x];
+            bool in_spr = spr_visible && x >= spr_x - 8 && x < spr_x + 8 &&
+                          y >= spr_y - 8 && y < spr_y + 8;
+            uint8_t rgb[3];
+            if (in_spr && (x == spr_x || y == spr_y))
+                c = 5; /* crude turtle marker: green cross */
+            if (c < 16)
+                memcpy(rgb, pal16[c], 3);
+            else
+                rgb[0] = rgb[1] = rgb[2] = c; /* TODO: full VERA palette */
+            fwrite(rgb, 1, 3, f);
+        }
+    fclose(f);
+}
+
+void hal_shutdown(void)
+{
+    const char *path = getenv("LOGO_SCREEN");
+    if (path)
+        write_ppm(path);
+    free(banks);
+    banks = NULL;
+    fflush(stdout);
+}
+
+/* ---- console --------------------------------------------------------- */
+void con_putc(char c) { putchar(c); }
+
+int con_getc(void)
+{
+    fflush(stdout);
+    int c = getchar();
+    return c == EOF ? -1 : c;
+}
+
+int con_poll(void) { return -1; }   /* no async keyboard on host */
+
+/* ---- timing ---------------------------------------------------------- */
+void hal_wait_ticks(uint16_t ticks) { (void)ticks; } /* tests run at full speed */
+
+/* ---- banked RAM ------------------------------------------------------ */
+uint16_t mem_bank_count(void) { return bank_count; }
+
+void mem_bank_set(uint8_t bank)
+{
+    cur_bank = bank < bank_count ? bank : (uint8_t)(bank % bank_count); /* wraps like HW */
+    hal_host_window = banks + (size_t)cur_bank * BANK_SIZE;
+}
+
+uint8_t mem_bank_get(void) { return cur_bank; }
+
+/* ---- graphics -------------------------------------------------------- */
+void gfx_clear(uint8_t color) { memset(fb, color, sizeof fb); }
+
+void gfx_plot(int16_t x, int16_t y, uint8_t color)
+{
+    if ((uint16_t)x < GFX_WIDTH && (uint16_t)y < GFX_HEIGHT)
+        fb[y][x] = color;
+}
+
+void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+{
+    int dx = abs(x1 - x0), dy = -abs(y1 - y0);
+    int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy;
+    for (;;) {
+        gfx_plot(x0, y0, color);
+        if (x0 == x1 && y0 == y1)
+            break;
+        int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+/* ---- sprite ---------------------------------------------------------- */
+void spr_show(bool visible) { spr_visible = visible; }
+void spr_move(int16_t x, int16_t y) { spr_x = x; spr_y = y; }
+
+/* ---- sound ----------------------------------------------------------- */
+void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume)
+{
+    if (trace_snd)
+        printf("[snd voice=%u hz=%u vol=%u]\n", voice, hz, volume);
+}
+
+void snd_off(uint8_t voice)
+{
+    if (trace_snd)
+        printf("[snd voice=%u off]\n", voice);
+}
+
+/* ---- platform info --------------------------------------------------- */
+const char *hal_platform_name(void) { return "HOST"; }
+
+bool hal_vera_version(uint8_t *major, uint8_t *minor, uint8_t *patch)
+{
+    *major = *minor = *patch = 0;
+    return false;
+}

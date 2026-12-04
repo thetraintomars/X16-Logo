@@ -1,0 +1,3 @@
+# Copy to config.local.mk (git-ignored) and adjust for your machine.
+LLVM_MOS := $(HOME)/opt/llvm-mos
+X16EMU   := /path/to/x16emu

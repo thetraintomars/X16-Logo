@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# run_tests.sh <host-binary>
+# Runs the host build against the test suite.
+#  - tests/smoke: the self-test must print "SELFTEST PASS" with 2 MB and 512 KB.
+#  - tests/*.lg + *.expected: golden-output Logo tests (from Step 2 onward).
+set -u
+BIN="$1"
+fail=0
+pass=0
+
+check_smoke() {
+    local banks="$1"
+    local out
+    out=$(LOGO_BANKS="$banks" "$BIN" </dev/null 2>&1)
+    if grep -q "SELFTEST PASS" <<<"$out"; then
+        echo "ok    smoke (banks=$banks)"
+        pass=$((pass + 1))
+    else
+        echo "FAIL  smoke (banks=$banks)"
+        echo "$out" | sed 's/^/      /'
+        fail=$((fail + 1))
+    fi
+}
+
+check_smoke 256
+check_smoke 64
+
+shopt -s nullglob
+for t in tests/*.lg; do
+    exp="${t%.lg}.expected"
+    [ -f "$exp" ] || { echo "skip  $t (no .expected)"; continue; }
+    if diff -u "$exp" <("$BIN" <"$t" 2>&1) >/tmp/x16logo_diff.$$; then
+        echo "ok    $t"
+        pass=$((pass + 1))
+    else
+        echo "FAIL  $t"
+        sed 's/^/      /' /tmp/x16logo_diff.$$
+        fail=$((fail + 1))
+    fi
+    rm -f /tmp/x16logo_diff.$$
+done
+
+echo "$pass passed, $fail failed"
+[ "$fail" -eq 0 ]

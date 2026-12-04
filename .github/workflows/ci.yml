@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  LLVM_MOS_VERSION: v23.4.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache llvm-mos
+        id: cache-llvm-mos
+        uses: actions/cache@v4
+        with:
+          path: ~/opt/llvm-mos
+          key: llvm-mos-linux-${{ env.LLVM_MOS_VERSION }}
+
+      - name: Install llvm-mos
+        if: steps.cache-llvm-mos.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/opt
+          curl -sSL "https://github.com/llvm-mos/llvm-mos-sdk/releases/download/${LLVM_MOS_VERSION}/llvm-mos-linux.tar.xz" \
+            | tar -xJ -C ~/opt
+
+      - name: Build for Commander X16
+        run: make x16 LLVM_MOS=$HOME/opt/llvm-mos
+
+      - name: Build and test on host
+        run: make test HOST_CC=clang
+
+      - name: Upload LOGO.PRG
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOGO.PRG
+          path: build/x16/LOGO.PRG

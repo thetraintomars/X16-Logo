@@ -1,0 +1,15 @@
+# build output
+/build/
+
+# per-machine settings
+/config.local.mk
+
+# emulator / OS artifacts
+*.gif
+*.ppm
+dump.bin
+.DS_Store
+*.dSYM/
+
+# macOS metadata on exFAT/FAT volumes
+._*
