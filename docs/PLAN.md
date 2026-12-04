@@ -100,6 +100,23 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
 - Layer 0: 320×240 @ 8 bpp bitmap (76,800 bytes VRAM). Layer 1: text, transparent
   over the drawing, opaque command strip at bottom (split screen).
   `FULLSCREEN` / `TEXTSCREEN` / `SPLITSCREEN` toggle layer config.
+- **High-resolution mode (planned, Step 8): 640×480 @ 2 bpp** (4 colours
+  chosen with the palette offset; 76,800 bytes, same VRAM budget as the
+  default mode), with 640×480 @ 1 bpp as a 2-colour variant. 16 colours
+  would need 150 KB, more than VRAM holds. Selected with
+  `SETSCREENMODE`/`SETRES`; text layer goes to 80 columns. Pixels share
+  bytes, so plotting is read-modify-write and lines are drawn in software
+  rather than with the FX line helper (check FX's 2/4 bpp support first).
+- **Dithering by default in the 4- and 2-colour modes**, as in C64
+  graphic adventures: pen and fill colours that aren't among the mode's
+  palette entries are drawn as ordered (4×4 Bayer) patterns of the nearest
+  ones; the pattern lookup is `pattern[y & 3][x & 3]` inside the plot
+  routine, so it costs little on top of the read-modify-write. `FILL`
+  uses the same patterns; a `SETDITHER` switch turns it off.
+- To keep that cheap, the graphics HAL has **per-mode pixel routines**
+  (plot, line, fill, read pixel) behind a mode table from Step 4 on;
+  turtle state is resolution-independent fixed point, so nothing above
+  the HAL depends on the mode.
 - Lines via the **VERA FX line helper**; software Bresenham fallback for
   `PENREVERSE` (XOR needs read-modify-write).
 - **Turtle = hardware sprite**, 32–36 pre-rendered headings in free VRAM
@@ -144,12 +161,13 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
       first thing to speed up). Not done yet: moving buffers into golden RAM
       `$0400–$07FF`.
 - [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
-      sprite turtle, split screen.
+      sprite turtle, split screen. Graphics HAL built around a per-mode
+      table (see §5) so 640×480 can be added later.
 - [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
-      ROM cartridge build.
+      640×480 4-colour graphics mode, ROM cartridge build.
 
 ## 9. Development environment
 
