@@ -12,8 +12,16 @@
  *
  * This is the only recursive part of the evaluator; depth is limited by
  * expression nesting within one line, not by Logo procedure calls.
+ *
+ * Runs from code bank BANK_FRONT; treeify_list and proc_cache are entered
+ * through the FAR wrappers in far.c.
  */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank1.text" rodata = ".bank1.rodata"
+#endif
+
 #include "core/parse.h"
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -212,7 +220,7 @@ static obj treeify(obj toks)
     return lb.head;
 }
 
-obj treeify_list(obj list)
+BANKED_ENTRY obj treeify_list_impl(obj list)
 {
     obj toks = runparse(list);
     return treeify(toks);
@@ -242,7 +250,7 @@ void proc_define(obj name, obj formals, obj lines)
     UNPROTECT(4);
 }
 
-obj proc_cache(obj p)
+BANKED_ENTRY obj proc_cache_impl(obj p)
 {
     obj c = node_c(p);
     if (c != NIL && car(c) == mkfix((int16_t)defgen))

@@ -1,12 +1,15 @@
 # X16 Logo — build for the Commander X16 (llvm-mos) and for the host (native cc).
 #
-#   make            build both targets
-#   make x16        build/x16/LOGO.PRG and SELFTEST.PRG
-#   make host       build/host/logo  (./logo --selftest for the smoke test)
-#   make test       host build + tests/
-#   make run        launch LOGO.PRG in x16emu
-#   make emu-test   run SELFTEST.PRG in x16emu unattended and check its output
+#   make              build both targets
+#   make x16          build/x16/LOGO.PRG + LOGO.BNK (banked code), SELFTEST.PRG
+#   make host         build/host/logo  (./logo --selftest for the smoke test)
+#   make test         host build + tests/
+#   make run          launch LOGO.PRG in x16emu
+#   make emu-test     run SELFTEST.PRG in x16emu unattended
+#   make emu-logo-test  run tests/*.lg in x16emu and compare with the host results
+#   make size         section sizes of the X16 build
 #
+# On the X16, LOGO.PRG and LOGO.BNK must be in the same directory.
 # Per-machine paths (LLVM_MOS, X16EMU) belong in config.local.mk (git-ignored);
 # see config.local.mk.example.
 
@@ -17,33 +20,48 @@ X16EMU   ?= x16emu
 HOST_CC  ?= cc
 
 X16_CC   := $(LLVM_MOS)/bin/mos-cx16-clang
+OBJCOPY  := $(LLVM_MOS)/bin/llvm-objcopy
+OBJDUMP  := $(LLVM_MOS)/bin/llvm-objdump
 
-BUILD    := build
-X16_PRG  := $(BUILD)/x16/LOGO.PRG
-X16_TEST := $(BUILD)/x16/SELFTEST.PRG
-HOST_BIN := $(BUILD)/host/logo
+BUILD     := build
+X16_DIR   ?= $(BUILD)/x16
+X16_EXTRA ?=
+X16_PRG   := $(X16_DIR)/LOGO.PRG
+X16_BNK   := $(X16_DIR)/LOGO.BNK
+X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
+X16_LD    := src/hal/x16/logo.ld
+X16_BANKS := 1 2 3          # must match CODE_BANKS in src/core/bank.h
+HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/hal/*.c)
 X16_SRC    := $(COMMON_SRC) $(wildcard src/hal/x16/*.c src/hal/x16/*.s)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
-ALL_DEPS   := $(shell find src -type f) Makefile
+ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile
 
 WARN        := -Wall -Wextra
-X16_CFLAGS  := -std=c23 $(WARN) -Isrc -DHAL_X16 -Os -flto
+X16_CFLAGS  := -std=c23 $(WARN) -Isrc -DHAL_X16 -Oz -flto $(X16_EXTRA)
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: all x16 host test run emu-test size clean
+.PHONY: all x16 host test run emu-test emu-logo-test size clean
 
 all: x16 host
 
-x16: $(X16_PRG) $(X16_TEST)
+x16: $(X16_PRG) $(X16_BNK) $(X16_TEST)
 host: $(HOST_BIN)
 
+# One link produces the resident PRG and the banked sections; the banks
+# are cut out of the ELF and packed into LOGO.BNK.
 $(X16_PRG): $(ALL_DEPS)
-	@mkdir -p $(dir $@)
-	$(X16_CC) $(X16_CFLAGS) -o $@ $(X16_SRC)
-	@printf 'LOGO.PRG: %s bytes (low RAM limit ~38,655)\n' "$$(wc -c < $@ | tr -d ' ')"
+	@mkdir -p $(X16_DIR)
+	$(X16_CC) $(X16_CFLAGS) -T $(X16_LD) -o $@ $(X16_SRC)
+	@for b in $(X16_BANKS); do \
+		$(OBJCOPY) -O binary --only-section=.bank$$b $@.elf $(X16_DIR)/bank$$b.bin; done
+	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
+	@python3 tools/pack_banks.py $(X16_BNK) 1 $(foreach b,$(X16_BANKS),$(X16_DIR)/bank$(b).bin)
+	@python3 tools/check_banks.py $(OBJDUMP) $@.elf
+
+$(X16_BNK): $(X16_PRG)
 
 $(X16_TEST): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
@@ -57,14 +75,20 @@ $(HOST_BIN): $(ALL_DEPS)
 test: $(HOST_BIN)
 	@tools/run_tests.sh $(HOST_BIN)
 
-run: $(X16_PRG)
-	"$(X16EMU)" -prg $(X16_PRG) -run -scale 2
+run: $(X16_PRG) $(X16_BNK)
+	"$(X16EMU)" -fsroot $(X16_DIR) -prg $(X16_PRG) -run -scale 2
 
 emu-test: $(X16_TEST)
 	@X16EMU="$(X16EMU)" tools/emu_smoke.sh $(X16_TEST)
 
+# Golden tests on the emulator use a separate build that reads TEST.LG
+emu-logo-test:
+	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
+		$(BUILD)/x16test/LOGO.PRG
+	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
+
 size: $(X16_PRG)
-	$(LLVM_MOS)/bin/llvm-size $(X16_PRG).elf
+	$(LLVM_MOS)/bin/llvm-size -A $(X16_PRG).elf
 
 clean:
 	rm -rf $(BUILD)

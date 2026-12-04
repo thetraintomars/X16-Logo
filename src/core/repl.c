@@ -7,16 +7,21 @@
  *
  * Prompts and the banner appear only when the console is interactive, so
  * piped test input produces clean output.
+ *
+ * Runs from code bank BANK_FRONT.
  */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank1.text" rodata = ".bank1.rodata"
+#endif
+
 #include "core/repl.h"
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/eval.h"
 #include "core/heap.h"
-#include "core/memmap.h"
 #include "core/parse.h"
 #include "core/printer.h"
 #include "core/reader.h"
-#include "core/stack.h"
 #include "core/word.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
@@ -25,25 +30,6 @@
 
 static char line[LINE_MAX];
 static bool interactive;
-static bool quit;
-
-void repl_quit(void) { quit = true; }
-
-bool logo_init(void)
-{
-    uint16_t banks = mem_bank_count();
-    if (banks < MIN_BANKS)
-        return false;
-    uint16_t heap_banks = banks - HEAP_BANK0;
-    if (heap_banks > HEAP_BANKS_MAX)
-        heap_banks = HEAP_BANKS_MAX;
-    heap_init(HEAP_BANK0, (uint8_t)heap_banks);
-    stack_init(STACK_BANK0);
-    eval_init();
-    words_init();
-    prims_init();
-    return true;
-}
 
 /* Read one instruction line (several physical lines while [ is open).
    Returns false at end of input. */
@@ -124,18 +110,20 @@ static void define_procedure(obj toks)
 
 static void banner(void)
 {
-    con_puts("X16 Logo 0.2 - ");
+    con_puts("X16 Logo 0.3 - ");
     con_putu(heap_free());
     con_puts(" nodes free\n");
 }
 
-void repl_run(void)
+BANKED_ENTRY void repl_run_impl(void)
 {
     interactive = con_interactive();
-    quit = false;
+    logo_quit = false;
     if (interactive)
         banner();
 
+    /* errors longjmp back here; this bank must be mapped when they do */
+    err_bank = mem_bank_get();
     for (;;) {
         if (setjmp(err_jmp)) {
             /* error: message is in err_msg; unwind and carry on */
@@ -144,7 +132,7 @@ void repl_run(void)
             con_puts(err_msg);
             con_putc('\n');
         }
-        if (quit)
+        if (logo_quit)
             break;
         obj toks;
         if (!read_instruction("? ", &toks))

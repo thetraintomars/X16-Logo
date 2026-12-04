@@ -26,11 +26,27 @@
 #include "core/eval.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/heapraw.h"
 #include "core/number.h"
 #include "core/parse.h"
 #include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
+
+/* The evaluator is resident and hot, so it uses the fast accessors that
+   don't restore the RAM bank. Every public entry point below saves the
+   caller's bank and restores it on the way out (see core/bank.h). */
+#define spush  sraw_push
+#define spop   sraw_pop
+#define sget   sraw_get
+#define sset   sraw_set
+#define node_a hraw_a
+#define node_b hraw_b
+#define node_c hraw_c
+#define node_tag hraw_tag
+#define node_extra hraw_extra
+#define node_set_a hraw_set_a
+#define BANKSAFE __attribute__((noinline))
 
 #define K_DONE     FIXC(1)
 #define K_ARG      FIXC(2)
@@ -164,6 +180,7 @@ static bool is_output_call(obj tree)
 
 static void user_call(obj proc)
 {
+    PROF(user_call);
     obj cache = proc_cache(proc);
     PROTECT(cache);
     obj binds = car(cache);
@@ -280,9 +297,37 @@ static void control(uint8_t ctl)
     }
 }
 
+/* Arithmetic and comparison on two small integers, done here without a
+   bank switch. Returns false if the general primitive is needed. */
+static bool fast_arith(uint8_t idx)
+{
+    obj a = sget(sp - 2), b = sget(sp - 1);
+    if (!IS_FIX(a) || !IS_FIX(b))
+        return false;
+    int16_t x = fixval(a), y = fixval(b);
+    switch (idx) {
+    case P_SUM:            val = num_from_i32((int32_t)x + y); break;
+    case P_DIFFERENCE:     val = num_from_i32((int32_t)x - y); break;
+    case P_PRODUCT:        val = num_from_i32((int32_t)x * y); break;
+    case P_EQUALP:         val = x == y ? w_true : w_false; break;
+    case P_NOTEQUALP:      val = x != y ? w_true : w_false; break;
+    case P_LESSP:          val = x < y ? w_true : w_false; break;
+    case P_GREATERP:       val = x > y ? w_true : w_false; break;
+    case P_LESSEQUALP:     val = x <= y ? w_true : w_false; break;
+    case P_GREATEREQUALP:  val = x >= y ? w_true : w_false; break;
+    default:               return false;
+    }
+    sp -= 3;   /* two inputs and the call tree */
+    eval_mode = false;
+    return true;
+}
+
 static void apply(obj tree, uint8_t n)
 {
     obj proc = node_a(tree);
+    if (IS_FIX(proc) && n == 2 && fixval(proc) < P__FIRST_GENERAL &&
+        fast_arith((uint8_t)fixval(proc)))
+        return;
     for (uint8_t i = 0; i < n; ++i)
         pargs[i] = sget((uint16_t)(sp - n + i));
     pargc = n;
@@ -298,9 +343,46 @@ static void apply(obj tree, uint8_t n)
         control(p->ctl);
         return;
     }
-    val = p->fn();
+    val = prim_call(p);
     pargc = 0;
     eval_mode = false;
+}
+
+/* Push the values of the inputs in `rem` (the call tree is already on the
+   stack below them). Simple inputs - numbers, literals, variables - are
+   evaluated on the spot; at the first nested call a K_ARG frame is pushed
+   and the machine evaluates that call. When all are in, apply the call. */
+static void collect_args(obj tree, obj rem)
+{
+    for (; rem != NIL; rem = cdr(rem)) {
+        obj x = car(rem), v;
+        if (!is_node(x)) {
+            v = x;
+        } else {
+            switch (node_tag(x)) {
+            case T_TCONST:
+                v = node_a(x);
+                break;
+            case T_TVAR:
+                v = node_a(node_a(x));
+                if (v == UNBOUND)
+                    err_no_value(node_b(x));
+                break;
+            case T_TCALL:
+                spush(tree);
+                spush(rem);
+                spush(K_ARG);
+                expr = x;
+                eval_mode = true;
+                return;
+            default:
+                v = x;   /* number */
+                break;
+            }
+        }
+        spush(v);
+    }
+    apply(tree, node_extra(tree));
 }
 
 /* ---- the machine ----------------------------------------------------- */
@@ -324,19 +406,10 @@ static void machine(void)
                 if (val == UNBOUND)
                     err_no_value(node_b(e));
                 break;
-            case T_TCALL: {
-                obj args = node_b(e);
+            case T_TCALL:
                 spush(e);
-                if (args == NIL) {
-                    apply(e, 0);
-                    continue;
-                }
-                spush(e);
-                spush(args);
-                spush(K_ARG);
-                expr = car(args);
+                collect_args(e, node_b(e));
                 continue;
-            }
             default:
                 val = e;   /* number */
                 break;
@@ -356,16 +429,7 @@ static void machine(void)
             if (val == NOVALUE)
                 err_didnt_output(node_a(car(rem)), node_a(tree));
             spush(val);
-            rem = cdr(rem);
-            if (rem != NIL) {
-                spush(tree);
-                spush(rem);
-                spush(K_ARG);
-                expr = car(rem);
-                eval_mode = true;
-            } else {
-                apply(tree, node_extra(tree));
-            }
+            collect_args(tree, cdr(rem));
             break;
         }
 
@@ -427,36 +491,54 @@ void eval_init(void)
     pargc = 0;
 }
 
-void eval_line(obj tokens)
+BANKSAFE void eval_line(obj tokens)
 {
+    uint8_t saved = mem_bank_get();
     PROTECT(tokens);
     obj trees = treeify_list(tokens);
     UNPROTECT(1);
     spush(K_DONE);
     start_seq(trees, K_SEQ_STMT);
     machine();
+    mem_bank_set(saved);
 }
 
-void eval_reset(void)
+BANKSAFE void eval_reset(void)
 {
+    uint8_t saved = mem_bank_get();
     while (fp != NONE) {
         restore_frame(fp);
         fp = dec(sget(fp - 4));
     }
     eval_init();
+    mem_bank_set(saved);
 }
 
-obj eval_current_proc(void) { return fp == NONE ? NIL : sget(fp - 2); }
+BANKSAFE obj eval_current_proc(void)
+{
+    uint8_t saved = mem_bank_get();
+    obj p = fp == NONE ? NIL : sget(fp - 2);
+    mem_bank_set(saved);
+    return p;
+}
 
-void eval_local(obj word)
+BANKSAFE void eval_local(obj word)
 {
     if (fp == NONE)
         return;   /* at top level LOCAL has no effect */
+    uint8_t saved = mem_bank_get();
     obj b = word_bind(word);
     if (b == NIL)
         err_bad_input(word);
     save_binding(b);
     node_set_a(b, UNBOUND);
+    mem_bank_set(saved);
 }
 
-obj eval_repcount(void) { return rp == NONE ? mkfix(-1) : sget(rp - 2); }
+BANKSAFE obj eval_repcount(void)
+{
+    uint8_t saved = mem_bank_get();
+    obj r = rp == NONE ? mkfix(-1) : sget(rp - 2);
+    mem_bank_set(saved);
+    return r;
+}

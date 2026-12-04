@@ -41,6 +41,9 @@ void hal_wait_ticks(uint16_t ticks);  /* 1 tick = 1/60 s (one VSYNC) */
  */
 #define BANK_SIZE 0x2000u
 uint16_t mem_bank_count(void);    /* total banks, incl. bank 0 (64..256) */
+/* Load the banked code image (LOGO.BNK) into banks first..first+n-1 and
+   check each bank's signature. Always true on the host. */
+bool     hal_load_code(uint8_t first, uint8_t n);
 void     mem_bank_set(uint8_t bank);
 uint8_t  mem_bank_get(void);
 

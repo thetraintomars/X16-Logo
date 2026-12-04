@@ -28,19 +28,40 @@
 
 [[maybe_unused]] static int run_logo(void)
 {
-    if (!logo_init()) {
-        con_puts("X16 Logo needs at least 104 KB of banked RAM\n");
+    switch (logo_init()) {
+    case LOGO_INIT_NO_MEMORY:
+        con_puts("X16 Logo needs at least 152 KB of banked RAM\n");
+        return 1;
+    case LOGO_INIT_NO_CODE:
+        con_puts("Can't load LOGO.BNK - keep it next to LOGO.PRG\n");
         return 1;
     }
+#if defined(LOGO_TEST_FILE)
+    con_puts("@@BEGIN@@\n");
+#endif
     repl_run();
+#if defined(LOGO_TEST_FILE)
+    con_puts("@@END@@\n");
+#endif
     return 0;
 }
 
 #if defined(HAL_HOST)
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "core/heap.h"
+
 int main(int argc, char **argv)
 {
     hal_init();
     int rc = (argc > 1 && strcmp(argv[1], "--selftest") == 0) ? run_selftest() : run_logo();
+    if (getenv("LOGO_PROFILE"))
+        fprintf(stderr,
+                "node reads %lu  writes %lu  allocs %lu  stack %lu  prims %lu  "
+                "user calls %lu  treeify %lu  gc %u\n",
+                prof.node_rd, prof.node_wr, prof.alloc, prof.stack, prof.prim,
+                prof.user_call, prof.treeify, gc_count());
     hal_shutdown();
     return rc;
 }

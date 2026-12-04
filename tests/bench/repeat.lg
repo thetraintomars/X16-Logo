@@ -1,0 +1,3 @@
+make "x 0
+repeat 1000 [make "x :x + 1]
+print :x

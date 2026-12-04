@@ -118,6 +118,13 @@ void hal_wait_ticks(uint16_t ticks) { (void)ticks; } /* tests run at full speed 
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return bank_count; }
 
+bool hal_load_code(uint8_t first, uint8_t n)
+{
+    (void)first;
+    (void)n;
+    return true;   /* host code is not banked */
+}
+
 void mem_bank_set(uint8_t bank)
 {
     cur_bank = bank < bank_count ? bank : (uint8_t)(bank % bank_count); /* wraps like HW */

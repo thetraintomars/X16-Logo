@@ -9,10 +9,10 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
-> **Status:** Step 2 of 8: the interpreter core runs and passes its tests
-> in the host build (`make test`; try `build/host/logo`). Fitting it on the
-> X16 is Step 3. See [docs/PLAN.md](docs/PLAN.md) for the architecture and
-> roadmap.
+> **Status:** Step 3 of 8: the interpreter core (words, lists, variables,
+> procedures, arithmetic; no turtle yet) runs on the X16 and passes the same
+> tests in the emulator as in the host build. Turtle graphics is Step 4.
+> See [docs/PLAN.md](docs/PLAN.md) for the architecture and roadmap.
 
 ## Requirements
 
@@ -42,16 +42,22 @@ cp config.local.mk.example config.local.mk   # edit paths
 
 ```sh
 make            # build both targets
-make x16        # → build/x16/LOGO.PRG
+make x16        # → build/x16/LOGO.PRG + LOGO.BNK, SELFTEST.PRG
 make host       # → build/host/logo (native, with ASan/UBSan)
 make test       # host build + test suite
 make run        # launch LOGO.PRG in x16emu
-make emu-test   # unattended run in x16emu, checks for SELFTEST PASS
+make emu-test   # unattended hardware self-test in x16emu
+make emu-logo-test  # run tests/*.lg in x16emu (EMU_RAM=512 for 512 KB)
 make size       # section sizes of the X16 build
 ```
 
-To run on real hardware, copy `build/x16/LOGO.PRG` to the SD card and
-`LOAD "LOGO.PRG"` then `RUN`.
+`tools/emu_bench.sh build/x16test` times `tests/bench/*.lg` at real X16
+speed (run `make emu-logo-test` first to build `build/x16test`).
+
+To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
+(banked code) to the same directory on the SD card, then
+`LOAD "LOGO.PRG"` and `RUN`. At least 152 KB of banked RAM is needed;
+512 KB or more gives the full 256 KB heap.
 
 ### Host build environment variables
 
@@ -60,6 +66,7 @@ To run on real hardware, copy `build/x16/LOGO.PRG` to the SD card and
 | `LOGO_BANKS=64` | Simulate a 512 KB machine (default 256 = 2 MB) |
 | `LOGO_SCREEN=out.ppm` | Save the 320×240 graphics screen on exit |
 | `LOGO_TRACE_SND=1` | Log sound calls to stdout |
+| `LOGO_PROFILE=1` | Print heap, stack and call counters on exit |
 
 ## Layout
 
@@ -67,7 +74,7 @@ To run on real hardware, copy `build/x16/LOGO.PRG` to the SD card and
 docs/            plan and design notes
 src/main.c       entry point
 src/core/        portable interpreter core (Step 2+)
-src/prims/       Logo primitives, one overlay bank each on X16 (Step 3+)
+src/prims/       Logo primitives (in banked RAM on the X16)
 src/hal/hal.h    hardware abstraction interface
 src/hal/x16/     Commander X16 implementation (VERA, PSG, KERNAL, banks)
 src/hal/host/    native implementation for testing

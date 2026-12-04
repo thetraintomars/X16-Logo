@@ -1,0 +1,5 @@
+to build :n
+if :n = 0 [output []]
+output fput :n build :n - 1
+end
+print count build 500

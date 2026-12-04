@@ -3,9 +3,14 @@
 #define REPL_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
-bool logo_init(void);   /* false if the machine lacks memory */
-void repl_run(void);
-void repl_quit(void);
+enum { LOGO_INIT_OK = 0, LOGO_INIT_NO_MEMORY, LOGO_INIT_NO_CODE };
+
+int8_t logo_init(void);   /* LOGO_INIT_OK or the reason it failed */
+void   repl_run(void);    /* returns at end of input or after BYE  */
+void   repl_quit(void);
+
+extern bool logo_quit;
 
 #endif

@@ -1,4 +1,9 @@
-/* misc.c — output, variables, and workspace primitives. */
+/* misc.c — output, variables, and workspace primitives.
+   Runs from code bank BANK_PRIMS. */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
+#endif
+
 #include "core/error.h"
 #include "core/eval.h"
 #include "core/heap.h"
@@ -11,14 +16,12 @@
 
 /* ---- output ---------------------------------------------------------- */
 
-static void con_put(char c) { con_putc(c); }
-
 static obj output(bool brackets, bool spaces, bool newline)
 {
     for (uint8_t i = 0; i < pargc; ++i) {
         if (i && spaces)
             con_putc(' ');
-        print_obj(pargs[i], brackets, con_put);
+        print_obj(pargs[i], brackets, con_putc);
     }
     if (newline)
         con_putc('\n');

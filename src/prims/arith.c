@@ -1,5 +1,9 @@
 /* arith.c — arithmetic primitives. Integers stay exact; overflow and
-   fractions become floats. */
+   fractions become floats. Runs from code bank BANK_ARITH. */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank2.text" rodata = ".bank2.rodata"
+#endif
+
 #include "core/error.h"
 #include "core/number.h"
 #include "prims/prims.h"

@@ -17,7 +17,11 @@ struct prim {
     prim_fn fn;
     uint8_t dflt, min, max;
     uint8_t ctl;
+    uint8_t bank;   /* code bank holding fn (see core/bank.h) */
 };
+
+/* call a primitive's function in its code bank (far.c) */
+obj prim_call(const struct prim *p);
 
 /* Indexes the parser and evaluator refer to directly. */
 enum {

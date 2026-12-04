@@ -1,0 +1,6 @@
+to loop :n
+if :n = 0 [stop]
+loop :n - 1
+end
+loop 5000
+print "done

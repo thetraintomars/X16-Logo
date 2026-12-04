@@ -3,9 +3,11 @@
 #include "core/eval.h"
 #include "core/heap.h"
 #include "core/printer.h"
+#include "hal/hal.h"
 #include "prims/prims.h"
 
 jmp_buf err_jmp;
+uint8_t err_bank;
 
 #define ERR_MAX 120
 char err_msg[ERR_MAX + 1];
@@ -49,6 +51,8 @@ void err_throw(void)
         err_str("  in ");
         err_procref(where);
     }
+    /* the handler is in banked code (the REPL): map it in first */
+    mem_bank_set(err_bank);
     longjmp(err_jmp, 1);
 }
 

@@ -57,6 +57,17 @@ void    gc_protect_restore(uint8_t depth);
 #define PROTECT(x)   gc_protect(&(x))
 #define UNPROTECT(n) gc_unprotect(n)
 
+/* Host-only operation counters for profiling (LOGO_PROFILE=1 prints them). */
+#if defined(HAL_HOST)
+struct prof_counts {
+    unsigned long node_rd, node_wr, alloc, stack, prim, treeify, user_call;
+};
+extern struct prof_counts prof;
+#define PROF(field) (++prof.field)
+#else
+#define PROF(field) ((void)0)
+#endif
+
 /* Root hooks implemented by other core modules. */
 void words_gc_mark(void);
 void words_gc_prune(void);

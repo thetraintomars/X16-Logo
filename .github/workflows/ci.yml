@@ -27,10 +27,8 @@ jobs:
           curl -sSL "https://github.com/llvm-mos/llvm-mos-sdk/releases/download/${LLVM_MOS_VERSION}/llvm-mos-linux.tar.xz" \
             | tar -xJ -C ~/opt
 
-      # LOGO.PRG does not fit in low RAM until the Step 3 overlay system;
-      # until then CI builds the hardware self-test for the X16.
       - name: Build for Commander X16
-        run: make build/x16/SELFTEST.PRG LLVM_MOS=$HOME/opt/llvm-mos
+        run: make x16 LLVM_MOS=$HOME/opt/llvm-mos
 
       - name: Build and test on host
         run: make test HOST_CC=clang
@@ -39,4 +37,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: x16-prg
-          path: build/x16/*.PRG
+          path: |
+            build/x16/*.PRG
+            build/x16/LOGO.BNK

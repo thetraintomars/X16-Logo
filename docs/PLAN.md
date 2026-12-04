@@ -22,19 +22,21 @@ Low RAM is ~38 KB (`$0801–$9EFF`); everything else lives in 8 KB windows at
 ```
 $0000-$00FF  zero page: llvm-mos imaginary registers + VM hot state
 $0100-$01FF  6502 hardware stack (256 bytes — no deep C recursion!)
-$0801-$9EFF  RESIDENT: crt0, evaluator, node access, GC, trampolines,
-             VERA driver, float glue, C soft stack, OVERLAY AREA
-$A000-$BFFF  BANKED WINDOW
-   bank 0     KERNAL reserved
-   banks 1-4  evaluator stack (16,384 16-bit entries)          [as built]
-   banks 5-36 node heap: 32 banks → 32,768 handles × 8 bytes   [as built]
-   next       code overlay images (copied to the overlay area to run)
-   next       flood-fill stack, sound queue, edit buffer
+$0801-$9EFF  RESIDENT: crt0, evaluator, node access, GC, FAR wrappers,
+             VERA driver, number code, C soft stack
+$A000-$BFFF  BANKED WINDOW                                      [as built]
+   bank 0      KERNAL reserved
+   banks 1-6   code banks from LOGO.BNK (1 front end, 2 arith, 3 prims;
+               4-6 reserved for turtle, sound, editor)
+   banks 7-10  evaluator stack (16,384 16-bit entries)
+   banks 11-42 node heap: up to 32 banks → 32,768 handles × 8 bytes
+   next        flood-fill stack, sound queue, edit buffer
 ```
 
-As built in Step 2, handles are 15 bits (the top bit marks an immediate
-small integer), so the heap tops out at 32,768 nodes = 256 KB. That fits the
-512 KB baseline machine with room left for overlays and buffers.
+Handles are 15 bits (the top bit marks an immediate small integer), so the
+heap tops out at 32,768 nodes = 256 KB. A 512 KB machine (64 banks) gets the
+full heap; the minimum is 19 banks (152 KB) with an 8-bank heap. See
+`src/core/memmap.h`.
 
 Rules:
 
@@ -43,11 +45,16 @@ Rules:
   All heap access goes through a tiny accessor layer.
 - **Design for 512 KB, scale up with 2 MB.** Detect RAM size at boot
   (`MEMTOP` reports the bank count) and size heap/strings accordingly.
-- **Code overlays** are stored in banked RAM but must be **copied into a
-  low-RAM overlay area to run**: code executing from `$A000` cannot switch
-  banks to reach the heap without switching itself out. A loader puts
-  `LOGO.B01`, `LOGO.B02`, … into their banks at boot; resident trampolines
-  copy in the needed overlay (if not already present) and call it.
+- **Banked code runs in place at `$A000`** (Step 3 replaced the planned
+  copy-to-low-RAM overlays). At boot the loader reads `LOGO.BNK` into banks
+  1–3 and checks a 4-byte signature at the end of each bank. The rules,
+  from `src/core/bank.h`:
+  banked code may call resident code directly; resident code reaches a bank
+  only through a `FAR` wrapper (`src/core/far.c`, plus `prim_call` for
+  primitives); every resident routine that switches banks to reach the heap
+  or stack restores the caller's bank before returning; banks never call
+  each other directly. `tools/check_banks.py` checks these rules on every
+  X16 build.
 - **No C recursion for Logo recursion.** Explicit eval stack in banked RAM;
   proper tail calls so recursive spirals run forever.
 - **GC**: mark-and-sweep over fixed-size nodes with a free list; mark bits in a
@@ -75,7 +82,7 @@ x16-logo/
   Makefile                 # targets: x16, host, run, test, clean
   docs/                    # this plan, design notes, user manual
   src/core/                # portable C: node, gc, symbol, number, reader, printer, eval, error
-  src/prims/               # primitive groups (each = one overlay bank on X16)
+  src/prims/               # primitive groups (banked code on X16)
   src/hal/hal.h            # hardware abstraction interface
   src/hal/x16/             # VERA, audio, KERNAL, banking (C + .s)
   src/hal/host/            # macOS: stdio console, turtle drawing → image file
@@ -126,9 +133,16 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
       with `PRINT MAKE TO/END IF REPEAT OUTPUT STOP` + arithmetic. Golden tests.
       *Result:* passes on host; the X16 build is ~9 KB too big for low RAM
       even at `-Oz -flto` (arith/number ≈ 13 KB because of int32/float code).
-- [ ] **Step 3 — Core on X16.** Resident/overlay split with a low-RAM overlay
-      area, bank loader, size reductions (shared 32-bit helpers, buffers in
-      golden RAM `$0400–$07FF`), REPL running in the emulator, GC stress test.
+- [x] **Step 3 — Core on X16.** Resident/banked split, bank loader, REPL
+      running in the emulator, GC stress test.
+      *Result:* `LOGO.PRG` is 28 KB of the 38.6 KB low RAM (reader/parser/REPL,
+      arithmetic and the other primitives live in banks 1–3, 4–7 KB each).
+      All golden tests pass in x16emu at 2 MB and 512 KB
+      (`make emu-logo-test`). Real-speed timings (`tools/emu_bench.sh`):
+      `fib 15` 7.1 s, 1000× `REPEAT` 1.5 s, 500-element list build 2.0 s,
+      5000-deep tail loop 12.2 s (≈2.4 ms per user-procedure call, the
+      first thing to speed up). Not done yet: moving buffers into golden RAM
+      `$0400–$07FF`.
 - [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
       sprite turtle, split screen.
 - [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.

@@ -1,0 +1,60 @@
+/*
+ * bank.h — code banking on the X16.
+ *
+ * Most of the interpreter runs from banked RAM ($A000-$BFFF). Linker
+ * section .bankN is loaded (from LOGO.BNK) into RAM bank N at startup.
+ *
+ * Rules that make this work:
+ *  1. Banked code may call any resident function directly.
+ *  2. Resident code calls into a bank only through a FAR wrapper
+ *     (src/core/far.c), which selects the bank and restores it afterwards.
+ *  3. Every resident routine that switches banks to reach data (heap,
+ *     stack) puts the previous bank back before returning, so the
+ *     banked caller's code is mapped in again when control returns.
+ *  4. Code in one bank never calls code in another bank directly.
+ *
+ * A banked source file starts with
+ *     #if defined(HAL_X16)
+ *     #pragma clang section text = ".bankN.text" rodata = ".bankN.rodata"
+ *     #endif
+ * Its functions and constants go to bank N; its variables stay in
+ * resident RAM. On the host build all of this compiles away.
+ */
+#ifndef BANK_H
+#define BANK_H
+
+#include <stdint.h>
+
+#include "hal/hal.h"
+
+#define BANK_FRONT 1    /* reader, parser, REPL        */
+#define BANK_ARITH 2    /* arithmetic primitives        */
+#define BANK_PRIMS 3    /* data, logic, I/O primitives  */
+#define CODE_BANKS 3    /* banks 1..CODE_BANKS come from LOGO.BNK */
+
+/* Entry points called through FAR wrappers must not be inlined into
+   their (resident) wrapper. */
+#define BANKED_ENTRY __attribute__((noinline))
+
+#if defined(HAL_X16)
+#define FAR(bank, expr)                                                       \
+    ({                                                                        \
+        uint8_t far_saved_ = mem_bank_get();                                  \
+        mem_bank_set(bank);                                                   \
+        __auto_type far_result_ = (expr);                                     \
+        mem_bank_set(far_saved_);                                             \
+        far_result_;                                                          \
+    })
+#define FARV(bank, stmt)                                                      \
+    do {                                                                      \
+        uint8_t far_saved_ = mem_bank_get();                                  \
+        mem_bank_set(bank);                                                   \
+        stmt;                                                                 \
+        mem_bank_set(far_saved_);                                             \
+    } while (0)
+#else
+#define FAR(bank, expr) (expr)
+#define FARV(bank, stmt) stmt
+#endif
+
+#endif

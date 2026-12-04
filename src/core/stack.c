@@ -1,47 +1,44 @@
-/* stack.c — evaluator stack: 4096 16-bit entries per 8 KB bank. */
+/* stack.c — evaluator stack (see stack.h). The functions here restore the
+   RAM bank they found and stay out of line (see core/bank.h). */
 #include "core/stack.h"
 #include "core/error.h"
-#include "hal/hal.h"
+#include "core/heap.h"
+
+#define BANKSAFE __attribute__((noinline))
 
 uint16_t sp;
-static uint8_t bank0;
-
-static inline volatile uint8_t *slot(uint16_t i)
-{
-    mem_bank_set((uint8_t)(bank0 + (i >> 12)));
-    return MEM_WINDOW + ((i & 0x0FFF) << 1);
-}
+uint8_t stack_bank0;
 
 void stack_init(uint8_t first_bank)
 {
-    bank0 = first_bank;
+    stack_bank0 = first_bank;
     sp = 0;
+}
+
+void stack_overflow(void) { err_simple("Stack overflow"); }
+
+BANKSAFE obj sget(uint16_t i)
+{
+    PROF(stack);
+    uint8_t saved = mem_bank_get();
+    obj v = sraw_get(i);
+    mem_bank_set(saved);
+    return v;
+}
+
+BANKSAFE void sset(uint16_t i, obj v)
+{
+    PROF(stack);
+    uint8_t saved = mem_bank_get();
+    sraw_set(i, v);
+    mem_bank_set(saved);
 }
 
 void spush(obj v)
 {
     if (sp >= STACK_MAX)
-        err_simple("Stack overflow");
-    volatile uint8_t *p = slot(sp++);
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
+        stack_overflow();
+    sset(sp++, v);
 }
 
-obj spop(void)
-{
-    volatile uint8_t *p = slot(--sp);
-    return (obj)(p[0] | (p[1] << 8));
-}
-
-obj sget(uint16_t i)
-{
-    volatile uint8_t *p = slot(i);
-    return (obj)(p[0] | (p[1] << 8));
-}
-
-void sset(uint16_t i, obj v)
-{
-    volatile uint8_t *p = slot(i);
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-}
+obj spop(void) { return sget(--sp); }

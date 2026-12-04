@@ -1,21 +1,25 @@
-/* table.c — names and input counts of all primitives. */
+/* table.c — names and input counts of all primitives (resident). */
 #include "prims/prims.h"
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
 #include "core/printer.h"
 #include "core/word.h"
 
-#define PRIM(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE}
-#define CTRL(n, c, d, lo, hi) {n, 0, d, lo, hi, c}
+/* MATH: functions in arith.c (BANK_ARITH); PRIM: data/logic/misc
+   (BANK_PRIMS); CTRL: handled by the evaluator itself */
+#define MATH(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_ARITH}
+#define PRIM(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_PRIMS}
+#define CTRL(n, c, d, lo, hi) {n, 0, d, lo, hi, c, 0}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
-    [P_SUM]            = PRIM("sum", p_sum, 2, 0, REST),
-    [P_DIFFERENCE]     = PRIM("difference", p_difference, 2, 2, 2),
-    [P_PRODUCT]        = PRIM("product", p_product, 2, 0, REST),
-    [P_QUOTIENT]       = PRIM("quotient", p_quotient, 2, 1, 2),
-    [P_MINUS]          = PRIM("minus", p_minus, 1, 1, 1),
+    [P_SUM]            = MATH("sum", p_sum, 2, 0, REST),
+    [P_DIFFERENCE]     = MATH("difference", p_difference, 2, 2, 2),
+    [P_PRODUCT]        = MATH("product", p_product, 2, 0, REST),
+    [P_QUOTIENT]       = MATH("quotient", p_quotient, 2, 1, 2),
+    [P_MINUS]          = MATH("minus", p_minus, 1, 1, 1),
     [P_EQUALP]         = PRIM("equalp", p_equalp, 2, 2, 2),
     [P_NOTEQUALP]      = PRIM("notequalp", p_notequalp, 2, 2, 2),
     [P_LESSP]          = PRIM("lessp", p_lessp, 2, 2, 2),
@@ -24,14 +28,14 @@ const struct prim prims[] = {
     [P_GREATEREQUALP]  = PRIM("greaterequalp", p_greaterequalp, 2, 2, 2),
 
     /* arithmetic */
-    PRIM("remainder", p_remainder, 2, 2, 2),
-    PRIM("modulo", p_modulo, 2, 2, 2),
-    PRIM("abs", p_abs, 1, 1, 1),
-    PRIM("int", p_int, 1, 1, 1),
-    PRIM("round", p_round, 1, 1, 1),
-    PRIM("sqrt", p_sqrt, 1, 1, 1),
-    PRIM("power", p_power, 2, 2, 2),
-    PRIM("random", p_random, 1, 1, 1),
+    MATH("remainder", p_remainder, 2, 2, 2),
+    MATH("modulo", p_modulo, 2, 2, 2),
+    MATH("abs", p_abs, 1, 1, 1),
+    MATH("int", p_int, 1, 1, 1),
+    MATH("round", p_round, 1, 1, 1),
+    MATH("sqrt", p_sqrt, 1, 1, 1),
+    MATH("power", p_power, 2, 2, 2),
+    MATH("random", p_random, 1, 1, 1),
 
     /* predicates and logic */
     PRIM("equal?", p_equalp, 2, 2, 2),

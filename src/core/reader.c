@@ -6,7 +6,13 @@
  * does the extra splitting when a list is about to be run.
  *
  * ; starts a comment to end of line. \ makes the next character literal.
+ *
+ * Runs from code bank BANK_FRONT (called only by the REPL and parser).
  */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank1.text" rodata = ".bank1.rodata"
+#endif
+
 #include "core/reader.h"
 #include "core/error.h"
 #include "core/heap.h"

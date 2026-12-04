@@ -9,6 +9,7 @@
 #define NORETURN __attribute__((noreturn))
 
 extern jmp_buf err_jmp;
+extern uint8_t err_bank;   /* code bank to map before jumping to err_jmp */
 extern char err_msg[];
 
 /* Build a message piece by piece, then throw. */

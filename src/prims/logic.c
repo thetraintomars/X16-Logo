@@ -1,4 +1,9 @@
-/* logic.c — comparison, type predicates, AND / OR / NOT. */
+/* logic.c — comparison, type predicates, AND / OR / NOT.
+   Runs from code bank BANK_PRIMS. */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
+#endif
+
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
