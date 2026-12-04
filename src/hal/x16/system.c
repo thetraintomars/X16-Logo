@@ -62,6 +62,24 @@ int con_getc(void)
     return c;
 }
 
+int con_readline(char *buf, uint16_t max)
+{
+    /* KERNAL screen editor: the user edits the line, RETURN ends it */
+    uint16_t n = 0;
+    for (;;) {
+        uint8_t c = cbm_k_basin();
+        if (c == 0x0D)
+            break;
+        if (n + 1 < max)
+            buf[n++] = (char)c;
+    }
+    buf[n] = 0;
+    cbm_k_chrout(0x0D);
+    return n;
+}
+
+bool con_interactive(void) { return true; }
+
 /* ---- timing ---------------------------------------------------------- */
 void hal_wait_ticks(uint16_t ticks)
 {

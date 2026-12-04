@@ -1,0 +1,18 @@
+; garbage collection under load
+to build :n
+if :n = 0 [output []]
+output fput :n build :n - 1
+end
+repeat 300 [make "l build 100]
+print count :l
+print first :l
+print last :l
+to churn :n
+if :n = 0 [stop]
+make "junk (se [a b c] [d e f] word "x :n)
+churn :n - 1
+end
+churn 30000
+print last :junk
+recycle
+print (nodes > 30000)

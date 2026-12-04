@@ -1,0 +1,64 @@
+/*
+ * obj.h — the universal Logo value type.
+ *
+ * Every Logo value is a 16-bit handle:
+ *
+ *   1xxx xxxx xxxx xxxx   fixnum: 15-bit signed integer stored in the handle
+ *   0000 0000 0000 0000   NIL, the empty list
+ *   0nnn nnnn nnnn nnnn   index of an 8-byte node in the banked-RAM heap
+ *
+ * Node layout (8 bytes):
+ *   +0 tag   (bit 7 = GC mark)
+ *   +1 extra (per-tag small data: flags, counts, chunk length)
+ *   +2 a     (16 bits)
+ *   +4 b     (16 bits)
+ *   +6 c     (16 bits)
+ */
+#ifndef OBJ_H
+#define OBJ_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef uint16_t obj;
+
+#define NIL     ((obj)0)
+#define UNBOUND ((obj)1)   /* variable has no value         */
+#define NOVALUE ((obj)2)   /* a procedure produced no output */
+#define FIRST_NODE 3
+
+#define FIX_MIN (-16384)
+#define FIX_MAX 16383
+#define IS_FIX(o) (((o) & 0x8000u) != 0)
+/* compile-time fixnum for small non-negative constants (switch labels) */
+#define FIXC(v) ((obj)(0x8000u | (uint16_t)(v)))
+
+static inline obj mkfix(int16_t v) { return (obj)(0x8000u | ((uint16_t)v & 0x7FFFu)); }
+static inline int16_t fixval(obj o) { return (int16_t)((int16_t)(uint16_t)(o << 1) >> 1); }
+
+/* Node tags. The comment gives the meaning of a / b / c. */
+enum {
+    T_FREE = 0,  /* a = next free                                         */
+    T_SPECIAL,   /* UNBOUND / NOVALUE placeholders                        */
+    T_CONS,      /* a = first, b = rest                                   */
+    T_WORD,      /* a = name (T_STR), b = canonical word, c = aux:
+                    stripped word for "x / :x, else binding (T_BIND)      */
+    T_STR,       /* extra = chars here (0-4), bytes +2..+5, c = next chunk */
+    T_BIND,      /* a = value, b = procedure, c = property list           */
+    T_INT,       /* a = low 16 bits, b = high 16 bits of an int32         */
+    T_FLOAT,     /* a, b = IEEE single-precision bits                     */
+    T_PROC,      /* extra = #inputs, a = name, b = (formals . lines),
+                    c = cache (gen . (binds . trees))                     */
+    T_TCONST,    /* tree: literal, a = value                              */
+    T_TVAR,      /* tree: variable, a = binding, b = word (for messages)  */
+    T_TCALL,     /* tree: call, extra = #args, a = procref, b = arg trees */
+    T__COUNT
+};
+
+/* Word flags (node extra) */
+#define WF_CANON 0x01   /* this word is its own canonical (lower-case) form */
+#define WF_QUOTE 0x02   /* "word                                           */
+#define WF_COLON 0x04   /* :word                                           */
+#define WF_PERM  0x08   /* never collected                                 */
+
+#endif

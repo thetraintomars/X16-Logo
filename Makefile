@@ -1,11 +1,11 @@
 # X16 Logo — build for the Commander X16 (llvm-mos) and for the host (native cc).
 #
 #   make            build both targets
-#   make x16        build/x16/LOGO.PRG
-#   make host       build/host/logo
+#   make x16        build/x16/LOGO.PRG and SELFTEST.PRG
+#   make host       build/host/logo  (./logo --selftest for the smoke test)
 #   make test       host build + tests/
 #   make run        launch LOGO.PRG in x16emu
-#   make emu-test   run LOGO.PRG in x16emu unattended and check its output
+#   make emu-test   run SELFTEST.PRG in x16emu unattended and check its output
 #
 # Per-machine paths (LLVM_MOS, X16EMU) belong in config.local.mk (git-ignored);
 # see config.local.mk.example.
@@ -20,6 +20,7 @@ X16_CC   := $(LLVM_MOS)/bin/mos-cx16-clang
 
 BUILD    := build
 X16_PRG  := $(BUILD)/x16/LOGO.PRG
+X16_TEST := $(BUILD)/x16/SELFTEST.PRG
 HOST_BIN := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/hal/*.c)
@@ -36,13 +37,18 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g \
 
 all: x16 host
 
-x16: $(X16_PRG)
+x16: $(X16_PRG) $(X16_TEST)
 host: $(HOST_BIN)
 
 $(X16_PRG): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
 	$(X16_CC) $(X16_CFLAGS) -o $@ $(X16_SRC)
 	@printf 'LOGO.PRG: %s bytes (low RAM limit ~38,655)\n' "$$(wc -c < $@ | tr -d ' ')"
+
+$(X16_TEST): $(ALL_DEPS)
+	@mkdir -p $(dir $@)
+	$(X16_CC) $(X16_CFLAGS) -DLOGO_SELFTEST -o $@ src/main.c src/selftest.c \
+		src/hal/con.c $(wildcard src/hal/x16/*.c src/hal/x16/*.s)
 
 $(HOST_BIN): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
@@ -54,8 +60,8 @@ test: $(HOST_BIN)
 run: $(X16_PRG)
 	"$(X16EMU)" -prg $(X16_PRG) -run -scale 2
 
-emu-test: $(X16_PRG)
-	@X16EMU="$(X16EMU)" tools/emu_smoke.sh $(X16_PRG)
+emu-test: $(X16_TEST)
+	@X16EMU="$(X16EMU)" tools/emu_smoke.sh $(X16_TEST)
 
 size: $(X16_PRG)
 	$(LLVM_MOS)/bin/llvm-size $(X16_PRG).elf

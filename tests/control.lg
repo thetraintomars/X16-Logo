@@ -1,0 +1,33 @@
+; control structures
+repeat 3 [type repcount type "-]
+print "
+repeat 2 [repeat 3 [type repcount] type "/]
+print "
+print repcount
+repeat 0 [print "never]
+if 1 < 2 [print "yes]
+if 1 > 2 [print "no]
+ifelse 1 > 2 [print "a] [print "b]
+print ifelse "true ["t] ["f]
+print (if "false [1] [2])
+run [print "ran]
+print run [3 + 4]
+make "cmd [print "built]
+run :cmd
+print and "true "false
+print or "true "false
+print not "false
+print (and "true "true "true)
+to classify :n
+if :n < 0 [output "negative]
+if :n = 0 [output "zero]
+output "positive
+end
+print classify -5
+print classify 0
+print classify 5
+to findfirst :l
+repeat count :l [if (item repcount :l) > 10 [output repcount]]
+output 0
+end
+print findfirst [3 7 12 5 40]

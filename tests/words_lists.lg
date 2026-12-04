@@ -1,0 +1,37 @@
+; words and lists
+print first "hello
+print butfirst "hello
+print last "hello
+print butlast "hello
+print first [a b c]
+print butfirst [a b c]
+print last [a b c]
+print butlast [a b c]
+show fput "x [a b]
+show lput "x [a b]
+show list "a [b c]
+show (list "a "b "c)
+show sentence "a [b c]
+show (se [a] [b] "c)
+print word "abc "def
+print (word "a 1 "b 2)
+print count "hello
+print count [a b [c d]]
+print count []
+print item 2 [a b c]
+print item 3 "hello
+print emptyp []
+print emptyp "
+print emptyp [a]
+print wordp "a
+print wordp [a]
+print listp [a]
+print listp 5
+show [a [b [c]] d]
+print [a [b [c]] d]
+show first [[a b] c]
+print first 123
+print butfirst 123 + 1
+print "Hello = "hello
+print [a b] = [a b]
+print [a b] = [a c]

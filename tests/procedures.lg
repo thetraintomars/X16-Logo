@@ -1,0 +1,46 @@
+; procedures, recursion and tail calls
+to square :n
+output :n * :n
+end
+print square 7
+print square square 3
+to fact :n
+if :n = 0 [output 1]
+output :n * fact :n - 1
+end
+print fact 5
+print fact 12
+print fact 20
+to depth :n
+if :n = 0 [output 0]
+output 1 + depth :n - 1
+end
+print depth 1000
+to countdown :n
+if :n = 0 [stop]
+countdown :n - 1
+end
+countdown 50000
+print "tail-call-ok
+to acc :n :total
+if :n = 0 [output :total]
+output acc :n - 1 :total + :n
+end
+print acc 30000 0
+to greet :name
+print sentence "Hello :name
+end
+greet "World
+to noargs
+output 42
+end
+print noargs + 1
+to fib :n
+if :n < 2 [output :n]
+output (fib :n - 1) + (fib :n - 2)
+end
+print fib 15
+to TWICE :x
+output 2 * :x
+end
+print twice 21

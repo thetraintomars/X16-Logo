@@ -1,0 +1,26 @@
+; variables and dynamic scope
+make "x 10
+print :x
+print thing "x
+make "X 20
+print :x
+print namep "x
+print namep "nosuchvar
+to show.x
+print :x
+end
+to setter :x
+show.x
+end
+setter 99
+show.x
+to uselocal
+local "x
+make "x 5
+print :x
+end
+uselocal
+print :x
+make "count.it 0
+repeat 5 [make "count.it :count.it + 1]
+print :count.it

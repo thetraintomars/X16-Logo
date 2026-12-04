@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "hal/hal.h"
 
@@ -94,6 +95,22 @@ int con_getc(void)
 }
 
 int con_poll(void) { return -1; }   /* no async keyboard on host */
+
+int con_readline(char *buf, uint16_t max)
+{
+    fflush(stdout);
+    uint16_t n = 0;
+    int c;
+    while ((c = getchar()) != EOF && c != '\n')
+        if (c != '\r' && n + 1 < max)
+            buf[n++] = (char)c;
+    buf[n] = 0;
+    if (c == EOF && n == 0)
+        return -1;
+    return n;
+}
+
+bool con_interactive(void) { return isatty(0); }
 
 /* ---- timing ---------------------------------------------------------- */
 void hal_wait_ticks(uint16_t ticks) { (void)ticks; } /* tests run at full speed */

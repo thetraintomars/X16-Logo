@@ -1,23 +1,59 @@
 /* main.c — X16 Logo entry point.
  *
- * Step 1: runs the hardware self-test. The Logo REPL replaces this in Step 2.
+ *   X16:   LOGO.PRG runs the Logo REPL; SELFTEST.PRG (built with
+ *          -DLOGO_SELFTEST) runs the hardware smoke test.
+ *   host:  ./logo runs the REPL on stdin/stdout; ./logo --selftest runs
+ *          the smoke test.
  */
+#include <string.h>
+
+#include "core/repl.h"
 #include "hal/hal.h"
 #include "selftest.h"
 
-int main(void)
+[[maybe_unused]] static int run_selftest(void)
 {
-    hal_init();
     uint8_t failures = selftest_run();
-
+#if defined(HAL_X16)
     con_puts("PRESS ANY KEY\n");
-    /* Wait up to 10 s so unattended emulator runs still exit. */
+    /* wait up to 10 s so unattended emulator runs still finish */
     for (uint16_t t = 0; t < 10 * HAL_TICKS_PER_SEC; ++t) {
         if (con_poll() >= 0)
             break;
         hal_wait_ticks(1);
     }
-
-    hal_shutdown();
+#endif
     return failures ? 1 : 0;
 }
+
+[[maybe_unused]] static int run_logo(void)
+{
+    if (!logo_init()) {
+        con_puts("X16 Logo needs at least 104 KB of banked RAM\n");
+        return 1;
+    }
+    repl_run();
+    return 0;
+}
+
+#if defined(HAL_HOST)
+int main(int argc, char **argv)
+{
+    hal_init();
+    int rc = (argc > 1 && strcmp(argv[1], "--selftest") == 0) ? run_selftest() : run_logo();
+    hal_shutdown();
+    return rc;
+}
+#else
+int main(void)
+{
+    hal_init();
+#if defined(LOGO_SELFTEST)
+    int rc = run_selftest();
+#else
+    int rc = run_logo();
+#endif
+    hal_shutdown();
+    return rc;
+}
+#endif

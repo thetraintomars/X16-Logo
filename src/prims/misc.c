@@ -1,0 +1,106 @@
+/* misc.c — output, variables, and workspace primitives. */
+#include "core/error.h"
+#include "core/eval.h"
+#include "core/heap.h"
+#include "core/number.h"
+#include "core/printer.h"
+#include "core/repl.h"
+#include "core/word.h"
+#include "hal/hal.h"
+#include "prims/prims.h"
+
+/* ---- output ---------------------------------------------------------- */
+
+static void con_put(char c) { con_putc(c); }
+
+static obj output(bool brackets, bool spaces, bool newline)
+{
+    for (uint8_t i = 0; i < pargc; ++i) {
+        if (i && spaces)
+            con_putc(' ');
+        print_obj(pargs[i], brackets, con_put);
+    }
+    if (newline)
+        con_putc('\n');
+    return NOVALUE;
+}
+
+obj p_print(void) { return output(false, true, true); }
+obj p_show(void) { return output(true, true, true); }
+obj p_type(void) { return output(false, false, false); }
+
+/* ---- variables ------------------------------------------------------- */
+
+static obj var_bind(uint8_t i)
+{
+    obj b = word_bind(pargs[i]);
+    if (b == NIL)
+        err_bad_input(pargs[i]);
+    return b;
+}
+
+obj p_make(void)
+{
+    node_set_a(var_bind(0), pargs[1]);
+    return NOVALUE;
+}
+
+obj p_thing(void)
+{
+    obj b = word_find_bind(pargs[0]);
+    if (!is_word(pargs[0]))
+        err_bad_input(pargs[0]);
+    if (b == NIL || node_a(b) == UNBOUND)
+        err_no_value(pargs[0]);
+    return node_a(b);
+}
+
+obj p_local(void)
+{
+    for (uint8_t i = 0; i < pargc; ++i) {
+        obj x = pargs[i];
+        if (is_list(x))
+            for (; x != NIL; x = cdr(x))
+                eval_local(car(x));
+        else
+            eval_local(x);
+    }
+    return NOVALUE;
+}
+
+obj p_namep(void)
+{
+    obj b = word_find_bind(pargs[0]);
+    return truth_obj(b != NIL && node_a(b) != UNBOUND);
+}
+
+obj p_repcount(void) { return eval_repcount(); }
+
+/* ---- system ---------------------------------------------------------- */
+
+obj p_wait(void)
+{
+    int32_t t = arg_int(0);
+    if (t < 0)
+        err_bad_input(pargs[0]);
+    while (t > 0) {
+        uint16_t chunk = t > 60000 ? 60000 : (uint16_t)t;
+        hal_wait_ticks(chunk);
+        t -= chunk;
+    }
+    return NOVALUE;
+}
+
+obj p_bye(void)
+{
+    repl_quit();
+    return NOVALUE;
+}
+
+obj p_recycle(void)
+{
+    gc_collect();
+    return NOVALUE;
+}
+
+obj p_nodes(void) { return num_from_i32(heap_free()); }

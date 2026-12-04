@@ -1,0 +1,102 @@
+/* prims.h — the primitive procedure table. */
+#ifndef PRIMS_H
+#define PRIMS_H
+
+#include "core/obj.h"
+
+#define ARGS_MAX 32
+#define REST 255   /* max inputs: unlimited */
+
+/* Control primitives are run by the evaluator itself. */
+enum { CTL_NONE, CTL_RUN, CTL_IF, CTL_IFELSE, CTL_REPEAT, CTL_STOP, CTL_OUTPUT };
+
+typedef obj (*prim_fn)(void);   /* inputs in pargs[0..pargc-1] */
+
+struct prim {
+    const char *name;
+    prim_fn fn;
+    uint8_t dflt, min, max;
+    uint8_t ctl;
+};
+
+/* Indexes the parser and evaluator refer to directly. */
+enum {
+    P_SUM, P_DIFFERENCE, P_PRODUCT, P_QUOTIENT, P_MINUS,
+    P_EQUALP, P_NOTEQUALP, P_LESSP, P_GREATERP, P_LESSEQUALP, P_GREATEREQUALP,
+    P__FIRST_GENERAL
+};
+
+extern const struct prim prims[];
+extern const uint8_t nprims;
+
+/* evaluator registers shared with primitives */
+extern obj pargs[ARGS_MAX];
+extern uint8_t pargc;
+extern uint8_t cur_prim;
+
+void prims_init(void);   /* bind primitive names */
+
+/* helpers for primitive implementations */
+obj     truth_obj(bool b);
+bool    arg_truth(uint8_t i);
+int32_t arg_int(uint8_t i);
+uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
+obj     arg_list(uint8_t i);
+
+/* implementations, grouped by file */
+obj p_sum(void);
+obj p_difference(void);
+obj p_product(void);
+obj p_quotient(void);
+obj p_remainder(void);
+obj p_modulo(void);
+obj p_minus(void);
+obj p_abs(void);
+obj p_int(void);
+obj p_round(void);
+obj p_sqrt(void);
+obj p_power(void);
+obj p_random(void);
+
+obj p_equalp(void);
+obj p_notequalp(void);
+obj p_lessp(void);
+obj p_greaterp(void);
+obj p_lessequalp(void);
+obj p_greaterequalp(void);
+obj p_numberp(void);
+obj p_wordp(void);
+obj p_listp(void);
+obj p_emptyp(void);
+obj p_and(void);
+obj p_or(void);
+obj p_not(void);
+
+obj p_first(void);
+obj p_butfirst(void);
+obj p_last(void);
+obj p_butlast(void);
+obj p_fput(void);
+obj p_lput(void);
+obj p_list(void);
+obj p_sentence(void);
+obj p_word(void);
+obj p_count(void);
+obj p_item(void);
+
+obj p_print(void);
+obj p_type(void);
+obj p_show(void);
+
+obj p_make(void);
+obj p_thing(void);
+obj p_local(void);
+obj p_namep(void);
+obj p_repcount(void);
+
+obj p_wait(void);
+obj p_bye(void);
+obj p_recycle(void);
+obj p_nodes(void);
+
+#endif

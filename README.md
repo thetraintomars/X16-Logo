@@ -9,8 +9,10 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
-> **Status:** Step 1 of 8: toolchain and hardware smoke test. See
-> [docs/PLAN.md](docs/PLAN.md) for the architecture and roadmap.
+> **Status:** Step 2 of 8: the interpreter core runs and passes its tests
+> in the host build (`make test`; try `build/host/logo`). Fitting it on the
+> X16 is Step 3. See [docs/PLAN.md](docs/PLAN.md) for the architecture and
+> roadmap.
 
 ## Requirements
 

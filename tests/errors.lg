@@ -1,0 +1,24 @@
+; error messages and recovery
+print :undefined
+nosuchproc 3
+print
+3 + 4
+print 1 / 0
+print first []
+print sum "a 1
+make "x 5
+to bad :x
+make "x 1
+print 1 / 0
+end
+bad 2
+print :x
+to noout
+print "hi
+end
+print noout
+stop
+output 3
+print (3 + 4
+print 3 + 4)
+print "after-errors

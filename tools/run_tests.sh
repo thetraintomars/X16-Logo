@@ -11,7 +11,7 @@ pass=0
 check_smoke() {
     local banks="$1"
     local out
-    out=$(LOGO_BANKS="$banks" "$BIN" </dev/null 2>&1)
+    out=$(LOGO_BANKS="$banks" "$BIN" --selftest </dev/null 2>&1)
     if grep -q "SELFTEST PASS" <<<"$out"; then
         echo "ok    smoke (banks=$banks)"
         pass=$((pass + 1))

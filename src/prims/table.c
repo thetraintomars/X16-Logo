@@ -1,0 +1,150 @@
+/* table.c — names and input counts of all primitives. */
+#include "prims/prims.h"
+#include "core/error.h"
+#include "core/heap.h"
+#include "core/number.h"
+#include "core/printer.h"
+#include "core/word.h"
+
+#define PRIM(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE}
+#define CTRL(n, c, d, lo, hi) {n, 0, d, lo, hi, c}
+
+const struct prim prims[] = {
+    /* fixed indexes (see prims.h) */
+    [P_SUM]            = PRIM("sum", p_sum, 2, 0, REST),
+    [P_DIFFERENCE]     = PRIM("difference", p_difference, 2, 2, 2),
+    [P_PRODUCT]        = PRIM("product", p_product, 2, 0, REST),
+    [P_QUOTIENT]       = PRIM("quotient", p_quotient, 2, 1, 2),
+    [P_MINUS]          = PRIM("minus", p_minus, 1, 1, 1),
+    [P_EQUALP]         = PRIM("equalp", p_equalp, 2, 2, 2),
+    [P_NOTEQUALP]      = PRIM("notequalp", p_notequalp, 2, 2, 2),
+    [P_LESSP]          = PRIM("lessp", p_lessp, 2, 2, 2),
+    [P_GREATERP]       = PRIM("greaterp", p_greaterp, 2, 2, 2),
+    [P_LESSEQUALP]     = PRIM("lessequalp", p_lessequalp, 2, 2, 2),
+    [P_GREATEREQUALP]  = PRIM("greaterequalp", p_greaterequalp, 2, 2, 2),
+
+    /* arithmetic */
+    PRIM("remainder", p_remainder, 2, 2, 2),
+    PRIM("modulo", p_modulo, 2, 2, 2),
+    PRIM("abs", p_abs, 1, 1, 1),
+    PRIM("int", p_int, 1, 1, 1),
+    PRIM("round", p_round, 1, 1, 1),
+    PRIM("sqrt", p_sqrt, 1, 1, 1),
+    PRIM("power", p_power, 2, 2, 2),
+    PRIM("random", p_random, 1, 1, 1),
+
+    /* predicates and logic */
+    PRIM("equal?", p_equalp, 2, 2, 2),
+    PRIM("notequal?", p_notequalp, 2, 2, 2),
+    PRIM("less?", p_lessp, 2, 2, 2),
+    PRIM("greater?", p_greaterp, 2, 2, 2),
+    PRIM("lessequal?", p_lessequalp, 2, 2, 2),
+    PRIM("greaterequal?", p_greaterequalp, 2, 2, 2),
+    PRIM("numberp", p_numberp, 1, 1, 1),
+    PRIM("number?", p_numberp, 1, 1, 1),
+    PRIM("wordp", p_wordp, 1, 1, 1),
+    PRIM("word?", p_wordp, 1, 1, 1),
+    PRIM("listp", p_listp, 1, 1, 1),
+    PRIM("list?", p_listp, 1, 1, 1),
+    PRIM("emptyp", p_emptyp, 1, 1, 1),
+    PRIM("empty?", p_emptyp, 1, 1, 1),
+    PRIM("and", p_and, 2, 0, REST),
+    PRIM("or", p_or, 2, 0, REST),
+    PRIM("not", p_not, 1, 1, 1),
+
+    /* words and lists */
+    PRIM("first", p_first, 1, 1, 1),
+    PRIM("butfirst", p_butfirst, 1, 1, 1),
+    PRIM("bf", p_butfirst, 1, 1, 1),
+    PRIM("last", p_last, 1, 1, 1),
+    PRIM("butlast", p_butlast, 1, 1, 1),
+    PRIM("bl", p_butlast, 1, 1, 1),
+    PRIM("fput", p_fput, 2, 2, 2),
+    PRIM("lput", p_lput, 2, 2, 2),
+    PRIM("list", p_list, 2, 0, REST),
+    PRIM("sentence", p_sentence, 2, 0, REST),
+    PRIM("se", p_sentence, 2, 0, REST),
+    PRIM("word", p_word, 2, 0, REST),
+    PRIM("count", p_count, 1, 1, 1),
+    PRIM("item", p_item, 2, 2, 2),
+
+    /* output */
+    PRIM("print", p_print, 1, 0, REST),
+    PRIM("pr", p_print, 1, 0, REST),
+    PRIM("type", p_type, 1, 0, REST),
+    PRIM("show", p_show, 1, 0, REST),
+
+    /* variables */
+    PRIM("make", p_make, 2, 2, 2),
+    PRIM("thing", p_thing, 1, 1, 1),
+    PRIM("local", p_local, 1, 1, REST),
+    PRIM("namep", p_namep, 1, 1, 1),
+    PRIM("name?", p_namep, 1, 1, 1),
+
+    /* control */
+    CTRL("run", CTL_RUN, 1, 1, 1),
+    CTRL("if", CTL_IF, 2, 2, 3),
+    CTRL("ifelse", CTL_IFELSE, 3, 3, 3),
+    CTRL("repeat", CTL_REPEAT, 2, 2, 2),
+    CTRL("stop", CTL_STOP, 0, 0, 0),
+    CTRL("output", CTL_OUTPUT, 1, 1, 1),
+    CTRL("op", CTL_OUTPUT, 1, 1, 1),
+    PRIM("repcount", p_repcount, 0, 0, 0),
+    PRIM("wait", p_wait, 1, 1, 1),
+    PRIM("bye", p_bye, 0, 0, 0),
+
+    /* workspace */
+    PRIM("recycle", p_recycle, 0, 0, 0),
+    PRIM("nodes", p_nodes, 0, 0, 0),
+};
+
+const uint8_t nprims = sizeof prims / sizeof prims[0];
+
+void prims_init(void)
+{
+    for (uint8_t i = 0; i < nprims; ++i) {
+        obj b = word_bind(intern_cstr(prims[i].name));
+        node_set_b(b, mkfix(i));
+    }
+}
+
+/* ---- helpers --------------------------------------------------------- */
+
+obj truth_obj(bool b) { return b ? w_true : w_false; }
+
+bool arg_truth(uint8_t i)
+{
+    obj x = pargs[i];
+    if (is_word(x)) {
+        obj c = word_canon(x);
+        if (c == w_true)
+            return true;
+        if (c == w_false)
+            return false;
+    }
+    err_bad_input(x);
+}
+
+int32_t arg_int(uint8_t i)
+{
+    num n;
+    int32_t v;
+    if (!num_of(pargs[i], &n) || !num_to_int(&n, &v))
+        err_bad_input(pargs[i]);
+    return v;
+}
+
+uint8_t arg_text(uint8_t i, char *buf)
+{
+    obj x = pargs[i];
+    if (is_list(x))
+        err_bad_input(x);
+    return obj_text(x, buf);
+}
+
+obj arg_list(uint8_t i)
+{
+    if (!is_list(pargs[i]))
+        err_bad_input(pargs[i]);
+    return pargs[i];
+}

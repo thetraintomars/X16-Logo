@@ -25,6 +25,10 @@ void con_putu(uint16_t v);        /* unsigned decimal */
 void con_puthex8(uint8_t v);
 int  con_getc(void);              /* blocking; returns -1 on end of input */
 int  con_poll(void);              /* non-blocking; returns -1 if no key   */
+/* Read one line of input (without the newline) into buf, NUL-terminated.
+   Returns its length, or -1 at end of input. */
+int  con_readline(char *buf, uint16_t max);
+bool con_interactive(void);       /* show prompts? */
 
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60
