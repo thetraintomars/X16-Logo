@@ -65,8 +65,23 @@ Rules:
 
 - Data types: words (interned, case-insensitive), numbers, lists, arrays,
   property lists.
-- Numbers: tagged small integers for speed; fall back to the ROM math library
-  (5-byte floats: FADD, FMULT, SIN, COS, ATN, SQR, FOUT) via `JSRFAR`.
+- Numbers: one "number" concept for the user; the representation is
+  internal. As built (Step 2): 15-bit immediate integers, exact boxed
+  int32, and IEEE single floats (≈7 digits, llvm-mos soft float, ≈13 KB
+  of code with the int32 helpers).
+- **Precision tiers (to decide by measurement):**
+  - *Default float:* IEEE single, or the ROM math library's 5-byte floats
+    (≈9 digits; FADD, FMULT, SIN, COS, ATN, SQR, FOUT via `JSRFAR`), which
+    would cost almost no code. Benchmark both for speed and size (`+ * /
+    SQRT SIN`, number printing) and keep the winner.
+  - *Precise mode* for Python-style numeric work: `SETPRECISION "double`
+    (name TBD) makes new float results 64-bit IEEE doubles (≈16 digits,
+    same results as Python). Code lives in its own bank, so it costs no
+    low RAM; slower. Doubles are boxed (payload > one node). Mixed
+    arithmetic promotes to the more precise kind.
+  - *Fast path:* integers stay exact and fastest; the turtle uses 16.16
+    fixed point internally. Not exposed as a separate user type.
+  - Possible later: bignum integers (Python-style exact `FACTORIAL 30`).
 - Dynamic scope; `TO…END`, `MAKE`, `LOCAL`, `THING`, `OUTPUT`, `STOP`, `RUN`,
   `IF`/`IFELSE`, `REPEAT`/`REPCOUNT`, `CATCH`/`THROW`.
 - Words/lists: `FIRST BUTFIRST LAST BUTLAST FPUT LPUT SENTENCE LIST WORD ITEM
@@ -194,3 +209,12 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
 - Emulator: `x16emu` r49+; path set via `X16EMU`.
 - `make run` → `x16emu -prg build/x16/LOGO.PRG -run -scale 2`.
 - `make test` → host build + golden tests.
+
+## 10. Third-party code
+
+- **Check the licence before borrowing.** Reading other projects (Prog8's
+  `gfx2`/VERA FX libraries, X16 ROM sources, cc65, UCBLogo) for ideas is
+  fine; copying or closely translating code requires a licence compatible
+  with this project's MIT licence (e.g. GPL code can't be copied in).
+- Anything borrowed is recorded in `docs/THIRD_PARTY.md` (source, version
+  or commit, licence, what was taken) and keeps its copyright notice.
