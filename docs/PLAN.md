@@ -98,6 +98,9 @@ x16-logo/
   docs/                    # this plan, design notes, user manual
   src/core/                # portable C: node, gc, symbol, number, reader, printer, eval, error
   src/prims/               # primitive groups (banked code on X16)
+  src/services/            # language-neutral native services: turtle engine,
+                           # line/fill/dither, sound queue, sprite motion,
+                           # events, tiles (Step 4 on)
   src/hal/hal.h            # hardware abstraction interface
   src/hal/x16/             # VERA, audio, KERNAL, banking (C + .s)
   src/hal/host/            # macOS: stdio console, turtle drawing → image file
@@ -109,6 +112,13 @@ x16-logo/
 
 The host build lets the reader/evaluator/GC be tested in milliseconds with a
 native debugger and sanitizers; the emulator is only needed for hardware work.
+
+**Layering rule: the HAL and `src/services/` know nothing about Logo.** They
+take and return plain integers, fixed-point values and byte buffers, never
+node handles (`obj`), and never call the evaluator or allocate heap nodes.
+Logo primitives in `src/prims/` are thin wrappers that convert arguments and
+call them. This keeps the services testable on their own, reusable by
+another language (see §11, Forth), and free of GC interactions.
 
 ## 5. Graphics (VERA)
 
@@ -177,7 +187,8 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
       `$0400–$07FF`.
 - [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
       sprite turtle, split screen. Graphics HAL built around a per-mode
-      table (see §5) so 640×480 can be added later.
+      table (see §5) so 640×480 can be added later. Turtle engine goes in
+      `src/services/` under the layering rule (§4).
 - [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
@@ -218,3 +229,47 @@ native debugger and sanitizers; the emulator is only needed for hardware work.
   with this project's MIT licence (e.g. GPL code can't be copied in).
 - Anything borrowed is recorded in `docs/THIRD_PARTY.md` (source, version
   or commit, licence, what was taken) and keeps its copyright notice.
+
+## 11. Future: Forth, and calling Forth from Logo
+
+Not scheduled; recorded so earlier steps don't close the door.
+
+The aim is a **three-layer teaching machine**: Logo for ideas, Forth for
+speed, assembly for the last few cycles, each callable from the one above.
+A primitive can exist in more than one layer (e.g. a Logo-library version
+and a Forth version, or Forth instead of assembly), so learners can compare
+implementations and swap one for another.
+
+- **A Forth for the X16 would reuse** the HAL, `src/services/` (turtle,
+  graphics modes, sound queue, sprite motion, events, tiles), the banked-code
+  system (linker script, packer, bank checker, loader), and the build, CI,
+  golden-test and benchmark tooling. It would **not** reuse the node heap,
+  GC, reader, parser or evaluator.
+- Its inner interpreter (`NEXT`, stack words) should be 65C02 assembly, not
+  C, or it loses its speed advantage. Data stack in zero page; a small
+  bridge to the llvm-mos C calling convention for service calls.
+- Banked RAM maps naturally onto Forth `BLOCK`s: 8 × 1 KB blocks per bank.
+- Check existing 65C02 Forths (Tali Forth 2, DurexForth) and their licences
+  (§10) before writing a new kernel.
+
+**Logo calling Forth** (for speed, or instead of hand-written assembly):
+
+- The Forth kernel and its dictionary live in their own code bank(s),
+  entered from Logo through a FAR wrapper like any other banked code.
+  Calls from Forth into services go through resident entry points, so the
+  bank rules (§2) still hold; `check_banks.py` covers it.
+- Logo side, roughly: `FORTHLOAD "file.fs` compiles Forth source from SD;
+  `FORTH "word [args]` runs a word; `FORTHDEFINE "spiral 2` turns a Forth
+  word into a Logo primitive with arity 2. `FORTH` with no input could
+  open an interactive Forth prompt, `BYE` returning to Logo.
+- Marshalling: Logo numbers → 16-bit cells (32-bit as double cells),
+  results back as Logo numbers; words → counted strings in a buffer.
+  Lists are not passed. Number arrays could live in a banked-RAM region
+  both languages address directly, so large data needs no copying.
+- Safety: record the data-stack depth before a call and check it after;
+  Forth `ABORT` or a stack error returns to Logo as an ordinary Logo error.
+  Forth never holds node handles, so it can't confuse the GC. `WHEN`
+  handlers only fire between Logo evaluator steps, never inside Forth.
+- Speed: a threaded Forth should run several times faster than the Logo
+  evaluator but slower than hand-written assembly; to be measured with the
+  existing benchmark scripts.
