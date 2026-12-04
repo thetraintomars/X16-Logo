@@ -34,12 +34,13 @@ X16_BANKS := 1 2 3          # must match CODE_BANKS in src/core/bank.h
 HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/hal/*.c)
-X16_SRC    := $(COMMON_SRC) $(wildcard src/hal/x16/*.c src/hal/x16/*.s)
+X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
 ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile
 
 WARN        := -Wall -Wextra
 X16_CFLAGS  := -std=c23 $(WARN) -Isrc -DHAL_X16 -Oz -flto $(X16_EXTRA)
+X16_LDFLAGS :=
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
@@ -54,18 +55,21 @@ host: $(HOST_BIN)
 # are cut out of the ELF and packed into LOGO.BNK.
 $(X16_PRG): $(ALL_DEPS)
 	@mkdir -p $(X16_DIR)
-	$(X16_CC) $(X16_CFLAGS) -T $(X16_LD) -o $@ $(X16_SRC)
+	$(X16_CC) $(X16_CFLAGS) $(X16_LDFLAGS) -T $(X16_LD) -o $@ $(X16_SRC)
+	@# the linker's .elf side file has been seen to read back as all zeros
+	@# later on macOS's exFAT driver; keep a plain copy for the tools
+	@cp $@.elf $(X16_DIR)/LOGO.elf
 	@for b in $(X16_BANKS); do \
-		$(OBJCOPY) -O binary --only-section=.bank$$b $@.elf $(X16_DIR)/bank$$b.bin; done
+		$(OBJCOPY) -O binary --only-section=.bank$$b $(X16_DIR)/LOGO.elf $(X16_DIR)/bank$$b.bin; done
 	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
 	@python3 tools/pack_banks.py $(X16_BNK) 1 $(foreach b,$(X16_BANKS),$(X16_DIR)/bank$(b).bin)
-	@python3 tools/check_banks.py $(OBJDUMP) $@.elf
+	@python3 tools/check_banks.py $(OBJDUMP) $(X16_DIR)/LOGO.elf
 
 $(X16_BNK): $(X16_PRG)
 
 $(X16_TEST): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
-	$(X16_CC) $(X16_CFLAGS) -DLOGO_SELFTEST -o $@ src/main.c src/selftest.c \
+	$(X16_CC) $(X16_CFLAGS) $(X16_LDFLAGS) -DLOGO_SELFTEST -o $@ src/main.c src/selftest.c \
 		src/hal/con.c $(wildcard src/hal/x16/*.c src/hal/x16/*.s)
 
 $(HOST_BIN): $(ALL_DEPS)
@@ -88,7 +92,7 @@ emu-logo-test:
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
 
 size: $(X16_PRG)
-	$(LLVM_MOS)/bin/llvm-size -A $(X16_PRG).elf
+	$(LLVM_MOS)/bin/llvm-size -A $(X16_DIR)/LOGO.elf
 
 clean:
 	rm -rf $(BUILD)

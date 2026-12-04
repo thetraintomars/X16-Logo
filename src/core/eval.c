@@ -160,6 +160,10 @@ static obj as_runlist(obj x)
 
 static bool truth(obj x)
 {
+    if (x == w_true)   /* what comparisons and predicates output */
+        return true;
+    if (x == w_false)
+        return false;
     if (is_word(x)) {
         obj c = word_canon(x);
         if (c == w_true)
@@ -181,7 +185,13 @@ static bool is_output_call(obj tree)
 static void user_call(obj proc)
 {
     PROF(user_call);
-    obj cache = proc_cache(proc);
+    /* (gen . (binds . trees)) in c; checked here so a call with an
+       up-to-date cache doesn't switch to the front-end bank */
+    obj c = node_c(proc), cache;
+    if (c != NIL && car(c) == mkfix((int16_t)defgen))
+        cache = cdr(c);
+    else
+        cache = proc_cache(proc);
     PROTECT(cache);
     obj binds = car(cache);
 
@@ -299,7 +309,7 @@ static void control(uint8_t ctl)
 
 /* Arithmetic and comparison on two small integers, done here without a
    bank switch. Returns false if the general primitive is needed. */
-static bool fast_arith(uint8_t idx)
+static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
 {
     obj a = sget(sp - 2), b = sget(sp - 1);
     if (!IS_FIX(a) || !IS_FIX(b))
@@ -322,7 +332,7 @@ static bool fast_arith(uint8_t idx)
     return true;
 }
 
-static void apply(obj tree, uint8_t n)
+static inline __attribute__((always_inline)) void apply(obj tree, uint8_t n)
 {
     obj proc = node_a(tree);
     if (IS_FIX(proc) && n == 2 && fixval(proc) < P__FIRST_GENERAL &&
@@ -348,47 +358,15 @@ static void apply(obj tree, uint8_t n)
     eval_mode = false;
 }
 
-/* Push the values of the inputs in `rem` (the call tree is already on the
-   stack below them). Simple inputs - numbers, literals, variables - are
-   evaluated on the spot; at the first nested call a K_ARG frame is pushed
-   and the machine evaluates that call. When all are in, apply the call. */
-static void collect_args(obj tree, obj rem)
-{
-    for (; rem != NIL; rem = cdr(rem)) {
-        obj x = car(rem), v;
-        if (!is_node(x)) {
-            v = x;
-        } else {
-            switch (node_tag(x)) {
-            case T_TCONST:
-                v = node_a(x);
-                break;
-            case T_TVAR:
-                v = node_a(node_a(x));
-                if (v == UNBOUND)
-                    err_no_value(node_b(x));
-                break;
-            case T_TCALL:
-                spush(tree);
-                spush(rem);
-                spush(K_ARG);
-                expr = x;
-                eval_mode = true;
-                return;
-            default:
-                v = x;   /* number */
-                break;
-            }
-        }
-        spush(v);
-    }
-    apply(tree, node_extra(tree));
-}
+/* Collecting inputs is part of machine() below (label `collect`), not a
+   function: it runs several times per Logo call, and as a separate C
+   function its register save/restore cost more than the work itself. */
 
 /* ---- the machine ----------------------------------------------------- */
 
 static void machine(void)
 {
+    obj ca_tree, ca_rem;   /* call being collected, inputs still to do */
     for (;;) {
         if (eval_mode) {
             obj e = expr;
@@ -408,8 +386,9 @@ static void machine(void)
                 break;
             case T_TCALL:
                 spush(e);
-                collect_args(e, node_b(e));
-                continue;
+                ca_tree = e;
+                ca_rem = node_b(e);
+                goto collect;
             default:
                 val = e;   /* number */
                 break;
@@ -429,8 +408,9 @@ static void machine(void)
             if (val == NOVALUE)
                 err_didnt_output(node_a(car(rem)), node_a(tree));
             spush(val);
-            collect_args(tree, cdr(rem));
-            break;
+            ca_tree = tree;
+            ca_rem = cdr(rem);
+            goto collect;
         }
 
         case K_SEQ_STMT:
@@ -478,6 +458,44 @@ static void machine(void)
         default:
             err_simple("Internal error: bad continuation");
         }
+        continue;
+
+    collect:
+        /* Push the values of the inputs in ca_rem (the call tree is
+           already on the stack below them). Simple inputs - numbers,
+           literals, variables - are evaluated on the spot; at the first
+           nested call a K_ARG frame is pushed and the machine evaluates
+           that call. When all are in, apply the call. */
+        for (; ca_rem != NIL; ca_rem = cdr(ca_rem)) {
+            obj x = car(ca_rem), v;
+            if (!is_node(x)) {
+                v = x;
+            } else {
+                switch (node_tag(x)) {
+                case T_TCONST:
+                    v = node_a(x);
+                    break;
+                case T_TVAR:
+                    v = node_a(node_a(x));
+                    if (v == UNBOUND)
+                        err_no_value(node_b(x));
+                    break;
+                case T_TCALL:
+                    spush(ca_tree);
+                    spush(ca_rem);
+                    spush(K_ARG);
+                    expr = x;
+                    eval_mode = true;
+                    goto next;
+                default:
+                    v = x;   /* number */
+                    break;
+                }
+            }
+            spush(v);
+        }
+        apply(ca_tree, node_extra(ca_tree));
+    next:;
     }
 }
 

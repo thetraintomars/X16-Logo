@@ -137,6 +137,8 @@ BANKSAFE void node_set_byte(obj h, uint8_t plane, uint8_t v)
     mem_bank_set(saved);
 }
 
+#if !defined(HAL_X16)
+/* on the X16 node_tag/extra/a/b/c are in core/raw_x16.s */
 static BANKSAFE obj rd_field(obj h, uint8_t lo)
 {
     PROF(node_rd);
@@ -146,6 +148,8 @@ static BANKSAFE obj rd_field(obj h, uint8_t lo)
     return v;
 }
 
+#endif
+
 static BANKSAFE void wr_field(obj h, uint8_t lo, obj v)
 {
     PROF(node_wr);
@@ -154,12 +158,14 @@ static BANKSAFE void wr_field(obj h, uint8_t lo, obj v)
     mem_bank_set(saved);
 }
 
+#if !defined(HAL_X16)
 uint8_t node_tag(obj h) { return node_byte(h, P_TAG) & 0x7F; }
 uint8_t node_extra(obj h) { return node_byte(h, P_EXTRA); }
-void node_set_extra(obj h, uint8_t v) { node_set_byte(h, P_EXTRA, v); }
 obj node_a(obj h) { return rd_field(h, P_ALO); }
 obj node_b(obj h) { return rd_field(h, P_BLO); }
 obj node_c(obj h) { return rd_field(h, P_CLO); }
+#endif
+void node_set_extra(obj h, uint8_t v) { node_set_byte(h, P_EXTRA, v); }
 void node_set_a(obj h, obj v) { wr_field(h, P_ALO, v); }
 void node_set_b(obj h, obj v) { wr_field(h, P_BLO, v); }
 void node_set_c(obj h, obj v) { wr_field(h, P_CLO, v); }

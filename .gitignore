@@ -13,3 +13,7 @@ dump.bin
 
 # macOS metadata on exFAT/FAT volumes
 ._*
+
+# personal Claude Code settings (beep hook)
+/.claude/settings.local.json
+/.claude/*.wav

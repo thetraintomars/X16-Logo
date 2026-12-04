@@ -185,6 +185,22 @@ another language (see §11, Forth), and free of GC interactions.
       5000-deep tail loop 12.2 s (≈2.4 ms per user-procedure call, the
       first thing to speed up). Not done yet: moving buffers into golden RAM
       `$0400–$07FF`.
+- [x] **Speed-up round 1** (after Step 3). Profiled with an x16emu
+      instruction trace mapped to functions and source lines
+      (`-trace`, diffing `loop 0` against `loop 50`). Changes: heap and
+      stack accessors hand-written in 65C02 assembly (`src/core/raw_x16.s`;
+      the C versions remain for the host build), argument collection folded
+      into the evaluator loop (it was a separate function whose register
+      save/restore cost more than its work), procedure-cache check done
+      resident, fast path for `IF` on TRUE/FALSE.
+      *Result:* tail loop 12.2 → 7.3 s, `fib 15` 7.1 → 4.5 s, 1000×`REPEAT`
+      1.5 → 1.0 s, list build 2.0 → 1.3 s (≈1.6× overall); ≈4,000
+      instructions per user-procedure call, about half of them in ~100
+      stack/heap accesses.
+      *Next ideas, not done:* a small argument stack in low RAM (inputs
+      being collected), saved into the procedure frame on a call, to cut
+      most banked stack traffic; force zero-page addressing in
+      `raw_x16.s`; eventually the evaluator's inner loop in assembly.
 - [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
       sprite turtle, split screen. Graphics HAL built around a per-mode
       table (see §5) so 640×480 can be added later. Turtle engine goes in

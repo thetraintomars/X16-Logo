@@ -15,7 +15,14 @@ for t in "$@"; do
     log=$(mktemp)
     "$X16EMU" -fsroot "$DIR" -prg "$DIR/LOGO.PRG" -run -echo iso >"$log" 2>&1 &
     pid=$!
-    until grep -q "@@BEGIN@@" "$log"; do sleep 0.02; done
+    for _ in $(seq 3000); do   # give up after ~60 s (e.g. a broken build)
+        grep -q "@@BEGIN@@" "$log" && break
+        sleep 0.02
+    done
+    if ! grep -q "@@BEGIN@@" "$log"; then
+        echo "$(basename "$t"): program never started"
+        kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$log"; continue
+    fi
     t0=$(now)
     until grep -q "@@END@@" "$log" || ! kill -0 "$pid" 2>/dev/null; do sleep 0.02; done
     t1=$(now)
