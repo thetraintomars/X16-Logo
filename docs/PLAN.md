@@ -28,14 +28,14 @@ $A000-$BFFF  BANKED WINDOW                                      [as built]
    bank 0      KERNAL reserved
    banks 1-6   code banks from LOGO.BNK (1 front end, 2 arith, 3 prims;
                4-6 reserved for turtle, sound, editor)
-   banks 7-10  evaluator stack (16,384 16-bit entries)
-   banks 11-42 node heap: up to 32 banks → 32,768 handles × 8 bytes
+   banks 7-14  evaluator stack (32,512 16-bit entries)
+   banks 15-46 node heap: up to 32 banks → 32,768 handles × 8 bytes
    next        flood-fill stack, sound queue, edit buffer
 ```
 
 Handles are 15 bits (the top bit marks an immediate small integer), so the
 heap tops out at 32,768 nodes = 256 KB. A 512 KB machine (64 banks) gets the
-full heap; the minimum is 19 banks (152 KB) with an 8-bank heap. See
+full heap; the minimum is 23 banks (184 KB) with an 8-bank heap. See
 `src/core/memmap.h`.
 
 Rules:

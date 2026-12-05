@@ -5,6 +5,10 @@
 ; the C versions in core/heapraw.h, core/stack.h and core/heap.c, which the
 ; host build still uses, so the golden tests cover the logic.
 ;
+; Zero-page operands are written mos8(...) so the assembler uses the
+; 2-byte zero-page forms (the linker rejects them if a symbol is not in
+; zero page).
+;
 ; llvm-mos calling convention: a 16-bit argument arrives in A (low) and
 ; X (high); a second 16-bit argument in __rc2/__rc3; a 16-bit result is
 ; returned in A/X. __rc2-__rc19 and Y may be clobbered.
@@ -22,28 +26,28 @@ RAM_BANK = $00
 ; ---- heap: map handle in A/X, leave pointer low byte in __rc4 ----------
 ; \base = high byte of the plane holding the low byte of the field
 .macro HMAP base
-        sta __rc4
+        sta mos8(__rc4)
         txa
         lsr
         lsr
         clc
-        adc heap_bank0
+        adc mos8(heap_bank0)
         sta RAM_BANK
         txa
         and #3
         ora #\base
-        sta __rc5
+        sta mos8(__rc5)
 .endm
 
 ; read the 16-bit field whose low-byte plane starts at \base
 .macro HREAD16 base
         HMAP \base
-        lda (__rc4)
+        lda (mos8(__rc4))
         tay
-        lda __rc5
+        lda mos8(__rc5)
         ora #4
-        sta __rc5
-        lda (__rc4)
+        sta mos8(__rc5)
+        lda (mos8(__rc4))
         tax
         tya
         rts
@@ -70,7 +74,7 @@ hraw_c:
         .globl hraw_tag
 hraw_tag:
         HMAP $A0
-        lda (__rc4)
+        lda (mos8(__rc4))
         and #$7F
         rts
 
@@ -78,7 +82,7 @@ hraw_tag:
         .globl hraw_extra
 hraw_extra:
         HMAP $A4
-        lda (__rc4)
+        lda (mos8(__rc4))
         rts
 
 ; hraw_set_a(obj h /*A/X*/, obj v /*__rc2/__rc3*/)
@@ -86,13 +90,13 @@ hraw_extra:
         .globl hraw_set_a
 hraw_set_a:
         HMAP $A8
-        lda __rc2
-        sta (__rc4)
-        lda __rc5
+        lda mos8(__rc2)
+        sta (mos8(__rc4))
+        lda mos8(__rc5)
         ora #4
-        sta __rc5
-        lda __rc3
-        sta (__rc4)
+        sta mos8(__rc5)
+        lda mos8(__rc3)
+        sta (mos8(__rc4))
         rts
 
 ; ---- public accessors (restore the caller's RAM bank) ------------------
@@ -101,12 +105,12 @@ hraw_set_a:
         ldy RAM_BANK
         phy
         HMAP \base
-        lda (__rc4)
+        lda (mos8(__rc4))
         tay
-        lda __rc5
+        lda mos8(__rc5)
         ora #4
-        sta __rc5
-        lda (__rc4)
+        sta mos8(__rc5)
+        lda (mos8(__rc4))
         tax
         pla
         sta RAM_BANK
@@ -137,7 +141,7 @@ node_tag:
         HMAP $A0
         pla
         tay
-        lda (__rc4)
+        lda (mos8(__rc4))
         sty RAM_BANK
         and #$7F
         rts
@@ -150,7 +154,7 @@ node_extra:
         HMAP $A4
         pla
         tay
-        lda (__rc4)
+        lda (mos8(__rc4))
         sty RAM_BANK
         rts
 
@@ -158,19 +162,19 @@ node_extra:
 
 ; map entry index in A/X: pointer to its low byte in __rc4/__rc5
 .macro SMAP
-        sta __rc4
+        sta mos8(__rc4)
         txa
         lsr
         lsr
         lsr
         lsr
         clc
-        adc stack_bank0
+        adc mos8(stack_bank0)
         sta RAM_BANK
         txa
         and #$0F
         ora #$A0
-        sta __rc5
+        sta mos8(__rc5)
 .endm
 
 ; obj sraw_get(uint16_t i)
@@ -178,12 +182,12 @@ node_extra:
         .globl sraw_get
 sraw_get:
         SMAP
-        lda (__rc4)
+        lda (mos8(__rc4))
         tay
-        lda __rc5
+        lda mos8(__rc5)
         ora #$10
-        sta __rc5
-        lda (__rc4)
+        sta mos8(__rc5)
+        lda (mos8(__rc4))
         tax
         tya
         rts
@@ -193,29 +197,29 @@ sraw_get:
         .globl sraw_set
 sraw_set:
         SMAP
-        lda __rc2
-        sta (__rc4)
-        lda __rc5
+        lda mos8(__rc2)
+        sta (mos8(__rc4))
+        lda mos8(__rc5)
         ora #$10
-        sta __rc5
-        lda __rc3
-        sta (__rc4)
+        sta mos8(__rc5)
+        lda mos8(__rc3)
+        sta (mos8(__rc4))
         rts
 
 ; void sraw_push(obj v /*A/X*/)
         .section .text.sraw_push,"ax",@progbits
         .globl sraw_push
 sraw_push:
-        ldy stack_sp+1
-        cpy #$40                ; STACK_MAX = $4000
+        ldy mos8(stack_sp+1)
+        cpy #$7F                ; STACK_MAX = $7F00
         bcs 1f
-        sta __rc2
-        stx __rc3
-        lda stack_sp
-        ldx stack_sp+1
-        inc stack_sp
+        sta mos8(__rc2)
+        stx mos8(__rc3)
+        lda mos8(stack_sp)
+        ldx mos8(stack_sp+1)
+        inc mos8(stack_sp)
         bne 2f
-        inc stack_sp+1
+        inc mos8(stack_sp+1)
 2:      jmp sraw_set
 1:      jmp stack_overflow
 
@@ -223,10 +227,10 @@ sraw_push:
         .section .text.sraw_pop,"ax",@progbits
         .globl sraw_pop
 sraw_pop:
-        lda stack_sp
+        lda mos8(stack_sp)
         bne 1f
-        dec stack_sp+1
-1:      dec stack_sp
-        lda stack_sp
-        ldx stack_sp+1
+        dec mos8(stack_sp+1)
+1:      dec mos8(stack_sp)
+        lda mos8(stack_sp)
+        ldx mos8(stack_sp+1)
         jmp sraw_get

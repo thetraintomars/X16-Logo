@@ -1,0 +1,60 @@
+ta defined
+tb defined
+tc defined
+zz 1 zz
+gx gy gz
+sa defined
+sb defined
+1 1 gz
+gx gy gz
+ping defined
+pong defined
+3
+gx gy gz
+dup defined
+2
+gx
+loc defined
+lx ly2 gz
+gx gy gz
+outer defined
+inner defined
+o+++++
+gx
+boom defined
+quotient doesn't like 0 as input  in boom
+gx gy changed
+boom2 defined
+I don't know how to nosuch  in boom2
+gx gy changed
+nest defined
+n654321
+gx
+many defined
+8 7 6 5 4 3 2 1
+manyrec defined
+20110
+depth defined
+1800
+gx gy gz
+zero defined
+noout defined
+20
+33
+3 12 [10 [10]] 10
+14
+no-output
+noout didn't output to sum
+no-output
+noout didn't output to sum
+no-output
+noout didn't output to sum
+no-output
+noout didn't output to sum
+no-output
+noout didn't output to list
+10
+-13
+16384
+-16385
+0

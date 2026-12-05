@@ -6,8 +6,8 @@
 #define CODE_BANK0     1    /* code banks 1-6 (see bank.h), from LOGO.BNK */
 #define CODE_BANKS_MAX 6
 #define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 7  */
-#define STACK_BANKS    4    /* evaluator stack: 16384 entries            */
-#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 11 */
+#define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
+#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 15 */
 #define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
 #define HEAP_BANKS_MIN 8
 #define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)

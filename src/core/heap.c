@@ -20,7 +20,7 @@
 
 #define BANKSAFE __attribute__((noinline))
 
-uint8_t         heap_bank0;
+ZEROPAGE uint8_t heap_bank0;   /* used by core/raw_x16.s */
 static uint16_t heap_n;      /* number of handle slots, incl. reserved 0-2 */
 static obj      freelist;
 static uint16_t nfree;
@@ -34,7 +34,7 @@ struct prof_counts prof;
 static const uint8_t trace_mask[T__COUNT] = {
     [T_FREE] = 0, [T_SPECIAL] = 0, [T_CONS] = 3, [T_WORD] = 7, [T_STR] = 4,
     [T_BIND] = 7, [T_INT] = 0, [T_FLOAT] = 0, [T_PROC] = 7, [T_TCONST] = 1,
-    [T_TVAR] = 3, [T_TCALL] = 3,
+    [T_TVAR] = 3, [T_TCALL] = 7,
 };
 
 static void init_node(volatile uint8_t *p, uint8_t tag, obj a, obj b, obj c)

@@ -58,7 +58,7 @@ the X16 build (per function and per source line) from an emulator trace.
 
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
-`LOAD "LOGO.PRG"` and `RUN`. At least 152 KB of banked RAM is needed;
+`LOAD "LOGO.PRG"` and `RUN`. At least 184 KB of banked RAM is needed;
 512 KB or more gives the full 256 KB heap.
 
 ### Host build environment variables

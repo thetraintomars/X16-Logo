@@ -14,7 +14,7 @@
 #include "core/obj.h"
 #include "hal/hal.h"
 
-#define STACK_MAX 16384u   /* entries; indices fit in a fixnum */
+#define STACK_MAX 0x7F00u  /* entries; saved indices fit in a fixnum (see enc() in eval.c) */
 
 /* number of entries in use; linker name stack_sp, since "sp" is a
    register name to the assembler (core/raw_x16.s uses it) */

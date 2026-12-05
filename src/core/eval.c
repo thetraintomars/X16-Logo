@@ -10,16 +10,21 @@
  *
  * Stack frames (top of stack on the right):
  *
- *   argument collection  [tree][v1..vk][tree][rem][K_ARG]
+ *   argument collection  [tree][v_0..v_i-1][K_ARG+i]   (input i pending)
  *   instruction list     [rem][K_SEQ_STMT | K_SEQ_RUN]
- *   procedure call       [prev_fp][prev_rp][proc][saved][K_PROCRET]  <- fp
+ *   procedure call       [old_0..old_k-1][prev_fp][prev_rp][proc][saved][binds][K_PROCRET+k]  <- fp
  *   repeat               [prev_rp][count][i][trees][K_REPEAT]        <- rp
  *   top level            [K_DONE]
  *
  * Variables use shallow dynamic binding: a binding node holds the current
- * value, and each procedure frame keeps an alist of (binding . old value)
- * to restore when it returns. Calls in tail position (last instruction of
- * a body, or the input to OUTPUT) reuse the caller's frame.
+ * value, and each procedure frame remembers the old values to restore when
+ * it returns. `binds` is the list of input bindings of the procedure that
+ * created the frame, and old_i is the value binds[i] had before the call.
+ * Bindings saved later in the same frame (LOCAL, or a tail call to a
+ * procedure with other inputs) go on the `saved` alist of
+ * (binding . old value), allocated on the heap. Calls in tail position
+ * (last instruction of a body, or the input to OUTPUT) reuse the caller's
+ * frame.
  *
  * Every stack entry is a handle or a fixnum, so the GC can scan it blindly.
  */
@@ -45,17 +50,34 @@
 #define node_c hraw_c
 #define node_tag hraw_tag
 #define node_extra hraw_extra
+/* heap.h's type tests call the bank-restoring node_tag; use raw ones */
+#define is_tag(o, t) (is_node(o) && hraw_tag(o) == (t))
+#define is_list(o) ((o) == NIL || is_tag((o), T_CONS))
+#define is_word(o) is_tag((o), T_WORD)
 #define node_set_a hraw_set_a
 #define BANKSAFE __attribute__((noinline))
 
 #define K_DONE     FIXC(1)
-#define K_ARG      FIXC(2)
 #define K_SEQ_STMT FIXC(3)   /* a value left over is an error          */
 #define K_SEQ_RUN  FIXC(4)   /* the last value is passed to the caller */
-#define K_PROCRET  FIXC(5)
+/* K_PROCRET+k: return from a procedure whose frame has k old values */
+#define K_PROCRET0    FIXC(64)
+#define K_PROCRETLAST FIXC(64 + ARGS_MAX)
 #define K_REPEAT   FIXC(6)
+/* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
+   it; the value in val is input i */
+#define K_ARG0     FIXC(16)
+#define K_ARGLAST  FIXC(16 + ARGS_MAX)
 
 #define NONE 0xFFFFu
+
+/* procedure frame slots, relative to fp (which holds K_PROCRET+k) */
+#define F_BINDS   1
+#define F_SAVED   2
+#define F_PROC    3
+#define F_PREV_RP 4
+#define F_PREV_FP 5
+#define F_FIXED   5   /* slots below K_PROCRET+k before the old values */
 
 static obj expr, val;
 static uint16_t fp = NONE, rp = NONE;
@@ -65,11 +87,14 @@ obj pargs[ARGS_MAX];
 uint8_t pargc;
 uint8_t cur_prim;
 
-static inline obj enc(uint16_t i) { return mkfix(i == NONE ? -1 : (int16_t)i); }
+/* Stack indices kept on the stack itself (saved fp / rp) are fixnums,
+   so the GC can scan the stack blindly. Using the whole fixnum range
+   (index - 16384) allows indices up to 32766; NONE is the largest fixnum. */
+static inline obj enc(uint16_t i) { return mkfix(i == NONE ? FIX_MAX : (int16_t)(i - 16384)); }
 static inline uint16_t dec(obj o)
 {
     int16_t v = fixval(o);
-    return v < 0 ? NONE : (uint16_t)v;
+    return v == FIX_MAX ? NONE : (uint16_t)(v + 16384);
 }
 
 /* ---- list -> trees cache (for RUN, IF, REPEAT lists) ----------------- */
@@ -132,21 +157,36 @@ static bool in_alist(obj key, obj alist)
     return false;
 }
 
-static void save_binding(obj b)
+static bool in_list(obj x, obj l)
 {
-    /* saved list lives in the frame at fp-1, so it stays rooted */
-    obj saved = sget(fp - 1);
-    if (in_alist(b, saved))
-        return;
-    sset(fp - 1, cons(cons(b, node_a(b)), saved));
+    for (; l != NIL; l = cdr(l))
+        if (car(l) == x)
+            return true;
+    return false;
 }
 
-static void restore_frame(uint16_t f)
+/* Remember b's current value in the frame at fp, unless the frame already
+   restores b. The alist lives in the frame, so it stays rooted. */
+static void save_binding(obj b)
 {
-    for (obj s = sget(f - 1); s != NIL; s = cdr(s)) {
+    if (in_list(b, sget(fp - F_BINDS)))
+        return;
+    obj saved = sget(fp - F_SAVED);
+    if (in_alist(b, saved))
+        return;
+    sset(fp - F_SAVED, cons(cons(b, node_a(b)), saved));
+}
+
+/* Put back every value the frame at f (with k old values) saved. */
+static void restore_frame(uint16_t f, uint8_t k)
+{
+    for (obj s = sget(f - F_SAVED); s != NIL; s = cdr(s)) {
         obj pr = car(s);
         node_set_a(car(pr), cdr(pr));
     }
+    uint16_t j = (uint16_t)(f - F_FIXED - k);
+    for (obj b = sget(f - F_BINDS); b != NIL; b = cdr(b))
+        node_set_a(car(b), sget(j++));
 }
 
 static obj as_runlist(obj x)
@@ -174,6 +214,17 @@ static bool truth(obj x)
     err_bad_input(x);
 }
 
+/* input i of call tree t with n inputs (see T_TCALL in obj.h) */
+static obj call_arg(obj t, uint8_t n, uint8_t i)
+{
+    if (n <= 2)
+        return i == 0 ? node_b(t) : node_c(t);
+    obj l = node_b(t);
+    while (i--)
+        l = cdr(l);
+    return car(l);
+}
+
 static bool is_output_call(obj tree)
 {
     obj p = node_a(tree);
@@ -197,9 +248,12 @@ static void user_call(obj proc)
 
     bool tail = false;
     if (fp != NONE) {
-        if (sp >= 3 && sget(sp - 1) == K_ARG) {
-            /* the input to OUTPUT: nothing else happens in this frame */
-            if (cdr(sget(sp - 2)) == NIL && is_output_call(sget(sp - 3)))
+        obj top = sget(sp - 1);
+        if (top >= K_ARG0 && top <= K_ARGLAST) {
+            /* the (last) input to OUTPUT: nothing else happens in this frame */
+            uint8_t i = (uint8_t)(top - K_ARG0);
+            obj t = sget((uint16_t)(sp - 2 - i));
+            if (i + 1 == node_extra(t) && is_output_call(t))
                 tail = true;
         } else {
             /* last instruction of the body (possibly inside RUN/IF lists) */
@@ -214,18 +268,26 @@ static void user_call(obj proc)
 
     if (tail) {
         sp = fp + 1;
-        rp = dec(sget(fp - 3));
-        sset(fp - 2, proc);
+        rp = dec(sget(fp - F_PREV_RP));
+        sset(fp - F_PROC, proc);
+        /* a self tail call has the same binds: nothing new to save */
+        if (binds != sget(fp - F_BINDS))
+            for (obj b = binds; b != NIL; b = cdr(b))
+                save_binding(car(b));
     } else {
+        /* all pushes before any binding changes, so a stack overflow
+           part way leaves nothing to undo */
+        uint8_t k = 0;
+        for (obj b = binds; b != NIL; b = cdr(b), ++k)
+            spush(node_a(car(b)));
         spush(enc(fp));
         spush(enc(rp));
         spush(proc);
         spush(NIL);
-        spush(K_PROCRET);
+        spush(binds);
+        spush(K_PROCRET0 + k);
         fp = sp - 1;
     }
-    for (obj b = binds; b != NIL; b = cdr(b))
-        save_binding(car(b));
     uint8_t i = 0;
     for (obj b = binds; b != NIL; b = cdr(b))
         node_set_a(car(b), pargs[i++]);
@@ -315,17 +377,19 @@ static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
     if (!IS_FIX(a) || !IS_FIX(b))
         return false;
     int16_t x = fixval(a), y = fixval(b);
-    switch (idx) {
-    case P_SUM:            val = num_from_i32((int32_t)x + y); break;
-    case P_DIFFERENCE:     val = num_from_i32((int32_t)x - y); break;
-    case P_PRODUCT:        val = num_from_i32((int32_t)x * y); break;
-    case P_EQUALP:         val = x == y ? w_true : w_false; break;
-    case P_NOTEQUALP:      val = x != y ? w_true : w_false; break;
-    case P_LESSP:          val = x < y ? w_true : w_false; break;
-    case P_GREATERP:       val = x > y ? w_true : w_false; break;
-    case P_LESSEQUALP:     val = x <= y ? w_true : w_false; break;
-    case P_GREATEREQUALP:  val = x >= y ? w_true : w_false; break;
-    default:               return false;
+    if (idx >= P_EQUALP) {
+        /* bit 0: x < y, bit 1: x == y, bit 2: x > y; one mask per operator
+           in prims.h order: = <> < > <= >= */
+        static const uint8_t accept[] = {2, 5, 1, 4, 3, 6};
+        uint8_t c = x < y ? 1 : x == y ? 2 : 4;
+        val = accept[idx - P_EQUALP] & c ? w_true : w_false;
+    } else if (idx == P_SUM || idx == P_DIFFERENCE) {
+        int16_t r = idx == P_SUM ? x + y : x - y;   /* fixnums: no overflow */
+        val = r >= FIX_MIN && r <= FIX_MAX ? mkfix(r) : num_from_i32(r);
+    } else if (idx == P_PRODUCT) {
+        val = num_from_i32((int32_t)x * y);
+    } else {
+        return false;
     }
     sp -= 3;   /* two inputs and the call tree */
     eval_mode = false;
@@ -366,7 +430,8 @@ static inline __attribute__((always_inline)) void apply(obj tree, uint8_t n)
 
 static void machine(void)
 {
-    obj ca_tree, ca_rem;   /* call being collected, inputs still to do */
+    obj ca_tree, ca_rem = NIL;   /* call being collected; n > 2: list cursor */
+    uint8_t ca_n, ca_i;          /* its number of inputs; next input */
     for (;;) {
         if (eval_mode) {
             obj e = expr;
@@ -387,7 +452,8 @@ static void machine(void)
             case T_TCALL:
                 spush(e);
                 ca_tree = e;
-                ca_rem = node_b(e);
+                ca_n = node_extra(e);
+                ca_i = 0;
                 goto collect;
             default:
                 val = e;   /* number */
@@ -398,41 +464,48 @@ static void machine(void)
         }
 
         obj k = spop();
+        if (k >= K_ARG0 && k <= K_ARGLAST) {
+            ca_i = (uint8_t)(k - K_ARG0);
+            ca_tree = sget((uint16_t)(sp - 1 - ca_i));
+            ca_n = node_extra(ca_tree);
+            if (val == NOVALUE)
+                err_didnt_output(node_a(call_arg(ca_tree, ca_n, ca_i)), node_a(ca_tree));
+            spush(val);
+            ++ca_i;
+            goto collect;
+        }
+        if (k >= K_PROCRET0 && k <= K_PROCRETLAST) {
+            /* sp == fp now (the code popped) */
+            uint8_t nk = (uint8_t)(k - K_PROCRET0);
+            uint16_t f = sp;
+            restore_frame(f, nk);
+            rp = dec(sget(f - F_PREV_RP));
+            fp = dec(sget(f - F_PREV_FP));
+            sp = (uint16_t)(f - F_FIXED - nk);
+            continue;
+        }
         switch (k) {
         case K_DONE:
             return;
 
-        case K_ARG: {
-            obj rem = spop();
-            obj tree = spop();
-            if (val == NOVALUE)
-                err_didnt_output(node_a(car(rem)), node_a(tree));
-            spush(val);
-            ca_tree = tree;
-            ca_rem = cdr(rem);
-            goto collect;
-        }
-
         case K_SEQ_STMT:
         case K_SEQ_RUN: {
-            obj rem = spop();
+            /* [rem][k]: k is popped; update rem in place and, if there is
+               more to do, re-push k (its entry above sp is unchanged) */
+            obj rem = sget(sp - 1);
             if (val != NOVALUE && (rem != NIL || k == K_SEQ_STMT))
                 err_dont_say(val);
             if (rem != NIL) {
-                spush(cdr(rem));
-                spush(k);
+                sset(sp - 1, cdr(rem));
+                ++sp;
                 expr = car(rem);
                 eval_mode = true;
+            } else {
+                --sp;
             }
             break;
         }
 
-        case K_PROCRET:
-            restore_frame(sp);   /* saved alist is at sp-1 */
-            sp -= 4;
-            rp = dec(sget(sp + 1));
-            fp = dec(sget(sp));
-            break;
 
         case K_REPEAT: {
             /* [prev_rp][count][i][trees] at sp-4 .. sp-1 */
@@ -461,13 +534,24 @@ static void machine(void)
         continue;
 
     collect:
-        /* Push the values of the inputs in ca_rem (the call tree is
-           already on the stack below them). Simple inputs - numbers,
+        /* Push the values of inputs ca_i.. of ca_tree (the tree and inputs
+           0..ca_i-1 are already on the stack). Simple inputs - numbers,
            literals, variables - are evaluated on the spot; at the first
-           nested call a K_ARG frame is pushed and the machine evaluates
-           that call. When all are in, apply the call. */
-        for (; ca_rem != NIL; ca_rem = cdr(ca_rem)) {
-            obj x = car(ca_rem), v;
+           nested call K_ARG+i is pushed and the machine evaluates that
+           call. When all are in, apply the call. */
+        if (ca_n > 2) {
+            ca_rem = node_b(ca_tree);
+            for (uint8_t j = 0; j < ca_i; ++j)
+                ca_rem = cdr(ca_rem);
+        }
+        for (; ca_i < ca_n; ++ca_i) {
+            obj x, v;
+            if (ca_n <= 2) {
+                x = ca_i == 0 ? node_b(ca_tree) : node_c(ca_tree);
+            } else {
+                x = car(ca_rem);
+                ca_rem = cdr(ca_rem);
+            }
             if (!is_node(x)) {
                 v = x;
             } else {
@@ -481,9 +565,7 @@ static void machine(void)
                         err_no_value(node_b(x));
                     break;
                 case T_TCALL:
-                    spush(ca_tree);
-                    spush(ca_rem);
-                    spush(K_ARG);
+                    spush(K_ARG0 + ca_i);
                     expr = x;
                     eval_mode = true;
                     goto next;
@@ -494,7 +576,7 @@ static void machine(void)
             }
             spush(v);
         }
-        apply(ca_tree, node_extra(ca_tree));
+        apply(ca_tree, ca_n);
     next:;
     }
 }
@@ -525,8 +607,8 @@ BANKSAFE void eval_reset(void)
 {
     uint8_t saved = mem_bank_get();
     while (fp != NONE) {
-        restore_frame(fp);
-        fp = dec(sget(fp - 4));
+        restore_frame(fp, (uint8_t)(sget(fp) - K_PROCRET0));
+        fp = dec(sget(fp - F_PREV_FP));
     }
     eval_init();
     mem_bank_set(saved);
@@ -535,7 +617,7 @@ BANKSAFE void eval_reset(void)
 BANKSAFE obj eval_current_proc(void)
 {
     uint8_t saved = mem_bank_get();
-    obj p = fp == NONE ? NIL : sget(fp - 2);
+    obj p = fp == NONE ? NIL : sget(fp - F_PROC);
     mem_bank_set(saved);
     return p;
 }

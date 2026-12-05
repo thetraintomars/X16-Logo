@@ -1,0 +1,138 @@
+; procedure frames: saving and restoring variables around calls
+
+make "x "gx
+make "y "gy
+make "z "gz
+
+; -- tail calls between procedures with different inputs share a frame
+to ta :x :n
+if :n = 0 [output (list :x :y :z)]
+output tb :n :n - 1
+end
+to tb :y :n
+if :n = 0 [output (list :x :y :z)]
+output tc "zz :n - 1
+end
+to tc :z :n
+if :n = 0 [output (list :x :y :z)]
+output ta :z :n - 1
+end
+print ta "start 7
+print (list :x :y :z)
+to sa :x :n
+if :n = 0 [print (list :x :y :z) stop]
+sb :n :n - 1
+end
+to sb :y :n
+sa :y :n
+end
+sa "s 5
+print (list :x :y :z)
+
+; -- the same procedure, alternating self and other tail calls, deep
+to ping :x :n
+if :n = 0 [output :x]
+if 0 = remainder :n 3 [output pong :n :n - 1]
+output ping :x :n - 1
+end
+to pong :y :n
+output ping :y :n
+end
+print ping "p 3000
+print (list :x :y :z)
+
+; -- an input named twice: the later input wins inside, both restored
+to dup :x :x
+output :x
+end
+print dup 1 2
+print :x
+
+; -- LOCAL on an input, on a global, and twice
+to loc :x
+local "x
+make "x "lx
+local "y
+make "y "ly
+local "y
+make "y "ly2
+output (list :x :y :z)
+end
+print loc "in
+print (list :x :y :z)
+
+; -- inputs seen by called procedures (dynamic scope) at depth
+to outer :x :n
+if :n = 0 [output inner]
+output outer word :x "+ :n - 1
+end
+to inner
+output :x
+end
+print outer "o 5
+print :x
+
+; -- errors unwind every frame and put every variable back
+to boom :x :y :n
+if :n = 0 [make "z "changed  output 1 / 0]
+output boom :n :x :n - 1
+end
+print boom "bx "by 50
+print (list :x :y :z)
+to boom2 :z :n
+if :n = 0 [local "x  make "x "lost  output nosuch]
+output 1 + boom2 :z :n - 1
+end
+print boom2 "bz 30
+print (list :x :y :z)
+make "z "gz
+
+; -- STOP / OUTPUT out of nested lists restore the right frames
+to nest :x :n
+if :n = 0 [output :x]
+repeat 2 [if repcount = 2 [output nest word :x :n :n - 1]]
+output "unreached
+end
+print nest "n 6
+print :x
+
+; -- a procedure with many inputs
+to many :a :b :c :d :e :f :g :h
+output (list :h :g :f :e :d :c :b :a)
+end
+print many 1 2 3 4 5 6 7 8
+to manyrec :a :b :c :d :n
+if :n = 0 [output (sum :a :b :c :d)]
+output :n + manyrec :b :c :d :a :n - 1
+end
+print manyrec 1 2 3 4 200
+
+; -- deep non-tail recursion uses the larger stack
+to depth :n
+if :n = 0 [output 0]
+output 1 + depth :n - 1
+end
+print depth 1800
+print (list :x :y :z)
+
+; -- call shapes: 0, 1, 2 and more inputs, nested calls at every position
+to zero
+output 10
+end
+to noout
+print "no-output
+end
+print sum zero zero
+print (sum zero 1 zero 2 zero)
+print (list (sum 1 2) (sum 3 (sum 4 5)) (list zero (list zero)) zero)
+print (sum (product 2 3) 4 (difference 10 zero) (sum (sum 1 1) (sum 1 1)))
+print sum 1 noout
+print sum noout 1
+print (sum 1 2 noout)
+print (sum 1 2 3 noout 5)
+print (list noout)
+print first (list zero 2 3 4)
+print -zero + -(sum 1 2)
+print 16383 + 1
+print -16384 - 1
+print 16000 + 16000 - 32000

@@ -16,9 +16,13 @@ struct prim {
     const char *name;
     prim_fn fn;
     uint8_t dflt, min, max;
-    uint8_t ctl;
-    uint8_t bank;   /* code bank holding fn (see core/bank.h) */
+    uint8_t ctl : 4;    /* CTL_* */
+    uint8_t bank : 4;   /* code bank holding fn (see core/bank.h) */
 };
+#if defined(HAL_X16)
+/* 8 bytes, so indexing the table is a shift (the evaluator does it per call) */
+_Static_assert(sizeof(struct prim) == 8, "struct prim should be 8 bytes");
+#endif
 
 /* call a primitive's function in its code bank (far.c) */
 obj prim_call(const struct prim *p);

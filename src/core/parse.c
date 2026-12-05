@@ -69,9 +69,12 @@ void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
     }
 }
 
+/* see T_TCALL in obj.h: up to two inputs are kept in the node itself */
 static obj mkcall(obj procref, obj args, uint8_t n)
 {
-    obj t = node_new(T_TCALL, procref, args, NIL);
+    obj t = n > 2 ? node_new(T_TCALL, procref, args, NIL)
+          : node_new(T_TCALL, procref, n > 0 ? car(args) : NIL,
+                     n > 1 ? car(cdr(args)) : NIL);
     node_set_extra(t, n);
     return t;
 }

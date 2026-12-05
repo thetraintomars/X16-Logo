@@ -47,6 +47,14 @@ bool     hal_load_code(uint8_t first, uint8_t n);
 void     mem_bank_set(uint8_t bank);
 uint8_t  mem_bank_get(void);
 
+/* ZEROPAGE: place a variable in zero page on the X16 (hand-written
+   assembly addresses it with 2-byte zero-page instructions) */
+#if defined(HAL_X16)
+#define ZEROPAGE __attribute__((section(".zp.bss")))
+#else
+#define ZEROPAGE
+#endif
+
 #if defined(HAL_X16)
 #define MEM_WINDOW ((volatile uint8_t *)0xA000)
 #else

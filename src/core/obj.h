@@ -51,7 +51,8 @@ enum {
                     c = cache (gen . (binds . trees))                     */
     T_TCONST,    /* tree: literal, a = value                              */
     T_TVAR,      /* tree: variable, a = binding, b = word (for messages)  */
-    T_TCALL,     /* tree: call, extra = #args, a = procref, b = arg trees */
+    T_TCALL,     /* tree: call, extra = #args n, a = procref; n <= 2: b, c =
+                    arg trees (NIL if absent); n > 2: b = list of arg trees */
     T__COUNT
 };
 

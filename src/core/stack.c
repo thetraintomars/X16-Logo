@@ -6,8 +6,8 @@
 
 #define BANKSAFE __attribute__((noinline))
 
-uint16_t sp;
-uint8_t stack_bank0;
+ZEROPAGE uint16_t sp;          /* used by core/raw_x16.s */
+ZEROPAGE uint8_t stack_bank0;
 
 void stack_init(uint8_t first_bank)
 {
