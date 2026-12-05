@@ -1,0 +1,21 @@
+; WINDOW lets the turtle leave the screen (lines are clipped); FENCE stops it
+window
+fd 500
+print pos
+home
+setxy 300 -200
+print pos
+fd 9000
+print pos
+fence
+home
+fence
+fd 500
+print pos
+fd 100
+print pos
+window
+cs setpc 4
+setxy -400 0 setxy 0 300 setxy 400 0 setxy 0 -300 setxy -400 0
+setpc 1 home rt 60 fd 1000
+ht

@@ -1,0 +1,60 @@
+/*
+ * turtle.h — the turtle engine (a language-neutral service, see PLAN §4).
+ *
+ * Plain integers only: no Logo objects, no evaluator calls, no heap. The
+ * Logo primitives in prims/graphics.c are thin wrappers; a future Forth
+ * could drive the same engine.
+ *
+ * Coordinates are 16.16 fixed point ("fix16"), origin at the centre of the
+ * screen, y up. Headings are fix16 degrees clockwise from north, kept in
+ * [0, 360). Screen pixel = (width/2 + round(x), height/2 - round(y)).
+ */
+#ifndef SERVICES_TURTLE_H
+#define SERVICES_TURTLE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef int32_t fix16;
+#define FIX16(n) ((fix16)(n) * 65536)
+/* Coordinates and distances are limited to +-TURTLE_LIMIT (25 screen
+   widths), so pixel coordinates and line terms fit in 16 bits. A move
+   that would end beyond it fails like a FENCE move. */
+#define TURTLE_LIMIT 8191
+
+/* what happens at the screen edge */
+enum { TURTLE_WRAP, TURTLE_WINDOW, TURTLE_FENCE };
+
+void  turtle_init(void);                /* clear screen, home, pen down, shown */
+void  turtle_clearscreen(void);         /* clean + home (no line drawn) */
+void  turtle_clean(void);               /* erase drawing, turtle stays */
+bool  turtle_home(void);                /* move to 0,0 and heading 0 */
+
+/* Movement draws a line when the pen is down. These return false, without
+   moving, if the move would leave the screen in FENCE mode. */
+bool  turtle_forward(fix16 dist);       /* negative = back */
+bool  turtle_setxy(fix16 x, fix16 y);
+void  turtle_right(fix16 deg);          /* negative = left */
+void  turtle_setheading(fix16 deg);
+
+fix16 turtle_x(void);
+fix16 turtle_y(void);
+fix16 turtle_heading(void);
+
+void  turtle_pen(bool down);
+bool  turtle_pendown(void);
+void  turtle_setcolor(uint8_t c);
+uint8_t turtle_color(void);
+void  turtle_show(bool shown);
+bool  turtle_shown(void);
+void  turtle_setmode(uint8_t mode);     /* TURTLE_WRAP / WINDOW / FENCE */
+bool  turtle_on_screen(void);           /* is the turtle's pixel on the screen? */
+uint8_t turtle_mode(void);
+
+/* sin and cos of a fix16 angle in degrees, as fix16 in [-1, 1]; exact
+   at whole degrees */
+fix16 fix16_sin(fix16 deg);
+fix16 fix16_cos(fix16 deg);
+fix16 fix16_mul(fix16 a, fix16 b);      /* b must be in [-1, 1] */
+
+#endif

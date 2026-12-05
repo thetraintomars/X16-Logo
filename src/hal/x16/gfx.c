@@ -1,7 +1,7 @@
 /* gfx.c — VERA bitmap drawing and the turtle sprite (X16).
  *
- * Step 1: straightforward per-pixel writes and software Bresenham.
- * Step 4 replaces gfx_line with the VERA FX line helper.
+ * Mode 0: 320x240x8 bitmap on layer 0. Per-pixel writes and software
+ * Bresenham (the same walk as the host build, so screen checksums match).
  */
 #include "hal/hal.h"
 #include "vera.h"
@@ -12,7 +12,7 @@ static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
     return VRAM_BITMAP + ((uint32_t)y << 8) + ((uint16_t)y << 6) + x;
 }
 
-void gfx_clear(uint8_t color)
+static void m0_clear(uint8_t color)
 {
     vera_addr0(VRAM_BITMAP, VERA_INC_1);
     /* 320*240 = 76800 = 300 * 256 */
@@ -24,7 +24,7 @@ void gfx_clear(uint8_t color)
     }
 }
 
-void gfx_plot(int16_t x, int16_t y, uint8_t color)
+static void m0_plot(int16_t x, int16_t y, uint8_t color)
 {
     if ((uint16_t)x >= GFX_WIDTH || (uint16_t)y >= GFX_HEIGHT)
         return;
@@ -32,7 +32,7 @@ void gfx_plot(int16_t x, int16_t y, uint8_t color)
     VERA.data0 = color;
 }
 
-void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+static void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
 {
     int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
     int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
@@ -41,13 +41,38 @@ void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
     int16_t err = dx + dy;
 
     for (;;) {
-        gfx_plot(x0, y0, color);
+        m0_plot(x0, y0, color);
         if (x0 == x1 && y0 == y1)
             break;
         int16_t e2 = err * 2;
         if (e2 >= dy) { err += dy; x0 += sx; }
         if (e2 <= dx) { err += dx; y0 += sy; }
     }
+}
+
+static uint8_t m0_read(int16_t x, int16_t y)
+{
+    if ((uint16_t)x >= GFX_WIDTH || (uint16_t)y >= GFX_HEIGHT)
+        return 0;
+    vera_addr0(pixel_addr((uint16_t)x, (uint8_t)y), VERA_INC_0);
+    return VERA.data0;
+}
+
+static const struct gfx_mode mode0 = {GFX_WIDTH, GFX_HEIGHT, m0_clear, m0_plot, m0_line, m0_read};
+const struct gfx_mode *gfx_mode = &mode0;
+
+uint32_t gfx_checksum(void)
+{
+    uint16_t s1 = 0, s2 = 0;
+    vera_addr0(VRAM_BITMAP, VERA_INC_1);
+    for (uint16_t row = 0; row < 300; ++row) {   /* 76800 = 300 * 256 */
+        uint8_t i = 0;
+        do {
+            s1 += VERA.data0;
+            s2 += s1;
+        } while (++i);
+    }
+    return ((uint32_t)s2 << 16) | s1;
 }
 
 /* ---- turtle sprite --------------------------------------------------- */

@@ -30,10 +30,10 @@ X16_PRG   := $(X16_DIR)/LOGO.PRG
 X16_BNK   := $(X16_DIR)/LOGO.BNK
 X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
-X16_BANKS := 1 2 3          # must match CODE_BANKS in src/core/bank.h
+X16_BANKS := 1 2 3 4        # must match CODE_BANKS in src/core/bank.h
 HOST_BIN  := $(BUILD)/host/logo
 
-COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/hal/*.c)
+COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
 ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile

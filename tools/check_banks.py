@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 
-ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call"}
+ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"}
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 

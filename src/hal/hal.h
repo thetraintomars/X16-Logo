@@ -62,12 +62,34 @@ extern uint8_t *hal_host_window;
 #define MEM_WINDOW (hal_host_window)
 #endif
 
-/* ---- graphics (320x240, 256 colours, origin top-left) ---------------- */
+/* ---- graphics (origin top-left) --------------------------------------
+ * Drawing goes through a table of per-mode routines (PLAN §5), so other
+ * modes (640x480 at 2 bpp, with dithering) can be added without touching
+ * callers. Mode 0 is 320x240 with 256 colours; GFX_WIDTH / GFX_HEIGHT are
+ * its size. Routines clip to the screen. */
 #define GFX_WIDTH  320
 #define GFX_HEIGHT 240
-void gfx_clear(uint8_t color);
-void gfx_plot(int16_t x, int16_t y, uint8_t color);   /* clipped */
-void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
+struct gfx_mode {
+    uint16_t width, height;
+    void    (*clear)(uint8_t color);
+    void    (*plot)(int16_t x, int16_t y, uint8_t color);
+    void    (*line)(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
+    uint8_t (*read)(int16_t x, int16_t y);    /* 0 off screen */
+};
+extern const struct gfx_mode *gfx_mode;       /* current mode */
+static inline uint16_t gfx_width(void) { return gfx_mode->width; }
+static inline uint16_t gfx_height(void) { return gfx_mode->height; }
+static inline void gfx_clear(uint8_t color) { gfx_mode->clear(color); }
+static inline void gfx_plot(int16_t x, int16_t y, uint8_t color) { gfx_mode->plot(x, y, color); }
+static inline void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+{
+    gfx_mode->line(x0, y0, x1, y1, color);
+}
+static inline uint8_t gfx_read(int16_t x, int16_t y) { return gfx_mode->read(x, y); }
+/* Adler-style checksum of every pixel in row order (s1 = sum of pixels,
+   s2 = sum of the running s1, both mod 2^16; result s2 << 16 | s1).
+   0 for a blank (all colour 0) screen. Used by the tests. */
+uint32_t gfx_checksum(void);
 
 /* ---- turtle sprite --------------------------------------------------- */
 void spr_show(bool visible);

@@ -30,7 +30,8 @@
 #define BANK_FRONT 1    /* reader, parser, REPL        */
 #define BANK_ARITH 2    /* arithmetic primitives        */
 #define BANK_PRIMS 3    /* data, logic, I/O primitives  */
-#define CODE_BANKS 3    /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_TURTLE 4   /* turtle engine and primitives */
+#define CODE_BANKS 4    /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */

@@ -12,6 +12,7 @@
 #define MATH(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_ARITH}
 #define PRIM(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_PRIMS}
 #define CTRL(n, c, d, lo, hi) {n, 0, d, lo, hi, c, 0}
+#define TURT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_TURTLE}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -96,6 +97,49 @@ const struct prim prims[] = {
     PRIM("repcount", p_repcount, 0, 0, 0),
     PRIM("wait", p_wait, 1, 1, 1),
     PRIM("bye", p_bye, 0, 0, 0),
+
+    /* turtle graphics */
+    TURT("forward", p_forward, 1, 1, 1),
+    TURT("fd", p_forward, 1, 1, 1),
+    TURT("back", p_back, 1, 1, 1),
+    TURT("bk", p_back, 1, 1, 1),
+    TURT("left", p_left, 1, 1, 1),
+    TURT("lt", p_left, 1, 1, 1),
+    TURT("right", p_right, 1, 1, 1),
+    TURT("rt", p_right, 1, 1, 1),
+    TURT("home", p_home, 0, 0, 0),
+    TURT("setxy", p_setxy, 2, 2, 2),
+    TURT("setx", p_setx, 1, 1, 1),
+    TURT("sety", p_sety, 1, 1, 1),
+    TURT("setpos", p_setpos, 1, 1, 1),
+    TURT("setheading", p_setheading, 1, 1, 1),
+    TURT("seth", p_setheading, 1, 1, 1),
+    TURT("xcor", p_xcor, 0, 0, 0),
+    TURT("ycor", p_ycor, 0, 0, 0),
+    TURT("pos", p_pos, 0, 0, 0),
+    TURT("heading", p_heading, 0, 0, 0),
+    TURT("clearscreen", p_clearscreen, 0, 0, 0),
+    TURT("cs", p_clearscreen, 0, 0, 0),
+    TURT("clean", p_clean, 0, 0, 0),
+    TURT("penup", p_penup, 0, 0, 0),
+    TURT("pu", p_penup, 0, 0, 0),
+    TURT("pendown", p_pendown, 0, 0, 0),
+    TURT("pd", p_pendown, 0, 0, 0),
+    TURT("pendownp", p_pendownp, 0, 0, 0),
+    TURT("pendown?", p_pendownp, 0, 0, 0),
+    TURT("setpencolor", p_setpencolor, 1, 1, 1),
+    TURT("setpc", p_setpencolor, 1, 1, 1),
+    TURT("pencolor", p_pencolor, 0, 0, 0),
+    TURT("pc", p_pencolor, 0, 0, 0),
+    TURT("showturtle", p_showturtle, 0, 0, 0),
+    TURT("st", p_showturtle, 0, 0, 0),
+    TURT("hideturtle", p_hideturtle, 0, 0, 0),
+    TURT("ht", p_hideturtle, 0, 0, 0),
+    TURT("shownp", p_shownp, 0, 0, 0),
+    TURT("shown?", p_shownp, 0, 0, 0),
+    TURT("wrap", p_wrap, 0, 0, 0),
+    TURT("window", p_window, 0, 0, 0),
+    TURT("fence", p_fence, 0, 0, 0),
 
     /* workspace */
     PRIM("recycle", p_recycle, 0, 0, 0),

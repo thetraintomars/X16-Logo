@@ -1,0 +1,292 @@
+/* turtle.c — the turtle engine (see turtle.h). Runs from code bank
+   BANK_TURTLE on the X16; calls only the resident HAL. */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank4.text" rodata = ".bank4.rodata"
+#endif
+
+#include "services/turtle.h"
+#include "hal/hal.h"
+
+#define ONE    65536L
+#define HALF   32768L
+
+static fix16 tx, ty, th;      /* position, heading */
+static bool  pen = true, shown = true;
+static uint8_t color = 1, mode = TURTLE_WRAP;
+
+/* ---- fixed-point trigonometry ----------------------------------------- */
+
+/* sin(d) * 65536 for whole degrees d = 0..90 */
+static const uint32_t sin_tab[91] = {
+    0, 1144, 2287, 3430, 4572, 5712, 6850, 7987,
+    9121, 10252, 11380, 12505, 13626, 14742, 15855, 16962,
+    18064, 19161, 20252, 21336, 22415, 23486, 24550, 25607,
+    26656, 27697, 28729, 29753, 30767, 31772, 32768, 33754,
+    34729, 35693, 36647, 37590, 38521, 39441, 40348, 41243,
+    42126, 42995, 43852, 44695, 45525, 46341, 47143, 47930,
+    48703, 49461, 50203, 50931, 51643, 52339, 53020, 53684,
+    54332, 54963, 55578, 56175, 56756, 57319, 57865, 58393,
+    58903, 59396, 59870, 60326, 60764, 61183, 61584, 61966,
+    62328, 62672, 62997, 63303, 63589, 63856, 64104, 64332,
+    64540, 64729, 64898, 65048, 65177, 65287, 65376, 65446,
+    65496, 65526, 65536,
+};
+
+/* angle reduced to [0, 360) degrees */
+static fix16 norm360(fix16 d)
+{
+    const fix16 full = FIX16(360);
+    if (d >= full || d < 0) {
+        d %= full;
+        if (d < 0)
+            d += full;
+    }
+    return d;
+}
+
+/* sin of r in [0, 90] degrees. Between whole degrees a, with f the
+   fraction in radians: sin(a + f) ~ sin a + f cos a - f^2/2 sin a
+   (error < 1e-6; cos a = sin(90 - a) from the same table). */
+static fix16 sin_q1(fix16 r)
+{
+    uint8_t i = (uint8_t)(r >> 16);
+    fix16 s = (fix16)sin_tab[i];
+    uint16_t f = (uint16_t)r;
+    if (!f)
+        return s;
+    fix16 c = (fix16)sin_tab[90 - i];
+    fix16 fr = ((fix16)f * 1144 + 32768) >> 16;   /* f degrees -> radians (pi/180 = 1144/65536) */
+    return s + fix16_mul(fr, c) - fix16_mul((fr * fr) >> 17, s);
+}
+
+fix16 fix16_sin(fix16 deg)
+{
+    deg = norm360(deg);
+    const fix16 q = FIX16(90);
+    if (deg <= q)
+        return sin_q1(deg);
+    if (deg <= 2 * q)
+        return sin_q1(2 * q - deg);
+    if (deg <= 3 * q)
+        return -sin_q1(deg - 2 * q);
+    return -sin_q1(4 * q - deg);
+}
+
+fix16 fix16_cos(fix16 deg) { return fix16_sin(norm360(deg) + FIX16(90)); }
+
+fix16 fix16_mul(fix16 a, fix16 b)
+{
+    bool neg = (a < 0) != (b < 0);
+    uint32_t ua = a < 0 ? (uint32_t)-a : (uint32_t)a;
+    uint32_t ub = b < 0 ? (uint32_t)-b : (uint32_t)b;   /* <= 65536 */
+    uint32_t r = (ua >> 16) * ub + (((ua & 0xFFFF) * ub) >> 16);
+    return neg ? -(fix16)r : (fix16)r;
+}
+
+/* ---- screen coordinates ------------------------------------------------ */
+
+/* Positions stay within +-TURTLE_LIMIT, so pixel coordinates (even off
+   screen, in WINDOW mode) and line-drawing terms fit in 16 bits. */
+
+static int16_t scr_w, scr_h;   /* current mode size */
+
+/* pixel column / row of a turtle coordinate (rounded) */
+static __attribute__((noinline)) int16_t px(fix16 x) { return (int16_t)((x + HALF) >> 16) + scr_w / 2; }
+static __attribute__((noinline)) int16_t py(fix16 y) { return scr_h / 2 - (int16_t)((y + HALF) >> 16); }
+
+static bool on_screen(int16_t x, int16_t y)
+{
+    return x >= 0 && y >= 0 && x < scr_w && y < scr_h;
+}
+
+/* Line in pixels, wrapping around the screen edges: the same Bresenham
+   walk as gfx_line, with each pixel wrapped. */
+static __attribute__((noinline)) void wrapped_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
+{
+    int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
+    int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
+    int8_t sx = x0 < x1 ? 1 : -1;
+    int8_t sy = y0 < y1 ? 1 : -1;
+    int16_t err = dx + dy;
+    int16_t cx = x0, cy = y0;   /* wrapped position (x0, y0 on screen) */
+    for (;;) {
+        gfx_plot(cx, cy, color);
+        if (x0 == x1 && y0 == y1)
+            break;
+        int16_t e2 = err * 2;
+        if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+            cx += sx;
+            if (cx == scr_w)
+                cx = 0;
+            else if (cx < 0)
+                cx = scr_w - 1;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+            cy += sy;
+            if (cy == scr_h)
+                cy = 0;
+            else if (cy < 0)
+                cy = scr_h - 1;
+        }
+    }
+}
+
+/* outcode for Cohen-Sutherland clipping */
+static uint8_t outcode(int16_t x, int16_t y)
+{
+    uint8_t c = 0;
+    if (x < 0) c |= 1;
+    else if (x >= scr_w) c |= 2;
+    if (y < 0) c |= 4;
+    else if (y >= scr_h) c |= 8;
+    return c;
+}
+
+/* a + (b - a) * (t - ta) / (tb - ta), the coordinate where a clipped
+   line crosses an edge */
+static __attribute__((noinline)) int16_t lerp(int16_t a, int16_t b, int16_t t, int16_t ta, int16_t tb)
+{
+    return a + (int16_t)((int32_t)(b - a) * (t - ta) / (tb - ta));
+}
+
+/* Line in pixels, clipped to the screen (WINDOW mode). */
+static __attribute__((noinline)) void clipped_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
+{
+    uint8_t c0 = outcode(x0, y0), c1 = outcode(x1, y1);
+    for (;;) {
+        if (!(c0 | c1)) {
+            gfx_line(x0, y0, x1, y1, color);
+            return;
+        }
+        if (c0 & c1)
+            return;   /* entirely off one side */
+        uint8_t c = c0 ? c0 : c1;
+        int16_t x, y;
+        if (c & 12) {
+            y = c & 8 ? scr_h - 1 : 0;
+            x = lerp(x0, x1, y, y0, y1);
+        } else {
+            x = c & 2 ? scr_w - 1 : 0;
+            y = lerp(y0, y1, x, x0, x1);
+        }
+        if (c == c0) {
+            x0 = x;
+            y0 = y;
+            c0 = outcode(x0, y0);
+        } else {
+            x1 = x;
+            y1 = y;
+            c1 = outcode(x1, y1);
+        }
+    }
+}
+
+static void place_sprite(void)
+{
+    if (shown)
+        spr_move(px(tx), py(ty));
+}
+
+/* v moved by whole multiples of size * ONE so that its pixel p lands in
+   [0, size); dir is +1 for x and -1 for y (rows count downwards) */
+static fix16 wrap_coord(fix16 v, int16_t p, int16_t size, int8_t dir)
+{
+    if (p >= 0 && p < size)
+        return v;
+    int16_t k = p >= 0 ? p / size : -((size - 1 - p) / size);
+    return v - (fix16)(k * dir) * size * ONE;
+}
+
+/* Move to (nx, ny), drawing if the pen is down. |nx|, |ny| <= 2 * LIMIT. */
+static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
+{
+    const fix16 lim = FIX16(TURTLE_LIMIT);
+    if (nx > lim || nx < -lim || ny > lim || ny < -lim)
+        return false;   /* keep positions within the limit */
+    int16_t x0 = px(tx), y0 = py(ty), x1 = px(nx), y1 = py(ny);
+    bool on = on_screen(x1, y1);
+    if (mode == TURTLE_FENCE && !on)
+        return false;
+
+    if (pen) {
+        if (mode == TURTLE_WRAP && !on)
+            wrapped_line(x0, y0, x1, y1);
+        else if (mode == TURTLE_WINDOW)
+            clipped_line(x0, y0, x1, y1);
+        else
+            gfx_line(x0, y0, x1, y1, color);
+    }
+
+    if (mode == TURTLE_WRAP) {
+        nx = wrap_coord(nx, x1, scr_w, 1);
+        ny = wrap_coord(ny, y1, scr_h, -1);
+    }
+    tx = nx;
+    ty = ny;
+    place_sprite();
+    return true;
+}
+
+/* ---- public interface ------------------------------------------------- */
+
+void turtle_init(void)
+{
+    scr_w = (int16_t)gfx_width();
+    scr_h = (int16_t)gfx_height();
+    pen = true;
+    shown = true;
+    color = 1;
+    mode = TURTLE_WRAP;
+    spr_show(true);
+    turtle_clearscreen();
+}
+
+void turtle_clean(void) { gfx_clear(0); }
+
+void turtle_clearscreen(void)
+{
+    turtle_clean();
+    tx = ty = th = 0;
+    place_sprite();
+}
+
+bool turtle_home(void)
+{
+    th = 0;
+    return move_to(0, 0);
+}
+
+bool turtle_forward(fix16 dist)
+{
+    return move_to(tx + fix16_mul(dist, fix16_sin(th)), ty + fix16_mul(dist, fix16_cos(th)));
+}
+
+bool turtle_setxy(fix16 x, fix16 y) { return move_to(x, y); }
+
+void turtle_right(fix16 deg) { th = norm360(th + norm360(deg)); }
+void turtle_setheading(fix16 deg) { th = norm360(deg); }
+
+fix16 turtle_x(void) { return tx; }
+fix16 turtle_y(void) { return ty; }
+fix16 turtle_heading(void) { return th; }
+
+void turtle_pen(bool down) { pen = down; }
+bool turtle_pendown(void) { return pen; }
+void turtle_setcolor(uint8_t c) { color = c; }
+uint8_t turtle_color(void) { return color; }
+
+void turtle_show(bool s)
+{
+    shown = s;
+    spr_show(s);
+    place_sprite();
+}
+
+bool turtle_shown(void) { return shown; }
+bool turtle_on_screen(void) { return on_screen(px(tx), py(ty)); }
+void turtle_setmode(uint8_t m) { mode = m; }
+uint8_t turtle_mode(void) { return mode; }

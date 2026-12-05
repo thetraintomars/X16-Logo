@@ -134,27 +134,46 @@ void mem_bank_set(uint8_t bank)
 uint8_t mem_bank_get(void) { return cur_bank; }
 
 /* ---- graphics -------------------------------------------------------- */
-void gfx_clear(uint8_t color) { memset(fb, color, sizeof fb); }
+static void m0_clear(uint8_t color) { memset(fb, color, sizeof fb); }
 
-void gfx_plot(int16_t x, int16_t y, uint8_t color)
+static void m0_plot(int16_t x, int16_t y, uint8_t color)
 {
     if ((uint16_t)x < GFX_WIDTH && (uint16_t)y < GFX_HEIGHT)
         fb[y][x] = color;
 }
 
-void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+static void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
 {
     int dx = abs(x1 - x0), dy = -abs(y1 - y0);
     int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     int err = dx + dy;
     for (;;) {
-        gfx_plot(x0, y0, color);
+        m0_plot(x0, y0, color);
         if (x0 == x1 && y0 == y1)
             break;
         int e2 = 2 * err;
         if (e2 >= dy) { err += dy; x0 += sx; }
         if (e2 <= dx) { err += dx; y0 += sy; }
     }
+}
+
+static uint8_t m0_read(int16_t x, int16_t y)
+{
+    return (uint16_t)x < GFX_WIDTH && (uint16_t)y < GFX_HEIGHT ? fb[y][x] : 0;
+}
+
+static const struct gfx_mode mode0 = {GFX_WIDTH, GFX_HEIGHT, m0_clear, m0_plot, m0_line, m0_read};
+const struct gfx_mode *gfx_mode = &mode0;
+
+uint32_t gfx_checksum(void)
+{
+    uint16_t s1 = 0, s2 = 0;
+    for (int y = 0; y < GFX_HEIGHT; ++y)
+        for (int x = 0; x < GFX_WIDTH; ++x) {
+            s1 = (uint16_t)(s1 + fb[y][x]);
+            s2 = (uint16_t)(s2 + s1);
+        }
+    return ((uint32_t)s2 << 16) | s1;
 }
 
 /* ---- sprite ---------------------------------------------------------- */

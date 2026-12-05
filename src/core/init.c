@@ -8,6 +8,8 @@
 #include "core/word.h"
 #include "prims/prims.h"
 
+void turtle_start(void);   /* far.c */
+
 bool logo_quit;
 
 void repl_quit(void) { logo_quit = true; }
@@ -27,5 +29,6 @@ int8_t logo_init(void)
     eval_init();
     words_init();
     prims_init();
+    turtle_start();
     return LOGO_INIT_OK;
 }

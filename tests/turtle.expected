@@ -1,0 +1,38 @@
+0 0
+0
+0 50
+30 50 90
+45
+315
+270
+90
+270
+0 0
+0
+0 0
+0 0
+0 0
+0 0
+0.5
+89
+10250
+50.0895 96.8525
+12.5 -7.25
+-3 4
+10 20
+true
+false
+true
+1
+7
+true
+false
+true
+fd doesn't like abc as input
+setpos doesn't like [10] as input
+setpos doesn't like 5 as input
+setpc doesn't like 256 as input
+fd doesn't like 9000 as input
+rt doesn't like [] as input
+10 30
+screen 92a50edf

@@ -29,7 +29,7 @@ shopt -s nullglob
 for t in tests/*.lg; do
     exp="${t%.lg}.expected"
     [ -f "$exp" ] || { echo "skip  $t (no .expected)"; continue; }
-    if diff -u "$exp" <("$BIN" <"$t" 2>&1) >/tmp/x16logo_diff.$$; then
+    if diff -u "$exp" <(LOGO_SCREENSUM=1 "$BIN" <"$t" 2>&1) >/tmp/x16logo_diff.$$; then
         echo "ok    $t"
         pass=$((pass + 1))
     else

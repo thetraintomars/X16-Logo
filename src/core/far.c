@@ -27,6 +27,9 @@ __attribute__((noinline)) obj proc_cache(obj proc)
 
 __attribute__((noinline)) void repl_run(void) { FARV(BANK_FRONT, repl_run_impl()); }
 
+void turtle_start_impl(void);
+__attribute__((noinline)) void turtle_start(void) { FARV(BANK_TURTLE, turtle_start_impl()); }
+
 __attribute__((noinline)) obj prim_call(const struct prim *p)
 {
     PROF(prim);

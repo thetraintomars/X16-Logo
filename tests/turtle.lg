@@ -1,0 +1,73 @@
+; turtle state, movement, headings, pen, errors; ends with a picture
+print pos
+print heading
+fd 50
+print pos
+rt 90 fd 30
+print (list xcor ycor heading)
+lt 45
+print heading
+lt 90
+print heading
+rt -45
+print heading
+seth 450
+print heading
+seth -90
+print heading
+home
+print pos
+print heading
+; polygons close exactly
+repeat 4 [fd 100 rt 90]
+print pos
+repeat 3 [fd 77 rt 120]
+print pos
+repeat 5 [fd 60 rt 144]
+print pos
+repeat 360 [fd 1 rt 1]
+print pos
+; fractional moves and headings
+cs
+rt 0.5
+print heading
+fd 10.25
+print round xcor * 1000
+print round ycor * 1000
+seth 30 fd 100
+print pos
+cs
+setxy 12.5 -7.25
+print pos
+setx -3
+sety 4
+print pos
+setpos [10 20]
+print pos
+; pen and turtle state
+print pendownp
+pu fd 10 print pendown?
+pd print pendownp
+print pc
+setpc 7 print pencolor
+print shownp
+ht print shown?
+st print shownp
+; errors leave the turtle where it was
+fd "abc
+setpos [10]
+setpos 5
+setpc 256
+fd 9000
+rt []
+print pos
+; a picture: two squares, a triangle, a star in different colours
+cs
+setpc 1 repeat 4 [fd 80 rt 90]
+pu setxy -100 -60 pd setpc 2
+repeat 3 [fd 60 rt 120]
+pu setxy 60 -80 pd setpc 5 seth 18
+repeat 5 [fd 70 rt 144]
+pu home pd setpc 14 rt 45
+repeat 4 [fd 40 lt 90]
+ht

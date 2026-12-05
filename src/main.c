@@ -9,6 +9,9 @@
 
 #include "core/repl.h"
 #include "hal/hal.h"
+#if defined(HAL_HOST)
+#include <stdlib.h>
+#endif
 #include "selftest.h"
 
 [[maybe_unused]] static int run_selftest(void)
@@ -26,6 +29,19 @@
     return failures ? 1 : 0;
 }
 
+/* "screen XXXXXXXX" after a test run if anything was drawn, so golden
+   tests check pictures too (same checksum on the host and the X16) */
+[[maybe_unused]] static void print_screen_sum(void)
+{
+    uint32_t sum = gfx_checksum();
+    if (!sum)
+        return;
+    con_puts("screen ");
+    for (int8_t sh = 28; sh >= 0; sh -= 4)
+        con_putc("0123456789abcdef"[(sum >> sh) & 15]);
+    con_putc('\n');
+}
+
 [[maybe_unused]] static int run_logo(void)
 {
     switch (logo_init()) {
@@ -41,7 +57,11 @@
 #endif
     repl_run();
 #if defined(LOGO_TEST_FILE)
+    print_screen_sum();
     con_puts("@@END@@\n");
+#elif defined(HAL_HOST)
+    if (getenv("LOGO_SCREENSUM"))
+        print_screen_sum();
 #endif
     return 0;
 }
