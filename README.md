@@ -53,6 +53,8 @@ make size       # section sizes of the X16 build
 
 `tools/emu_bench.sh build/x16test` times `tests/bench/*.lg` at real X16
 speed (run `make emu-logo-test` first to build `build/x16test`).
+`tools/emu_profile.sh a.lg b.lg N` gives an instruction-level profile of
+the X16 build (per function and per source line) from an emulator trace.
 
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
