@@ -58,11 +58,31 @@ Checkpoints (commit, push, tick here and in PLAN at each):
 - [ ] **5e Wrap-up**: README command list, PLAN, benchmarks (e.g. `MAP`
       over 500 items, array fill/sum), size report.
 
-Design questions to settle at the start of Step 5:
-1. Array storage (chunked nodes vs. vector area) — affects GC.
-2. Where plists live (word node field vs. hash side table).
-3. Library load: at start-up (slower boot, simple) or on first use
-   (autoload like UCBLogo's `logolib` directory).
+Design decisions (2026-12-05):
+1. Arrays: **chunked nodes** first. Revisit if the literature test suite
+   (below) shows array-heavy programs are too slow.
+2. Property lists: in the word's binding node (`T_BIND` c field, already
+   reserved for this) — no cost to programs that don't use them.
+3. Library loading, three layers:
+   - a small **core** loaded at start-up (`MAP FILTER REDUCE FOREACH FOR
+     WHILE UNTIL`, and anything the core itself needs);
+   - **autoload**: on "I don't know how to X", look for `LOGOLIB/X.LG`
+     on the SD card, load it and retry (UCBLogo's scheme) — the rest of
+     the library costs nothing until used;
+   - programs can `LOAD` library files they need explicitly (Step 7
+     `LOAD`; a program file may start with `load "lib/turtles`).
+   Library procedures are buried (hidden from listings and `ERALL`).
+
+## Compatibility suite from the literature (after Step 5, ongoing)
+
+Run programs from 60 years of Logo books and papers to find gaps:
+Papert *Mindstorms*, Abelson & diSessa *Turtle Geometry*, Harvey
+*Computer Science Logo Style* (vols 1–3), Logo manuals (MIT, Terrapin,
+LCSI, UCBLogo), magazine listings. Collect them under `tests/literature/`
+with expected output (text, and screen checksums for drawings), noting
+source and dialect; record each gap as a NEXT.md item. Check licences
+before committing listings (PLAN §10): cite and summarise, or keep
+long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
 
