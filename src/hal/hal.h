@@ -101,6 +101,13 @@ uint32_t gfx_checksum(void);
 /* ---- turtle sprite --------------------------------------------------- */
 void spr_show(bool visible);
 void spr_move(int16_t x, int16_t y);   /* centre of sprite, screen coords */
+/* Copy the 36 turtle images (4 bpp, 128 bytes each; see
+   tools/make_sprites.py) from a banked-RAM data bank into VRAM and use
+   them; restores the RAM bank. Then spr_heading(k) shows image k
+   (heading 10*k degrees). */
+#define SPR_HEADINGS 36
+void spr_load_images(uint8_t bank);
+void spr_heading(uint8_t k);
 
 /* ---- sound (VERA PSG) ------------------------------------------------ */
 #define SND_VOICES 16

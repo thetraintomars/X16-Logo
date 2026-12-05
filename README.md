@@ -9,10 +9,27 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
-> **Status:** Step 3 of 9: the interpreter core (words, lists, variables,
-> procedures, arithmetic; no turtle yet) runs on the X16 and passes the same
-> tests in the emulator as in the host build. Turtle graphics is Step 4.
-> See [docs/PLAN.md](docs/PLAN.md) for the architecture and roadmap.
+> **Status:** Step 4 of 9: the interpreter core (words, lists, variables,
+> procedures, arithmetic) and turtle graphics run on the X16, with a rainbow
+> turtle sprite and a split text/graphics screen. The same tests pass in the
+> emulator as in the host build. Step 5 adds arrays, property lists and the
+> Logo library. See [docs/PLAN.md](docs/PLAN.md) for the architecture and
+> roadmap.
+
+## Turtle graphics
+
+```logo
+repeat 36 [repeat 4 [fd 60 rt 90] rt 10]
+```
+
+`FORWARD/FD BACK/BK LEFT/LT RIGHT/RT HOME SETXY SETX SETY SETPOS SETHEADING/SETH`,
+`XCOR YCOR POS HEADING`, `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`,
+`SETPENCOLOR/SETPC PENCOLOR/PC` (0–255, the VERA palette),
+`SHOWTURTLE/ST HIDETURTLE/HT SHOWNP`, `WRAP WINDOW FENCE`, and the screen
+layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
+text screen; the first turtle command splits it (graphics above, five text
+lines below). The screen is 320×240 with the origin in the middle; positions
+are limited to ±8191.
 
 ## Requirements
 
@@ -55,6 +72,8 @@ make size       # section sizes of the X16 build
 speed (run `make emu-logo-test` first to build `build/x16test`).
 `tools/emu_profile.sh a.lg b.lg N` gives an instruction-level profile of
 the X16 build (per function and per source line) from an emulator trace.
+`tools/emu_screenshot.sh prog.lg out.png` saves the X16 screen after a
+program runs (shapes are exact; the emulator's GIF output may change colours).
 
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
@@ -69,6 +88,7 @@ To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 | `LOGO_SCREEN=out.ppm` | Save the 320×240 graphics screen on exit |
 | `LOGO_TRACE_SND=1` | Log sound calls to stdout |
 | `LOGO_PROFILE=1` | Print heap, stack and call counters on exit |
+| `LOGO_SCREENSUM=1` | Print `screen XXXXXXXX` (a checksum of the drawing) on exit |
 
 ## Layout
 

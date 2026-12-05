@@ -30,13 +30,17 @@ X16_PRG   := $(X16_DIR)/LOGO.PRG
 X16_BNK   := $(X16_DIR)/LOGO.BNK
 X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
-X16_BANKS := 1 2 3 4        # must match CODE_BANKS in src/core/bank.h
+X16_BANKS := 1 2 3 4        # code banks linked from the ELF
+# data banks that follow them in LOGO.BNK (bank 5 = BANK_SPRITES);
+# CODE_BANKS in src/core/bank.h counts both
+X16_DATA_BANKS := assets/sprites/TURTLES.BIN
 HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
-ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile
+ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile \
+              assets/sprites/TURTLES.BIN
 
 WARN        := -Wall -Wextra
 X16_CFLAGS  := -std=c23 $(WARN) -Isrc -DHAL_X16 -Oz -flto $(X16_EXTRA)
@@ -62,7 +66,7 @@ $(X16_PRG): $(ALL_DEPS)
 	@for b in $(X16_BANKS); do \
 		$(OBJCOPY) -O binary --only-section=.bank$$b $(X16_DIR)/LOGO.elf $(X16_DIR)/bank$$b.bin; done
 	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
-	@python3 tools/pack_banks.py $(X16_BNK) 1 $(foreach b,$(X16_BANKS),$(X16_DIR)/bank$(b).bin)
+	@python3 tools/pack_banks.py $(X16_BNK) 1 $(foreach b,$(X16_BANKS),$(X16_DIR)/bank$(b).bin) $(X16_DATA_BANKS)
 	@python3 tools/check_banks.py $(OBJDUMP) $(X16_DIR)/LOGO.elf
 
 $(X16_BNK): $(X16_PRG)

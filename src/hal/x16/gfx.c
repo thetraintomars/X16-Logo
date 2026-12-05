@@ -100,14 +100,16 @@ static const char turtle_img[16][17] = {
 };
 
 static bool spr_visible;
+static uint32_t spr_image = VRAM_TURTLE;   /* VRAM address of the image shown */
+static bool spr_4bpp;
 
 static void spr_write_attr(int16_t x, int16_t y)
 {
     uint16_t sx = (uint16_t)(x - 8) & 0x3FF;
     uint16_t sy = (uint16_t)(y - 8) & 0x3FF;
     vera_addr0(VRAM_SPRATTR + TURTLE_SPRITE * 8, VERA_INC_1);
-    VERA.data0 = (uint8_t)(VRAM_TURTLE >> 5);                 /* addr 12:5   */
-    VERA.data0 = 0x80 | (uint8_t)((VRAM_TURTLE >> 13) & 0x0F); /* 8bpp, 16:13 */
+    VERA.data0 = (uint8_t)(spr_image >> 5);                      /* addr 12:5 */
+    VERA.data0 = (spr_4bpp ? 0 : 0x80) | (uint8_t)((spr_image >> 13) & 0x0F); /* 16:13 */
     VERA.data0 = (uint8_t)sx;
     VERA.data0 = (uint8_t)(sx >> 8);
     VERA.data0 = (uint8_t)sy;
@@ -141,6 +143,29 @@ void spr_shutdown_x16(void)
 void spr_show(bool visible)
 {
     spr_visible = visible;
+    spr_write_attr(spr_x, spr_y);
+}
+
+__attribute__((noinline))   /* switches banks: must stay resident (core/bank.h) */
+void spr_load_images(uint8_t bank)
+{
+    uint8_t saved = RAM_BANK;
+    RAM_BANK = bank;
+    const uint8_t *src = (const uint8_t *)0xA000;
+    vera_addr0(VRAM_TURTLE, VERA_INC_1);
+    for (uint16_t i = 0; i < SPR_HEADINGS * 128u; ++i)
+        VERA.data0 = src[i];
+    RAM_BANK = saved;
+    spr_4bpp = true;
+    spr_image = VRAM_TURTLE;
+    spr_write_attr(spr_x, spr_y);
+}
+
+void spr_heading(uint8_t k)
+{
+    if (!spr_4bpp || k >= SPR_HEADINGS)
+        return;
+    spr_image = VRAM_TURTLE + (uint32_t)k * 128u;
     spr_write_attr(spr_x, spr_y);
 }
 

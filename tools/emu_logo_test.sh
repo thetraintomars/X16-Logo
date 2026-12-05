@@ -33,7 +33,7 @@ for t in ${TESTS:-tests/*.lg}; do
     wait "$pid" 2>/dev/null
     secs=$(( $(date +%s) - start ))
 
-    got=$(tr '\r' '\n' <"$log" | sed -n '/@@BEGIN@@/,/@@END@@/p' | sed '1d;$d')
+    got=$(tr '\r' '\n' <"$log" | sed -n '/@@BEGIN@@/,/@@END@@/p' | sed '1d;$d' | grep -v '^@@RAN@@$')
     if ! grep -q "@@END@@" "$log"; then
         echo "FAIL  $t (no @@END@@ after ${secs}s)"
         tr '\r' '\n' <"$log" | tail -5 | sed 's/^/      /'

@@ -219,7 +219,7 @@ another language (see §11, Forth), and free of GC interactions.
       *Result vs `a0a997c`:* deep recursion 23.7 → 18.4 s (−22%), list
       build −20%, tail loop −18%, `fib` −16%, `REPEAT` −13%.
       New test `tests/frames.lg`.
-- [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
+- [x] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
       sprite turtle, split screen. Graphics HAL built around a per-mode
       table (see §5) so 640×480 can be added later. Turtle engine goes in
       `src/services/` under the layering rule (§4). Checkpoints (commit and
@@ -259,9 +259,20 @@ another language (see §11, Forth), and free of GC interactions.
         `tools/emu_screenshot.sh prog.lg out.png` (normal speed — warp mode
         skips frames). Line editor needs a manual check (`make run`).
         Fast lines moved to 4d (measure first).
-      - [ ] **4d** Sprite turtle with pre-drawn headings in VRAM,
+      - [x] **4d** Sprite turtle with pre-drawn headings in VRAM,
         `SHOWTURTLE`/`HIDETURTLE`; real-speed drawing benchmark; README,
         PLAN, commit and push.
+        *Done:* `tools/make_sprites.py` renders the emblem turtle (rainbow
+        bands head to tail) in 36 headings, 16×16 at 4 bpp
+        (`assets/sprites/TURTLES.BIN`, 4.6 KB), packed into `LOGO.BNK` as
+        data bank 5 and copied to VRAM at start-up by a resident HAL
+        routine. Benchmarks (real speed): 14,400 px of long lines 0.99 s
+        (~390 cycles/px), 720 short moves 1.10 s (~3,900 instructions per
+        `fd 2 rt 1`). Test builds print `@@RAN@@` (end of timed part) and
+        write $EE to x16emu's debug port (end marker for traces).
+        *Later:* faster lines (VERA FX line helper or an assembly
+        Bresenham with auto-increment); check sprite colours on real
+        hardware (emulator GIFs quantise colours).
 - [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**

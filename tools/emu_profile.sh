@@ -26,10 +26,10 @@ for which in A B; do
     "$X16EMU" -fsroot "$W/$which" -prg "$W/$which/LOGO.PRG" -run -echo iso -warp -trace \
         > "$W/$which.trace" 2>&1 &
     pid=$!
-    # the end marker is interleaved with trace lines, so ask the parser
-    until python3 tools/trace_profile.py "$W/syms.txt" "$W/$which.trace" >/dev/null 2>&1; do
+    # the test build ends by writing $EE to x16emu's debug port
+    until grep -qi 'User debug 1: \$ee' "$W/$which.trace" 2>/dev/null; do
         kill -0 $pid 2>/dev/null || { echo "emulator exited early" >&2; exit 1; }
-        sleep 3
+        sleep 1
     done
     kill $pid 2>/dev/null || true
     python3 tools/trace_profile.py "$W/syms.txt" "$W/$which.trace" > "$W/$which.f.json"

@@ -18,6 +18,13 @@
 /* input i as a fix16; numbers beyond +-TURTLE_LIMIT are an error */
 static fix16 arg_fix16(uint8_t i)
 {
+    obj x = pargs[i];
+    if (IS_FIX(x)) {   /* the usual case: a small integer */
+        int16_t v = fixval(x);
+        if (v > TURTLE_LIMIT || v < -TURTLE_LIMIT)
+            err_bad_input(x);
+        return (fix16)v * 65536;
+    }
     num n;
     if (!num_of(pargs[i], &n))
         err_bad_input(pargs[i]);

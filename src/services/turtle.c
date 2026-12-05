@@ -6,6 +6,7 @@
 
 #include "services/turtle.h"
 #include "hal/hal.h"
+#include "core/bank.h"
 
 #define ONE    65536L
 #define HALF   32768L
@@ -194,8 +195,11 @@ static void show_graphics(void)
 
 static void place_sprite(void)
 {
-    if (shown)
+    if (shown) {
+        /* nearest of the SPR_HEADINGS images, one every 10 degrees */
+        spr_heading((uint8_t)(((th + FIX16(5)) / FIX16(10)) % SPR_HEADINGS));
         spr_move(px(tx), py(ty));
+    }
 }
 
 /* v moved by whole multiples of size * ONE so that its pixel p lands in
@@ -249,6 +253,7 @@ void turtle_init(void)
     shown = true;
     color = 1;
     mode = TURTLE_WRAP;
+    spr_load_images(BANK_SPRITES);
     spr_show(true);
     /* like CLEARSCREEN, but stay in TEXTSCREEN until the turtle is used */
     turtle_clean();
@@ -279,8 +284,17 @@ bool turtle_forward(fix16 dist)
 
 bool turtle_setxy(fix16 x, fix16 y) { return move_to(x, y); }
 
-void turtle_right(fix16 deg) { th = norm360(th + norm360(deg)); }
-void turtle_setheading(fix16 deg) { th = norm360(deg); }
+void turtle_right(fix16 deg)
+{
+    th = norm360(th + norm360(deg));
+    place_sprite();
+}
+
+void turtle_setheading(fix16 deg)
+{
+    th = norm360(deg);
+    place_sprite();
+}
 
 fix16 turtle_x(void) { return tx; }
 fix16 turtle_y(void) { return ty; }

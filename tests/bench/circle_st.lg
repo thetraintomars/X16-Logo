@@ -1,0 +1,4 @@
+; turtle visible: sprite updated every move
+st
+repeat 360 [fd 2 rt 1]
+print "done

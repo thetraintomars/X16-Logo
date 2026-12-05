@@ -1,0 +1,4 @@
+; long lines: line drawing bound
+ht
+repeat 36 [repeat 4 [fd 100 rt 90] rt 10]
+print "done

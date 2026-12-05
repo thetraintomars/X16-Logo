@@ -183,6 +183,8 @@ uint8_t screen_get(void) { return screen_mode; }
 
 /* ---- sprite ---------------------------------------------------------- */
 void spr_show(bool visible) { spr_visible = visible; }
+void spr_load_images(uint8_t bank) { (void)bank; }
+void spr_heading(uint8_t k) { (void)k; }
 void spr_move(int16_t x, int16_t y) { spr_x = x; spr_y = y; }
 
 /* ---- sound ----------------------------------------------------------- */

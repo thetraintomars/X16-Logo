@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # emu_bench.sh <dir-with-test-build> [bench.lg ...]
 # Runs each benchmark at real X16 speed (no warp) and reports the time
-# from @@BEGIN@@ to @@END@@, i.e. excluding boot and loading.
+# from @@BEGIN@@ to @@RAN@@, i.e. excluding boot, loading and the test
+# build's screen checksum.
 set -u
 DIR="$1"
 shift
@@ -24,11 +25,11 @@ for t in "$@"; do
         kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$log"; continue
     fi
     t0=$(now)
-    until grep -q "@@END@@" "$log" || ! kill -0 "$pid" 2>/dev/null; do sleep 0.02; done
+    until grep -q "@@RAN@@" "$log" || ! kill -0 "$pid" 2>/dev/null; do sleep 0.02; done
     t1=$(now)
     kill "$pid" 2>/dev/null
     wait "$pid" 2>/dev/null
-    out=$(tr '\r' '\n' <"$log" | sed -n '/@@BEGIN@@/,/@@END@@/p' | sed '1d;$d' | tail -1)
+    out=$(tr '\r' '\n' <"$log" | sed -n '/@@BEGIN@@/,/@@RAN@@/p' | sed '1d;$d' | tail -1)
     printf '%-28s %7.2f s   -> %s\n' "$(basename "$t")" "$(python3 -c "print($t1 - $t0)")" "$out"
     rm -f "$log"
 done

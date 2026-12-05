@@ -1,0 +1,5 @@
+; many short moves: evaluator bound
+ht
+repeat 360 [fd 2 rt 1]
+repeat 360 [fd 2 lt 1]
+print "done
