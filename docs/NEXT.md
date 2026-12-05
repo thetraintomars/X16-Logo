@@ -38,7 +38,9 @@ Checkpoints (commit, push, tick here and in PLAN at each):
       measurement; start with a chunked vector (16 slots per chunk node
       group) so `ITEM`/`SETITEM` are O(n/16). Primitives: `ARRAY
       (ARRAY n origin) ITEM SETITEM .SETITEM MDARRAY MDITEM MDSETITEM
-      LISTTOARRAY ARRAYTOLIST ARRAYP`; `{a b c}` array literals in the
+      LISTTOARRAY ARRAYTOLIST ARRAYP`, and the identity test `.EQ` with
+      the in-place mutators `.SETFIRST .SETBF` (no `EQUALV`: in Logo
+      `EQUALP` already compares words and numbers by value); `{a b c}` array literals in the
       reader (bank 1 space!). Printer shows `{...}`. GC traces arrays.
       Tests: bounds errors, origin 0/1, nested arrays, GC with large
       arrays, `EQUALP` on arrays (identity, as UCBLogo).
