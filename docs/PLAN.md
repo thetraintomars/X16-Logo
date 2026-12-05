@@ -210,10 +210,36 @@ another language (see §11, Forth), and free of GC interactions.
       Kept from it: `tests/evalstack.lg` (deep stacks, pending inputs,
       STOP/OUTPUT unwinding, GC at depth, stack overflow and recovery) and
       the `deeprec` benchmark.
+- [x] **Speed-up round 2: faster procedure calls** (branch `fast-calls`,
+      merged). Old input values saved in the frame instead of two heap
+      conses per input; one-entry pending-input frames (`K_ARG+i`); up to
+      two inputs stored in the call node; `K_PROCRET+k`; fixnum `+`/`-`
+      and comparison fast paths; zero-page addressing in `raw_x16.s`.
+      Stack doubled to 32,512 entries (8 banks; minimum RAM now 184 KB).
+      *Result vs `a0a997c`:* deep recursion 23.7 → 18.4 s (−22%), list
+      build −20%, tail loop −18%, `fib` −16%, `REPEAT` −13%.
+      New test `tests/frames.lg`.
 - [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
       sprite turtle, split screen. Graphics HAL built around a per-mode
       table (see §5) so 640×480 can be added later. Turtle engine goes in
-      `src/services/` under the layering rule (§4).
+      `src/services/` under the layering rule (§4). Checkpoints (commit and
+      update these notes at each):
+      - [ ] **4a** Turtle engine + graphics mode table, host only:
+        `src/services/turtle.c` (16.16 fixed-point position, heading,
+        sine table, pen state, colour; plain-integer API, no `obj`),
+        HAL `gfx` calls through a per-mode table; host golden tests that
+        compare a checksum of the drawn screen.
+      - [ ] **4b** Logo primitives in code bank 4 (`src/prims/turtle.c`):
+        `FD BK LT RT PU PD HOME CS CLEAN SETXY SETX SETY SETH SETPC
+        XCOR YCOR HEADING POS PENDOWNP SHOWTURTLE HIDETURTLE ST HT`;
+        golden tests of positions and screen checksums.
+      - [ ] **4c** X16 screen: layer 0 320×240×8 bitmap, layer 1 text
+        over it, split screen with the command strip at the bottom,
+        `FULLSCREEN`/`TEXTSCREEN`/`SPLITSCREEN`; fast lines (VERA FX or
+        tuned software); checked with emulator screenshots.
+      - [ ] **4d** Sprite turtle with pre-drawn headings in VRAM,
+        `SHOWTURTLE`/`HIDETURTLE`; real-speed drawing benchmark; README,
+        PLAN, commit and push.
 - [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
