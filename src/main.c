@@ -60,13 +60,11 @@
     con_puts("@@RAN@@\n");   /* end of the timed part (tools/emu_bench.sh) */
     print_screen_sum();
 #if defined(HAL_X16)
-    /* x16emu: if a -gif recording is waiting (bit 7), capture one frame
-       (tools/emu_screenshot.sh) */
-    volatile uint8_t *gif = (volatile uint8_t *)0x9FB5;
-    if (*gif & 0x80) {
-        *gif = 1;
-        hal_wait_ticks(60);
-    }
+    /* x16emu: capture one frame into the -gif file if one is being
+       recorded (tools/emu_screenshot.sh); harmless otherwise. After
+       @@RAN@@, so benchmarks don't include the wait. */
+    *(volatile uint8_t *)0x9FB5 = 1;
+    hal_wait_ticks(60);
 #endif
     con_puts("@@END@@\n");
 #if defined(HAL_X16)
