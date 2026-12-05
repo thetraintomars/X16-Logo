@@ -58,6 +58,12 @@
     repl_run();
 #if defined(LOGO_TEST_FILE)
     print_screen_sum();
+#if defined(HAL_X16)
+    /* x16emu: capture one frame into the -gif file, if one is being
+       recorded (tools/emu_screenshot.sh); a no-op otherwise */
+    *(volatile uint8_t *)0x9FB5 = 1;
+    hal_wait_ticks(3);
+#endif
     con_puts("@@END@@\n");
 #elif defined(HAL_HOST)
     if (getenv("LOGO_SCREENSUM"))
