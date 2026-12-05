@@ -26,8 +26,10 @@ $0801-$9EFF  RESIDENT: crt0, evaluator, node access, GC, FAR wrappers,
              VERA driver, number code, C soft stack
 $A000-$BFFF  BANKED WINDOW                                      [as built]
    bank 0      KERNAL reserved
-   banks 1-6   code banks from LOGO.BNK (1 front end, 2 arith, 3 prims;
-               4-6 reserved for turtle, sound, editor)
+   banks 1-6   code and data banks from LOGO.BNK: 1 front end (reader,
+               parser, REPL), 2 arithmetic, 3 data/logic/misc primitives,
+               4 turtle engine + turtle primitives, 5 turtle sprite
+               images (data); 6 free (sound or editor next)
    banks 7-14  evaluator stack (32,512 16-bit entries)
    banks 15-46 node heap: up to 32 banks → 32,768 handles × 8 bytes
    next        flood-fill stack, sound queue, edit buffer
@@ -47,7 +49,7 @@ Rules:
   (`MEMTOP` reports the bank count) and size heap/strings accordingly.
 - **Banked code runs in place at `$A000`** (Step 3 replaced the planned
   copy-to-low-RAM overlays). At boot the loader reads `LOGO.BNK` into banks
-  1–3 and checks a 4-byte signature at the end of each bank. The rules,
+  1–5 and checks a 4-byte signature at the end of each bank. The rules,
   from `src/core/bank.h`:
   banked code may call resident code directly; resident code reaches a bank
   only through a `FAR` wrapper (`src/core/far.c`, plus `prim_call` for

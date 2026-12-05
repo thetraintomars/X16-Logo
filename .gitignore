@@ -17,3 +17,7 @@ dump.bin
 # personal Claude Code settings (beep hook)
 /.claude/settings.local.json
 /.claude/*.wav
+
+# Python bytecode (tools import each other)
+__pycache__/
+*.pyc
