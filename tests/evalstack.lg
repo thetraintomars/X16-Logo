@@ -1,0 +1,163 @@
+; evaluator stack edge cases: deep stacks, pending inputs, unwinding
+; (written for the low-RAM stack window, which spills to banked RAM)
+
+; -- non-tail recursion with one, two and three pending inputs per level
+to depth :n
+if :n = 0 [output 0]
+output 1 + depth :n - 1
+end
+print depth 1000
+to depth2 :n
+if :n = 0 [output 0]
+output (sum :n :n depth2 :n - 1)
+end
+print depth2 600
+to depth3 :n
+if :n = 0 [output []]
+output fput :n fput :n fput :n depth3 :n - 1
+end
+print count depth3 400
+
+; -- depths around the window size, repeatedly (spill/refill churn)
+make "total 0
+make "d 60
+repeat 120 [make "total :total + depth :d  make "d :d + 1]
+print :total
+to churn :n
+if :n = 0 [output 0]
+output (depth 3) + churn :n - 1
+end
+print churn 300
+
+; -- OUTPUT and STOP from inside RUN / IF / REPEAT at depth
+to deepout :n
+if :n = 0 [output run [run [sum 40 2]]]
+output 0 + deepout :n - 1
+end
+print deepout 500
+to deepstop :n
+if :n = 0 [repeat 5 [make "last repcount  if repcount = 3 [stop]]  print "never]
+deepstop :n - 1
+make "after :n
+end
+deepstop 400
+print list :last :after
+to deepif :n
+if :n > 0 [ifelse :n = 1 [output 1] [output 1 + deepif :n - 1]]
+output 0
+end
+print deepif 700
+
+; -- REPCOUNT in frames pushed far below the top of the stack
+to reprec :n
+if :n = 0 [output 0]
+make "acc 0
+repeat 3 [make "acc :acc + repcount]
+output :acc + reprec :n - 1
+end
+print reprec 300
+make "res []
+repeat 3 [make "res lput (list repcount depth 300 repcount) :res]
+print :res
+
+; -- dynamic binding and LOCAL restored after deep stacks
+make "x "global
+to shadow :x
+if :x = 0 [output :x]
+local "y
+make "y :x
+output :y + shadow :x - 1
+end
+print shadow 500
+print :x
+to readx
+output :x
+end
+to bindx :x :n
+if :n = 0 [output readx]
+output bindx :x :n - 1
+end
+print bindx "inner 400
+print :x
+
+; -- tail calls whose frame is far below the top (inside deep recursion)
+to tailloop :n
+if :n = 0 [output "done]
+output tailloop :n - 1
+end
+to deeptail :n
+if :n = 0 [output tailloop 3000]
+output deeptail :n - 1
+end
+print deeptail 600
+to deepcount :n
+if :n = 0 [countdown 2000  output 0]
+output 1 + deepcount :n - 1
+end
+to countdown :n
+if :n = 0 [stop]
+countdown :n - 1
+end
+print deepcount 500
+
+; -- mutual recursion with pending inputs
+to ev? :n
+if :n = 0 [output "true]
+output not od? :n - 1
+end
+to od? :n
+if :n = 0 [output "false]
+output not ev? :n - 1
+end
+print ev? 900
+print od? 901
+
+; -- garbage collection while many pending values sit in banked RAM
+to build :n
+if :n = 0 [output []]
+output fput (list :n word "w :n) build :n - 1
+end
+to sumfirsts :l
+if emptyp :l [output 0]
+output (first first :l) + sumfirsts butfirst :l
+end
+make "big build 700
+print count :big
+print sumfirsts :big
+print last :big
+recycle
+print sumfirsts build 650
+
+; -- many inputs, nested calls among the inputs
+print (sum 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20)
+print (list 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32)
+print (sum (sum 1 2) (product 3 (sum 4 5)) (difference 10 (sum 1 1)) 6)
+print (sentence [a] (list "b (word "c "d) [e]) (sentence "f [g h]) "i)
+print sum (sum (sum (sum 1 2) 3) 4) (sum 5 (sum 6 (sum 7 8)))
+
+; -- errors at depth, then everything still works
+to bomb :n
+if :n = 0 [output 1 / 0]
+output 1 + bomb :n - 1
+end
+print bomb 800
+print depth 300
+to noisy :n
+if :n = 0 [output sum 1]
+output 1 + noisy :n - 1
+end
+print noisy 400
+to silent :n
+if :n = 0 [print "x  stop]
+output 1 + silent :n - 1
+end
+print silent 450
+print depth2 100
+print :undefinedvar + depth 250
+print depth 5
+
+; -- running out of stack, recovering, and going deep again
+print depth 100000
+print "recovered
+print depth 1000
+print deepout 400

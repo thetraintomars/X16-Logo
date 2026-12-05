@@ -1,0 +1,61 @@
+depth defined
+1000
+depth2 defined
+360600
+depth3 defined
+1200
+14340
+churn defined
+900
+deepout defined
+42
+deepstop defined
+3 400
+deepif defined
+700
+reprec defined
+1800
+[1 300 1] [2 300 2] [3 300 3]
+shadow defined
+125250
+global
+readx defined
+bindx defined
+inner
+global
+tailloop defined
+deeptail defined
+done
+deepcount defined
+countdown defined
+500
+ev? defined
+od? defined
+true
+false
+build defined
+sumfirsts defined
+700
+245350
+1 w1
+211575
+210
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32
+44
+a b cd [e] f g h i
+36
+bomb defined
+quotient doesn't like 0 as input  in bomb
+300
+noisy defined
+not enough inputs to sum  in noisy
+silent defined
+x
+silent didn't output to sum  in silent
+10100
+undefinedvar has no value
+5
+Stack overflow  in depth
+recovered
+1000
+42

@@ -1,0 +1,6 @@
+to depth :n
+if :n = 0 [output 0]
+output 1 + depth :n - 1
+end
+repeat 10 [make "x depth 1000]
+print :x

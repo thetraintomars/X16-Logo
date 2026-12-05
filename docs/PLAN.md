@@ -197,10 +197,19 @@ another language (see §11, Forth), and free of GC interactions.
       1.5 → 1.0 s, list build 2.0 → 1.3 s (≈1.6× overall); ≈4,000
       instructions per user-procedure call, about half of them in ~100
       stack/heap accesses.
-      *Next ideas, not done:* a small argument stack in low RAM (inputs
-      being collected), saved into the procedure frame on a call, to cut
-      most banked stack traffic; force zero-page addressing in
-      `raw_x16.s`; eventually the evaluator's inner loop in assembly.
+      *Next ideas, not done:* force zero-page addressing in `raw_x16.s`;
+      fewer heap reads per call (read car and cdr together); a cheaper
+      non-tail call (≈6,100 instructions per recursion level, vs ≈3,900
+      for a tail call: frame push/pop, two conses per call to save the
+      old binding); eventually the evaluator's inner loop in assembly.
+- [x] **Experiment: low-RAM stack window** (branch `stack-window`, not
+      merged). The top 240 evaluator-stack entries in a low-RAM ring,
+      spilling to banked RAM in 120-entry blocks, all in assembly; tested
+      with windows of 240, 6 and 2. Gain 0–16% (tail loop 14%, `fib` 8%,
+      deep recursion 1%), below the 20% required to justify the change.
+      Kept from it: `tests/evalstack.lg` (deep stacks, pending inputs,
+      STOP/OUTPUT unwinding, GC at depth, stack overflow and recovery) and
+      the `deeprec` benchmark.
 - [ ] **Step 4 — Turtle.** `FD BK LT RT PU PD HOME CS SETXY SETH SETPC`,
       sprite turtle, split screen. Graphics HAL built around a per-mode
       table (see §5) so 640×480 can be added later. Turtle engine goes in
