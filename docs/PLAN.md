@@ -224,15 +224,26 @@ another language (see §11, Forth), and free of GC interactions.
       table (see §5) so 640×480 can be added later. Turtle engine goes in
       `src/services/` under the layering rule (§4). Checkpoints (commit and
       update these notes at each):
-      - [ ] **4a** Turtle engine + graphics mode table, host only:
+      - [x] **4a** Turtle engine + graphics mode table, host only:
         `src/services/turtle.c` (16.16 fixed-point position, heading,
         sine table, pen state, colour; plain-integer API, no `obj`),
         HAL `gfx` calls through a per-mode table; host golden tests that
         compare a checksum of the drawn screen.
-      - [ ] **4b** Logo primitives in code bank 4 (`src/prims/turtle.c`):
+        *Done:* positions limited to ±8191 so pixel maths is 16-bit
+        (bank 4 went from 7.9 KB to 6.0 KB); sine table at whole degrees
+        with second-order interpolation (error < 1e-6; long moves are
+        within ~0.1 px from 16.16 precision); `gfx_checksum()` printed as
+        `screen XXXXXXXX` at the end of a test run when the screen isn't
+        blank — host (`LOGO_SCREENSUM`) and the X16 test build give the
+        same value, so the emulator tests check VRAM pixel for pixel.
+      - [x] **4b** Logo primitives in code bank 4 (`src/prims/graphics.c`):
         `FD BK LT RT PU PD HOME CS CLEAN SETXY SETX SETY SETH SETPC
         XCOR YCOR HEADING POS PENDOWNP SHOWTURTLE HIDETURTLE ST HT`;
         golden tests of positions and screen checksums.
+        *Done* (plus `SETPOS PENCOLOR WRAP WINDOW FENCE`, commit 2f73e3e):
+        tests `turtle.lg`, `turtle_wrap.lg`, `turtle_window.lg`, pictures
+        checked by eye. Positions within 1/1024 of a whole number print as
+        that number. KERNAL screen mode $80 already gives bitmap + text.
       - [ ] **4c** X16 screen: layer 0 320×240×8 bitmap, layer 1 text
         over it, split screen with the command strip at the bottom,
         `FULLSCREEN`/`TEXTSCREEN`/`SPLITSCREEN`; fast lines (VERA FX or
