@@ -1,0 +1,89 @@
+# Next steps
+
+Working log of what to do next; the roadmap and history are in
+[PLAN.md](PLAN.md) §8. Updated 2026-12-05 at the end of Step 4
+(`main` at f22b812).
+
+## Open checks (need a person at the emulator / real X16)
+
+- [ ] Line editor at the prompt (`make run`): typing, backspace, ←/→,
+      HOME, STOP, lines longer than 40 columns wrapping and scrolling.
+- [ ] Turtle sprite colours (emulator GIF screenshots quantise colours;
+      shapes in them are exact).
+- [ ] Is the 16×16 rainbow turtle readable, or use a simpler shape?
+- [ ] LOGO.PRG + LOGO.BNK on real hardware (SD card), 512 KB and 2 MB.
+
+## Step 5 — words, lists, arrays, property lists, Logo library
+
+Already built: `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE
+WORD COUNT ITEM EMPTYP WORDP LISTP NUMBERP EQUALP` (and `?` forms), `MAKE
+THING LOCAL NAMEP RUN IF IFELSE REPEAT REPCOUNT STOP OUTPUT`, arithmetic.
+
+Code-size note: bank 1 (reader/parser/REPL) is at 7.5 of 8 KB and bank 3
+(data/logic/misc primitives) at 4.2 KB. New primitives go in bank 3, or a
+new bank 6 ("data 2") if it fills; nothing new in bank 1.
+
+Checkpoints (commit, push, tick here and in PLAN at each):
+
+- [ ] **5a More word and list primitives** (bank 3): `MEMBERP/MEMBER?
+      MEMBER POSITION`… UCBLogo set: `MEMBERP MEMBER BEFOREP/BEFORE?
+      ASCII CHAR UPPERCASE LOWERCASE REVERSE` (lists and words),
+      `REMOVE` via library, `GENSYM`, `COUNT` already; `QUOTED`.
+      Predicates `ARRAYP SUBSTRINGP`. Tests: `tests/words2.lg`, including
+      empty word/list edge cases and error messages.
+- [ ] **5b Arrays**: new node tag `T_ARRAY` (a = length, b = origin,
+      c = data block). Storage: a block of handles in the heap — either a
+      chain of 8-byte nodes (3 slots each) or a contiguous "vector" area
+      in its own banks with a compacting collector. Decide by
+      measurement; start with a chunked vector (16 slots per chunk node
+      group) so `ITEM`/`SETITEM` are O(n/16). Primitives: `ARRAY
+      (ARRAY n origin) ITEM SETITEM .SETITEM MDARRAY MDITEM MDSETITEM
+      LISTTOARRAY ARRAYTOLIST ARRAYP`; `{a b c}` array literals in the
+      reader (bank 1 space!). Printer shows `{...}`. GC traces arrays.
+      Tests: bounds errors, origin 0/1, nested arrays, GC with large
+      arrays, `EQUALP` on arrays (identity, as UCBLogo).
+- [ ] **5c Property lists**: per-word plist in the word node (c field or
+      a side table). `PPROP GPROP REMPROP PLIST PLISTS`; names may be
+      any word. Tests incl. GC (plists keep values alive) and case
+      folding of names.
+- [ ] **5d Logo library** `lib/logolib.lg`, loaded at start-up from SD
+      (`LOGOLIB.LG` next to LOGO.PRG; host reads `lib/logolib.lg`):
+      `MAP MAP.SE FILTER FIND REDUCE FOREACH FOR WHILE UNTIL DO.WHILE
+      REMOVE REMDUP COMBINE TRANSFER CASCADE INVOKE APPLY` — needs
+      `APPLY`/`INVOKE` with templates (`?`, `?1`, named slots) as
+      primitives first (evaluator: run a list/word as a procedure with
+      inputs). Also `BURY`-style workspace hiding so library procedures
+      don't show in listings. Tests for each, compared with UCBLogo
+      behaviour. Measure load time from SD on the X16.
+- [ ] **5e Wrap-up**: README command list, PLAN, benchmarks (e.g. `MAP`
+      over 500 items, array fill/sum), size report.
+
+Design questions to settle at the start of Step 5:
+1. Array storage (chunked nodes vs. vector area) — affects GC.
+2. Where plists live (word node field vs. hash side table).
+3. Library load: at start-up (slower boot, simple) or on first use
+   (autoload like UCBLogo's `logolib` directory).
+
+## Backlog (not scheduled; pick when useful)
+
+Speed (keep the 20% bar for risky changes, tests first):
+- Faster lines: VERA FX line helper, or assembly Bresenham with VERA
+  auto-increment (~390 → <60 cycles/pixel).
+- Turtle maths: avoid 32-bit multiplies in `fix16_mul` for ±1/0 sines;
+  cache sin/cos of the current heading.
+- Evaluator inner loop in assembly (biggest remaining win; large job).
+- Branch `stack-window` (low-RAM stack window): revisit only together
+  with the assembly evaluator.
+
+Features already planned elsewhere: Step 6 sound (PSG `TONE`, FM `PLAY`,
+background queue), Step 7 editor/`SAVE`/`LOAD`, Step 8 extras (`FILL`,
+`LABEL`, 640×480 4-colour mode with dithering, multiple turtles,
+mouse/joystick, ROM cartridge), Step 9 games (sprite motion, `WHEN`
+events, tiles), §11 Forth.
+
+Housekeeping:
+- `.elf` side files read back as zeros on the exFAT volume; the build
+  keeps a `cp` copy (`LOGO.elf`). Re-test if macOS's exFAT driver
+  changes.
+- Bank 1 nearly full: move REPL pieces (e.g. `TO` handling) to a new
+  bank before adding reader features.

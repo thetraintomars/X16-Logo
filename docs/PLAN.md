@@ -274,6 +274,7 @@ another language (see §11, Forth), and free of GC interactions.
         Bresenham with auto-increment); check sprite colours on real
         hardware (emulator GIFs quantise colours).
 - [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.
+      Checkpoints 5a–5e and open questions: [NEXT.md](NEXT.md).
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
