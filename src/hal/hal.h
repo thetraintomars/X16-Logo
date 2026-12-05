@@ -30,6 +30,13 @@ int  con_poll(void);              /* non-blocking; returns -1 if no key   */
 int  con_readline(char *buf, uint16_t max);
 bool con_interactive(void);       /* show prompts? */
 
+/* Screen layout (UCBLogo TEXTSCREEN / SPLITSCREEN / FULLSCREEN): text
+   only, graphics with a few text lines at the bottom, or graphics only.
+   The host build only records the mode. */
+enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
+void    screen_set(uint8_t mode);
+uint8_t screen_get(void);
+
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60
 void hal_wait_ticks(uint16_t ticks);  /* 1 tick = 1/60 s (one VSYNC) */

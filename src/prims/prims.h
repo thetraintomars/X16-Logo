@@ -129,6 +129,9 @@ obj p_shownp(void);
 obj p_wrap(void);
 obj p_window(void);
 obj p_fence(void);
+obj p_textscreen(void);
+obj p_splitscreen(void);
+obj p_fullscreen(void);
 
 obj p_wait(void);
 obj p_bye(void);

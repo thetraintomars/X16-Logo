@@ -244,10 +244,21 @@ another language (see §11, Forth), and free of GC interactions.
         tests `turtle.lg`, `turtle_wrap.lg`, `turtle_window.lg`, pictures
         checked by eye. Positions within 1/1024 of a whole number print as
         that number. KERNAL screen mode $80 already gives bitmap + text.
-      - [ ] **4c** X16 screen: layer 0 320×240×8 bitmap, layer 1 text
+      - [x] **4c** X16 screen: layer 0 320×240×8 bitmap, layer 1 text
         over it, split screen with the command strip at the bottom,
         `FULLSCREEN`/`TEXTSCREEN`/`SPLITSCREEN`; fast lines (VERA FX or
         tuned software); checked with emulator screenshots.
+        *Done:* own console on layer 1 (`src/hal/x16/console.c`) instead
+        of the KERNAL screen editor: text window, scrolling with both VERA
+        data ports, line editor (typing, backspace, ←/→, HOME, STOP) on
+        GETIN. TEXTSCREEN = 30 opaque rows; SPLITSCREEN = bottom 5 rows,
+        white on blue, graphics above; FULLSCREEN hides layer 1 until the
+        next prompt. Starts in TEXTSCREEN; turtle use switches to split.
+        Turtle sprite at z-depth 2 (behind opaque text). Test build sends
+        output through the KERNAL to a dummy file so `-echo` still works;
+        `tools/emu_screenshot.sh prog.lg out.png` (normal speed — warp mode
+        skips frames). Line editor needs a manual check (`make run`).
+        Fast lines moved to 4d (measure first).
       - [ ] **4d** Sprite turtle with pre-drawn headings in VRAM,
         `SHOWTURTLE`/`HIDETURTLE`; real-speed drawing benchmark; README,
         PLAN, commit and push.

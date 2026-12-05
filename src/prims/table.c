@@ -140,6 +140,12 @@ const struct prim prims[] = {
     TURT("wrap", p_wrap, 0, 0, 0),
     TURT("window", p_window, 0, 0, 0),
     TURT("fence", p_fence, 0, 0, 0),
+    TURT("textscreen", p_textscreen, 0, 0, 0),
+    TURT("ts", p_textscreen, 0, 0, 0),
+    TURT("splitscreen", p_splitscreen, 0, 0, 0),
+    TURT("ss", p_splitscreen, 0, 0, 0),
+    TURT("fullscreen", p_fullscreen, 0, 0, 0),
+    TURT("fs", p_fullscreen, 0, 0, 0),
 
     /* workspace */
     PRIM("recycle", p_recycle, 0, 0, 0),

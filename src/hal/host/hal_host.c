@@ -176,6 +176,11 @@ uint32_t gfx_checksum(void)
     return ((uint32_t)s2 << 16) | s1;
 }
 
+/* ---- screen layout (recorded only) ---------------------------------- */
+static uint8_t screen_mode = SCREEN_TEXT;
+void screen_set(uint8_t mode) { screen_mode = mode; }
+uint8_t screen_get(void) { return screen_mode; }
+
 /* ---- sprite ---------------------------------------------------------- */
 void spr_show(bool visible) { spr_visible = visible; }
 void spr_move(int16_t x, int16_t y) { spr_x = x; spr_y = y; }

@@ -62,7 +62,7 @@
     /* x16emu: capture one frame into the -gif file, if one is being
        recorded (tools/emu_screenshot.sh); a no-op otherwise */
     *(volatile uint8_t *)0x9FB5 = 1;
-    hal_wait_ticks(3);
+    hal_wait_ticks(60);   /* warp mode renders only some frames */
 #endif
     con_puts("@@END@@\n");
 #elif defined(HAL_HOST)

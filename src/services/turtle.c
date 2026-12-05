@@ -185,6 +185,13 @@ static __attribute__((noinline)) void clipped_line(int16_t x0, int16_t y0, int16
     }
 }
 
+/* UCBLogo starts in TEXTSCREEN; using the turtle shows the graphics */
+static void show_graphics(void)
+{
+    if (screen_get() == SCREEN_TEXT)
+        screen_set(SCREEN_SPLIT);
+}
+
 static void place_sprite(void)
 {
     if (shown)
@@ -209,6 +216,7 @@ static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
         return false;   /* keep positions within the limit */
     int16_t x0 = px(tx), y0 = py(ty), x1 = px(nx), y1 = py(ny);
     bool on = on_screen(x1, y1);
+    show_graphics();
     if (mode == TURTLE_FENCE && !on)
         return false;
 
@@ -242,13 +250,17 @@ void turtle_init(void)
     color = 1;
     mode = TURTLE_WRAP;
     spr_show(true);
-    turtle_clearscreen();
+    /* like CLEARSCREEN, but stay in TEXTSCREEN until the turtle is used */
+    turtle_clean();
+    tx = ty = th = 0;
+    place_sprite();
 }
 
 void turtle_clean(void) { gfx_clear(0); }
 
 void turtle_clearscreen(void)
 {
+    show_graphics();
     turtle_clean();
     tx = ty = th = 0;
     place_sprite();

@@ -2,7 +2,8 @@
 # emu_screenshot.sh prog.lg out.png
 # Runs a Logo program in x16emu (LOGO_TEST_FILE build in build/x16test;
 # `make emu-logo-test` builds it) and saves the screen at the end of the
-# run as a PNG (needs python3 with Pillow).
+# run as a PNG (needs python3 with Pillow). Runs at normal speed: in warp
+# mode (EMU_WARP=-warp) the emulator skips frames and may miss the capture.
 set -eu
 PROG="$1"; OUT="$2"
 DIR=build/x16test
@@ -11,7 +12,7 @@ W=$(mktemp -d)
 trap '[ -n "${KEEP:-}" ] && cp "$W/shot.gif" "$KEEP"; rm -rf "$W"' EXIT
 cp "$DIR/LOGO.PRG" "$DIR/LOGO.BNK" "$W/"
 cp "$PROG" "$W/TEST.LG"
-"$X16EMU" -fsroot "$W" -prg "$W/LOGO.PRG" -run -echo iso -warp -gif "$W/shot.gif,wait" \
+"$X16EMU" -fsroot "$W" -prg "$W/LOGO.PRG" -run -echo iso ${EMU_WARP-} -gif "$W/shot.gif,wait" \
     > "$W/log" 2>&1 &
 pid=$!
 for _ in $(seq 600); do

@@ -112,7 +112,7 @@ static void spr_write_attr(int16_t x, int16_t y)
     VERA.data0 = (uint8_t)(sx >> 8);
     VERA.data0 = (uint8_t)sy;
     VERA.data0 = (uint8_t)(sy >> 8);
-    VERA.data0 = spr_visible ? (3 << 2) : 0;   /* z-depth 3 = in front */
+    VERA.data0 = spr_visible ? (2 << 2) : 0;   /* z-depth 2: between the layers */
     VERA.data0 = (1 << 6) | (1 << 4);          /* 16x16, palette offset 0 */
 }
 

@@ -1,0 +1,359 @@
+/* console.c — the X16 text console, drawn directly on VERA layer 1.
+ *
+ * KERNAL screen mode $80 gives a 320x240 bitmap (layer 0) under a 40x30
+ * text layer (layer 1). Instead of the KERNAL screen editor, Logo writes
+ * the text map itself so it can keep text to a window of rows:
+ *
+ *   TEXTSCREEN   all 30 rows, opaque
+ *   SPLITSCREEN  the bottom SPLIT_ROWS rows, opaque; graphics above
+ *   FULLSCREEN   text layer hidden; back to SPLITSCREEN at the next prompt
+ *
+ * The turtle sprite sits between the layers (z-depth 2), so opaque text
+ * covers it. Input is read with GETIN and edited here (con_readline).
+ *
+ * In the LOGO_TEST_FILE build, input comes from TEST.LG and every output
+ * character is also sent through the KERNAL (to a dummy file), so
+ * x16emu -echo still shows it to the test scripts.
+ */
+#include <cbm.h>
+#include <cx16.h>
+#include <string.h>
+
+#include "hal/hal.h"
+#include "vera.h"
+
+#define COLS       40
+#define ROWS       30
+#define SPLIT_ROWS 5
+#define ATTR_TEXT  0x61   /* white on blue (opaque) */
+#define ATTR_CLEAR 0x01   /* white on colour 0 (transparent) */
+#define VERA_INC_2 (2 << 4)
+
+static uint32_t map;      /* VRAM address of the text map */
+static uint16_t stride;   /* bytes per map row */
+static uint8_t top;       /* first row of the text window */
+static uint8_t cx, cy;    /* cursor column, row (absolute) */
+static uint8_t mode = SCREEN_TEXT;
+
+static uint32_t cell(uint8_t x, uint8_t y) { return map + (uint32_t)y * stride + 2u * x; }
+
+static void put_at(uint8_t x, uint8_t y, uint8_t ch)
+{
+    vera_addr0(cell(x, y), VERA_INC_1);
+    VERA.data0 = ch;
+    VERA.data0 = mode == SCREEN_TEXT || y >= top ? ATTR_TEXT : ATTR_CLEAR;
+}
+
+/* fill rows [from, to) with spaces in the given attribute */
+static void clear_rows(uint8_t from, uint8_t to, uint8_t attr)
+{
+    for (uint8_t y = from; y < to; ++y) {
+        vera_addr0(cell(0, y), VERA_INC_1);
+        for (uint8_t x = 0; x < COLS; ++x) {
+            VERA.data0 = ' ';
+            VERA.data0 = attr;
+        }
+    }
+}
+
+/* set the attribute bytes of rows [from, to), keeping the characters */
+static void recolor_rows(uint8_t from, uint8_t to, uint8_t attr)
+{
+    for (uint8_t y = from; y < to; ++y) {
+        vera_addr0(cell(0, y) + 1, VERA_INC_2);
+        for (uint8_t x = 0; x < COLS; ++x)
+            VERA.data0 = attr;
+    }
+}
+
+/* copy row `from` onto row `to` (data port 0 reads, port 1 writes) */
+static void copy_row(uint8_t from, uint8_t to)
+{
+    uint32_t src = cell(0, from), dst = cell(0, to);
+    VERA.control = 1;   /* ADDRSEL = 1: set up port 1 */
+    VERA.address = (uint16_t)dst;
+    VERA.address_hi = (uint8_t)((dst >> 16) & 1) | VERA_INC_1;
+    VERA.control = 0;
+    VERA.address = (uint16_t)src;
+    VERA.address_hi = (uint8_t)((src >> 16) & 1) | VERA_INC_1;
+    for (uint8_t i = 0; i < 2 * COLS; ++i)
+        VERA.data1 = VERA.data0;
+}
+
+/* scroll the text window up one row */
+static void scroll(void)
+{
+    for (uint8_t y = top; y + 1 < ROWS; ++y)
+        copy_row((uint8_t)(y + 1), y);
+    clear_rows(ROWS - 1, ROWS, ATTR_TEXT);
+}
+
+static void newline(void)
+{
+    cx = 0;
+    if (cy + 1 < ROWS)
+        ++cy;
+    else
+        scroll();
+}
+
+/* PETSCII-style control codes from Logo text become plain characters;
+   everything printable is its own screen code in ISO mode */
+static void put_char(char c)
+{
+    if (c == '\n') {
+        newline();
+        return;
+    }
+    if (c == '\r')
+        return;
+    put_at(cx, cy, (uint8_t)c);
+    if (++cx == COLS)
+        newline();
+}
+
+/* ---- screen modes ------------------------------------------------------ */
+
+uint8_t screen_get(void) { return mode; }
+
+void screen_set(uint8_t m)
+{
+    if (m == SCREEN_FULL) {
+        mode = m;
+        vera_layer_enable(1);   /* layer 0 only */
+        return;
+    }
+    vera_layer_enable(3);
+    if (m == SCREEN_TEXT) {
+        mode = m;
+        top = 0;
+        recolor_rows(0, ROWS, ATTR_TEXT);
+        return;
+    }
+    /* SPLIT: move the text so the cursor row is the bottom row, then make
+       everything above the strip transparent */
+    uint8_t d = (uint8_t)(ROWS - 1 - cy);
+    if (d) {
+        for (int8_t y = ROWS - 1; y >= d; --y)
+            copy_row((uint8_t)(y - d), (uint8_t)y);
+        cy = ROWS - 1;
+    }
+    mode = m;
+    top = ROWS - SPLIT_ROWS;
+    clear_rows(0, top, ATTR_CLEAR);
+    recolor_rows(top, ROWS, ATTR_TEXT);
+}
+
+void con_init_x16(void)
+{
+    map = (uint32_t)VERA.layer1.mapbase << 9;
+    stride = (uint16_t)(32u << ((VERA.layer1.config >> 4) & 3)) * 2u;
+    mode = SCREEN_TEXT;
+    top = 0;
+    cx = cy = 0;
+    vera_layer_enable(3);
+    clear_rows(0, ROWS, ATTR_TEXT);
+}
+
+/* ---- output ------------------------------------------------------------ */
+
+#if defined(LOGO_TEST_FILE)
+#define TEST_IN  2
+#define TEST_OUT 3
+#endif
+
+void con_putc(char c)
+{
+#if defined(LOGO_SELFTEST)
+    /* the hardware self-test reports through the KERNAL, so x16emu -echo
+       (tools/emu_smoke.sh) sees it */
+    cbm_k_chrout(c == '\n' ? 0x0D : (uint8_t)c);
+    return;
+#endif
+    put_char(c);
+#if defined(LOGO_TEST_FILE)
+    cbm_k_chkout(TEST_OUT);
+    cbm_k_chrout(c == '\n' ? 0x0D : (uint8_t)c);
+    cbm_k_clrch();
+#endif
+}
+
+/* ---- input ------------------------------------------------------------- */
+
+int con_poll(void)
+{
+    uint8_t c = cbm_k_getin();
+    if (!c)
+        return -1;
+    return c == 0x0D ? '\n' : c;
+}
+
+int con_getc(void)
+{
+    int c;
+    while ((c = con_poll()) < 0)
+        waitvsync();
+    return c;
+}
+
+#if defined(LOGO_TEST_FILE)
+/* Test build: input comes from the file TEST.LG instead of the keyboard,
+   so the golden tests can run unattended in the emulator. */
+static bool test_eof;
+
+void con_test_open(void)
+{
+    cbm_k_setnam("TEST.LG");
+    cbm_k_setlfs(TEST_IN, 8, 2);
+    if (cbm_k_open())
+        test_eof = true;
+    cbm_k_setnam("@:OUT.TXT,S,W");   /* only so the KERNAL sees the output */
+    cbm_k_setlfs(TEST_OUT, 8, 3);
+    cbm_k_open();
+}
+
+int con_readline(char *buf, uint16_t max)
+{
+    if (test_eof)
+        return -1;
+    uint16_t n = 0;
+    bool got_line = false;
+    cbm_k_chkin(TEST_IN);
+    for (;;) {
+        uint8_t c = cbm_k_chrin();
+        uint8_t st = cbm_k_readst();
+        if (st & ~0x40) {             /* error: no byte */
+            test_eof = true;
+            break;
+        }
+        if (c == '\n' || c == '\r') {
+            got_line = true;
+        } else if (n + 1 < max) {
+            buf[n++] = (char)c;
+        }
+        if (st & 0x40) {              /* that was the last byte */
+            test_eof = true;
+            break;
+        }
+        if (got_line)
+            break;
+    }
+    cbm_k_clrch();
+    buf[n] = 0;
+    if (test_eof && n == 0 && !got_line)
+        return -1;
+    return n;   /* not echoed, like the host build reading a file */
+}
+
+bool con_interactive(void) { return false; }
+
+#else
+
+/* ---- line editor ----------------------------------------------------- */
+
+#define K_RETURN 0x0D
+#define K_BACK   0x14
+#define K_BS     0x08
+#define K_LEFT   0x9D
+#define K_RIGHT  0x1D
+#define K_HOME   0x13
+#define K_STOP   0x03
+
+static uint8_t ex, ey;   /* screen position where the line starts */
+
+/* screen cell of character i of the line; false if it has scrolled away */
+static bool line_cell(uint16_t i, uint8_t *x, uint8_t *y)
+{
+    uint16_t off = ex + i;
+    int16_t row = (int16_t)(ey + off / COLS);
+    if (row < (int16_t)top || row >= ROWS)
+        return false;
+    *x = (uint8_t)(off % COLS);
+    *y = (uint8_t)row;
+    return true;
+}
+
+/* make room for a line of len characters (plus the cursor after it) */
+static void fit_line(uint16_t len)
+{
+    while (ey + (ex + len) / COLS >= ROWS) {
+        scroll();
+        --ey;
+    }
+}
+
+static void show_cursor(uint16_t pos, bool on)
+{
+    uint8_t x, y;
+    if (!line_cell(pos, &x, &y))
+        return;
+    uint8_t attr = mode == SCREEN_TEXT || y >= top ? ATTR_TEXT : ATTR_CLEAR;
+    vera_addr0(cell(x, y) + 1, VERA_INC_0);
+    VERA.data0 = on ? (uint8_t)((attr << 4) | (attr >> 4)) : attr;
+}
+
+static void redraw(const char *buf, uint16_t from, uint16_t len)
+{
+    uint8_t x, y;
+    for (uint16_t i = from; i <= len; ++i)
+        if (line_cell(i, &x, &y))
+            put_at(x, y, i < len ? (uint8_t)buf[i] : ' ');
+}
+
+int con_readline(char *buf, uint16_t max)
+{
+    if (mode == SCREEN_FULL)
+        screen_set(SCREEN_SPLIT);
+    ex = cx;
+    ey = cy;
+    uint16_t len = 0, pos = 0;
+    fit_line(0);
+    show_cursor(0, true);
+    for (;;) {
+        uint8_t k;
+        while (!(k = cbm_k_getin()))
+            waitvsync();
+        show_cursor(pos, false);
+        if (k == K_RETURN) {
+            break;
+        } else if (k == K_BACK || k == K_BS) {
+            if (pos) {
+                memmove(buf + pos - 1, buf + pos, len - pos);
+                --pos;
+                --len;
+                redraw(buf, pos, len);
+            }
+        } else if (k == K_LEFT) {
+            if (pos)
+                --pos;
+        } else if (k == K_RIGHT) {
+            if (pos < len)
+                ++pos;
+        } else if (k == K_HOME) {
+            pos = 0;
+        } else if (k == K_STOP) {
+            len = pos = 0;   /* abandon the line */
+            break;
+        } else if ((k >= 0x20 && k < 0x7F) || k >= 0xA0) {
+            if (len + 1 < max) {
+                memmove(buf + pos + 1, buf + pos, len - pos);
+                buf[pos] = (char)k;
+                ++len;
+                fit_line(len);
+                redraw(buf, pos, len);
+                ++pos;
+            }
+        }
+        show_cursor(pos, true);
+    }
+    /* leave the cursor on the line after the input */
+    uint16_t end = ex + len;
+    cy = (uint8_t)(ey + end / COLS);
+    cx = (uint8_t)(end % COLS);
+    newline();
+    buf[len] = 0;
+    return len;
+}
+
+bool con_interactive(void) { return true; }
+#endif

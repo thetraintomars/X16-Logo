@@ -11,6 +11,7 @@
 #include "core/word.h"
 #include "prims/prims.h"
 #include "services/turtle.h"
+#include "hal/hal.h"
 
 /* ---- conversions ------------------------------------------------------ */
 
@@ -137,6 +138,10 @@ obj p_fence(void)
     turtle_setmode(TURTLE_FENCE);
     return NOVALUE;
 }
+
+obj p_textscreen(void) { screen_set(SCREEN_TEXT); return NOVALUE; }
+obj p_splitscreen(void) { screen_set(SCREEN_SPLIT); return NOVALUE; }
+obj p_fullscreen(void) { screen_set(SCREEN_FULL); return NOVALUE; }
 
 /* start-up: called through turtle_start() in far.c */
 BANKED_ENTRY void turtle_start_impl(void) { turtle_init(); }
