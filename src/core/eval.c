@@ -36,10 +36,10 @@
 /* The evaluator is resident and hot, so it uses the fast accessors that
    don't restore the RAM bank. Every public entry point below saves the
    caller's bank and restores it on the way out (see core/bank.h). */
-#define spush  sraw_push
-#define spop   sraw_pop
-#define sget   sraw_get
-#define sset   sraw_set
+#define spush  sw_push
+#define spop   sw_pop
+#define sget   sw_get
+#define sset   sw_set
 #define node_a hraw_a
 #define node_b hraw_b
 #define node_c hraw_c
@@ -213,7 +213,7 @@ static void user_call(obj proc)
     }
 
     if (tail) {
-        sp = fp + 1;
+        sw_setsp(fp + 1);
         rp = dec(sget(fp - 3));
         sset(fp - 2, proc);
     } else {
@@ -301,7 +301,7 @@ static void control(uint8_t ctl)
         }
         val = ctl == CTL_OUTPUT ? pargs[0] : NOVALUE;
         pargc = 0;
-        sp = fp + 1;
+        sw_setsp(fp + 1);
         eval_mode = false;
         return;
     }
@@ -327,7 +327,7 @@ static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
     case P_GREATEREQUALP:  val = x >= y ? w_true : w_false; break;
     default:               return false;
     }
-    sp -= 3;   /* two inputs and the call tree */
+    sw_setsp(sp - 3);   /* two inputs and the call tree */
     eval_mode = false;
     return true;
 }
@@ -341,7 +341,7 @@ static inline __attribute__((always_inline)) void apply(obj tree, uint8_t n)
     for (uint8_t i = 0; i < n; ++i)
         pargs[i] = sget((uint16_t)(sp - n + i));
     pargc = n;
-    sp -= (uint16_t)(n + 1);
+    sw_setsp((uint16_t)(sp - (n + 1)));
 
     if (!IS_FIX(proc)) {
         user_call(proc);
@@ -428,10 +428,12 @@ static void machine(void)
         }
 
         case K_PROCRET:
+            /* [prev_fp][prev_rp][proc][saved] at sp-4 .. sp-1; read them
+               before lowering sp (entries above the top are dead) */
             restore_frame(sp);   /* saved alist is at sp-1 */
-            sp -= 4;
-            rp = dec(sget(sp + 1));
-            fp = dec(sget(sp));
+            rp = dec(sget(sp - 3));
+            fp = dec(sget(sp - 4));
+            sw_setsp(sp - 4);
             break;
 
         case K_REPEAT: {
@@ -444,7 +446,7 @@ static void machine(void)
             num_to_int(&n, &count);
             if (++i > count) {
                 rp = dec(sget(sp - 4));
-                sp -= 4;
+                sw_setsp(sp - 4);
                 val = NOVALUE;
             } else {
                 sset(sp - 2, num_from_i32(i));
@@ -503,7 +505,7 @@ static void machine(void)
 
 void eval_init(void)
 {
-    sp = 0;
+    stack_reset();
     fp = rp = NONE;
     expr = val = NIL;
     pargc = 0;

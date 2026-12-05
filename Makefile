@@ -3,7 +3,7 @@
 #   make              build both targets
 #   make x16          build/x16/LOGO.PRG + LOGO.BNK (banked code), SELFTEST.PRG
 #   make host         build/host/logo  (./logo --selftest for the smoke test)
-#   make test         host build + tests/
+#   make test         host builds (normal + tiny stack window) + tests/
 #   make run          launch LOGO.PRG in x16emu
 #   make emu-test     run SELFTEST.PRG in x16emu unattended
 #   make emu-logo-test  run tests/*.lg in x16emu and compare with the host results
@@ -32,6 +32,8 @@ X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
 X16_BANKS := 1 2 3          # must match CODE_BANKS in src/core/bank.h
 HOST_BIN  := $(BUILD)/host/logo
+# same, with a 6-entry low-RAM stack window, so every test spills/refills
+HOST_SMALLWIN := $(BUILD)/host/logo-smallwin
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/hal/*.c)
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s)
@@ -76,8 +78,14 @@ $(HOST_BIN): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
 	$(HOST_CC) $(HOST_CFLAGS) -o $@ $(HOST_SRC)
 
-test: $(HOST_BIN)
+$(HOST_SMALLWIN): $(ALL_DEPS)
+	@mkdir -p $(dir $@)
+	$(HOST_CC) $(HOST_CFLAGS) -DSTACK_WIN=6 -o $@ $(HOST_SRC)
+
+test: $(HOST_BIN) $(HOST_SMALLWIN)
 	@tools/run_tests.sh $(HOST_BIN)
+	@echo "-- again with a 6-entry stack window"
+	@tools/run_tests.sh $(HOST_SMALLWIN)
 
 run: $(X16_PRG) $(X16_BNK)
 	"$(X16EMU)" -fsroot $(X16_DIR) -prg $(X16_PRG) -run -scale 2

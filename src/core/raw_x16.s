@@ -202,31 +202,176 @@ sraw_set:
         sta (__rc4)
         rts
 
-; void sraw_push(obj v /*A/X*/)
-        .section .text.sraw_push,"ax",@progbits
-        .globl sraw_push
-sraw_push:
+; ---- low-RAM stack window (see core/stack.h) ----------------------------
+; Entries sbase..stack_sp-1 are in the 256-slot ring swin_lo/swin_hi, entry
+; i in slot i & 255; entries below sbase are in banked RAM.
+
+STACK_WIN = 240                 ; must match STACK_WIN in core/stack.h
+STACK_SPILL = 120
+
+; obj sw_get(uint16_t i /*A/X*/)
+        .section .text.sw_get,"ax",@progbits
+        .globl sw_get
+sw_get:
+        cpx sbase+1
+        bne 1f
+        cmp sbase
+1:      bcc 2f                  ; i < sbase: banked
+        tay
+        lda swin_hi,y
+        tax
+        lda swin_lo,y
+        rts
+2:      jmp sraw_get
+
+; void sw_set(uint16_t i /*A/X*/, obj v /*__rc2/__rc3*/)
+        .section .text.sw_set,"ax",@progbits
+        .globl sw_set
+sw_set:
+        cpx sbase+1
+        bne 1f
+        cmp sbase
+1:      bcc 2f
+        tay
+        lda __rc2
+        sta swin_lo,y
+        lda __rc3
+        sta swin_hi,y
+        rts
+2:      jmp sraw_set
+
+; void sw_push(obj v /*A/X*/)
+        .section .text.sw_push,"ax",@progbits
+        .globl sw_push
+sw_push:
         ldy stack_sp+1
         cpy #$40                ; STACK_MAX = $4000
-        bcs 1f
-        sta __rc2
-        stx __rc3
+        bcs 9f
+        pha
         lda stack_sp
-        ldx stack_sp+1
-        inc stack_sp
+        sec
+        sbc sbase               ; sp - sbase <= STACK_WIN < 256
+        cmp #STACK_WIN
         bne 2f
-        inc stack_sp+1
-2:      jmp sraw_set
-1:      jmp stack_overflow
-
-; obj sraw_pop(void)
-        .section .text.sraw_pop,"ax",@progbits
-        .globl sraw_pop
-sraw_pop:
-        lda stack_sp
+        phx                     ; window full (stack_spill clobbers A/X/Y)
+        jsr stack_spill
+        plx
+2:      ldy stack_sp
+        pla
+        sta swin_lo,y
+        txa
+        sta swin_hi,y
+        inc stack_sp
         bne 1f
-        dec stack_sp+1
-1:      dec stack_sp
+        inc stack_sp+1
+1:      rts
+9:      jmp stack_overflow
+
+; obj sw_pop(void)
+        .section .text.sw_pop,"ax",@progbits
+        .globl sw_pop
+sw_pop:
         lda stack_sp
-        ldx stack_sp+1
-        jmp sraw_get
+        cmp sbase
+        bne 1f
+        lda stack_sp+1
+        cmp sbase+1
+        bne 1f
+        jsr stack_refill        ; window empty
+1:      lda stack_sp
+        bne 2f
+        dec stack_sp+1
+2:      dec stack_sp
+        ldy stack_sp
+        lda swin_hi,y
+        tax
+        lda swin_lo,y
+        rts
+
+; Map banked stack entry (__rc4 = low byte, __rc6 = high byte): selects
+; its bank and sets __rc4/__rc5 to the address of its low byte.
+.macro SMAP2
+        lda __rc6
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc stack_bank0
+        sta RAM_BANK
+        lda __rc6
+        and #$0F
+        ora #$A0
+        sta __rc5
+.endm
+
+; void stack_spill(void): write entries sbase .. sbase+STACK_SPILL-1 from
+; the ring to banked RAM, then sbase += STACK_SPILL. Leaves a stack bank
+; mapped. Clobbers A, X, __rc4-__rc6.
+        .section .text.stack_spill,"ax",@progbits
+        .globl stack_spill
+stack_spill:
+        lda sbase
+        sta __rc4
+        lda sbase+1
+        sta __rc6
+        ldx #STACK_SPILL
+1:      SMAP2
+        ldy __rc4               ; ring slot = low byte of the index
+        lda swin_lo,y
+        sta (__rc4)
+        lda __rc5
+        ora #$10
+        sta __rc5
+        lda swin_hi,y
+        sta (__rc4)
+        inc __rc4
+        bne 2f
+        inc __rc6
+2:      dex
+        bne 1b
+        clc
+        lda sbase
+        adc #STACK_SPILL
+        sta sbase
+        bcc 3f
+        inc sbase+1
+3:      rts
+
+; void stack_refill(void): with sp == sbase > 0, move sbase down by
+; k = min(sbase, STACK_SPILL) and read those k entries back into the ring.
+        .section .text.stack_refill,"ax",@progbits
+        .globl stack_refill
+stack_refill:
+        ldx #STACK_SPILL
+        lda sbase+1
+        bne 1f
+        lda sbase
+        cmp #STACK_SPILL
+        bcs 1f
+        tax                     ; sbase < STACK_SPILL: take them all
+1:      stx __rc7               ; k
+        sec
+        lda sbase
+        sbc __rc7
+        sta sbase
+        sta __rc4
+        lda sbase+1
+        sbc #0
+        sta sbase+1
+        sta __rc6
+2:      SMAP2
+        ldy __rc4
+        lda (__rc4)
+        sta swin_lo,y
+        lda __rc5
+        ora #$10
+        sta __rc5
+        lda (__rc4)
+        sta swin_hi,y
+        inc __rc4
+        bne 3f
+        inc __rc6
+3:      dex
+        bne 2b
+        rts
