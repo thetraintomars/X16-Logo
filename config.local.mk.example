@@ -1,3 +1,5 @@
 # Copy to config.local.mk (git-ignored) and adjust for your machine.
 LLVM_MOS := $(HOME)/opt/llvm-mos
 X16EMU   := /path/to/x16emu
+# Reference interpreter for tools/ucb_compare.sh (see docs/UCBLOGO.md)
+UCBLOGO  := $(HOME)/opt/ucblogo/bin/ucblogo

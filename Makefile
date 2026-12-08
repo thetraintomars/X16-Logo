@@ -8,6 +8,7 @@
 #   make emu-test     run SELFTEST.PRG in x16emu unattended
 #   make emu-logo-test  run tests/*.lg in x16emu and compare with the host results
 #   make size         section sizes of the X16 build
+#   make ucb-compare  compare tests/*.lg with UCBLogo (docs/UCBLOGO.md)
 #
 # On the X16, LOGO.PRG and LOGO.BNK must be in the same directory.
 # Per-machine paths (LLVM_MOS, X16EMU) belong in config.local.mk (git-ignored);
@@ -17,6 +18,7 @@
 
 LLVM_MOS ?= $(HOME)/opt/llvm-mos
 X16EMU   ?= x16emu
+UCBLOGO  ?= ucblogo
 HOST_CC  ?= cc
 
 X16_CC   := $(LLVM_MOS)/bin/mos-cx16-clang
@@ -49,7 +51,7 @@ X16_LDFLAGS :=
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: all x16 host test run emu-test emu-logo-test size clean
+.PHONY: all x16 host test run emu-test emu-logo-test size clean ucb-compare
 
 all: x16 host
 
@@ -95,6 +97,9 @@ emu-logo-test:
 	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
 		$(BUILD)/x16test/LOGO.PRG
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
+
+ucb-compare: $(HOST_BIN)
+	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)
 
 size: $(X16_PRG)
 	$(LLVM_MOS)/bin/llvm-size -A $(X16_DIR)/LOGO.elf
