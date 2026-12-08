@@ -114,6 +114,8 @@ Housekeeping:
 - `.elf` side files read back as zeros on the exFAT volume; the build
   keeps a `cp` copy (`LOGO.elf`). Re-test if macOS's exFAT driver
   changes.
-- **Bank 1 full (287 bytes left)**: move REPL pieces (e.g. `TO`
-  handling) to another bank before any more reader/parser/REPL work
-  (needed before Step 7's editor).
+- ~~Bank 1 full~~ *Done 2026-12-08:* the REPL (`repl.c`) moved to code
+  bank 7 (2.1 KB), reaching `reader_parse`/`proc_define` in bank 1
+  through resident wrappers; bank 1 now 5.9 KB (2.2 KB free). Code
+  banks 1-8 reserved (stack from bank 9, heap from 17); minimum RAM
+  200 KB, full heap still from 512 KB.

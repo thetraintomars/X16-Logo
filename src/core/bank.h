@@ -27,13 +27,14 @@
 
 #include "hal/hal.h"
 
-#define BANK_FRONT 1    /* reader, parser, REPL        */
+#define BANK_FRONT 1    /* reader, parser               */
 #define BANK_ARITH 2    /* arithmetic primitives        */
 #define BANK_PRIMS 3    /* data, logic, I/O primitives  */
 #define BANK_TURTLE 4   /* turtle engine and primitives */
 #define BANK_SPRITES 5  /* data: turtle sprite images (TURTLES.BIN) */
 #define BANK_DATA2 6    /* arrays, mutators (prims/array.c) */
-#define CODE_BANKS 6    /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_REPL 7     /* REPL: line input, TO ... END (later: editor) */
+#define CODE_BANKS 7    /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */

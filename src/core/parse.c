@@ -231,7 +231,7 @@ BANKED_ENTRY obj treeify_list_impl(obj list)
 
 /* ---- procedures ------------------------------------------------------ */
 
-void proc_define(obj name, obj formals, obj lines)
+BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
 {
     PROTECT(name);
     PROTECT(formals);

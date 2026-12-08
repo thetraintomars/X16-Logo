@@ -15,6 +15,7 @@
 #endif
 
 #include "core/reader.h"
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -98,7 +99,7 @@ static uint8_t read_word(void)
     return n;
 }
 
-int8_t reader_parse(const char *s, uint16_t len, obj *out)
+BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, obj *out)
 {
     /* bracket balance first, so incomplete input needs no allocation */
     int16_t depth = 0;

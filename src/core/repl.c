@@ -8,10 +8,11 @@
  * Prompts and the banner appear only when the console is interactive, so
  * piped test input produces clean output.
  *
- * Runs from code bank BANK_FRONT.
+ * Runs from code bank BANK_REPL; reader_parse and proc_define are in
+ * BANK_FRONT and reached through their resident wrappers (far.c).
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank1.text" rodata = ".bank1.rodata"
+#pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
 #endif
 
 #include "core/repl.h"

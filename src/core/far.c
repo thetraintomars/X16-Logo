@@ -7,6 +7,7 @@
 #include "core/eval.h"
 #include "core/heap.h"
 #include "core/parse.h"
+#include "core/reader.h"
 #include "core/repl.h"
 #include "prims/prims.h"
 
@@ -25,7 +26,19 @@ __attribute__((noinline)) obj proc_cache(obj proc)
     return FAR(BANK_FRONT, proc_cache_impl(proc));
 }
 
-__attribute__((noinline)) void repl_run(void) { FARV(BANK_FRONT, repl_run_impl()); }
+__attribute__((noinline)) void repl_run(void) { FARV(BANK_REPL, repl_run_impl()); }
+
+/* front end (bank 1) entry points used by the REPL (bank 7) */
+int8_t reader_parse_impl(const char *s, uint16_t len, obj *out);
+void   proc_define_impl(obj name, obj formals, obj lines);
+__attribute__((noinline)) int8_t reader_parse(const char *s, uint16_t len, obj *out)
+{
+    return FAR(BANK_FRONT, reader_parse_impl(s, len, out));
+}
+__attribute__((noinline)) void proc_define(obj name, obj formals, obj lines)
+{
+    FARV(BANK_FRONT, proc_define_impl(name, formals, lines));
+}
 
 void turtle_start_impl(void);
 __attribute__((noinline)) void turtle_start(void) { FARV(BANK_TURTLE, turtle_start_impl()); }
