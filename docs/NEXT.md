@@ -1,7 +1,39 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a-5c, 5d-1 done).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a-5c, 5d-1 done;
+`main` at 6290ba6, all tests pass on host and x16emu 2 MB / 512 KB).
+
+## Resume here
+
+**Waiting on a decision — the parser and the 6502 stack** (details in
+"Known bug" below). The parser crashes the X16 above ~15 nested
+brackets. Options put to Tim:
+- A: lower `DEPTH_MAX` to ~8 (from measurements) + a 6502-stack-pointer
+  guard as a safety net. ~1 hour; deep expressions get "Expression too
+  complex".
+- B: make the parser, reader and printer non-recursive (working state on
+  the evaluator stack in banked RAM, like the GC and `EQUALP`), no depth
+  limit. ~half a day. **Recommended: B, plus A's guard as a safety net,
+  done before the loop primitives.**
+
+**Then, in order:**
+1. Loop primitives in C (decided 2026-12-08): `FOR FOREACH WHILE UNTIL
+   DO.WHILE DO.UNTIL`, UCBLogo behaviour (`STOP` in `FOREACH`'s template
+   skips to the next item; `OUTPUT` outputs from the procedure). Bodies
+   run in the caller's context like `REPEAT`; `?`/`FOR` variables in a
+   template-style frame that `OUTPUT` passes through. Bank 6 or 8. Check
+   each against UCBLogo (`make ucb-compare`, probe files) and benchmark.
+2. 5d-2 library loading, 5d-3 the library in Logo (the loops are no
+   longer in it), 5e wrap-up.
+
+**How to work (set up 2026-12-08):**
+- Reference interpreter: UCBLogo 6.2.5 at `~/opt/ucblogo/bin/ucblogo`
+  ([UCBLOGO.md](UCBLOGO.md)). Probe behaviour with small .lg files
+  before deciding; don't trust memory or the manual alone.
+- `make emu-logo-test` prints each test's C-stack and 6502-stack peaks;
+  anything that nests must be checked there (the host can't show it).
+- The build fails if C stack room drops under 1 KB (now 1,199 bytes).
 
 ## Open checks (need a person at the emulator / real X16)
 
@@ -117,8 +149,8 @@ the page, but the parser's own limit (`DEPTH_MAX`) is 24, so
 `print ((((((((((((((((((((1 + 2))))))))))))))))))))` crashes the X16
 (the host is fine). Present since Step 2. Measured with the stack
 high-water marks that `tools/emu_logo_test.sh` now reports.
-Options: calibrated depth limits plus a 6502-stack guard (quick, but
-about 8 levels), or a non-recursive parser/reader/printer (no limit).
+Options: see "Resume here" at the top. Until fixed, `tests/cstack.lg`
+stays within measured-safe depths (10 brackets: 189 of 256 bytes).
 Fixed already: `EQUALP` crashed at 40 nested lists (also 6502 stack);
 it and `SETITEM`'s loop check are no longer recursive.
 
