@@ -42,7 +42,8 @@ obj prim_call(const struct prim *p);
 enum {
     P_SUM, P_DIFFERENCE, P_PRODUCT, P_QUOTIENT, P_MINUS,
     P_EQUALP, P_NOTEQUALP, P_LESSP, P_GREATERP, P_LESSEQUALP, P_GREATEREQUALP,
-    P__FIRST_GENERAL
+    P__FIRST_GENERAL,
+    P_ARRAYLIT = P__FIRST_GENERAL   /* "{": a fresh copy of an array literal */
 };
 
 extern const struct prim prims[];
@@ -134,6 +135,7 @@ obj p_array(void);
 obj p_mdarray(void);
 obj p_listtoarray(void);
 obj p_arraytolist(void);
+obj p_arraylit(void);
 obj p_arrayp(void);
 obj p_setitem(void);
 obj p_dotsetitem(void);

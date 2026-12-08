@@ -201,6 +201,18 @@ obj p_arraytolist(void)
     return lb.head;
 }
 
+/* "{": the evaluator's copy of an array literal (see parse.c) */
+obj p_arraylit(void)
+{
+    obj a = pargs[0];
+    obj c = array_new(arr_len(a), arr_origin(a));
+    PROTECT(c);
+    for (uint16_t i = 0, n = arr_len(a); i < n; ++i)
+        array_set(c, i, array_item_impl(a, i));
+    UNPROTECT(1);
+    return c;
+}
+
 obj p_arrayp(void) { return truth_obj(is_array(pargs[0])); }
 
 /* ---- ITEM, SETITEM, MDITEM, MDSETITEM -------------------------------- */
@@ -290,8 +302,10 @@ static uint16_t md_last(obj a, obj ix)
 
 obj p_mditem(void)
 {
+    if (arg_list(0) == NIL)
+        return pargs[1];   /* no indexes: the array itself (as UCBLogo) */
     obj ix;
-    obj a = md_walk(pargs[1], arg_list(0), &ix);
+    obj a = md_walk(pargs[1], pargs[0], &ix);
     return array_item_impl(a, md_last(a, ix));
 }
 

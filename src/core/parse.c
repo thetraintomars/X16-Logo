@@ -147,8 +147,13 @@ static obj parse_primary(void)
 
     if (IS_FIX(t) || is_tag(t, T_INT) || is_tag(t, T_FLOAT))
         return t;
-    if (is_list(t) || is_array(t))
+    if (is_list(t))
         return node_new(T_TCONST, t, NIL, NIL);
+    if (is_array(t)) {
+        /* each evaluation of {...} makes a new array (as UCBLogo) */
+        obj c = node_new(T_TCONST, t, NIL, NIL);
+        return mkcall(mkfix(P_ARRAYLIT), cons(c, NIL), 1);
+    }
     if (!is_word(t))
         err_simple("Internal error: bad token");
 

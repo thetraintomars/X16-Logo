@@ -28,6 +28,9 @@ const struct prim prims[] = {
     [P_GREATERP]       = PRIM("greaterp", p_greaterp, 2, 2, 2),
     [P_LESSEQUALP]     = PRIM("lessequalp", p_lessequalp, 2, 2, 2),
     [P_GREATEREQUALP]  = PRIM("greaterequalp", p_greaterequalp, 2, 2, 2),
+    /* named "{", which the reader never makes into a word: the parser
+       turns an array literal in code into a call to it (parse.c) */
+    [P_ARRAYLIT]       = DAT2("{", p_arraylit, 1, 1, 1),
 
     /* arithmetic */
     MATH("remainder", p_remainder, 2, 2, 2),

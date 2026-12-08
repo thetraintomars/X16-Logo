@@ -7,13 +7,15 @@ false
 {x [] [] [] [y z]}
 y z
 5
-{[] [] []}@0
-{[] []}@-3
+{[] [] []}
+{[] []}
 {}
+0
+-3
 {a b c}
 {a b c}
-{a b}@0
-{a b}@-1
+{a b}
+{a b}
 a
 a
 [x {1 2 {3}} y]
@@ -22,9 +24,13 @@ a
 {a b c}
 21
 lit defined
-{changed}
+{fresh}
+false
+true
+false
+-1
 {p q r}
-{p q r}@0
+{p q r}
 {}
 [1 2 3]
 []
@@ -41,7 +47,7 @@ false
 {{[] [] []} {[] [] []}}
 {{[] [] []} {[] [] hi}}
 hi
-{{[] []}@0 {[] []}@0}@0
+{{[] []} {[] []}}
 corner
 
 shared
@@ -71,7 +77,7 @@ mdsetitem doesn't like {{[] [] []} {[] [] hi}} as input
 mditem doesn't like 3 as input
 mditem doesn't like 4 as input
 mditem doesn't like [] as input
-mditem doesn't like [] as input
+{{[] [] []} {[] [] hi}}
 array doesn't like -1 as input
 array doesn't like x as input
 array doesn't like 2.5 as input

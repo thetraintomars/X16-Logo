@@ -6,7 +6,7 @@
  * is kept by the GC like one with a value or procedure. Names fold case
  * like variable names; property names are compared as EQUALP does.
  * As in UCBLogo, PPROP adds new properties at the front and changes an
- * existing one in place, and PLIST outputs the list itself, not a copy.
+ * existing one in place, and PLIST outputs a copy.
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
@@ -84,13 +84,25 @@ obj p_remprop(void)
     return NOVALUE;
 }
 
-obj p_plist(void)
+static obj plist_of(void)
 {
     obj b = plist_bind(false);
     return b == NIL ? NIL : node_c(b);
 }
 
-obj p_plistp(void) { return truth_obj(p_plist() != NIL); }
+/* a copy, so later PPROP / REMPROP don't change it (as UCBLogo) */
+obj p_plist(void)
+{
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    for (obj l = plist_of(); l != NIL; l = cdr(l))
+        lb_add(&lb, car(l));
+    UNPROTECT(1);
+    return lb.head;
+}
+
+obj p_plistp(void) { return truth_obj(plist_of() != NIL); }
 
 /* PLISTS: a contents list [[] [] [names with property lists]] */
 obj p_plists(void)

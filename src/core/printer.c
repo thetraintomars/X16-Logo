@@ -57,11 +57,7 @@ static void print_rec(obj o, bool brackets, putc_fn put, uint8_t depth)
                 put(' ');
             print_rec(array_item(o, i), true, put, (uint8_t)(depth + 1));
         }
-        put('}');
-        if (node_b(o) != mkfix(1)) {
-            put('@');
-            print_rec(node_b(o), true, put, depth);
-        }
+        put('}');   /* UCBLogo doesn't show the origin */
         return;
     }
     uint8_t n = obj_text(o, pbuf);

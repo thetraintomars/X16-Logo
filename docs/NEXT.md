@@ -116,9 +116,10 @@ Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
   outputs from the procedure that called `APPLY` (an error if `APPLY`'s
   value was wanted). `STOP` inside `REPEAT` ends the procedure in ours
   (as the manual says and older Logos do); 6.2.5 skips to the next round.
-- **Bugs on our side:** `PLIST` must output a copy (UCBLogo's isn't
-  changed by a later `PPROP`); arrays print without `@origin`; an array
-  literal in a procedure is a fresh array on each run in UCBLogo.
+- ~~Bugs on our side~~ *fixed 2026-12-08:* `PLIST` outputs a copy;
+  arrays print without `@origin`; evaluating `{...}` makes a new array
+  each time (an array inside a quoted list is shared data); `MDITEM []`
+  outputs the array.
 - **Error messages:** UCBLogo names infix operators (`/ doesn't like 0`),
   shows the offending line after `in proc`, and shows the empty word as
   `||`. Ours: `quotient doesn't like 0`, no line. (Step 7 friendly errors.)
@@ -127,7 +128,8 @@ Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
 - **Deliberate:** numbers are 32-bit floats (6 significant digits, UCBLogo
   has 15) and integers above 2^31 become floats; `RECYCLE` and `ABS` are
   extras; `NODES` outputs the free node count (UCBLogo: a list); `CHAR`
-  rejects codes above 255; `.SETBF` requires a list.
+  rejects codes above 255; `.SETBF` requires a list; `.EQ 3 3` is TRUE
+  (small integers live in the handle; UCBLogo boxes every number).
 
 ## Compatibility suite from the literature (after Step 5, ongoing)
 

@@ -15,6 +15,8 @@ print count :a
 show (array 3 0)
 show (array 2 -3)
 show (array 0)
+print first (array 3 0)
+print first (array 2 -3)
 ; literals
 show {a b c}
 print {a b c}
@@ -33,6 +35,13 @@ output {fresh}
 end
 setitem 1 lit "changed
 show lit
+; each evaluation of {...} makes a new array; one inside a list is data
+repeat 2 [make "r {x} if repcount = 1 [make "f :r]]
+print .eq :f :r
+make "g [{y}]
+print .eq first :g first :g
+print .eq run :g run :g
+print first {a b}@-1
 ; conversions
 show listtoarray [p q r]
 show (listtoarray [p q r] 0)

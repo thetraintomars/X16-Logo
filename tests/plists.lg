@@ -44,7 +44,7 @@ pprop "t 1.0 "uno
 pprop "t "Key "k
 show plist "t
 print gprop "t "KEY
-; PLIST is the list itself: later changes show through
+; PLIST outputs a copy: later changes don't show through
 make "p plist "t
 pprop "t 1 "changed
 show :p
