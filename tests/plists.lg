@@ -1,0 +1,69 @@
+; Step 5c: property lists
+show plists
+pprop "fruit "colour "red
+pprop "Fruit "size 3
+show plist "fruit
+print gprop "FRUIT "Colour
+pprop "fruit "colour [dark red]
+show plist "fruit
+show gprop "fruit "taste
+show gprop "nosuch "x
+show plist "nosuch
+print plistp "fruit
+print plist? "nosuch
+show plists
+; a name can also be a variable and a procedure, independently
+make "fruit "apple
+to fruit
+output "banana
+end
+print :fruit
+print fruit
+print gprop "fruit "colour
+; numbers name the word they are spelled as
+pprop 42 "answer "yes
+print gprop 42 "answer
+print gprop "42 "answer
+; REMPROP at the front, middle and end
+pprop "x "a 1
+pprop "x "b 2
+pprop "x "c 3
+show plist "x
+remprop "x "b
+show plist "x
+remprop "x "c
+show plist "x
+remprop "x "a
+show plist "x
+print plistp "x
+remprop "x "zz
+remprop "nobody "a
+; property names compare like EQUALP
+pprop "t 1 "one
+pprop "t 1.0 "uno
+pprop "t "Key "k
+show plist "t
+print gprop "t "KEY
+; PLIST is the list itself: later changes show through
+make "p plist "t
+pprop "t 1 "changed
+show :p
+; garbage: property lists keep their words and values alive
+pprop "lonely "data [1 2 3]
+recycle
+show gprop "lonely "data
+make "i 0
+repeat 200 [make "i :i + 1 pprop word "w :i "n (list :i :i)]
+recycle
+show gprop "w150 "n
+repeat 200 [remprop word "w repcount "n]
+recycle
+print plistp "w150
+show gprop "lonely "data
+; errors
+pprop [a] "b 1
+pprop {a} "b 1
+gprop [a] "b
+plist [a]
+pprop "x "y
+print "done

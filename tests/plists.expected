@@ -1,0 +1,34 @@
+[[] [] []]
+[size 3 colour red]
+red
+[size 3 colour [dark red]]
+[]
+[]
+[]
+true
+false
+[[] [] [fruit]]
+fruit defined
+apple
+banana
+dark red
+yes
+yes
+[c 3 b 2 a 1]
+[c 3 a 1]
+[a 1]
+[]
+false
+[Key k 1 uno]
+k
+[Key k 1 changed]
+[1 2 3]
+[150 150]
+false
+[1 2 3]
+pprop doesn't like [a] as input
+pprop doesn't like {a} as input
+gprop doesn't like [a] as input
+plist doesn't like [a] as input
+not enough inputs to pprop
+done

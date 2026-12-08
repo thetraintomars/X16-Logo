@@ -112,6 +112,13 @@ obj p_reverse(void);
 obj p_gensym(void);
 obj p_quoted(void);
 
+obj p_pprop(void);
+obj p_gprop(void);
+obj p_remprop(void);
+obj p_plist(void);
+obj p_plistp(void);
+obj p_plists(void);
+
 obj p_array(void);
 obj p_mdarray(void);
 obj p_listtoarray(void);

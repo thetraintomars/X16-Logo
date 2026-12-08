@@ -5,6 +5,7 @@
 #include "core/obj.h"
 
 #define WORD_MAX 255
+#define OBHASH 128   /* buckets in the word table */
 
 /* strings: chains of T_STR nodes, 4 chars each */
 obj     str_new(const char *s, uint8_t len);
@@ -21,6 +22,7 @@ obj     word_bind(obj w);          /* binding node, created if needed; NIL if
 obj     word_find_bind(obj w);     /* NIL if none                     */
 obj     word_proc(obj w);          /* procref or NIL                  */
 obj     word_from_text(const char *s, uint8_t len);   /* number if numeric */
+obj     word_bucket(uint8_t i);    /* list of the words in table bucket i */
 
 /* well-known words */
 extern obj w_true, w_false, w_lparen, w_rparen, w_to, w_end, w_uminus;

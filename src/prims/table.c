@@ -91,6 +91,15 @@ const struct prim prims[] = {
     PRIM("gensym", p_gensym, 0, 0, 0),
     PRIM("quoted", p_quoted, 1, 1, 1),
 
+    /* property lists */
+    PRIM("pprop", p_pprop, 3, 3, 3),
+    PRIM("gprop", p_gprop, 2, 2, 2),
+    PRIM("remprop", p_remprop, 2, 2, 2),
+    PRIM("plist", p_plist, 1, 1, 1),
+    PRIM("plistp", p_plistp, 1, 1, 1),
+    PRIM("plist?", p_plistp, 1, 1, 1),
+    PRIM("plists", p_plists, 0, 0, 0),
+
     /* arrays and mutators */
     DAT2("array", p_array, 1, 1, 2),
     DAT2("mdarray", p_mdarray, 1, 1, 2),

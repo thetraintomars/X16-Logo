@@ -1,12 +1,12 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a, 5b done).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a-5c done).
 
 ## Open checks (need a person at the emulator / real X16)
 
-- [ ] Line editor at the prompt (`make run`): typing, backspace, ←/→,
-      HOME, STOP, lines longer than 40 columns wrapping and scrolling.
+- [x] Line editor at the prompt (`make run`): keyboard confirmed working
+      2026-12-08 (after the REPL moved to bank 7).
 - [ ] Turtle sprite colours (emulator GIF screenshots quantise colours;
       shapes in them are exact).
 - [ ] Is the 16×16 rainbow turtle readable, or use a simpler shape?
@@ -18,9 +18,9 @@ Already built: `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE
 WORD COUNT ITEM EMPTYP WORDP LISTP NUMBERP EQUALP` (and `?` forms), `MAKE
 THING LOCAL NAMEP RUN IF IFELSE REPEAT REPCOUNT STOP OUTPUT`, arithmetic.
 
-Code-size note: bank 1 (reader/parser/REPL) is at 7.5 of 8 KB and bank 3
-(data/logic/misc primitives) at 4.2 KB. New primitives go in bank 3, or a
-new bank 6 ("data 2") if it fills; nothing new in bank 1.
+Code-size note (2026-12-08): bank 1 (reader/parser) 5.9 KB, bank 3
+(data/logic/misc/plists) 7.5 KB, bank 6 (arrays) 4.9 KB, bank 7 (REPL)
+2.1 KB, bank 8 reserved. New primitives go in bank 6 or 8.
 
 Checkpoints (commit, push, tick here and in PLAN at each):
 
@@ -51,10 +51,16 @@ Checkpoints (commit, push, tick here and in PLAN at each):
       starts ~2 KB above the end of BSS. LOGO.BNK packs code banks 1-4,
       data bank 5, code bank 6 (`.bank5` dropped from the linker overlay:
       an empty overlay section broke `.bank6`'s load address).
-- [ ] **5c Property lists**: per-word plist in the word node (c field or
-      a side table). `PPROP GPROP REMPROP PLIST PLISTS`; names may be
-      any word. Tests incl. GC (plists keep values alive) and case
-      folding of names.
+- [x] **5c Property lists** (bank 3, `src/prims/plist.c`): `PPROP GPROP
+      REMPROP PLIST PLISTP/PLIST? PLISTS`. Stored in the `T_BIND` c field
+      as `[prop value ...]`; names fold case, numbers name the word they
+      spell, property names compare as `EQUALP`; new properties go at the
+      front and `PLIST` outputs the list itself (UCBLogo). `PLISTS`
+      outputs `[[] [] [names]]`. Test `tests/plists.lg` (incl. GC).
+      *Done* 2026-12-08. Bank 3 now 7.5 KB (700 bytes left): new
+      primitives go to bank 6 (3.2 KB free) or the reserved bank 8.
+      Later (Step 7 workspace): `ERPL ERPLS`, and `PLISTS` must skip
+      buried (library) names.
 - [ ] **5d Logo library** `lib/logolib.lg`, loaded at start-up from SD
       (`LOGOLIB.LG` next to LOGO.PRG; host reads `lib/logolib.lg`):
       `MAP MAP.SE FILTER FIND REDUCE FOREACH FOR WHILE UNTIL DO.WHILE
