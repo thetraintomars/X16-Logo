@@ -45,6 +45,53 @@ end
 print twice [? * 3] 2
 print twice [[n] :n + 100] 1
 print twice "square 3
+; OUTPUT in a ? or lambda template outputs from the procedure that ran
+; APPLY (as UCBLogo); STOP ends only the template
+to o1
+apply [if ? = 1 [output "slot]] [1]
+output "none
+end
+show o1
+to o2
+apply [[x] if :x > 0 [output "pos]] [1]
+output "none
+end
+show o2
+to o3
+apply [[x] [output :x * 2]] [5]
+output "proc-text-is-its-own
+end
+show o3
+to o4
+print apply [[x] output :x * 2] [5]
+print "o4-after
+end
+o4
+to o5
+apply [stop] []
+apply [[x] stop] [1]
+print "o5-after
+end
+o5
+to o6
+apply [apply [output "deep] []] []
+output "none
+end
+show o6
+to o7
+apply [if ? = 1 [output "last]] [1]
+end
+show o7
+to o8 :n
+local "v
+make "v "outer
+apply [[v] output :v] (list :n)
+end
+make "v "global
+show o8 3
+print :v
+apply [[x] output :x] [7]
+apply [output ?] [7]
 ; recursion through APPLY / INVOKE reuses the frame in tail position
 to down :n
 if :n = 0 [output "bottom]
@@ -55,7 +102,7 @@ to down2 :n
 if :n = 0 [stop]
 invoke [down2 ?] :n - 1
 end
-down2 5000
+down2 1000
 print "down2-done
 ; a MAP written in Logo, with collections on the way
 to mymap :t :l

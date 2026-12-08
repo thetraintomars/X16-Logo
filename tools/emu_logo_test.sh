@@ -33,13 +33,16 @@ for t in ${TESTS:-tests/*.lg}; do
     wait "$pid" 2>/dev/null
     secs=$(( $(date +%s) - start ))
 
-    got=$(tr '\r' '\n' <"$log" | sed -n '/@@BEGIN@@/,/@@END@@/p' | sed '1d;$d' | grep -v '^@@RAN@@$')
+    got=$(tr '\r' '\n' <"$log" | sed -n '/@@BEGIN@@/,/@@END@@/p' | sed '1d;$d' \
+          | grep -v -e '^@@RAN@@$' -e '^@@CSTACK ')
+    # deepest C soft-stack use during the run (test build, src/main.c)
+    cstk=$(tr '\r' '\n' <"$log" | sed -n 's/^@@CSTACK \([0-9]*\) OF \([0-9]*\) HW \([0-9]*\)@@$/, C stack \1 of \2, 6502 stack \3 of 256/p')
     if ! grep -q "@@END@@" "$log"; then
         echo "FAIL  $t (no @@END@@ after ${secs}s)"
         tr '\r' '\n' <"$log" | tail -5 | sed 's/^/      /'
         fail=$((fail + 1))
     elif diff -u "$exp" <(printf '%s\n' "$got") >"$log.diff"; then
-        echo "ok    $t (${secs}s, ${RAM} KB)"
+        echo "ok    $t (${secs}s, ${RAM} KB${cstk})"
         pass=$((pass + 1))
     else
         echo "FAIL  $t"

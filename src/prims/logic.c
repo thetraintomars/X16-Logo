@@ -8,27 +8,17 @@
 #include "core/heap.h"
 #include "core/number.h"
 #include "core/printer.h"
+#include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
 static inline char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
 
-static bool obj_equal(obj a, obj b, uint8_t depth)
+/* EQUALP for two non-lists */
+static bool atom_equal(obj a, obj b)
 {
     if (a == b)
         return true;
-    bool la = is_list(a), lb = is_list(b);
-    if (la || lb) {
-        if (!la || !lb || depth > 40)
-            return false;
-        while (a != NIL && b != NIL) {
-            if (!obj_equal(car(a), car(b), (uint8_t)(depth + 1)))
-                return false;
-            a = cdr(a);
-            b = cdr(b);
-        }
-        return a == b;
-    }
     if (!is_wordlike(a) || !is_wordlike(b))
         return false;   /* arrays (and anything else) only by identity */
     num x, y;
@@ -46,10 +36,42 @@ static bool obj_equal(obj a, obj b, uint8_t depth)
     return true;
 }
 
-bool logo_equal(obj a, obj b) { return obj_equal(a, b, 0); }
+/* EQUALP. Not recursive: C recursion on the 6502 is limited by the
+   256-byte hardware stack (40 nested lists crashed it). Compare the
+   first members now and keep the pair of rests on the evaluator's stack
+   (banked RAM, above its top) for later, so nesting depth is limited
+   only by that stack (a "Stack overflow" error, not a crash). */
+static bool obj_equal(obj a, obj b)
+{
+    uint16_t base = sp;
+    for (;;) {
+        if (a != b) {
+            if (is_list(a) || is_list(b)) {
+                if (!is_cons(a) || !is_cons(b))
+                    goto differ;   /* a list and a non-list, or [] and [x] */
+                spush(cdr(a));
+                spush(cdr(b));
+                a = car(a);
+                b = car(b);
+                continue;
+            }
+            if (!atom_equal(a, b))
+                goto differ;
+        }
+        if (sp == base)
+            return true;
+        b = spop();
+        a = spop();
+    }
+differ:
+    sp = base;
+    return false;
+}
 
-obj p_equalp(void) { return truth_obj(obj_equal(pargs[0], pargs[1], 0)); }
-obj p_notequalp(void) { return truth_obj(!obj_equal(pargs[0], pargs[1], 0)); }
+bool logo_equal(obj a, obj b) { return obj_equal(a, b); }
+
+obj p_equalp(void) { return truth_obj(obj_equal(pargs[0], pargs[1])); }
+obj p_notequalp(void) { return truth_obj(!obj_equal(pargs[0], pargs[1])); }
 
 static int8_t compare_args(void)
 {

@@ -23,6 +23,7 @@
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
+#include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
@@ -239,29 +240,39 @@ obj p_item(void)
 }
 
 /* does x contain the array a (so storing x in a would make a loop)? */
-static bool contains(obj x, obj a, uint8_t depth)
+/* Not recursive (see EQUALP in logic.c): values still to look at are
+   kept on the evaluator's stack above its top. .SETBF can make a list
+   circular, so after CONTAINS_STEPS values give up and say yes (refuse
+   the SETITEM rather than loop). */
+#define CONTAINS_STEPS 20000u
+static bool contains(obj x, obj a)
 {
-    if (x == a)
-        return true;
-    if (depth > 40)
-        return true;   /* too deep to tell: refuse rather than loop */
-    if (is_cons(x)) {
-        for (; x != NIL; x = cdr(x))
-            if (contains(car(x), a, (uint8_t)(depth + 1)))
-                return true;
-    } else if (is_array(x)) {
-        for (uint16_t i = 0, n = arr_len(x); i < n; ++i)
-            if (contains(array_item_impl(x, i), a, (uint8_t)(depth + 1)))
-                return true;
+    uint16_t base = sp, steps = 0;
+    for (;;) {
+        if (x == a || ++steps > CONTAINS_STEPS)
+            goto yes;
+        if (is_cons(x)) {
+            spush(cdr(x));   /* the rest of the list, after the first */
+            x = car(x);
+            continue;
+        }
+        if (is_array(x))
+            for (uint16_t i = 0, n = arr_len(x); i < n; ++i)
+                spush(array_item_impl(x, i));
+        if (sp == base)
+            return false;
+        x = spop();
     }
-    return false;
+yes:
+    sp = base;
+    return true;
 }
 
 static obj setitem(bool check)
 {
     obj a = arg_array(1);
     uint16_t i = array_index(a, arg_int(0), pargs[0]);
-    if (check && contains(pargs[2], a, 0))
+    if (check && contains(pargs[2], a))
         err_bad_input(pargs[2]);
     array_set(a, i, pargs[2]);
     return NOVALUE;
@@ -314,7 +325,7 @@ obj p_mdsetitem(void)
     obj ix;
     obj a = md_walk(pargs[1], arg_list(0), &ix);
     uint16_t i = md_last(a, ix);
-    if (contains(pargs[2], pargs[1], 0) || contains(pargs[2], a, 0))
+    if (contains(pargs[2], pargs[1]) || contains(pargs[2], a))
         err_bad_input(pargs[2]);
     array_set(a, i, pargs[2]);
     return NOVALUE;

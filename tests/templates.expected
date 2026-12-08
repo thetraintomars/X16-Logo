@@ -35,6 +35,25 @@ twice defined
 18
 201
 81
+o1 defined
+slot
+o2 defined
+pos
+o3 defined
+You don't say what to do with 10  in o3
+o4 defined
+apply didn't output to print  in o4
+o5 defined
+o5-after
+o6 defined
+deep
+o7 defined
+last
+o8 defined
+3
+global
+Can only use output inside a procedure
+Can only use output inside a procedure
 down defined
 bottom
 down2 defined

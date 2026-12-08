@@ -13,6 +13,7 @@
  *   argument collection  [tree][v_0..v_i-1][K_ARG+i]   (input i pending)
  *   instruction list     [rem][K_SEQ_STMT | K_SEQ_RUN]
  *   procedure call       [old_0..old_k-1][prev_fp][prev_rp][proc][saved][binds][K_PROCRET+k]  <- fp
+ *                        (+ K_NOVALUE when the frame's value isn't wanted)
  *   repeat               [prev_rp][count][i][trees][K_REPEAT]        <- rp
  *   top level            [K_DONE]
  *
@@ -60,9 +61,14 @@
 #define K_DONE     FIXC(1)
 #define K_SEQ_STMT FIXC(3)   /* a value left over is an error          */
 #define K_SEQ_RUN  FIXC(4)   /* the last value is passed to the caller */
-/* K_PROCRET+k: return from a procedure whose frame has k old values */
-#define K_PROCRET0    FIXC(64)
-#define K_PROCRETLAST FIXC(64 + ARGS_MAX)
+/* K_PROCRET+k: return from a procedure whose frame has k old values.
+   K_NOVALUE is added when a tail call in statement position reused the
+   frame: the procedure that owned it wanted no value, so one arriving at
+   the return is an error ("You don't say what to do with ..."). */
+#define K_PROCRET0    FIXC(128)
+#define K_PROCRETLAST FIXC(255)
+#define K_NOVALUE     64
+#define K_NARGS(k)    ((uint8_t)(((k) - K_PROCRET0) & 63))
 #define K_REPEAT   FIXC(6)
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
@@ -184,11 +190,39 @@ static void restore_frame(uint16_t f, uint8_t k)
 {
     for (obj s = sget(f - F_SAVED); s != NIL; s = cdr(s)) {
         obj pr = car(s);
-        node_set_a(car(pr), cdr(pr));
+        if (car(pr) != NIL)   /* (NIL . owner): see note_owner */
+            node_set_a(car(pr), cdr(pr));
     }
     uint16_t j = (uint16_t)(f - F_FIXED - k);
     for (obj b = sget(f - F_BINDS); b != NIL; b = cdr(b))
         node_set_a(car(b), sget(j++));
+}
+
+/* A statement-position tail call is reusing the frame at fp, whose
+   procedure wants no value from it (K_NOVALUE). Remember that procedure
+   in the frame, as a (NIL . proc) entry on its saved alist, so the error
+   if a value arrives can name it, as UCBLogo does. */
+static void note_owner(void)
+{
+    obj owner = sget(fp - F_PROC);
+    obj saved = sget(fp - F_SAVED);
+    for (obj s = saved; s != NIL; s = cdr(s))
+        if (car(car(s)) == NIL) {
+            node_set_b(car(s), owner);   /* rare: bank-safe setter */
+            return;
+        }
+    sset(fp - F_SAVED, cons(cons(NIL, owner), saved));
+}
+
+/* Leave the frame at fp (sp == fp, its code popped; nk old values):
+   restore its bindings and the caller's fp, rp and sp. */
+static void pop_frame(uint8_t nk)
+{
+    uint16_t f = fp;
+    restore_frame(f, nk);
+    rp = dec(sget(f - F_PREV_RP));
+    fp = dec(sget(f - F_PREV_FP));
+    sp = (uint16_t)(f - F_FIXED - nk);
 }
 
 static obj as_runlist(obj x)
@@ -248,15 +282,18 @@ static void user_call(obj proc)
     PROTECT(cache);
     obj binds = car(cache);
 
-    bool tail = false;
-    if (fp != NONE) {
+    /* tail: 0 none, 1 the input to OUTPUT, 2 the last instruction. A
+       ? or lambda template (PF_RUN) always gets its own frame, so OUTPUT
+       inside it can find the procedure that ran it (CTL_OUTPUT). */
+    uint8_t tail = 0;
+    if (fp != NONE && !(node_extra(proc) & PF_RUN)) {
         obj top = sget(sp - 1);
         if (top >= K_ARG0 && top <= K_ARGLAST) {
             /* the (last) input to OUTPUT: nothing else happens in this frame */
             uint8_t i = (uint8_t)(top - K_ARG0);
             obj t = sget((uint16_t)(sp - 2 - i));
             if (i + 1 == node_extra(t) && is_output_call(t))
-                tail = true;
+                tail = 1;
         } else {
             /* last instruction of the body (possibly inside RUN/IF lists) */
             uint16_t j = sp;
@@ -264,11 +301,22 @@ static void user_call(obj proc)
                    sget(j - 2) == NIL)
                 j -= 2;
             if (j == fp + 1)
-                tail = true;
+                tail = 2;
         }
     }
 
     if (tail) {
+        /* a statement's value isn't wanted, unless the frame is a
+           template's, whose last value is its output */
+        if (tail == 2) {
+            obj cur = sget(fp - F_PROC);
+            /* a self tail call on a marked frame (a tail loop) changes
+               nothing: skip the alist search */
+            if (!(cur == proc && (sget(fp) & K_NOVALUE)) && !(node_extra(cur) & PF_RUN)) {
+                note_owner();
+                sset(fp, sget(fp) | K_NOVALUE);
+            }
+        }
         sp = fp + 1;
         rp = dec(sget(fp - F_PREV_RP));
         sset(fp - F_PROC, proc);
@@ -369,6 +417,7 @@ static obj control(uint8_t ctl)
     case CTL_STOP:
     case CTL_OUTPUT:
         if (fp == NONE) {
+        outside:
             err_begin();
             err_str("Can only use ");
             err_str(prims[cur_prim].name);
@@ -376,6 +425,23 @@ static obj control(uint8_t ctl)
             err_throw();
         }
         val = ctl == CTL_OUTPUT ? pargs[0] : NOVALUE;
+        /* OUTPUT inside a ? or lambda template is OUTPUT from the
+           procedure that ran it, as in UCBLogo: leave template frames.
+           If a template's own value was wanted (its caller is collecting
+           an input), it ends without one instead, and the caller reports
+           "apply didn't output to ...". STOP ends just the template. */
+        while (ctl == CTL_OUTPUT && (node_extra(sget(fp - F_PROC)) & PF_RUN)) {
+            uint8_t nk = K_NARGS(sget(fp));
+            obj below = sget((uint16_t)(fp - F_FIXED - nk - 1));
+            if (below >= K_ARG0 && below <= K_ARGLAST) {
+                val = NOVALUE;
+                break;
+            }
+            sp = fp;
+            pop_frame(nk);
+            if (fp == NONE)
+                goto outside;
+        }
         pargc = 0;
         sp = fp + 1;
         eval_mode = false;
@@ -493,14 +559,18 @@ static void machine(void)
             ++ca_i;
             goto collect;
         }
-        if (k >= K_PROCRET0 && k <= K_PROCRETLAST) {
+        if (k >= K_PROCRET0) {   /* K_PROCRET.. is the highest code */
             /* sp == fp now (the code popped) */
-            uint8_t nk = (uint8_t)(k - K_PROCRET0);
-            uint16_t f = sp;
-            restore_frame(f, nk);
-            rp = dec(sget(f - F_PREV_RP));
-            fp = dec(sget(f - F_PREV_FP));
-            sp = (uint16_t)(f - F_FIXED - nk);
+            uint8_t nk = K_NARGS(k);
+            if ((k & K_NOVALUE) && val != NOVALUE) {
+                /* report it in the procedure that dropped the value */
+                for (obj s = sget(fp - F_SAVED); s != NIL; s = cdr(s))
+                    if (car(car(s)) == NIL)
+                        sset(fp - F_PROC, cdr(car(s)));
+                ++sp;   /* frame intact for eval_reset */
+                err_dont_say(val);
+            }
+            pop_frame(nk);
             continue;
         }
         switch (k) {
@@ -626,7 +696,7 @@ BANKSAFE void eval_reset(void)
 {
     uint8_t saved = mem_bank_get();
     while (fp != NONE) {
-        restore_frame(fp, (uint8_t)(sget(fp) - K_PROCRET0));
+        restore_frame(fp, K_NARGS(sget(fp)));
         fp = dec(sget(fp - F_PREV_FP));
     }
     eval_init();

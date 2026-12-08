@@ -107,15 +107,31 @@ Design decisions (2026-12-05):
      `LOAD`; a program file may start with `load "lib/turtles`).
    Library procedures are buried (hidden from listings and `ERALL`).
 
+## Known bug: parser depth on the 6502 stack (found 2026-12-08)
+
+The parser, reader and printer are recursive C. Each recursive parser
+call pushes a return address and four saved zero-page registers on the
+256-byte 6502 hardware stack: about 11 bytes per bracket level and 16
+per nested prefix call, on a base of about 75. 16 nested brackets fill
+the page, but the parser's own limit (`DEPTH_MAX`) is 24, so
+`print ((((((((((((((((((((1 + 2))))))))))))))))))))` crashes the X16
+(the host is fine). Present since Step 2. Measured with the stack
+high-water marks that `tools/emu_logo_test.sh` now reports.
+Options: calibrated depth limits plus a 6502-stack guard (quick, but
+about 8 levels), or a non-recursive parser/reader/printer (no limit).
+Fixed already: `EQUALP` crashed at 40 nested lists (also 6502 stack);
+it and `SETITEM`'s loop check are no longer recursive.
+
 ## Differences from UCBLogo (found 2026-12-08, `make ucb-compare`)
 
 Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
 
-- **STOP/OUTPUT in templates and loops** (table in UCBLOGO.md). Ours:
-  `OUTPUT` in a `?`/lambda template is the template's output; UCBLogo
-  outputs from the procedure that called `APPLY` (an error if `APPLY`'s
-  value was wanted). `STOP` inside `REPEAT` ends the procedure in ours
-  (as the manual says and older Logos do); 6.2.5 skips to the next round.
+- ~~STOP/OUTPUT in templates and loops~~ *decided and done 2026-12-08*,
+  see UCBLOGO.md "Decisions": templates match UCBLogo; `STOP` in
+  `REPEAT` ends the procedure (deliberate); loops become C primitives.
+  Also fixed a tail-call bug (an unused value leaked out as the output).
+  Recursion through a `?`/lambda template in tail position no longer
+  reuses the frame (templates always get their own frame).
 - ~~Bugs on our side~~ *fixed 2026-12-08:* `PLIST` outputs a copy;
   arrays print without `@origin`; evaluating `{...}` makes a new array
   each time (an array inside a quoted list is shared data); `MDITEM []`
@@ -163,9 +179,8 @@ Housekeeping:
 - `.elf` side files read back as zeros on the exFAT volume; the build
   keeps a `cp` copy (`LOGO.elf`). Re-test if macOS's exFAT driver
   changes.
-- Low RAM: C stack room is 1.6 KB. Measure the real worst-case soft
-  stack use (fill $9xxx with a pattern, run the tests, find the low-water
-  mark) and move resident code to banks if growth continues.
+- Low RAM: C stack room 1,199 bytes; measured peak use 951 (tests incl.
+  `cstack.lg`). The emulator tests report both stacks' high-water marks.
 - ~~Bank 1 full~~ *Done 2026-12-08:* the REPL (`repl.c`) moved to code
   bank 7 (2.1 KB), reaching `reader_parse`/`proc_define` in bank 1
   through resident wrappers; bank 1 now 5.9 KB (2.2 KB free). Code

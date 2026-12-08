@@ -42,8 +42,53 @@
     con_putc('\n');
 }
 
+#if defined(LOGO_TEST_FILE) && defined(HAL_X16)
+/* Stack high-water marks for the emulator tests. The C soft stack grows
+   down from __stack ($9F00) towards __heap_start (end of variables;
+   nothing uses the C heap); the 6502 hardware stack (return addresses,
+   saved registers) grows down through page 1 from the S register. Fill
+   the unused parts with a pattern at start-up and find the lowest byte
+   that changed at the end. */
+extern char __heap_start[], __stack[], __rc0[];
+#define CSTACK_FILL 0xA5
+
+#define HWSTACK ((volatile uint8_t *)0x0100)
+
+static void cstack_fill(void)
+{
+    char *sp = (char *)*(volatile uint16_t *)__rc0;   /* soft stack pointer */
+    for (char *p = __heap_start; p < sp - 32; ++p)
+        *p = (char)CSTACK_FILL;
+    uint8_t s;
+    __asm__ volatile("tsx" : "=x"(s));   /* hardware stack pointer */
+    for (uint8_t i = 0; i < (uint8_t)(s - 16); ++i)
+        HWSTACK[i] = CSTACK_FILL;
+}
+
+static void cstack_report(void)
+{
+    char *p = __heap_start;
+    while (p < __stack && *p == (char)CSTACK_FILL)
+        ++p;
+    con_puts("@@CSTACK ");
+    con_putu((uint16_t)(__stack - p));
+    con_puts(" OF ");
+    con_putu((uint16_t)(__stack - __heap_start));
+    uint8_t i = 0;   /* hardware stack: bytes used of page 1 */
+    while (HWSTACK[i] == CSTACK_FILL)
+        ++i;
+    con_puts(" HW ");
+    con_putu((uint16_t)(256 - i));
+    con_puts("@@\n");
+}
+#else
+[[maybe_unused]] static inline void cstack_fill(void) {}
+[[maybe_unused]] static inline void cstack_report(void) {}
+#endif
+
 [[maybe_unused]] static int run_logo(void)
 {
+    cstack_fill();
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
         con_puts("X16 Logo needs at least 200 KB of banked RAM\n");
@@ -58,6 +103,7 @@
     repl_run();
 #if defined(LOGO_TEST_FILE)
     con_puts("@@RAN@@\n");   /* end of the timed part (tools/emu_bench.sh) */
+    cstack_report();          /* @@CSTACK used OF room@@ (emu_logo_test.sh) */
     print_screen_sum();
 #if defined(HAL_X16)
     /* x16emu: capture one frame into the -gif file if one is being

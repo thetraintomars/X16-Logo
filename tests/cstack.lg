@@ -1,0 +1,38 @@
+; deep structures and nesting, checked on the X16 for stack use
+; (tools/emu_logo_test.sh reports the C and 6502 stack high-water marks):
+; EQUALP and SETITEM's loop check are not recursive (any depth); printing
+; stops at 20 levels, the reader at 20, MDARRAY at 20. The parser is kept
+; to depths measured safe on the 6502 stack (see NEXT.md: parser depth).
+to nest :n :x
+if :n = 0 [output :x]
+output nest :n - 1 (list :x)
+end
+make "d20 nest 20 "a
+make "d45 nest 45 "a
+show :d20
+show :d45
+print equalp :d45 nest 45 "a
+print equalp :d45 nest 45 "b
+print memberp :d45 (list 1 :d45)
+make "arr array 1
+setitem 1 :arr :d45
+make "big array 2
+setitem 1 :big :arr
+setitem 2 :big :big
+print count :big
+make "m mdarray [1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]
+print count :m
+print mditem [1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1] :m
+print ((((((((((1 + 2))))))))))
+print 1 + (2 * (1 + (2 * (1 + (2 * (1))))))
+print 1 + 2 * 3 - 4 + 5 * 6 - 7 + 8 * 9 - 10 + 11 * 12 - 13 + 14 * 15 - 16 + 17 * 18
+print sum 1 sum 2 sum 3 sum 4 sum 5 sum 6 7
+show [[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]
+show [[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]
+make "w array 1
+setitem 1 :w :w
+print (word "x sum 1 first :d45)
+print sentence :d45 :d20
+show apply [[a b c d e f g h] (list :a :b :c :d :e :f :g :h)] [1 2 3 4 5 6 7 8]
+show (list 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31)
+print "done

@@ -136,3 +136,32 @@ print -zero + -(sum 1 2)
 print 16383 + 1
 print -16384 - 1
 print 16000 + 16000 - 32000
+; a procedure's last instruction calling an operation: the value isn't
+; wanted, even though the call reuses the frame (tail call)
+to b1
+output 3
+end
+to a1
+b1
+end
+show a1
+a1
+to a2
+if "true [b1]
+end
+show a2
+to a3
+run [3 + 4]
+end
+show a3
+to a4 :n
+if :n = 0 [stop]
+a4 :n - 1
+end
+a4 3000
+print "a4-done
+to a5 :n
+if :n = 0 [output "bottom]
+output a5 :n - 1
+end
+print a5 3000

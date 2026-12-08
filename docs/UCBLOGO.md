@@ -47,4 +47,23 @@ in UCBLogo (it recurses until X16 Logo's stack overflows).
 | `OUTPUT` in a procedure-text template | the template's output |
 | `FOREACH` | a `.MACRO` (the manual calls it a library procedure) |
 
+### Decisions (2026-12-08)
+
+1. **Templates match UCBLogo:** `OUTPUT` in a `?` or lambda template
+   outputs from the procedure that ran `APPLY`; if `APPLY`'s value was
+   wanted, the template ends without a value (`apply didn't output to
+   ...`). `STOP` ends the template only. Procedure-text templates are
+   their own procedure.
+2. **`STOP` inside `REPEAT` ends the procedure**, as UCBLogo's manual,
+   LCSI/Terrapin/MIT Logo and the classic books have it; a deliberate
+   departure from 6.2.5's "skip to the next round".
+3. **`FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL` are C primitives** with
+   UCBLogo's behaviour (`STOP` in `FOREACH`'s template skips to the next
+   item, `OUTPUT` outputs from the procedure), for speed.
+
+Also found and fixed: a procedure whose last instruction called an
+operation without using its value (`to a1  b1  end`, `b1` outputs 3)
+output that value, because the tail call reused the frame. UCBLogo (and
+now X16 Logo) reports `You don't say what to do with 3  in a1`.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.
