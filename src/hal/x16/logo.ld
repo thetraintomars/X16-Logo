@@ -27,7 +27,8 @@ SECTIONS {
         .bank2 { *(.bank2.text .bank2.text.* .bank2.rodata .bank2.rodata.*) }
         .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.*) }
         .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.*) }
-        .bank5 { *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.*) }
+        /* bank 5 holds data (turtle sprites), not code; an empty .bank5
+           here breaks the overlay's load addresses for .bank6 */
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.*) }
     } >bankwin
 }
@@ -36,7 +37,6 @@ ASSERT(SIZEOF(.bank1) <= 0x1ffc, "code bank 1 is full")
 ASSERT(SIZEOF(.bank2) <= 0x1ffc, "code bank 2 is full")
 ASSERT(SIZEOF(.bank3) <= 0x1ffc, "code bank 3 is full")
 ASSERT(SIZEOF(.bank4) <= 0x1ffc, "code bank 4 is full")
-ASSERT(SIZEOF(.bank5) <= 0x1ffc, "code bank 5 is full")
 ASSERT(SIZEOF(.bank6) <= 0x1ffc, "code bank 6 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */

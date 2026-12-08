@@ -30,6 +30,19 @@ __attribute__((noinline)) void repl_run(void) { FARV(BANK_FRONT, repl_run_impl()
 void turtle_start_impl(void);
 __attribute__((noinline)) void turtle_start(void) { FARV(BANK_TURTLE, turtle_start_impl()); }
 
+/* arrays (prims/array.c): element access for the printer, and array
+   literals for the reader */
+obj array_item_impl(obj arr, uint16_t i);
+obj list_to_array_impl(obj list, int16_t origin);
+__attribute__((noinline)) obj array_item(obj arr, uint16_t i)
+{
+    return FAR(BANK_DATA2, array_item_impl(arr, i));
+}
+__attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
+{
+    return FAR(BANK_DATA2, list_to_array_impl(list, origin));
+}
+
 __attribute__((noinline)) obj prim_call(const struct prim *p)
 {
     PROF(prim);

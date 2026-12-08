@@ -29,6 +29,8 @@ static bool obj_equal(obj a, obj b, uint8_t depth)
         }
         return a == b;
     }
+    if (!is_wordlike(a) || !is_wordlike(b))
+        return false;   /* arrays (and anything else) only by identity */
     num x, y;
     if (num_of(a, &x) && num_of(b, &y))
         return num_cmp(&x, &y) == 0;

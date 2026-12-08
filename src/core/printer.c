@@ -44,6 +44,26 @@ static void print_rec(obj o, bool brackets, putc_fn put, uint8_t depth)
             put(']');
         return;
     }
+    if (is_array(o)) {
+        if (depth > 20) {
+            put('.');
+            put('.');
+            put('.');
+            return;
+        }
+        put('{');
+        for (uint16_t i = 0, n = (uint16_t)fixval(node_a(o)); i < n; ++i) {
+            if (i)
+                put(' ');
+            print_rec(array_item(o, i), true, put, (uint8_t)(depth + 1));
+        }
+        put('}');
+        if (node_b(o) != mkfix(1)) {
+            put('@');
+            print_rec(node_b(o), true, put, depth);
+        }
+        return;
+    }
     uint8_t n = obj_text(o, pbuf);
     for (uint8_t i = 0; i < n; ++i)
         put(pbuf[i]);

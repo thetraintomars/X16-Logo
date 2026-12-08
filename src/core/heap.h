@@ -30,6 +30,22 @@ static inline bool is_tag(obj o, uint8_t t) { return is_node(o) && node_tag(o) =
 static inline bool is_cons(obj o) { return is_tag(o, T_CONS); }
 static inline bool is_list(obj o) { return o == NIL || is_cons(o); }
 static inline bool is_word(obj o) { return is_tag(o, T_WORD); }
+static inline bool is_array(obj o) { return is_tag(o, T_ARRAY); }
+/* a word or a number (anything with text: not a list, array, ...) */
+static inline bool is_wordlike(obj o)
+{
+    if (IS_FIX(o))
+        return true;
+    if (!is_node(o))
+        return false;
+    uint8_t t = node_tag(o);
+    return t == T_WORD || t == T_INT || t == T_FLOAT;
+}
+
+/* Arrays (prims/array.c, code bank 6), through resident wrappers in
+   far.c so the printer and reader can use them. i counts from 0. */
+obj array_item(obj arr, uint16_t i);
+obj list_to_array(obj list, int16_t origin);
 
 #define car(x) node_a(x)
 #define cdr(x) node_b(x)

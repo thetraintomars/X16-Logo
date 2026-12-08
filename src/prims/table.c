@@ -13,6 +13,7 @@
 #define PRIM(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_PRIMS}
 #define CTRL(n, c, d, lo, hi) {n, 0, d, lo, hi, c, 0}
 #define TURT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_TURTLE}
+#define DAT2(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_DATA2}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -71,7 +72,7 @@ const struct prim prims[] = {
     PRIM("se", p_sentence, 2, 0, REST),
     PRIM("word", p_word, 2, 0, REST),
     PRIM("count", p_count, 1, 1, 1),
-    PRIM("item", p_item, 2, 2, 2),
+    DAT2("item", p_item, 2, 2, 2),
     PRIM("firsts", p_firsts, 1, 1, 1),
     PRIM("butfirsts", p_butfirsts, 1, 1, 1),
     PRIM("bfs", p_butfirsts, 1, 1, 1),
@@ -89,8 +90,21 @@ const struct prim prims[] = {
     PRIM("reverse", p_reverse, 1, 1, 1),
     PRIM("gensym", p_gensym, 0, 0, 0),
     PRIM("quoted", p_quoted, 1, 1, 1),
-    PRIM("arrayp", p_arrayp, 1, 1, 1),
-    PRIM("array?", p_arrayp, 1, 1, 1),
+
+    /* arrays and mutators */
+    DAT2("array", p_array, 1, 1, 2),
+    DAT2("mdarray", p_mdarray, 1, 1, 2),
+    DAT2("listtoarray", p_listtoarray, 1, 1, 2),
+    DAT2("arraytolist", p_arraytolist, 1, 1, 1),
+    DAT2("arrayp", p_arrayp, 1, 1, 1),
+    DAT2("array?", p_arrayp, 1, 1, 1),
+    DAT2("setitem", p_setitem, 3, 3, 3),
+    DAT2(".setitem", p_dotsetitem, 3, 3, 3),
+    DAT2("mditem", p_mditem, 2, 2, 2),
+    DAT2("mdsetitem", p_mdsetitem, 3, 3, 3),
+    DAT2(".eq", p_doteq, 2, 2, 2),
+    DAT2(".setfirst", p_dotsetfirst, 2, 2, 2),
+    DAT2(".setbf", p_dotsetbf, 2, 2, 2),
 
     /* output */
     PRIM("print", p_print, 1, 0, REST),
@@ -210,7 +224,7 @@ int32_t arg_int(uint8_t i)
 uint8_t arg_text(uint8_t i, char *buf)
 {
     obj x = pargs[i];
-    if (is_list(x))
+    if (!is_wordlike(x))
         err_bad_input(x);
     return obj_text(x, buf);
 }

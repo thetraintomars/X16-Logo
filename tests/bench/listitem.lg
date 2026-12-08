@@ -1,0 +1,5 @@
+make "l []
+repeat 500 [make "l fput repcount :l]
+make "s 0
+repeat 500 [make "s :s + item repcount :l]
+print :s

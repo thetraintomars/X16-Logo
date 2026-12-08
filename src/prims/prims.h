@@ -111,7 +111,19 @@ obj p_lowercase(void);
 obj p_reverse(void);
 obj p_gensym(void);
 obj p_quoted(void);
+
+obj p_array(void);
+obj p_mdarray(void);
+obj p_listtoarray(void);
+obj p_arraytolist(void);
 obj p_arrayp(void);
+obj p_setitem(void);
+obj p_dotsetitem(void);
+obj p_mditem(void);
+obj p_mdsetitem(void);
+obj p_doteq(void);
+obj p_dotsetfirst(void);
+obj p_dotsetbf(void);
 obj p_firsts(void);
 obj p_butfirsts(void);
 

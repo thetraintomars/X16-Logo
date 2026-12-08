@@ -1,0 +1,90 @@
+{[] [] [] [] []}
+{[] [] [] [] []}
+true
+false
+false
+false
+{x [] [] [] [y z]}
+y z
+5
+{[] [] []}@0
+{[] []}@-3
+{}
+{a b c}
+{a b c}
+{a b}@0
+{a b}@-1
+a
+a
+[x {1 2 {3}} y]
+{[a b] {c}}
+{}
+{a b c}
+21
+lit defined
+{changed}
+{p q r}
+{p q r}@0
+{}
+[1 2 3]
+[]
+[a {b}]
+0
+1
+0
+false
+false
+true
+false
+true
+false
+{{[] [] []} {[] [] []}}
+{{[] [] []} {[] [] hi}}
+hi
+{{[] []}@0 {[] []}@0}@0
+corner
+
+shared
+true
+ok
+[z b q]
+true
+false
+true
+true
+2
+1000
+2000
+1001000
+1000
+180300
+[599 x]
+7
+item doesn't like 6 as input
+item doesn't like 0 as input
+item doesn't like x as input
+setitem doesn't like 6 as input
+setitem doesn't like [a b] as input
+setitem doesn't like {x shared [] [] [y z]} as input
+setitem doesn't like [1 [{x shared [] [] [y z]}]] as input
+mdsetitem doesn't like {{[] [] []} {[] [] hi}} as input
+mditem doesn't like 3 as input
+mditem doesn't like 4 as input
+mditem doesn't like [] as input
+mditem doesn't like [] as input
+array doesn't like -1 as input
+array doesn't like x as input
+array doesn't like 2.5 as input
+mdarray doesn't like [] as input
+mdarray doesn't like x as input
+listtoarray doesn't like abc as input
+arraytolist doesn't like [a] as input
+.setfirst doesn't like [] as input
+.setbf doesn't like b as input
+butfirst doesn't like {a} as input
+word doesn't like {a} as input
+unexpected ']'
+unexpected '}'
+unexpected '}'
+bad array origin
+done

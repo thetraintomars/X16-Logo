@@ -1,7 +1,8 @@
 /*
  * reader.c — the Logo reader.
  *
- * Words are separated by spaces and by [ ] ( ). Infix characters are NOT
+ * Words are separated by spaces and by [ ] { } ( ). {a b c} is an array
+ * (origin 1, or {a b c}@0 for origin 0). Infix characters are NOT
  * separators here: [a+b] is a one-word list, as in UCBLogo. runparse()
  * does the extra splitting when a list is about to be run.
  *
@@ -25,10 +26,14 @@ static char wbuf[WORD_MAX + 1];
 static inline bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
 static inline bool is_delim(char c)
 {
-    return is_space(c) || c == '[' || c == ']' || c == '(' || c == ')' || c == ';';
+    return is_space(c) || c == '[' || c == ']' || c == '{' || c == '}' || c == '(' ||
+           c == ')' || c == ';';
 }
 
-static obj read_list(uint8_t depth)
+static uint8_t read_word(void);
+
+/* Reads members up to the bracket `close` (']' or '}'; 0 at top level). */
+static obj read_list(uint8_t depth, char close)
 {
     if (depth > 20)
         err_simple("Too many nested brackets");
@@ -44,29 +49,53 @@ static obj read_list(uint8_t depth)
                 ++rp;
         } else if (ch == '[') {
             ++rp;
-            lb_add(&lb, read_list((uint8_t)(depth + 1)));
-        } else if (ch == ']') {
+            lb_add(&lb, read_list((uint8_t)(depth + 1), ']'));
+        } else if (ch == '{') {
             ++rp;
-            if (depth == 0)
-                err_simple("unexpected ']'");
+            obj l = read_list((uint8_t)(depth + 1), '}');
+            PROTECT(l);
+            int16_t origin = 1;
+            if (rp < rend && *rp == '@') {   /* {a b}@0 */
+                ++rp;
+                num n;
+                int32_t v;
+                uint8_t len = read_word();
+                if (!num_parse(wbuf, len, &n) || !num_to_int(&n, &v) || v < FIX_MIN ||
+                    v > FIX_MAX)
+                    err_simple("bad array origin");
+                origin = (int16_t)v;
+            }
+            lb_add(&lb, list_to_array(l, origin));
+            UNPROTECT(1);
+        } else if (ch == ']' || ch == '}') {
+            ++rp;
+            if (ch != close)
+                err_simple(ch == ']' ? "unexpected ']'" : "unexpected '}'");
             break;
         } else if (ch == '(' || ch == ')') {
             ++rp;
             lb_add(&lb, ch == '(' ? w_lparen : w_rparen);
         } else {
-            uint8_t n = 0;
-            while (rp < rend && !is_delim(*rp)) {
-                ch = *rp++;
-                if (ch == '\\' && rp < rend)
-                    ch = *rp++;
-                if (n < WORD_MAX)
-                    wbuf[n++] = ch;
-            }
+            uint8_t n = read_word();
             lb_add(&lb, word_from_text(wbuf, n));
         }
     }
     UNPROTECT(1);
     return lb.head;
+}
+
+/* Reads the characters of one word into wbuf; returns its length. */
+static uint8_t read_word(void)
+{
+    uint8_t n = 0;
+    while (rp < rend && !is_delim(*rp)) {
+        char ch = *rp++;
+        if (ch == '\\' && rp < rend)
+            ch = *rp++;
+        if (n < WORD_MAX)
+            wbuf[n++] = ch;
+    }
+    return n;
 }
 
 int8_t reader_parse(const char *s, uint16_t len, obj *out)
@@ -80,18 +109,18 @@ int8_t reader_parse(const char *s, uint16_t len, obj *out)
                 ++i;
         } else if (c == '\\') {
             ++i;
-        } else if (c == '[') {
+        } else if (c == '[' || c == '{') {
             ++depth;
-        } else if (c == ']') {
+        } else if (c == ']' || c == '}') {
             if (--depth < 0)
-                err_simple("unexpected ']'");
+                err_simple(c == ']' ? "unexpected ']'" : "unexpected '}'");
         }
     }
     if (depth > 0)
         return 1;
     rp = s;
     rend = s + len;
-    *out = read_list(0);
+    *out = read_list(0, 0);
     return 0;
 }
 

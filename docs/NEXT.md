@@ -1,7 +1,7 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Step 5a done).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a, 5b done).
 
 ## Open checks (need a person at the emulator / real X16)
 
@@ -34,19 +34,23 @@ Checkpoints (commit, push, tick here and in PLAN at each):
       goes in a new code bank 6. The bank-3 files now share two 256-byte
       text buffers (`txt_a`, `txt_b`), saving 512 bytes of low RAM.
       `REMOVE` moves to the library (5d).
-- [ ] **5b Arrays**: new node tag `T_ARRAY` (a = length, b = origin,
-      c = data block). Storage: a block of handles in the heap — either a
-      chain of 8-byte nodes (3 slots each) or a contiguous "vector" area
-      in its own banks with a compacting collector. Decide by
-      measurement; start with a chunked vector (16 slots per chunk node
-      group) so `ITEM`/`SETITEM` are O(n/16). Primitives: `ARRAY
-      (ARRAY n origin) ITEM SETITEM .SETITEM MDARRAY MDITEM MDSETITEM
-      LISTTOARRAY ARRAYTOLIST ARRAYP`, and the identity test `.EQ` with
-      the in-place mutators `.SETFIRST .SETBF` (no `EQUALV`: in Logo
-      `EQUALP` already compares words and numbers by value); `{a b c}` array literals in the
-      reader (bank 1 space!). Printer shows `{...}`. GC traces arrays.
-      Tests: bounds errors, origin 0/1, nested arrays, GC with large
-      arrays, `EQUALP` on arrays (identity, as UCBLogo).
+- [x] **5b Arrays** (new code bank 6, `src/prims/array.c`): `ARRAY
+      (ARRAY n origin) MDARRAY LISTTOARRAY ARRAYTOLIST ARRAYP ITEM SETITEM
+      .SETITEM MDITEM MDSETITEM .EQ .SETFIRST .SETBF`; `{a b c}` and
+      `{a b}@0` literals in the reader; printer shows `{...}@origin`;
+      `EQUALP` compares arrays by identity; `FIRST` of an array is its
+      origin; `COUNT` works on arrays. Test `tests/arrays.lg`.
+      *Done* 2026-12-08. Storage: header `T_ARRAY` over a 3-way tree of
+      `T_AVEC` nodes (3 handles each), walked with base-3 digits taken by
+      subtraction (no division); missing subtrees read as `[]`, so a new
+      array is one node. O(log n) access, ~4 bytes per member when full
+      (a list costs 8). Max length 16383. Benchmarks (real speed): 500
+      `SETITEM` + 500 `ITEM` 1.98 s (`bench/array.lg`); the same on a
+      list 3.65 s (`bench/listitem.lg`). Bank 6 is 4.9 KB; bank 1 7.9 KB
+      (287 bytes left, after the reader's `{}`); low RAM: soft stack now
+      starts ~2 KB above the end of BSS. LOGO.BNK packs code banks 1-4,
+      data bank 5, code bank 6 (`.bank5` dropped from the linker overlay:
+      an empty overlay section broke `.bank6`'s load address).
 - [ ] **5c Property lists**: per-word plist in the word node (c field or
       a side table). `PPROP GPROP REMPROP PLIST PLISTS`; names may be
       any word. Tests incl. GC (plists keep values alive) and case
@@ -110,5 +114,6 @@ Housekeeping:
 - `.elf` side files read back as zeros on the exFAT volume; the build
   keeps a `cp` copy (`LOGO.elf`). Re-test if macOS's exFAT driver
   changes.
-- Bank 1 nearly full: move REPL pieces (e.g. `TO` handling) to a new
-  bank before adding reader features.
+- **Bank 1 full (287 bytes left)**: move REPL pieces (e.g. `TO`
+  handling) to another bank before any more reader/parser/REPL work
+  (needed before Step 7's editor).

@@ -127,7 +127,7 @@ static obj parse_primary(void)
 
     if (IS_FIX(t) || is_tag(t, T_INT) || is_tag(t, T_FLOAT))
         return t;
-    if (is_list(t))
+    if (is_list(t) || is_array(t))
         return node_new(T_TCONST, t, NIL, NIL);
     if (!is_word(t))
         err_simple("Internal error: bad token");

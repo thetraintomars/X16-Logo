@@ -1,0 +1,132 @@
+; Step 5b: arrays, .EQ and the list mutators
+; making and printing
+make "a array 5
+show :a
+print :a
+print arrayp :a
+print array? [a]
+print listp :a
+print wordp :a
+setitem 1 :a "x
+setitem 5 :a [y z]
+show :a
+print item 5 :a
+print count :a
+show (array 3 0)
+show (array 2 -3)
+show (array 0)
+; literals
+show {a b c}
+print {a b c}
+show {a b}@0
+show {a b}@-1
+print item 0 {a b}@0
+print item -1 {a b}@-1
+show [x {1 2 {3}} y]
+show {[a b] {c}}
+show {}
+show {a b
+c}
+print 1 + item 2 {10 20 30}
+to lit
+output {fresh}
+end
+setitem 1 lit "changed
+show lit
+; conversions
+show listtoarray [p q r]
+show (listtoarray [p q r] 0)
+show listtoarray []
+show arraytolist {1 2 3}
+show arraytolist {}
+show arraytolist {a {b}}
+; FIRST, COUNT, EMPTYP, EQUALP on arrays
+print first {a b}@0
+print first {a b}
+print count {}
+print emptyp {a}
+print {a} = {a}
+print :a = :a
+print equalp [{a}] [{a}]
+print memberp :a (list 1 :a)
+print memberp {a} (list 1 :a)
+; multi-dimensional
+make "m mdarray [2 3]
+show :m
+mdsetitem [2 3] :m "hi
+show :m
+print mditem [2 3] :m
+show (mdarray [2 2] 0)
+make "c mdarray [3 3 3]
+mdsetitem [3 3 3] :c "corner
+print mditem [3 3 3] :c
+print mditem [1 1 1] :c
+; sharing: arrays are changed in place
+make "b :a
+setitem 2 :b "shared
+print item 2 :a
+print .eq :a :b
+; .SETITEM skips the loop check
+make "self array 1
+.setitem 1 :self "ok
+print item 1 :self
+; list mutators
+make "l [a b c]
+make "l2 :l
+.setfirst :l "z
+.setbf bf :l [q]
+show :l2
+print .eq :l :l2
+print .eq [a] [a]
+print .eq "a "a
+print .eq 3 3
+; a larger array, filled and read back
+make "big array 1000
+repeat 1000 [setitem repcount :big repcount * 2]
+print item 1 :big
+print item 500 :big
+print item 1000 :big
+make "s 0
+repeat 1000 [make "s :s + item repcount :big]
+print :s
+print count arraytolist :big
+; garbage: copies and nested lists, forcing collections
+make "keep array 600
+repeat 600 [setitem repcount :keep (list repcount "x)]
+repeat 30 [make "t listtoarray arraytolist :keep]
+make "s 0
+repeat 600 [make "s :s + first item repcount :keep]
+print :s
+show item 599 :t
+make "md mdarray [10 10 10]
+repeat 10 [mdsetitem (list repcount 10 repcount) :md repcount]
+print mditem [7 10 7] :md
+; errors
+print item 6 :a
+print item 0 :a
+print item "x :a
+setitem 6 :a 1
+setitem 1 [a b] 1
+setitem 2 :a :a
+setitem 2 :a (list 1 (list :a))
+mdsetitem [1 1] :m :m
+print mditem [3 1] :m
+print mditem [1 4] :m
+print mditem [1 1 1] :m
+print mditem [] :m
+show array -1
+show array "x
+show array 2.5
+show mdarray []
+show mdarray [2 x]
+show listtoarray "abc
+show arraytolist [a]
+.setfirst [] 1
+.setbf [a] "b
+print butfirst {a}
+print word {a} "b
+show {a ]
+show [a }
+show }
+show {a}@x
+print "done

@@ -28,7 +28,9 @@ obj first_of(obj x)
 {
     if (is_cons(x))
         return car(x);
-    if (x == NIL || obj_text(x, txt_a) == 0)
+    if (is_array(x))
+        return node_b(x);   /* FIRST of an array is its origin (UCBLogo) */
+    if (!is_wordlike(x) || obj_text(x, txt_a) == 0)
         err_bad_input(x);
     return word_from_text(txt_a, 1);
 }
@@ -38,7 +40,7 @@ obj butfirst_of(obj x)
     if (is_cons(x))
         return cdr(x);
     uint8_t n;
-    if (x == NIL || (n = obj_text(x, txt_a)) == 0)
+    if (!is_wordlike(x) || (n = obj_text(x, txt_a)) == 0)
         err_bad_input(x);
     return word_from_text(txt_a + 1, (uint8_t)(n - 1));
 }
@@ -140,24 +142,7 @@ obj p_count(void)
     obj x = pargs[0];
     if (is_list(x))
         return num_from_i32(list_length(x));
+    if (is_array(x))
+        return node_a(x);
     return num_from_i32(arg_text(0, txt_a));
-}
-
-obj p_item(void)
-{
-    int32_t i = arg_int(0);
-    obj x = pargs[1];
-    if (i < 1)
-        err_bad_input(pargs[0]);
-    if (is_list(x)) {
-        for (; x != NIL && i > 1; --i)
-            x = cdr(x);
-        if (x == NIL)
-            err_bad_input(pargs[0]);
-        return car(x);
-    }
-    uint8_t n = arg_text(1, txt_a);
-    if (i > n)
-        err_bad_input(pargs[0]);
-    return word_from_text(txt_a + i - 1, 1);
 }

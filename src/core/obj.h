@@ -53,6 +53,10 @@ enum {
     T_TVAR,      /* tree: variable, a = binding, b = word (for messages)  */
     T_TCALL,     /* tree: call, extra = #args n, a = procref; n <= 2: b, c =
                     arg trees (NIL if absent); n > 2: b = list of arg trees */
+    T_ARRAY,     /* extra = tree height h, a = length (fixnum), b = origin
+                    (fixnum), c = root T_AVEC or NIL (see prims/array.c)  */
+    T_AVEC,      /* array tree node: a, b, c = members (height 0) or
+                    subtrees (height > 0); NIL subtree = all []          */
     T__COUNT
 };
 

@@ -37,7 +37,7 @@ static uint16_t member_find(obj *tail)
         return l == NIL ? NOT_FOUND : 0;
     }
     member_len = arg_text(1, txt_a);
-    if (is_list(thing) || obj_text(thing, txt_b) != 1)
+    if (!is_wordlike(thing) || obj_text(thing, txt_b) != 1)
         return NOT_FOUND;
     char c = lower(txt_b[0]);
     for (uint8_t i = 0; i < member_len; ++i)
@@ -65,7 +65,7 @@ obj p_member(void)
 
 obj p_substringp(void)
 {
-    if (is_list(pargs[0]) || is_list(pargs[1]))
+    if (!is_wordlike(pargs[0]) || !is_wordlike(pargs[1]))
         return w_false;
     uint8_t n = obj_text(pargs[0], txt_a);
     uint8_t m = obj_text(pargs[1], txt_b);
@@ -170,9 +170,6 @@ obj p_quoted(void)
         txt_a[i + 1] = txt_b[i];
     return word_from_text(txt_a, (uint8_t)(n + 1));
 }
-
-/* Arrays arrive in Step 5b; until then nothing is one. */
-obj p_arrayp(void) { return w_false; }
 
 /* FIRSTS / BUTFIRSTS: FIRST or BUTFIRST of every member of a list. */
 static obj map_list(obj (*f)(obj))

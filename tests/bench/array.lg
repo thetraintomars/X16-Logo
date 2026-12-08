@@ -1,0 +1,5 @@
+make "a array 500
+repeat 500 [setitem repcount :a repcount]
+make "s 0
+repeat 500 [make "s :s + item repcount :a]
+print :s

@@ -32,7 +32,8 @@
 #define BANK_PRIMS 3    /* data, logic, I/O primitives  */
 #define BANK_TURTLE 4   /* turtle engine and primitives */
 #define BANK_SPRITES 5  /* data: turtle sprite images (TURTLES.BIN) */
-#define CODE_BANKS 5    /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_DATA2 6    /* arrays, mutators (prims/array.c) */
+#define CODE_BANKS 6    /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */
