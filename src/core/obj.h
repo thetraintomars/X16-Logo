@@ -47,7 +47,8 @@ enum {
     T_BIND,      /* a = value, b = procedure, c = property list           */
     T_INT,       /* a = low 16 bits, b = high 16 bits of an int32         */
     T_FLOAT,     /* a, b = IEEE single-precision bits                     */
-    T_PROC,      /* extra = #inputs, a = name, b = (formals . lines),
+    T_PROC,      /* extra = PF_* flags | #inputs, a = name (a template
+                    list for APPLY templates), b = (formals . lines),
                     c = cache (gen . (binds . trees))                     */
     T_TCONST,    /* tree: literal, a = value                              */
     T_TVAR,      /* tree: variable, a = binding, b = word (for messages)  */
@@ -59,6 +60,11 @@ enum {
                     subtrees (height > 0); NIL subtree = all []          */
     T__COUNT
 };
+
+/* Procedure flags (T_PROC extra, above the number of inputs) */
+#define PF_RUN   0x80   /* body runs like RUN: its last value is the output */
+#define PF_SLOTS 0x40   /* ? template: inputs ?1..?n, then ? (= ?1)         */
+#define PF_NARGS 0x3F
 
 /* Word flags (node extra) */
 #define WF_CANON 0x01   /* this word is its own canonical (lower-case) form */

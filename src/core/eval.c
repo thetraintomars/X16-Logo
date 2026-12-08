@@ -130,6 +130,8 @@ void eval_gc_mark(void)
     gc_mark(val);
     for (uint8_t i = 0; i < pargc; ++i)
         gc_mark(pargs[i]);
+    for (uint8_t i = 0; i < 2 * TMPL_CACHE; ++i)
+        gc_mark(tmpl_cache[i]);
     for (uint16_t i = 0; i < sp; ++i)
         gc_mark(sget(i));
 }
@@ -293,10 +295,12 @@ static void user_call(obj proc)
         node_set_a(car(b), pargs[i++]);
     pargc = 0;
     UNPROTECT(1);
-    start_seq(cdr(cache), K_SEQ_STMT);
+    /* templates (PF_RUN) pass their last value out, like RUN */
+    start_seq(cdr(cache), (node_extra(proc) & PF_RUN) ? K_SEQ_RUN : K_SEQ_STMT);
 }
 
 /* ---- control primitives ---------------------------------------------- */
+
 
 static void run_list(obj list)
 {
@@ -305,12 +309,15 @@ static void run_list(obj list)
     start_seq(t, K_SEQ_RUN);
 }
 
-static void control(uint8_t ctl)
+/* Runs control primitive ctl on pargs. Returns NIL, or for APPLY and
+   INVOKE the procedure to run next on pargs (apply() loops on it, so
+   user_call keeps a single call site and stays inlined). */
+static obj control(uint8_t ctl)
 {
     switch (ctl) {
     case CTL_RUN:
         run_list(pargs[0]);
-        return;
+        return NIL;
 
     case CTL_IF:
     case CTL_IFELSE: {
@@ -324,7 +331,7 @@ static void control(uint8_t ctl)
             val = NOVALUE;
             eval_mode = false;
         }
-        return;
+        return NIL;
     }
 
     case CTL_REPEAT: {
@@ -338,7 +345,7 @@ static void control(uint8_t ctl)
             pargc = 0;
             val = NOVALUE;
             eval_mode = false;
-            return;
+            return NIL;
         }
         spush(enc(rp));
         spush(num_from_i32(count));
@@ -349,7 +356,14 @@ static void control(uint8_t ctl)
         rp = sp - 1;
         pargc = 0;
         start_seq(t, K_SEQ_STMT);
-        return;
+        return NIL;
+    }
+
+    case CTL_APPLY:
+    case CTL_INVOKE: {
+        /* template.c puts the inputs in pargs and finds the procedure,
+           checking its inputs */
+        return template_setup(ctl == CTL_APPLY);
     }
 
     case CTL_STOP:
@@ -365,8 +379,9 @@ static void control(uint8_t ctl)
         pargc = 0;
         sp = fp + 1;
         eval_mode = false;
-        return;
+        return NIL;
     }
+    return NIL;
 }
 
 /* Arithmetic and comparison on two small integers, done here without a
@@ -407,19 +422,23 @@ static inline __attribute__((always_inline)) void apply(obj tree, uint8_t n)
     pargc = n;
     sp -= (uint16_t)(n + 1);
 
-    if (!IS_FIX(proc)) {
-        user_call(proc);
-        return;
+    for (;;) {
+        if (!IS_FIX(proc)) {
+            user_call(proc);
+            return;
+        }
+        cur_prim = (uint8_t)fixval(proc);
+        const struct prim *p = &prims[cur_prim];
+        if (p->ctl == CTL_NONE) {
+            val = prim_call(p);
+            pargc = 0;
+            eval_mode = false;
+            return;
+        }
+        proc = control(p->ctl);   /* APPLY / INVOKE: run proc on pargs */
+        if (proc == NIL)
+            return;
     }
-    cur_prim = (uint8_t)fixval(proc);
-    const struct prim *p = &prims[cur_prim];
-    if (p->ctl != CTL_NONE) {
-        control(p->ctl);
-        return;
-    }
-    val = prim_call(p);
-    pargc = 0;
-    eval_mode = false;
 }
 
 /* Collecting inputs is part of machine() below (label `collect`), not a

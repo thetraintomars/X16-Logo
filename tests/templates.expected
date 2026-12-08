@@ -1,0 +1,63 @@
+6
+abc
+hello world
+a
+10
+a
+yes
+apply didn't output to print
+square defined
+81
+9
+42
+7
+9
+[z z]
+[z z]
+25
+1
+7
+42
+2
+42
+5
+6
+one
+two
+small
+99
+5
+8
+8
+31
+9
+twice defined
+18
+201
+81
+down defined
+bottom
+down2 defined
+down2-done
+mymap defined
+200
+40000
+1
+[a! b! c!]
+[a c]
+too many inputs to [[x] :x]
+not enough inputs to [[x y] :x]
+I don't know how to nosuch
+?2 has no value  in [print ?2]
+apply doesn't like a as input
+apply doesn't like 5 as input
+apply doesn't like [] as input
+apply doesn't like [[1] :x] as input
+3
+apply didn't output to print
+You don't say what to do with 1
+not enough inputs to fput
+too many inputs to count
+7
+not enough inputs to invoke
+done

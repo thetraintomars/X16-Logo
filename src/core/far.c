@@ -56,6 +56,12 @@ __attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
     return FAR(BANK_DATA2, list_to_array_impl(list, origin));
 }
 
+obj template_setup_impl(bool is_apply);
+__attribute__((noinline)) obj template_setup(bool is_apply)
+{
+    return FAR(BANK_DATA2, template_setup_impl(is_apply));
+}
+
 __attribute__((noinline)) obj prim_call(const struct prim *p)
 {
     PROF(prim);

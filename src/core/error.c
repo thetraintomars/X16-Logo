@@ -38,8 +38,8 @@ void err_procref(obj p)
 {
     if (IS_FIX(p))
         err_str(prims[fixval(p)].name);
-    else if (is_tag(p, T_PROC))
-        print_obj(node_a(p), false, err_putc);
+    else if (is_tag(p, T_PROC))   /* a template shows with its brackets */
+        print_obj(node_a(p), true, err_putc);
     else
         print_obj(p, false, err_putc);
 }

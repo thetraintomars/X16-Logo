@@ -1,0 +1,88 @@
+; Step 5d-1: APPLY, INVOKE and templates
+; named procedures: primitives, variadic ones, user procedures
+print apply "sum [1 2 3]
+print apply "word [a b c]
+apply "print [hello world]
+print invoke "first [a b]
+print (invoke "sum 1 2 3 4)
+print apply "first [[a b]]
+print apply "if [true [print "yes]]
+to square :n
+output :n * :n
+end
+print apply "square [9]
+print apply "Square [3]
+; explicit slots
+print apply [? * 2] [21]
+print apply [?1 + ?2] [3 4]
+print (invoke [?2 - ?1] 1 10)
+show apply [list ? ?] [z]
+show apply [list ?1 ?] [z]
+print apply [square ?] [5]
+apply [print ?] [1 2]
+print apply [3 + 4] []
+; named slots: lambda and procedure text
+print apply [[x y] :x * :y] [6 7]
+print apply [[:x] :x + 1] [1]
+print apply [[] 42] []
+show apply [[x] [print :x] [output :x + 1]] [5]
+apply [[a b] [print :a] [print :b]] [one two]
+apply [[x] [if :x > 1 [stop]] [print "small]] [5]
+apply [[x] [if :x > 1 [stop]] [print "small]] [0]
+; inputs are local to the template; outer variables are visible
+make "x 5
+print apply [[x] :x] [99]
+print :x
+make "y 7
+print apply [[x] :x + :y] [1]
+print apply [? + :y] [1]
+; nesting and templates as inputs
+print apply [apply [? + 1] (list ? * 10)] [3]
+print apply [[a] apply [[b] :a - :b] [1]] [10]
+to twice :t :x
+output invoke :t invoke :t :x
+end
+print twice [? * 3] 2
+print twice [[n] :n + 100] 1
+print twice "square 3
+; recursion through APPLY / INVOKE reuses the frame in tail position
+to down :n
+if :n = 0 [output "bottom]
+output apply "down (list :n - 1)
+end
+print down 5000
+to down2 :n
+if :n = 0 [stop]
+invoke [down2 ?] :n - 1
+end
+down2 5000
+print "down2-done
+; a MAP written in Logo, with collections on the way
+to mymap :t :l
+if emptyp :l [output []]
+output fput invoke :t first :l mymap :t bf :l
+end
+make "nums []
+repeat 200 [make "nums fput repcount :nums]
+repeat 5 [make "r mymap [? * ?] :nums]
+print count :r
+print first :r
+print last :r
+show mymap [[w] word :w "!] [a b c]
+show mymap "first [[a b] [c d]]
+; errors
+apply [[x] :x] [1 2]
+apply [[x y] :x] [1]
+apply "nosuch [1]
+apply [print ?2] [1]
+apply "print "a
+apply 5 [1]
+apply [] [1]
+apply [[1] :x] [1]
+print apply [print ?] [3]
+apply "sum [1]
+apply "fput [1]
+apply "count [a b]
+print apply [3 + 4] [1]
+invoke
+print "done

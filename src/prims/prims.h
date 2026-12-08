@@ -8,7 +8,18 @@
 #define REST 255   /* max inputs: unlimited */
 
 /* Control primitives are run by the evaluator itself. */
-enum { CTL_NONE, CTL_RUN, CTL_IF, CTL_IFELSE, CTL_REPEAT, CTL_STOP, CTL_OUTPUT };
+enum {
+    CTL_NONE, CTL_RUN, CTL_IF, CTL_IFELSE, CTL_REPEAT, CTL_STOP, CTL_OUTPUT,
+    CTL_APPLY, CTL_INVOKE
+};
+
+/* APPLY / INVOKE templates (prims/template.c, bank 6, entered through
+   the resident wrapper template_setup). The cache is marked by the GC
+   (eval.c). */
+#define TMPL_CACHE 8   /* power of two */
+extern obj tmpl_cache[2 * TMPL_CACHE];
+extern uint8_t tmpl_cache_n[TMPL_CACHE];
+obj template_setup(bool is_apply);   /* procref to run on pargs */
 
 typedef obj (*prim_fn)(void);   /* inputs in pargs[0..pargc-1] */
 

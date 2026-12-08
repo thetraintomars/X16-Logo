@@ -7,19 +7,27 @@ Checks the banking rules in core/bank.h on the linked X16 program:
   - code in bank N only calls addresses that belong to bank N, and
   - banked code never writes the RAM bank register ($00) itself.
 Exits non-zero and lists offending call sites otherwise.
+
+Also reports the room left for the C soft stack, which grows down from
+__stack ($9F00, logo.ld) towards the end of resident variables, and fails
+below STACK_MIN bytes: resident growth eats it silently otherwise.
 """
 import re
 import subprocess
 import sys
 
 ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start",
-           "array_item", "list_to_array", "reader_parse", "proc_define"}
+           "array_item", "list_to_array", "reader_parse", "proc_define",
+           "template_setup"}
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 
 CALL = re.compile(r"^\s*([0-9a-f]+):.*\t(jsr|jmp)\s+\$([0-9a-f]{4})")
 # a store to $00 (RAM_BANK) from banked code would unmap the running code
 BANKWRITE = re.compile(r"^\s*([0-9a-f]+):.*\t(sta|stx|sty|stz|inc|dec)\s+\$0\b(?!x)")
+STACK_TOP = 0x9F00   # __stack in src/hal/x16/logo.ld
+STACK_MIN = 1024     # parser, printer and EQUALP recurse on this stack
+HDR = re.compile(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s")
 FUNC = re.compile(r"^([0-9a-f]+) <(.+)>:$")
 SECTION = re.compile(r"^Disassembly of section (\S+):")
 
@@ -68,6 +76,21 @@ def main():
                 problems.append(f"{section} {func}: jsr ${target:04x} (not in {section})")
         elif func not in ALLOWED:
             problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (resident code calling a bank)")
+
+    # end of resident RAM use: highest section end below the bank window
+    hdr = subprocess.run([objdump, "-h", elf], capture_output=True, text=True,
+                         check=True).stdout
+    end = 0
+    for line in hdr.splitlines():
+        m = HDR.match(line)
+        if m and not m.group(1).startswith(".zp"):
+            size, vma = int(m.group(2), 16), int(m.group(3), 16)
+            if 0x0800 <= vma < 0xA000:
+                end = max(end, vma + size)
+    room = STACK_TOP - end
+    print(f"C stack: {room} bytes (resident RAM ends at ${end:04x})")
+    if room < STACK_MIN:
+        problems.append(f"C stack room {room} < {STACK_MIN} bytes")
 
     for p in problems:
         print(p)

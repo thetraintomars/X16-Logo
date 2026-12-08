@@ -65,7 +65,7 @@ void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
         *min = pr->min;
         *max = pr->max;
     } else {
-        *dflt = *min = *max = node_extra(p);
+        *dflt = *min = *max = node_extra(p) & PF_NARGS;
     }
 }
 
@@ -80,6 +80,26 @@ static obj mkcall(obj procref, obj args, uint8_t n)
 }
 
 static obj parse_expr(void);
+
+/* ?, ?<digits> or # (words of at most 4 characters: one T_STR chunk) */
+static bool is_slot_word(obj w)
+{
+    obj s = node_a(w);
+    if (node_c(s) != NIL)
+        return false;
+    uint8_t n = node_extra(s);
+    char c = (char)node_byte(s, 2);
+    if (n == 1)
+        return c == '?' || c == '#';
+    if (c != '?')
+        return false;
+    for (uint8_t k = 1; k < n; ++k) {
+        c = (char)node_byte(s, (uint8_t)(2 + k));
+        if (c < '0' || c > '9')
+            return false;
+    }
+    return true;
+}
 
 static obj parse_call(obj word, bool paren)
 {
@@ -168,6 +188,10 @@ static obj parse_primary(void)
     num n;
     if (num_of(t, &n))
         return num_make(&n);
+    /* template slots ? ?1 ?2 ... and # are variables (see template.c),
+       unless someone has defined a procedure by that name */
+    if (word_proc(t) == NIL && is_slot_word(t))
+        return node_new(T_TVAR, word_bind(t), t, NIL);
     return parse_call(t, false);
 }
 

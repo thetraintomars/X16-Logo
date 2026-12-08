@@ -1,0 +1,7 @@
+to mymap :t :l
+if emptyp :l [output []]
+output fput invoke :t first :l mymap :t bf :l
+end
+make "l []
+repeat 200 [make "l fput repcount :l]
+print count mymap [? * ?] :l

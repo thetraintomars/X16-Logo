@@ -1,0 +1,10 @@
+to sq :n
+output :n * :n
+end
+to mymap :l
+if emptyp :l [output []]
+output fput sq first :l mymap bf :l
+end
+make "l []
+repeat 200 [make "l fput repcount :l]
+print count mymap :l

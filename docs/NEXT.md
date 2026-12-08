@@ -1,7 +1,7 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a-5c done).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a-5c, 5d-1 done).
 
 ## Open checks (need a person at the emulator / real X16)
 
@@ -61,15 +61,34 @@ Checkpoints (commit, push, tick here and in PLAN at each):
       primitives go to bank 6 (3.2 KB free) or the reserved bank 8.
       Later (Step 7 workspace): `ERPL ERPLS`, and `PLISTS` must skip
       buried (library) names.
-- [ ] **5d Logo library** `lib/logolib.lg`, loaded at start-up from SD
-      (`LOGOLIB.LG` next to LOGO.PRG; host reads `lib/logolib.lg`):
-      `MAP MAP.SE FILTER FIND REDUCE FOREACH FOR WHILE UNTIL DO.WHILE
-      REMOVE REMDUP COMBINE TRANSFER CASCADE INVOKE APPLY` — needs
-      `APPLY`/`INVOKE` with templates (`?`, `?1`, named slots) as
-      primitives first (evaluator: run a list/word as a procedure with
-      inputs). Also `BURY`-style workspace hiding so library procedures
-      don't show in listings. Tests for each, compared with UCBLogo
-      behaviour. Measure load time from SD on the X16.
+- [ ] **5d Logo library**, in three commits:
+  - [x] **5d-1 `APPLY`/`INVOKE` and templates** (2026-12-08). Word
+        templates name a procedure; `[? * 2]`/`[?1 + ?2]` explicit slots;
+        `[[x y] :x + :y]` lambda; `[[x] [line] [line]]` procedure text.
+        A list template becomes an anonymous `T_PROC` (flags `PF_RUN`:
+        body runs like `RUN` so its last value is the output; `PF_SLOTS`:
+        inputs `?1..?n` and `?`), cached by (template, #inputs) in bank 6
+        (`src/prims/template.c`, cache marked by the GC). The parser reads
+        a bare `?`, `?N` or `#` that isn't a procedure as a variable.
+        Tail calls through `APPLY`/`INVOKE` reuse the frame. Up to 31
+        inputs. Test `tests/templates.lg`. Speed: existing benchmarks
+        unchanged; `bench/apply.lg` (200 `INVOKE [? * ?]`) 1.12 s vs
+        1.04 s calling a procedure directly (`bench/applycall.lg`).
+        *Differences from UCBLogo:* `STOP`/`OUTPUT` inside any template
+        leave the template, not the procedure that called `APPLY`;
+        no `(? n)` form or `?REST`. Revisit with the literature suite.
+        *Low RAM:* `apply()` loops on what `control()` returns so
+        `user_call` keeps one call site (two call sites stopped LTO
+        inlining it: +1 KB resident and a call per procedure call).
+        `tools/check_banks.py` now reports C stack room (1,615 bytes)
+        and fails below 1 KB.
+  - [ ] **5d-2 Loading library files**: core loaded at start-up from SD
+        (`LOGOLIB.LG` next to LOGO.PRG; host reads `lib/logolib.lg`),
+        autoload of `LOGOLIB/X.LG` on "I don't know how to X", buried
+        library procedures. Measure load time from SD on the X16.
+  - [ ] **5d-3 The library**: `MAP MAP.SE FILTER FIND REDUCE FOREACH FOR
+        WHILE UNTIL DO.WHILE REMOVE REMDUP COMBINE TRANSFER CASCADE`,
+        tests compared with UCBLogo behaviour.
 - [ ] **5e Wrap-up**: README command list, PLAN, benchmarks (e.g. `MAP`
       over 500 items, array fill/sum), size report.
 
@@ -120,6 +139,9 @@ Housekeeping:
 - `.elf` side files read back as zeros on the exFAT volume; the build
   keeps a `cp` copy (`LOGO.elf`). Re-test if macOS's exFAT driver
   changes.
+- Low RAM: C stack room is 1.6 KB. Measure the real worst-case soft
+  stack use (fill $9xxx with a pattern, run the tests, find the low-water
+  mark) and move resident code to banks if growth continues.
 - ~~Bank 1 full~~ *Done 2026-12-08:* the REPL (`repl.c`) moved to code
   bank 7 (2.1 KB), reaching `reader_parse`/`proc_define` in bank 1
   through resident wrappers; bank 1 now 5.9 KB (2.2 KB free). Code

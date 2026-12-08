@@ -136,6 +136,8 @@ const struct prim prims[] = {
     CTRL("stop", CTL_STOP, 0, 0, 0),
     CTRL("output", CTL_OUTPUT, 1, 1, 1),
     CTRL("op", CTL_OUTPUT, 1, 1, 1),
+    CTRL("apply", CTL_APPLY, 2, 2, 2),
+    CTRL("invoke", CTL_INVOKE, 2, 1, REST),
     PRIM("repcount", p_repcount, 0, 0, 0),
     PRIM("wait", p_wait, 1, 1, 1),
     PRIM("bye", p_bye, 0, 0, 0),
