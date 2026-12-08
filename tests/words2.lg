@@ -1,0 +1,97 @@
+; Step 5a: more word and list primitives (UCBLogo behaviour, case ignored)
+; memberp / member
+print memberp "b [a b c]
+print member? "B [a b c]
+print memberp "d [a b c]
+print memberp [b c] [a [b c] d]
+print memberp "b []
+print memberp 3 [1 2 3.0]
+print memberp "l "hello
+print memberp "L "hello
+print memberp "ll "hello
+print memberp [l] "hello
+print memberp "x "
+print memberp 2 1234
+show member "c [a b c d]
+show member "z [a b c d]
+show member "l "hello
+show member "z "hello
+show member 3 12345
+; substringp
+print substringp "ell "hello
+print substring? "ELL "Hello
+print substringp "hello "hello
+print substringp "helloo "hello
+print substringp " "hello
+print substringp " "
+print substringp 23 1234
+print substringp "a [a b]
+print substringp [a] "abc
+; beforep
+print beforep "apple "banana
+print before? "banana "apple
+print beforep "Apple "apple
+print beforep "app "apple
+print beforep "apple "app
+print beforep " "a
+print beforep 10 9
+; ascii / char
+print ascii "A
+print ascii 7
+print char 65
+print char 97
+print word char 72 char 105
+print char 55
+print 1 + char 55
+; uppercase / lowercase
+print uppercase "Hello!
+print lowercase "HeLLo
+print uppercase "
+print uppercase 3.5e2
+; reverse
+show reverse [a b [c d] e]
+show reverse []
+print reverse "hello
+show reverse "
+print reverse 123 + 1
+print reverse "a
+; gensym
+print gensym
+print gensym
+print wordp gensym
+; quoted
+show quoted "abc
+show quoted [a b]
+show quoted 5
+run (list "print quoted "word)
+; arrayp
+print arrayp [a]
+print array? "a
+; firsts / butfirsts
+show firsts [[a b] [c d] [e]]
+show butfirsts [[a b] [c d] [e]]
+show bfs [abc de]
+show firsts []
+show firsts [hello world]
+; errors
+print ascii "ab
+print ascii "
+print ascii [a]
+print char 256
+print char -1
+print char "x
+print uppercase [a]
+print beforep [a] "b
+show member [a] "abc
+print (char 72 105)
+show firsts [[a] []]
+show firsts "abc
+print reverse
+; garbage: reverse and gensym in a loop that forces collections
+make "l []
+repeat 300 [make "l fput gensym reverse :l]
+print count :l
+print first :l
+print last :l
+print memberp "g150 :l
+print "done

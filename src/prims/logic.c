@@ -11,8 +11,6 @@
 #include "core/word.h"
 #include "prims/prims.h"
 
-static char ta[WORD_MAX + 1], tb[WORD_MAX + 1];
-
 static inline char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
 
 static bool obj_equal(obj a, obj b, uint8_t depth)
@@ -37,14 +35,16 @@ static bool obj_equal(obj a, obj b, uint8_t depth)
     if (is_word(a) && is_word(b))
         return word_canon(a) == word_canon(b);
     /* a number and a non-numeric word */
-    uint8_t n = obj_text(a, ta);
-    if (obj_text(b, tb) != n)
+    uint8_t n = obj_text(a, txt_a);
+    if (obj_text(b, txt_b) != n)
         return false;
     for (uint8_t i = 0; i < n; ++i)
-        if (lower(ta[i]) != lower(tb[i]))
+        if (lower(txt_a[i]) != lower(txt_b[i]))
             return false;
     return true;
 }
+
+bool logo_equal(obj a, obj b) { return obj_equal(a, b, 0); }
 
 obj p_equalp(void) { return truth_obj(obj_equal(pargs[0], pargs[1], 0)); }
 obj p_notequalp(void) { return truth_obj(!obj_equal(pargs[0], pargs[1], 0)); }
@@ -79,7 +79,7 @@ obj p_emptyp(void)
     if (x == NIL)
         return w_true;
     if (is_word(x))
-        return truth_obj(word_text(x, ta) == 0);
+        return truth_obj(word_text(x, txt_a) == 0);
     return w_false;
 }
 

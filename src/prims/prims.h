@@ -51,6 +51,14 @@ int32_t arg_int(uint8_t i);
 uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
 obj     arg_list(uint8_t i);
 
+/* Text buffers shared by the bank-3 primitives (defined in data.c). A
+   banked file's variables live in resident RAM, so sharing two buffers
+   instead of one or two per file saves low RAM. logo_equal uses both. */
+extern char txt_a[256], txt_b[256];
+bool logo_equal(obj a, obj b);   /* EQUALP's test; bank 3 only */
+obj  first_of(obj x);            /* FIRST of x; bank 3 only */
+obj  butfirst_of(obj x);         /* BUTFIRST of x; bank 3 only */
+
 /* implementations, grouped by file */
 obj p_sum(void);
 obj p_difference(void);
@@ -91,6 +99,21 @@ obj p_sentence(void);
 obj p_word(void);
 obj p_count(void);
 obj p_item(void);
+
+obj p_memberp(void);
+obj p_member(void);
+obj p_beforep(void);
+obj p_substringp(void);
+obj p_ascii(void);
+obj p_char(void);
+obj p_uppercase(void);
+obj p_lowercase(void);
+obj p_reverse(void);
+obj p_gensym(void);
+obj p_quoted(void);
+obj p_arrayp(void);
+obj p_firsts(void);
+obj p_butfirsts(void);
 
 obj p_print(void);
 obj p_type(void);

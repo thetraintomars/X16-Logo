@@ -1,0 +1,82 @@
+true
+true
+false
+true
+false
+true
+true
+true
+false
+false
+false
+true
+[c d]
+[]
+llo
+
+345
+true
+true
+true
+false
+true
+true
+true
+false
+false
+true
+false
+false
+true
+false
+true
+true
+65
+55
+A
+a
+Hi
+7
+8
+HELLO!
+hello
+
+350
+[e [c d] b a]
+[]
+olleh
+
+421
+a
+g1
+g2
+true
+"abc
+[a b]
+"5
+word
+false
+false
+[a c e]
+[[b] [d] []]
+[bc e]
+[]
+[h w]
+ascii doesn't like ab as input
+ascii doesn't like  as input
+ascii doesn't like [a] as input
+char doesn't like 256 as input
+char doesn't like -1 as input
+char doesn't like x as input
+uppercase doesn't like [a] as input
+beforep doesn't like [a] as input
+
+too many inputs to char
+firsts doesn't like [] as input
+firsts doesn't like abc as input
+not enough inputs to reverse
+300
+g303
+g302
+true
+done

@@ -1,8 +1,7 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-05 at the end of Step 4
-(`main` at f22b812).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Step 5a done).
 
 ## Open checks (need a person at the emulator / real X16)
 
@@ -25,12 +24,16 @@ new bank 6 ("data 2") if it fills; nothing new in bank 1.
 
 Checkpoints (commit, push, tick here and in PLAN at each):
 
-- [ ] **5a More word and list primitives** (bank 3): `MEMBERP/MEMBER?
-      MEMBER POSITION`… UCBLogo set: `MEMBERP MEMBER BEFOREP/BEFORE?
-      ASCII CHAR UPPERCASE LOWERCASE REVERSE` (lists and words),
-      `REMOVE` via library, `GENSYM`, `COUNT` already; `QUOTED`.
-      Predicates `ARRAYP SUBSTRINGP`. Tests: `tests/words2.lg`, including
-      empty word/list edge cases and error messages.
+- [x] **5a More word and list primitives** (bank 3, `src/prims/words.c`):
+      `MEMBERP/MEMBER? MEMBER SUBSTRINGP/SUBSTRING? BEFOREP/BEFORE? ASCII
+      CHAR UPPERCASE LOWERCASE REVERSE GENSYM QUOTED ARRAYP/ARRAY?
+      FIRSTS BUTFIRSTS/BFS` (UCBLogo behaviour with case ignored;
+      `ARRAYP` is FALSE until 5b). Test `tests/words2.lg` (edge cases,
+      errors, GC loop); host and x16emu pass.
+      *Done* 2026-12-08. Bank 3 grew 4.2 → 6.3 KB (1.8 KB left), so 5b
+      goes in a new code bank 6. The bank-3 files now share two 256-byte
+      text buffers (`txt_a`, `txt_b`), saving 512 bytes of low RAM.
+      `REMOVE` moves to the library (5d).
 - [ ] **5b Arrays**: new node tag `T_ARRAY` (a = length, b = origin,
       c = data block). Storage: a block of handles in the heap — either a
       chain of 8-byte nodes (3 slots each) or a contiguous "vector" area

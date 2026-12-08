@@ -6,10 +6,11 @@
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
+#include "core/printer.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
-static char tb[WORD_MAX + 1];
+char txt_a[256], txt_b[256];
 
 static obj copy_list_but_last(obj l)
 {
@@ -22,31 +23,28 @@ static obj copy_list_but_last(obj l)
     return lb.head;
 }
 
-obj p_first(void)
+/* FIRST / BUTFIRST of one value (also used by FIRSTS / BUTFIRSTS) */
+obj first_of(obj x)
 {
-    obj x = pargs[0];
     if (is_cons(x))
         return car(x);
-    if (x == NIL)
+    if (x == NIL || obj_text(x, txt_a) == 0)
         err_bad_input(x);
-    uint8_t n = arg_text(0, tb);
-    if (n == 0)
-        err_bad_input(x);
-    return word_from_text(tb, 1);
+    return word_from_text(txt_a, 1);
 }
 
-obj p_butfirst(void)
+obj butfirst_of(obj x)
 {
-    obj x = pargs[0];
     if (is_cons(x))
         return cdr(x);
-    if (x == NIL)
+    uint8_t n;
+    if (x == NIL || (n = obj_text(x, txt_a)) == 0)
         err_bad_input(x);
-    uint8_t n = arg_text(0, tb);
-    if (n == 0)
-        err_bad_input(x);
-    return word_from_text(tb + 1, (uint8_t)(n - 1));
+    return word_from_text(txt_a + 1, (uint8_t)(n - 1));
 }
+
+obj p_first(void) { return first_of(pargs[0]); }
+obj p_butfirst(void) { return butfirst_of(pargs[0]); }
 
 obj p_last(void)
 {
@@ -58,10 +56,10 @@ obj p_last(void)
     }
     if (x == NIL)
         err_bad_input(x);
-    uint8_t n = arg_text(0, tb);
+    uint8_t n = arg_text(0, txt_a);
     if (n == 0)
         err_bad_input(x);
-    return word_from_text(tb + n - 1, 1);
+    return word_from_text(txt_a + n - 1, 1);
 }
 
 obj p_butlast(void)
@@ -71,10 +69,10 @@ obj p_butlast(void)
         return copy_list_but_last(x);
     if (x == NIL)
         err_bad_input(x);
-    uint8_t n = arg_text(0, tb);
+    uint8_t n = arg_text(0, txt_a);
     if (n == 0)
         err_bad_input(x);
-    return word_from_text(tb, (uint8_t)(n - 1));
+    return word_from_text(txt_a, (uint8_t)(n - 1));
 }
 
 obj p_fput(void)
@@ -125,16 +123,16 @@ obj p_sentence(void)
 
 obj p_word(void)
 {
-    static char part[WORD_MAX + 1];
+    char *part = txt_b;
     uint16_t len = 0;
     for (uint8_t i = 0; i < pargc; ++i) {
         uint8_t n = arg_text(i, part);
         if (len + n > WORD_MAX)
             err_simple("Word too long");
         for (uint8_t k = 0; k < n; ++k)
-            tb[len++] = part[k];
+            txt_a[len++] = part[k];
     }
-    return word_from_text(tb, (uint8_t)len);
+    return word_from_text(txt_a, (uint8_t)len);
 }
 
 obj p_count(void)
@@ -142,7 +140,7 @@ obj p_count(void)
     obj x = pargs[0];
     if (is_list(x))
         return num_from_i32(list_length(x));
-    return num_from_i32(arg_text(0, tb));
+    return num_from_i32(arg_text(0, txt_a));
 }
 
 obj p_item(void)
@@ -158,8 +156,8 @@ obj p_item(void)
             err_bad_input(pargs[0]);
         return car(x);
     }
-    uint8_t n = arg_text(1, tb);
+    uint8_t n = arg_text(1, txt_a);
     if (i > n)
         err_bad_input(pargs[0]);
-    return word_from_text(tb + i - 1, 1);
+    return word_from_text(txt_a + i - 1, 1);
 }
