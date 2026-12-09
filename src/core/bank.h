@@ -32,7 +32,7 @@
 #define BANK_PRIMS 3    /* data, logic, I/O primitives  */
 #define BANK_TURTLE 4   /* turtle engine and primitives */
 #define BANK_SPRITES 5  /* data: turtle sprite images (TURTLES.BIN) */
-#define BANK_DATA2 6    /* arrays, mutators (prims/array.c) */
+#define BANK_DATA2 6    /* arrays, mutators, templates, PRINT formatting */
 #define BANK_REPL 7     /* REPL: line input, TO ... END (later: editor) */
 #define CODE_BANKS 7    /* banks 1..CODE_BANKS come from LOGO.BNK */
 

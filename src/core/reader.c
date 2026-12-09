@@ -19,6 +19,7 @@
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
+#include "core/stack.h"
 #include "core/word.h"
 
 static const char *rp, *rend;
@@ -32,15 +33,18 @@ static inline bool is_delim(char c)
 }
 
 static uint8_t read_word(void);
-
-/* Reads members up to the bracket `close` (']' or '}'; 0 at top level). */
-static obj read_list(uint8_t depth, char close)
+/* Reads a whole line into a list. Not recursive (the 6502's hardware
+   stack is small): for each open bracket the list built so far waits on
+   the evaluator stack as [head][tail][close], where close is the bracket
+   that ends it (']' or '}', 0 at top level). */
+static obj read_list(void)
 {
-    if (depth > 20)
-        err_simple("Too many nested brackets");
-    lbuild lb;
+    lbuild lb;   /* the innermost open list */
     lb_init(&lb);
+    char close = 0;
+    obj item = NIL;
     PROTECT(lb.head);
+    PROTECT(item);
     while (rp < rend) {
         char ch = *rp;
         if (is_space(ch)) {
@@ -48,31 +52,36 @@ static obj read_list(uint8_t depth, char close)
         } else if (ch == ';') {
             while (rp < rend && *rp != '\n')
                 ++rp;
-        } else if (ch == '[') {
+        } else if (ch == '[' || ch == '{') {
             ++rp;
-            lb_add(&lb, read_list((uint8_t)(depth + 1), ']'));
-        } else if (ch == '{') {
-            ++rp;
-            obj l = read_list((uint8_t)(depth + 1), '}');
-            PROTECT(l);
-            int16_t origin = 1;
-            if (rp < rend && *rp == '@') {   /* {a b}@0 */
-                ++rp;
-                num n;
-                int32_t v;
-                uint8_t len = read_word();
-                if (!num_parse(wbuf, len, &n) || !num_to_int(&n, &v) || v < FIX_MIN ||
-                    v > FIX_MAX)
-                    err_simple("bad array origin");
-                origin = (int16_t)v;
-            }
-            lb_add(&lb, list_to_array(l, origin));
-            UNPROTECT(1);
+            spush(lb.head);
+            spush(lb.tail);
+            spush(mkfix(close));
+            lb_init(&lb);
+            close = ch == '[' ? ']' : '}';
         } else if (ch == ']' || ch == '}') {
             ++rp;
             if (ch != close)
                 err_simple(ch == ']' ? "unexpected ']'" : "unexpected '}'");
-            break;
+            item = lb.head;   /* the finished list; back to its parent */
+            close = (char)fixval(spop());
+            lb.tail = spop();
+            lb.head = spop();
+            if (ch == '}') {
+                int16_t origin = 1;
+                if (rp < rend && *rp == '@') {   /* {a b}@0 */
+                    ++rp;
+                    num n;
+                    int32_t v;
+                    uint8_t len = read_word();
+                    if (!num_parse(wbuf, len, &n) || !num_to_int(&n, &v) || v < FIX_MIN ||
+                        v > FIX_MAX)
+                        err_simple("bad array origin");
+                    origin = (int16_t)v;
+                }
+                item = list_to_array(item, origin);
+            }
+            lb_add(&lb, item);
         } else if (ch == '(' || ch == ')') {
             ++rp;
             lb_add(&lb, ch == '(' ? w_lparen : w_rparen);
@@ -81,7 +90,7 @@ static obj read_list(uint8_t depth, char close)
             lb_add(&lb, word_from_text(wbuf, n));
         }
     }
-    UNPROTECT(1);
+    UNPROTECT(2);
     return lb.head;
 }
 
@@ -121,7 +130,7 @@ BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, obj *out)
         return 1;
     rp = s;
     rend = s + len;
-    *out = read_list(0, 0);
+    *out = read_list();
     return 0;
 }
 

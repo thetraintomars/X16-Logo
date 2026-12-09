@@ -1,28 +1,25 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-08 (Steps 5a-5c, 5d-1 done;
-`main` at 6290ba6, all tests pass on host and x16emu 2 MB / 512 KB).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5c, 5d-1 done; parser/reader/printer
+non-recursive; all tests pass on host and x16emu 2 MB / 512 KB).
 
 ## Resume here
 
-**Waiting on a decision — the parser and the 6502 stack** (details in
-"Known bug" below). The parser crashes the X16 above ~15 nested
-brackets. Options put to Tim:
-- A: lower `DEPTH_MAX` to ~8 (from measurements) + a 6502-stack-pointer
-  guard as a safety net. ~1 hour; deep expressions get "Expression too
-  complex".
-- B: make the parser, reader and printer non-recursive (working state on
-  the evaluator stack in banked RAM, like the GC and `EQUALP`), no depth
-  limit. ~half a day. **Recommended: B, plus A's guard as a safety net,
-  done before the loop primitives.**
+**Done 2026-12-09 (option B chosen):** the parser, reader and printer
+are no longer recursive; pending work sits on the evaluator stack. The
+printer moved to bank 6 (C stack room 1,199 → 1,749 bytes). The emulator
+tests fail if a test uses more than 200 bytes of 6502 stack or leaves
+under 256 bytes of C stack. Bank 6 is nearly full (7.7 of 8 KB): new
+code goes in bank 8.
 
-**Then, in order:**
+**Next, in order:**
 1. Loop primitives in C (decided 2026-12-08): `FOR FOREACH WHILE UNTIL
    DO.WHILE DO.UNTIL`, UCBLogo behaviour (`STOP` in `FOREACH`'s template
    skips to the next item; `OUTPUT` outputs from the procedure). Bodies
    run in the caller's context like `REPEAT`; `?`/`FOR` variables in a
-   template-style frame that `OUTPUT` passes through. Bank 6 or 8. Check
+   template-style frame that `OUTPUT` passes through. Bank 8 (needs the
+   linker/Makefile entries bank 7 got). Check
    each against UCBLogo (`make ucb-compare`, probe files) and benchmark.
 2. 5d-2 library loading, 5d-3 the library in Logo (the loops are no
    longer in it), 5e wrap-up.
@@ -139,20 +136,16 @@ Design decisions (2026-12-05):
      `LOAD`; a program file may start with `load "lib/turtles`).
    Library procedures are buried (hidden from listings and `ERALL`).
 
-## Known bug: parser depth on the 6502 stack (found 2026-12-08)
+## Fixed: recursion on the 6502 stack (2026-12-08/09)
 
-The parser, reader and printer are recursive C. Each recursive parser
-call pushes a return address and four saved zero-page registers on the
-256-byte 6502 hardware stack: about 11 bytes per bracket level and 16
-per nested prefix call, on a base of about 75. 16 nested brackets fill
-the page, but the parser's own limit (`DEPTH_MAX`) is 24, so
-`print ((((((((((((((((((((1 + 2))))))))))))))))))))` crashes the X16
-(the host is fine). Present since Step 2. Measured with the stack
-high-water marks that `tools/emu_logo_test.sh` now reports.
-Options: see "Resume here" at the top. Until fixed, `tests/cstack.lg`
-stays within measured-safe depths (10 brackets: 189 of 256 bytes).
-Fixed already: `EQUALP` crashed at 40 nested lists (also 6502 stack);
-it and `SETITEM`'s loop check are no longer recursive.
+Recursive C pushes a return address and saved zero-page registers on the
+256-byte 6502 hardware stack (the parser: 11-16 bytes per nesting level),
+so `EQUALP` on 40-deep lists and ~16 nested brackets crashed the X16
+(host builds were fine). `EQUALP`, `SETITEM`'s loop check, the parser,
+reader and printer now keep pending work on the evaluator stack.
+`tests/cstack.lg` checks deep cases; emulator runs report and limit both
+stacks. Still recursive but bounded: `MDARRAY` (20 dimensions, 174 bytes
+measured), `intern` (2 levels). Write new code without recursion.
 
 ## Differences from UCBLogo (found 2026-12-08, `make ucb-compare`)
 
@@ -168,6 +161,8 @@ Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
   arrays print without `@origin`; evaluating `{...}` makes a new array
   each time (an array inside a quoted list is shared data); `MDITEM []`
   outputs the array.
+- **Printing depth:** ours prints `...` below 100 levels (UCBLogo: no
+  limit); UCBLogo shortens deep values inside error messages.
 - **Error messages:** UCBLogo names infix operators (`/ doesn't like 0`),
   shows the offending line after `in proc`, and shows the empty word as
   `||`. Ours: `quotient doesn't like 0`, no line. (Step 7 friendly errors.)

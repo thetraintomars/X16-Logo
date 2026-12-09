@@ -1,12 +1,12 @@
-/* printer.c — PRINT / SHOW formatting. */
+/* printer.c — text of words and numbers (resident). PRINT / SHOW
+   formatting of lists and arrays is in print.c (code bank 6), reached
+   through print_obj in far.c. */
 #include <string.h>
 
 #include "core/printer.h"
 #include "core/heap.h"
 #include "core/number.h"
 #include "core/word.h"
-
-static char pbuf[WORD_MAX + 1];
 
 uint8_t obj_text(obj o, char *buf)
 {
@@ -23,46 +23,3 @@ uint8_t obj_text(obj o, char *buf)
     memcpy(buf, s, len + 1);
     return len;
 }
-
-static void print_rec(obj o, bool brackets, putc_fn put, uint8_t depth)
-{
-    if (is_list(o)) {
-        if (depth > 20) {
-            put('.');
-            put('.');
-            put('.');
-            return;
-        }
-        if (brackets)
-            put('[');
-        for (bool first = true; o != NIL; o = cdr(o), first = false) {
-            if (!first)
-                put(' ');
-            print_rec(car(o), true, put, (uint8_t)(depth + 1));
-        }
-        if (brackets)
-            put(']');
-        return;
-    }
-    if (is_array(o)) {
-        if (depth > 20) {
-            put('.');
-            put('.');
-            put('.');
-            return;
-        }
-        put('{');
-        for (uint16_t i = 0, n = (uint16_t)fixval(node_a(o)); i < n; ++i) {
-            if (i)
-                put(' ');
-            print_rec(array_item(o, i), true, put, (uint8_t)(depth + 1));
-        }
-        put('}');   /* UCBLogo doesn't show the origin */
-        return;
-    }
-    uint8_t n = obj_text(o, pbuf);
-    for (uint8_t i = 0; i < n; ++i)
-        put(pbuf[i]);
-}
-
-void print_obj(obj o, bool brackets, putc_fn put) { print_rec(o, brackets, put, 0); }

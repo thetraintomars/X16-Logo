@@ -1,8 +1,9 @@
 ; deep structures and nesting, checked on the X16 for stack use
-; (tools/emu_logo_test.sh reports the C and 6502 stack high-water marks):
-; EQUALP and SETITEM's loop check are not recursive (any depth); printing
-; stops at 20 levels, the reader at 20, MDARRAY at 20. The parser is kept
-; to depths measured safe on the 6502 stack (see NEXT.md: parser depth).
+; (tools/emu_logo_test.sh reports the C and 6502 stack high-water marks).
+; The parser, reader, printer, EQUALP and SETITEM's loop check are not
+; recursive: they keep pending work on the evaluator stack, so depth is
+; limited by that stack, not by the 6502's 256-byte hardware stack.
+; Printing shows "..." below 100 levels; MDARRAY allows 20 dimensions.
 to nest :n :x
 if :n = 0 [output :x]
 output nest :n - 1 (list :x)
@@ -23,12 +24,14 @@ print count :big
 make "m mdarray [1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]
 print count :m
 print mditem [1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1] :m
-print ((((((((((1 + 2))))))))))
-print 1 + (2 * (1 + (2 * (1 + (2 * (1))))))
+print ((((((((((((((((((((((((((((((((((((((((1 + 2))))))))))))))))))))))))))))))))))))))))
+print 1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1 + (2 * (1))))))))))))))))))))))))
 print 1 + 2 * 3 - 4 + 5 * 6 - 7 + 8 * 9 - 10 + 11 * 12 - 13 + 14 * 15 - 16 + 17 * 18
-print sum 1 sum 2 sum 3 sum 4 sum 5 sum 6 7
+print sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 sum 1 0
 show [[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]
 show [[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]
+show [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+show nest 120 "deep
 make "w array 1
 setitem 1 :w :w
 print (word "x sum 1 first :d45)

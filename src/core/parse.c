@@ -10,8 +10,8 @@
  * Precedence, lowest first:  = < > <= >= <>   then  + -   then  * /
  * then unary minus. Arguments to a prefix call are full infix expressions.
  *
- * This is the only recursive part of the evaluator; depth is limited by
- * expression nesting within one line, not by Logo procedure calls.
+ * Not recursive (see "expression parser" below): nesting is limited only
+ * by the evaluator stack.
  *
  * Runs from code bank BANK_FRONT; treeify_list and proc_cache are entered
  * through the FAR wrappers in far.c.
@@ -26,14 +26,13 @@
 #include "core/heap.h"
 #include "core/number.h"
 #include "core/reader.h"
+#include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
 uint16_t defgen;
 
 static obj cur;          /* token cursor */
-static uint8_t depth;
-#define DEPTH_MAX 24
 
 static const struct {
     obj *word;
@@ -79,8 +78,6 @@ static obj mkcall(obj procref, obj args, uint8_t n)
     return t;
 }
 
-static obj parse_expr(void);
-
 /* ?, ?<digits> or # (words of at most 4 characters: one T_STR chunk) */
 static bool is_slot_word(obj w)
 {
@@ -101,142 +98,219 @@ static bool is_slot_word(obj w)
     return true;
 }
 
-static obj parse_call(obj word, bool paren)
-{
-    obj procref = word_proc(word);
-    if (procref == NIL)
-        err_dont_know(word);
-    uint8_t dflt, min, max;
-    procref_arity(procref, &dflt, &min, &max);
+/* ---- expression parser ---------------------------------------------
+ *
+ * Not recursive: C recursion on the 6502 is limited by its 256-byte
+ * hardware stack, and nested brackets used to crash the X16. Pending
+ * work is kept in frames on the evaluator stack (banked RAM), as the
+ * evaluator does, so nesting is limited only by that stack. Frames (top
+ * of stack on the right; codes are fixnums, the rest handles, so the GC
+ * can scan them):
+ *
+ *   [minprec][PK_INFIX]                 infix expression, operand coming
+ *   [minprec][left][op][PK_RIGHT]       right operand of infix op coming
+ *   [PK_NEG]                            unary minus: negate what comes
+ *   [PK_PAREN]                          ( expression ): ) expected next
+ *   [proc][head][tail][n][PK_CALL]      inputs to a call (PK_PCALL when
+ *                                       written (proc a b ...))
+ *
+ * Precedence, lowest first: = < > <= >= <>, then + -, then * /, then
+ * unary minus. An input to a prefix call is a full infix expression.
+ */
+#define PK_INFIX FIXC(1)
+#define PK_RIGHT FIXC(2)
+#define PK_NEG   FIXC(3)
+#define PK_PAREN FIXC(4)
+#define PK_CALL  FIXC(5)
+#define PK_PCALL FIXC(6)
 
-    lbuild lb;
-    lb_init(&lb);
-    PROTECT(lb.head);
-    PROTECT(procref);
-    uint8_t n = 0;
-    if (paren) {
-        while (cur != NIL && car(cur) != w_rparen) {
-            if (n >= ARGS_MAX)
-                err_too_many(procref);
-            lb_add(&lb, parse_expr());
-            ++n;
-        }
+/* Parse one expression from the token cursor; returns its tree. */
+static obj parse_expr(void)
+{
+    uint16_t base = sp;
+    obj v = NIL;   /* the last finished piece */
+    PROTECT(v);
+
+expr:   /* start an infix expression (minimum precedence 1) */
+    spush(mkfix(1));
+    spush(PK_INFIX);
+
+operand:   /* unary minus signs, then one primary */
+    for (;;) {
         if (cur == NIL)
             err_simple("')' missing");
-        cur = cdr(cur);
-        if (n < min)
-            err_not_enough(procref);
-        if (n > max)
-            err_too_many(procref);
-    } else {
-        for (; n < dflt; ++n) {
-            if (cur == NIL || car(cur) == w_rparen)
-                err_not_enough(procref);
-            lb_add(&lb, parse_expr());
-        }
-    }
-    obj t = mkcall(procref, lb.head, n);
-    UNPROTECT(2);
-    return t;
-}
-
-static obj parse_primary(void)
-{
-    obj t = car(cur);
-    cur = cdr(cur);
-
-    if (IS_FIX(t) || is_tag(t, T_INT) || is_tag(t, T_FLOAT))
-        return t;
-    if (is_list(t))
-        return node_new(T_TCONST, t, NIL, NIL);
-    if (is_array(t)) {
-        /* each evaluation of {...} makes a new array (as UCBLogo) */
-        obj c = node_new(T_TCONST, t, NIL, NIL);
-        return mkcall(mkfix(P_ARRAYLIT), cons(c, NIL), 1);
-    }
-    if (!is_word(t))
-        err_simple("Internal error: bad token");
-
-    if (t == w_lparen) {
-        /* "(proc a b c)" passes a variable number of inputs, unless an
-           infix operator follows the name: "(xcor > 3)" is an expression */
-        obj w = cur != NIL ? car(cur) : NIL;
-        obj after = (w != NIL && cdr(cur) != NIL) ? car(cdr(cur)) : NIL;
-        if (is_word(w) && infix_index(w) < 0 && word_proc(w) != NIL &&
-            !(node_extra(w) & (WF_QUOTE | WF_COLON)) && infix_index(after) < 0) {
-            cur = cdr(cur);
-            return parse_call(w, true);
-        }
-        obj e = parse_expr();
-        if (cur == NIL || car(cur) != w_rparen)
-            err_simple("')' missing");
-        cur = cdr(cur);
-        return e;
-    }
-    if (t == w_rparen)
-        err_simple("unexpected ')'");
-
-    uint8_t f = node_extra(t);
-    if (f & WF_QUOTE)
-        return node_new(T_TCONST, node_c(t), NIL, NIL);
-    if (f & WF_COLON) {
-        obj w = node_c(t);
-        obj b = word_bind(w);
-        if (b == NIL)
-            err_dont_know(t);
-        return node_new(T_TVAR, b, w, NIL);
-    }
-    int8_t ii = infix_index(t);
-    if (ii >= 0)
-        err_not_enough(mkfix(infix[ii].prim));
-    /* numeric words the reader kept as spelled, like 1e5 or 3.0 */
-    num n;
-    if (num_of(t, &n))
-        return num_make(&n);
-    /* template slots ? ?1 ?2 ... and # are variables (see template.c),
-       unless someone has defined a procedure by that name */
-    if (word_proc(t) == NIL && is_slot_word(t))
-        return node_new(T_TVAR, word_bind(t), t, NIL);
-    return parse_call(t, false);
-}
-
-static obj parse_unary(void)
-{
-    if (cur == NIL)
-        err_simple("')' missing");
-    /* "-" with no left operand ("print - 3") is also unary minus */
-    if (car(cur) == w_uminus || car(cur) == w_minus) {
-        cur = cdr(cur);
-        if (cur == NIL)
-            err_not_enough(mkfix(P_MINUS));
-        obj a = parse_unary();
-        return mkcall(mkfix(P_MINUS), cons(a, NIL), 1);
-    }
-    return parse_primary();
-}
-
-static obj parse_infix(uint8_t minprec)
-{
-    if (++depth > DEPTH_MAX)
-        err_simple("Expression too complex");
-    obj left = parse_unary();
-    PROTECT(left);
-    while (cur != NIL) {
-        int8_t ii = infix_index(car(cur));
-        if (ii < 0 || infix[ii].prec < minprec)
+        obj m = car(cur);
+        /* "-" with no left operand ("print - 3") is also unary minus */
+        if (m != w_uminus && m != w_minus)
             break;
         cur = cdr(cur);
         if (cur == NIL)
-            err_not_enough(mkfix(infix[ii].prim));
-        obj right = parse_infix((uint8_t)(infix[ii].prec + 1));
-        left = mkcall(mkfix(infix[ii].prim), cons(left, cons(right, NIL)), 2);
+            err_not_enough(mkfix(P_MINUS));
+        spush(PK_NEG);
     }
-    UNPROTECT(1);
-    --depth;
-    return left;
-}
+    {
+        obj t = car(cur);
+        cur = cdr(cur);
+        if (IS_FIX(t) || is_tag(t, T_INT) || is_tag(t, T_FLOAT)) {
+            v = t;
+            goto done;
+        }
+        if (is_list(t)) {
+            v = node_new(T_TCONST, t, NIL, NIL);
+            goto done;
+        }
+        if (is_array(t)) {
+            /* each evaluation of {...} makes a new array (as UCBLogo) */
+            v = node_new(T_TCONST, t, NIL, NIL);
+            v = mkcall(mkfix(P_ARRAYLIT), cons(v, NIL), 1);
+            goto done;
+        }
+        if (!is_word(t))
+            err_simple("Internal error: bad token");
+        if (t == w_lparen) {
+            /* "(proc a b c)" passes a variable number of inputs, unless
+               an infix operator follows the name: "(xcor > 3)" is an
+               expression */
+            obj w = cur != NIL ? car(cur) : NIL;
+            obj after = (w != NIL && cdr(cur) != NIL) ? car(cdr(cur)) : NIL;
+            if (is_word(w) && infix_index(w) < 0 && word_proc(w) != NIL &&
+                !(node_extra(w) & (WF_QUOTE | WF_COLON)) && infix_index(after) < 0) {
+                cur = cdr(cur);
+                spush(word_proc(w));
+                spush(NIL);
+                spush(NIL);
+                spush(mkfix(0));
+                spush(PK_PCALL);
+                goto call_next;
+            }
+            spush(PK_PAREN);
+            goto expr;
+        }
+        if (t == w_rparen)
+            err_simple("unexpected ')'");
+        uint8_t f = node_extra(t);
+        if (f & WF_QUOTE) {
+            v = node_new(T_TCONST, node_c(t), NIL, NIL);
+            goto done;
+        }
+        if (f & WF_COLON) {
+            obj w = node_c(t);
+            obj b = word_bind(w);
+            if (b == NIL)
+                err_dont_know(t);
+            v = node_new(T_TVAR, b, w, NIL);
+            goto done;
+        }
+        int8_t ii = infix_index(t);
+        if (ii >= 0)
+            err_not_enough(mkfix(infix[ii].prim));
+        /* numeric words the reader kept as spelled, like 1e5 or 3.0 */
+        num nv;
+        if (num_of(t, &nv)) {
+            v = num_make(&nv);
+            goto done;
+        }
+        obj procref = word_proc(t);
+        /* template slots ? ?1 ?2 ... and # are variables (see
+           template.c), unless someone has defined a procedure by that
+           name */
+        if (procref == NIL && is_slot_word(t)) {
+            v = node_new(T_TVAR, word_bind(t), t, NIL);
+            goto done;
+        }
+        if (procref == NIL)
+            err_dont_know(t);
+        spush(procref);
+        spush(NIL);
+        spush(NIL);
+        spush(mkfix(0));
+        spush(PK_CALL);
+    }
 
-static obj parse_expr(void) { return parse_infix(1); }
+call_next: {   /* the call frame on top: another input, or finish it */
+        obj procref = sget(sp - 5);
+        uint8_t n = (uint8_t)fixval(sget(sp - 2));
+        uint8_t dflt, min, max;
+        procref_arity(procref, &dflt, &min, &max);
+        if (sget(sp - 1) == PK_PCALL) {
+            if (cur != NIL && car(cur) != w_rparen) {
+                if (n >= ARGS_MAX)
+                    err_too_many(procref);
+                goto expr;
+            }
+            if (cur == NIL)
+                err_simple("')' missing");
+            cur = cdr(cur);
+            if (n < min)
+                err_not_enough(procref);
+            if (n > max)
+                err_too_many(procref);
+        } else if (n < dflt) {
+            if (cur == NIL || car(cur) == w_rparen)
+                err_not_enough(procref);
+            goto expr;
+        }
+        v = mkcall(procref, sget(sp - 4), n);
+        sp -= 5;
+    }
+
+done:   /* v is finished: give it to the frame on top */
+    for (;;) {
+        obj k = sget(sp - 1);
+        if (k == PK_NEG) {
+            --sp;
+            v = mkcall(mkfix(P_MINUS), cons(v, NIL), 1);
+            continue;
+        }
+        if (k == PK_PAREN) {
+            --sp;
+            if (cur == NIL || car(cur) != w_rparen)
+                err_simple("')' missing");
+            cur = cdr(cur);
+            continue;
+        }
+        if (k == PK_RIGHT) {
+            /* [minprec][left][op][PK_RIGHT]: combine, then look for
+               another operator at this level */
+            uint8_t op = (uint8_t)fixval(sget(sp - 2));
+            v = mkcall(mkfix(infix[op].prim), cons(sget(sp - 3), cons(v, NIL)), 2);
+            sp -= 3;
+            spush(PK_INFIX);
+            k = PK_INFIX;
+        }
+        if (k == PK_INFIX) {
+            /* [minprec][PK_INFIX]: v is the left operand so far */
+            uint8_t minprec = (uint8_t)fixval(sget(sp - 2));
+            int8_t ii = cur != NIL ? infix_index(car(cur)) : -1;
+            if (ii >= 0 && infix[ii].prec >= minprec) {
+                cur = cdr(cur);
+                if (cur == NIL)
+                    err_not_enough(mkfix(infix[ii].prim));
+                sset(sp - 1, v);   /* -> [minprec][left][op][PK_RIGHT] */
+                spush(mkfix(ii));
+                spush(PK_RIGHT);
+                spush(mkfix(infix[ii].prec + 1));
+                spush(PK_INFIX);
+                goto operand;
+            }
+            sp -= 2;
+            if (sp == base) {
+                UNPROTECT(1);
+                return v;
+            }
+            continue;
+        }
+        /* [proc][head][tail][n][PK_CALL/PK_PCALL]: v is the next input */
+        obj c = cons(v, NIL);
+        if (sget(sp - 4) == NIL)
+            sset(sp - 4, c);
+        else
+            node_set_b(sget(sp - 3), c);
+        sset(sp - 3, c);
+        sset(sp - 2, mkfix((int16_t)(fixval(sget(sp - 2)) + 1)));
+        goto call_next;
+    }
+}
 
 static obj treeify(obj toks)
 {
@@ -245,7 +319,6 @@ static obj treeify(obj toks)
     PROTECT(lb.head);
     PROTECT(toks);
     cur = toks;
-    depth = 0;
     while (cur != NIL)
         lb_add(&lb, parse_expr());
     UNPROTECT(2);

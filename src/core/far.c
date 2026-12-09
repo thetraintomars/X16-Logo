@@ -7,6 +7,7 @@
 #include "core/eval.h"
 #include "core/heap.h"
 #include "core/parse.h"
+#include "core/printer.h"
 #include "core/reader.h"
 #include "core/repl.h"
 #include "prims/prims.h"
@@ -54,6 +55,12 @@ __attribute__((noinline)) obj array_item(obj arr, uint16_t i)
 __attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
 {
     return FAR(BANK_DATA2, list_to_array_impl(list, origin));
+}
+
+void print_obj_impl(obj o, bool brackets, putc_fn put);
+__attribute__((noinline)) void print_obj(obj o, bool brackets, putc_fn put)
+{
+    FARV(BANK_DATA2, print_obj_impl(o, brackets, put));
 }
 
 obj template_setup_impl(bool is_apply);
