@@ -18,6 +18,7 @@
 #define LOOP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_LOOPS}
 #define REPL(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_REPL}
 #define CTL9(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_CONTROL}
+#define FLT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -43,8 +44,18 @@ const struct prim prims[] = {
     MATH("int", p_int, 1, 1, 1),
     MATH("round", p_round, 1, 1, 1),
     MATH("sqrt", p_sqrt, 1, 1, 1),
-    MATH("power", p_power, 2, 2, 2),
+    FLT("power", p_power, 2, 2, 2),
     MATH("random", p_random, 1, 1, 1),
+    FLT("sin", p_sin, 1, 1, 1),
+    FLT("cos", p_cos, 1, 1, 1),
+    FLT("arctan", p_arctan, 1, 1, 2),
+    FLT("radsin", p_radsin, 1, 1, 1),
+    FLT("radcos", p_radcos, 1, 1, 1),
+    FLT("radarctan", p_radarctan, 1, 1, 2),
+    FLT("exp", p_exp, 1, 1, 1),
+    FLT("ln", p_ln, 1, 1, 1),
+    FLT("log10", p_log10, 1, 1, 1),
+    MATH("form", p_form, 3, 3, 3),
 
     /* predicates and logic */
     PRIM("equal?", p_equalp, 2, 2, 2),

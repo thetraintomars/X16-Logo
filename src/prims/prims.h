@@ -99,6 +99,16 @@ obj p_round(void);
 obj p_sqrt(void);
 obj p_power(void);
 obj p_random(void);
+obj p_sin(void);
+obj p_cos(void);
+obj p_arctan(void);
+obj p_radsin(void);
+obj p_radcos(void);
+obj p_radarctan(void);
+obj p_exp(void);
+obj p_ln(void);
+obj p_log10(void);
+obj p_form(void);
 
 obj p_equalp(void);
 obj p_notequalp(void);

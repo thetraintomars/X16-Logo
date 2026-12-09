@@ -1,0 +1,107 @@
+; SIN COS ARCTAN RADSIN RADCOS RADARCTAN EXP LN LOG10 POWER FORM
+; (UCBLogo uses double precision, X16 Logo single: values are compared
+; to 4 decimal places)
+to r4 :x
+output round :x * 10000
+end
+; exact angles
+show sin 0
+show sin 30
+show sin 90
+show sin 180
+show sin 270
+show sin -30
+show sin 390
+show cos 0
+show cos 60
+show cos 90
+show cos 180
+show cos -120
+show r4 sin 45
+show r4 cos 45
+show r4 sin 1
+show r4 sin 123.4
+show r4 cos 1000
+show r4 sin -7777
+show r4 radsin 1000
+; radians
+show radsin 0
+show r4 radsin 1
+show r4 radcos 1
+show r4 radsin 3.14159265
+show r4 radcos 100
+; arctan: one input, and (ARCTAN x y), the angle of the point (x, y)
+show arctan 0
+show arctan 1
+show arctan -1
+show r4 arctan 0.5
+show r4 arctan 1000
+show (arctan 1 1)
+show (arctan -1 0)
+show (arctan 0 -1)
+show (arctan 0 1)
+show (arctan 0 0)
+show (arctan -1 -1)
+show r4 (arctan 3 4)
+show r4 radarctan 1
+show r4 (radarctan -1 0)
+; exponential and logarithms
+show exp 0
+show r4 exp 1
+show r4 exp -1
+show round exp 10
+show exp -1000
+show ln 1
+show r4 ln 2
+show r4 ln 0.001
+show r4 ln exp 3
+show log10 1
+show log10 1000
+show log10 0.01
+show r4 log10 2
+; POWER: whole exponents exact, fractional ones by EXP and LN
+show power 2 10
+show power 2 -1
+show power 0 0
+show power 4 1.5
+show power 0 0.5
+show r4 power 2 0.5
+show r4 power 10 -0.5
+; FORM num width precision
+show form 3.14159 10 2
+show form 2 5 0
+show form -1.5 1 3
+show form 1/3 0 4
+show form 123.456 2 1
+show count form 3.14159 10 2
+show form 2.5 1 0
+show form 3.5 1 0
+show form -0.004 1 2
+show form 0 3 1
+show form 1234567 1 2
+show form 123456789 1 1
+show form 0.999 1 2
+show form 9.996 1 2
+show form -2.5 1 0
+show form 0.5 1 0
+show form 1.5 1 0
+; errors
+catch "error [sin "a]
+show error
+catch "error [arctan [1]]
+show error
+catch "error [(arctan 1 "x)]
+show error
+; values a float can't hold are errors (UCBLogo outputs inf or nan)
+catch "error [ln 0]
+show error
+catch "error [log10 -1]
+show error
+catch "error [exp 1000]
+show error
+catch "error [power -8 1/3]
+show error
+catch "error [power 0 -0.5]
+show error
+catch "error [form 1 2 10]
+show error

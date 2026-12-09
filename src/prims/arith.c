@@ -202,30 +202,6 @@ obj p_sqrt(void)
     return num_make(&r);
 }
 
-obj p_power(void)
-{
-    num base, e;
-    int32_t ei;
-    arg_num(0, &base);
-    arg_num(1, &e);
-    if (!num_to_int(&e, &ei))
-        err_bad_input(pargs[1]);   /* fractional powers: later */
-    bool neg = ei < 0;
-    uint32_t k = neg ? (uint32_t)0 - (uint32_t)ei : (uint32_t)ei;
-    num acc = {false, 1, 0};
-    if (neg)
-        to_float(&base);
-    while (k--)
-        mul(&acc, &base);
-    if (neg) {
-        if (num_tof(&acc) == 0)
-            err_bad_input(pargs[0]);
-        num r = {true, 0, 1.0f / num_tof(&acc)};
-        return num_make(&r);
-    }
-    return num_make(&acc);
-}
-
 static uint32_t rng_state = 0x2545F491u;
 
 obj p_random(void)

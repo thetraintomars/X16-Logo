@@ -51,7 +51,8 @@ TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 WARN        := -Wall -Wextra
 X16_CFLAGS  := -std=c23 $(WARN) -Isrc -DHAL_X16 -Oz -flto $(X16_EXTRA)
 X16_LDFLAGS :=
-HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g \
+# -ffp-contract=off: no fused multiply-add, so floats round as on the X16
+HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
 .PHONY: all x16 host test run emu-test emu-logo-test size clean ucb-compare

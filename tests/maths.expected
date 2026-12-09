@@ -1,0 +1,85 @@
+r4 defined
+0
+0.5
+1
+0
+-1
+-0.5
+0.5
+1
+0.5
+0
+-1
+-0.5
+7071
+7071
+175
+8348
+1736
+6018
+8269
+0
+8415
+5403
+0
+8623
+0
+45
+-45
+265651
+899427
+45
+180
+-90
+90
+0
+-135
+531301
+7854
+31416
+1
+27183
+3679
+22026
+0
+0
+6931
+-69078
+30000
+0
+3
+-2
+3010
+1024
+0.5
+1
+8
+0
+14142
+3162
+      3.14
+    2
+-1.500
+0.3333
+123.5
+10
+2
+4
+-0.00
+0.0
+1234567.00
+123456789.0
+1.00
+10.00
+-2
+0
+2
+[7 sin doesn't like a as input [] []]
+[7 arctan doesn't like [1] as input [] []]
+[7 arctan doesn't like x as input [] []]
+[4 ln doesn't like 0 as input [] []]
+[4 log10 doesn't like -1 as input [] []]
+[4 exp doesn't like 1000 as input [] []]
+[4 power doesn't like -8 as input [] []]
+[4 power doesn't like 0 as input [] []]
+[7 form doesn't like 10 as input [] []]

@@ -125,4 +125,19 @@ UCBLogo 6.2.5 (SIGINT) reports error 16 `Stopping...`, and `CATCH
 acts like `THROW "TOPLEVEL`): otherwise `forever [catch "error
 [step]]` could never be stopped.
 
+### Maths (2026-12-09)
+
+`SIN COS ARCTAN RADSIN RADCOS RADARCTAN EXP LN LOG10 POWER FORM` follow
+UCBLogo (`tests/maths.lg`, compared to 4 decimal places: X16 Logo's
+floats are single precision, about 7 digits, UCBLogo's double).
+`(ARCTAN x y)` is the angle of the point (x, y), -180 to 180. `FORM`
+rounds exact halves to even, as UCBLogo (printf) does. Differences:
+- `LN 0`, `LN -1`, `LOG10 0`, `EXP 1000`, `POWER -8 1/3` are errors
+  (code 4, "... doesn't like ..."); UCBLogo outputs inf or nan words,
+  which only fail later ("You don't say what to do with -inf").
+- `SIN 180` and `COS 90` are exactly 0 (UCBLogo: 0 too, after its own
+  reduction; `RADSIN 3.14159265` is tiny but not 0 in both).
+- `FORM`'s precision is 0 to 9 and width up to 60; a negative precision
+  (UCBLogo: the width is a printf format) is an error.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

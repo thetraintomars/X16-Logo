@@ -32,7 +32,7 @@ $A000-$BFFF  BANKED WINDOW                                      [as built]
                images (data), 6 arrays, mutators, PRINT formatting,
                7 REPL and number text (later the editor), 8 loops and
                APPLY templates, 9 CATCH/THROW and more control,
-               10 reserved for sound (Step 6)
+               10 maths (SIN COS ARCTAN EXP LN POWER)
    banks 11-18 evaluator stack (32,512 16-bit entries)
    banks 19-50 node heap: up to 32 banks → 32,768 handles × 8 bytes
    next        flood-fill stack, sound queue, edit buffer

@@ -132,7 +132,7 @@ later" over a smaller evaluator stack): stack now banks 11-18, heap
 19-50, minimum RAM 216 KB (was 200); a 512 KB machine still gets the
 full heap and 13 spare banks. `unwind.c` moved to bank 9
 (BANK_CONTROL, for the rest of Step 5's control primitives); bank 10
-(BANK_SOUND) is reserved for Step 6. Free: bank 1 121, 2 2,160, 3 387,
+(then reserved for sound; now BANK_MATHS, see below) Free then: bank 1 121, 2 2,160, 3 387,
 4 1,749, 6 2,029, 7 1,138, 8 1,498, 9 6,328, 10 8,188 bytes.
 Add further banks the same way (bank.h, memmap.h, logo.ld, Makefile).
 
@@ -159,10 +159,26 @@ host: SIGINT). Error 16 `Stopping...` as in UCBLogo, but not caught by
 `CATCH "ERROR` (deliberate, see UCBLOGO.md). Host tests send SIGINT
 (`tools/run_tests.sh`).
 
+**Done 2026-12-09: maths.** `SIN COS ARCTAN RADSIN RADCOS RADARCTAN EXP
+LN LOG10`, fractional `POWER` (`src/prims/maths.c`, code bank 10 =
+BANK_MATHS) and `FORM` (`src/prims/form.c`, bank 2). llvm-mos has no
+maths library, so these are our own single-precision routines: reduce
+to a small range, short series by one Horner loop over coefficient
+tables, undo the reduction. Angles reduce by whole quarter turns, exact
+in degrees (`SIN 180`, `COS 90` are 0). Measured against libm double
+over 400,000 inputs each: worst relative error 1.5e-7 (SIN, COS), 2-3e-7
+(ARCTAN, LN), 9e-8 (EXP); RADSIN/RADCOS 3e-9 absolute. `tests/maths.lg`
+matches UCBLogo to 4 decimal places; deliberate difference: `LN 0`, `EXP
+1000`, `POWER -8 1/3` are errors (UCBLogo outputs inf/nan). The host
+build now uses `-ffp-contract=off` (no fused multiply-add) so its floats
+round exactly as the X16's. Sizes: bank 10 6.0 KB, bank 2 7.3 KB; low
+RAM -250 bytes (the float compare/divide library routines are resident):
+C stack room 1,826 bytes. **Sound (Step 6) gets bank 11** (bank.h,
+memmap.h, logo.ld, Makefile; minimum RAM 224 KB).
+
 **Next, in order:**
-1. Maths: `SIN COS ARCTAN EXP LN` (and `FORM`?).
-2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
-3. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
+1. 5e wrap-up (README command list, PLAN, benchmarks, size report).
+2. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
    in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;
    Forth as a separate language project).
 
