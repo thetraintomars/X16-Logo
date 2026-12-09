@@ -98,17 +98,17 @@ __attribute__((noinline)) uint8_t loop_start(uint8_t ctl)
 }
 __attribute__((noinline)) uint8_t loop_step(obj v) { return FAR(BANK_LOOPS, loop_step_impl(v)); }
 
-/* CATCH, THROW, CATCH "ERROR, unwinding (core/unwind.c, bank 6) */
+/* CATCH, THROW, CATCH "ERROR, unwinding (core/unwind.c, bank 9) */
 void catch_start_impl(void);
 void unwind_to_impl(uint16_t limit);
 bool throw_find_impl(void);
 bool catch_error_impl(void);
 bool catch_wanted_impl(void);
-__attribute__((noinline)) void catch_start(void) { FARV(BANK_DATA2, catch_start_impl()); }
-__attribute__((noinline)) void unwind_to(uint16_t limit) { FARV(BANK_DATA2, unwind_to_impl(limit)); }
-__attribute__((noinline)) bool throw_find(void) { return FAR(BANK_DATA2, throw_find_impl()); }
-__attribute__((noinline)) bool catch_error(void) { return FAR(BANK_DATA2, catch_error_impl()); }
-__attribute__((noinline)) bool catch_wanted(void) { return FAR(BANK_DATA2, catch_wanted_impl()); }
+__attribute__((noinline)) void catch_start(void) { FARV(BANK_CONTROL, catch_start_impl()); }
+__attribute__((noinline)) void unwind_to(uint16_t limit) { FARV(BANK_CONTROL, unwind_to_impl(limit)); }
+__attribute__((noinline)) bool throw_find(void) { return FAR(BANK_CONTROL, throw_find_impl()); }
+__attribute__((noinline)) bool catch_error(void) { return FAR(BANK_CONTROL, catch_error_impl()); }
+__attribute__((noinline)) bool catch_wanted(void) { return FAR(BANK_CONTROL, catch_wanted_impl()); }
 
 obj template_setup_impl(bool is_apply);
 __attribute__((noinline)) obj template_setup(bool is_apply)

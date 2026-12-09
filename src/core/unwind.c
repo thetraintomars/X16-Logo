@@ -1,6 +1,6 @@
 /*
  * unwind.c — THROW, CATCH "ERROR, and unwinding the evaluator's stack
- * after an error, and setting up a CATCH. Runs from code bank BANK_DATA2,
+ * after an error, and setting up a CATCH. Runs from code bank BANK_CONTROL,
  * entered through the resident wrappers in far.c; it is rare work, kept
  * out of low RAM.
  *
@@ -15,7 +15,7 @@
  * bank-restoring stack and heap accessors, never eval.c's raw ones.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
+#pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"
 #endif
 
 #include "core/bank.h"

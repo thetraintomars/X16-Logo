@@ -91,7 +91,7 @@ static void cstack_report(void)
     cstack_fill();
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
-        con_puts("X16 Logo needs at least 200 KB of banked RAM\n");
+        con_puts("X16 Logo needs at least 216 KB of banked RAM\n");
         return 1;
     case LOGO_INIT_NO_CODE:
         con_puts("Can't load LOGO.BNK - keep it next to LOGO.PRG\n");

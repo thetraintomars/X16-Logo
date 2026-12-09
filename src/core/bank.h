@@ -35,7 +35,9 @@
 #define BANK_DATA2 6    /* arrays, mutators, PRINT formatting */
 #define BANK_REPL 7     /* REPL (later: editor); numbers to/from text */
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
-#define CODE_BANKS 8    /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_CONTROL 9  /* CATCH THROW, unwinding after errors; more control */
+#define BANK_SOUND 10   /* reserved: sound (Step 6) */
+#define CODE_BANKS 10   /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */

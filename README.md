@@ -77,7 +77,7 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
-`LOAD "LOGO.PRG"` and `RUN`. At least 200 KB of banked RAM is needed;
+`LOAD "LOGO.PRG"` and `RUN`. At least 216 KB of banked RAM is needed;
 512 KB or more gives the full 256 KB heap.
 
 ### Host build environment variables

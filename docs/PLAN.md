@@ -26,20 +26,23 @@ $0801-$9EFF  RESIDENT: crt0, evaluator, node access, GC, FAR wrappers,
              VERA driver, number code, C soft stack
 $A000-$BFFF  BANKED WINDOW                                      [as built]
    bank 0      KERNAL reserved
-   banks 1-8   code and data banks from LOGO.BNK: 1 front end (reader,
+   banks 1-10  code and data banks from LOGO.BNK: 1 front end (reader,
                parser), 2 arithmetic, 3 data/logic/misc primitives,
                4 turtle engine + turtle primitives, 5 turtle sprite
                images (data), 6 arrays, mutators, PRINT formatting,
                7 REPL and number text (later the editor), 8 loops and
-               APPLY templates
-   banks 9-16  evaluator stack (32,512 16-bit entries)
-   banks 17-48 node heap: up to 32 banks → 32,768 handles × 8 bytes
+               APPLY templates, 9 CATCH/THROW and more control,
+               10 reserved for sound (Step 6)
+   banks 11-18 evaluator stack (32,512 16-bit entries)
+   banks 19-50 node heap: up to 32 banks → 32,768 handles × 8 bytes
    next        flood-fill stack, sound queue, edit buffer
 ```
 
 Handles are 15 bits (the top bit marks an immediate small integer), so the
 heap tops out at 32,768 nodes = 256 KB. A 512 KB machine (64 banks) gets the
-full heap; the minimum is 25 banks (200 KB) with an 8-bank heap. See
+full heap; the minimum is 27 banks (216 KB) with an 8-bank heap. More
+code banks go before the stack (2026-12-09: banks 9-10 added this way,
+moving stack and heap up; free on any machine of 512 KB or more). See
 `src/core/memmap.h`.
 
 Rules:

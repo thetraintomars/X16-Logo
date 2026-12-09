@@ -127,10 +127,14 @@ THROW, CATCH set-up) is in `src/core/unwind.c`, code bank 6; resident
 cost ~1.0 KB (C stack room 3,493 -> 2,554 bytes; part of it is
 `machine()` no longer inlined into `eval_line`, which costs nothing per
 call). Speed unchanged (fib 3.59 s, tailloop 6.18, forinproc 5.88).
-**Code banks are filling up:** free bytes bank 1 121, 2 2,160, 3 387,
-4 1,749, 6 169, 7 1,138, 8 1,498 (about 7 KB in all). Steps 6-9 will
-need more: decide where further code banks come from (e.g. fewer
-evaluator-stack banks, or the heap starting later).
+**Code banks 9 and 10 added, 2026-12-09** (Tim chose "the heap starts
+later" over a smaller evaluator stack): stack now banks 11-18, heap
+19-50, minimum RAM 216 KB (was 200); a 512 KB machine still gets the
+full heap and 13 spare banks. `unwind.c` moved to bank 9
+(BANK_CONTROL, for the rest of Step 5's control primitives); bank 10
+(BANK_SOUND) is reserved for Step 6. Free: bank 1 121, 2 2,160, 3 387,
+4 1,749, 6 2,029, 7 1,138, 8 1,498, 9 6,328, 10 8,188 bytes.
+Add further banks the same way (bank.h, memmap.h, logo.ld, Makefile).
 
 **Next, in order:**
 1. Likely next primitives, by the CSLS counts: `FOREVER`, `TEST IFTRUE
