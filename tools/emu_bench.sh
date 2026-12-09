@@ -14,7 +14,7 @@ now() { python3 -c 'import time; print(time.time())'; }
 for t in "$@"; do
     cp "$t" "$DIR/TEST.LG"
     log=$(mktemp)
-    "$X16EMU" -fsroot "$DIR" -prg "$DIR/LOGO.PRG" -run -echo iso >"$log" 2>&1 &
+    "$X16EMU" -sound none -fsroot "$DIR" -prg "$DIR/LOGO.PRG" -run -echo iso >"$log" 2>&1 &
     pid=$!
     for _ in $(seq 3000); do   # give up after ~60 s (e.g. a broken build)
         grep -q "@@BEGIN@@" "$log" && break

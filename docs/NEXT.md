@@ -98,9 +98,26 @@ corner, 673 positions) or 165 s (to the centre, 1001 positions); later
 replies ~0.4 s (all positions already known). Arrays may now have up to
 59049 members (length stored as a raw 16-bit number).
 
+**Speed option 0 done, 2026-12-09:** loops re-parsed their instruction
+lists every time the loop statement started. `FOR WHILE UNTIL DO.WHILE
+DO.UNTIL` now take parsed lists from the evaluator's cache, and FOR's
+start/end/step members that are numbers or `:variables` skip parsing.
+The cache (eval.c `list_trees`) became two-way set-associative, 32
+entries (208 bytes): the 16-entry direct-mapped one lost lists to
+collisions (first tic-tac-toe reply: 4,288 parses before, 70 after).
+Real X16: loops started repeatedly inside procedures 10.23 -> 5.82 s
+(`bench/forinproc.lg`), tic-tac-toe first reply 105.5 -> 84.2 s; other
+benchmarks unchanged. Profile (418,000 instructions per position before
+the fix): heap access 23%, evaluator stack 16%, evaluator 15%, parsing
+13-15% (now ~0), allocation 11%, arrays 8.5%.
+Also: the profiler failed silently past 10M instructions (fixed); x16emu
+runs use `-sound none` (CoreAudio failures stopped every test).
+
 **Next, in order:**
-1. Tim's call on the first reply's 2-3 minutes (opening book, symmetry,
-   or interpreter speed).
+1. Tim's choice of the next speed step: the evaluator inner loop in
+   assembly (largest general gain, est. 1.5-2x), C versions of
+   MAP/FILTER/FIND/REDUCE (~2x for those), or Forth (separate language
+   project, not mainly a Logo speed-up).
 2. Likely next primitives, by the CSLS counts: `CATCH THROW ERROR`,
    `FOREVER`, `TEST IFTRUE IFFALSE`, `READLIST READWORD READCHAR KEYP`,
    `SIN COS ARCTAN EXP LN`.
@@ -257,7 +274,8 @@ Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
   is the rest of the first data input).
 - **Named-slot formals:** UCBLogo doesn't accept `[[:x] ...]`; ours
   strips the colon.
-- **Deliberate:** numbers are 32-bit floats (6 significant digits, UCBLogo
+- **Deliberate:** arrays have at most 59049 members (UCBLogo: memory
+  only); numbers are 32-bit floats (6 significant digits, UCBLogo
   has 15) and integers above 2^31 become floats; `RECYCLE` and `ABS` are
   extras; `NODES` outputs the free node count (UCBLogo: a list); `CHAR`
   rejects codes above 255; `.SETBF` requires a list; `.EQ 3 3` is TRUE

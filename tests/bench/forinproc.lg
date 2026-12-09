@@ -1,0 +1,11 @@
+; short loops started many times from inside procedures: each FOR / WHILE
+; / FOREACH statement runs 300 times (tests the parse cache for loops)
+to inner
+for [i 1 3] [make "s :s + :i]
+make "k 0
+while [:k < 2] [make "k :k + 1]
+foreach [1 2] [make "s :s + ?]
+end
+make "s 0
+repeat 300 [inner]
+print :s

@@ -13,4 +13,8 @@ obj  eval_current_proc(void);      /* procref running now, or NIL         */
 void eval_local(obj word);
 obj  eval_repcount(void);
 
+/* parsed trees of an instruction list, from the evaluator's cache (keyed
+   by the list and defgen); for code in any bank */
+obj eval_list_trees(obj list);
+
 #endif

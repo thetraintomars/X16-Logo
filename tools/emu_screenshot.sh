@@ -12,7 +12,7 @@ W=$(mktemp -d)
 trap '[ -n "${KEEP:-}" ] && cp "$W/shot.gif" "$KEEP"; rm -rf "$W"' EXIT
 cp "$DIR/LOGO.PRG" "$DIR/LOGO.BNK" "$W/"
 cp "$PROG" "$W/TEST.LG"
-"$X16EMU" -fsroot "$W" -prg "$W/LOGO.PRG" -run -echo iso ${EMU_WARP-} -gif "$W/shot.gif,wait" \
+"$X16EMU" -sound none -fsroot "$W" -prg "$W/LOGO.PRG" -run -echo iso ${EMU_WARP-} -gif "$W/shot.gif,wait" \
     > "$W/log" 2>&1 &
 pid=$!
 for _ in $(seq 600); do

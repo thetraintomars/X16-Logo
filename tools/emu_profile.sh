@@ -23,7 +23,7 @@ for which in A B; do
     mkdir -p "$W/$which"
     cp "$DIR/LOGO.PRG" "$DIR/LOGO.BNK" "$W/$which/"
     cp "$prog" "$W/$which/TEST.LG"
-    "$X16EMU" -fsroot "$W/$which" -prg "$W/$which/LOGO.PRG" -run -echo iso -warp -trace \
+    "$X16EMU" -sound none -fsroot "$W/$which" -prg "$W/$which/LOGO.PRG" -run -echo iso -warp -trace \
         > "$W/$which.trace" 2>&1 &
     pid=$!
     # the test build ends by writing $EE to x16emu's debug port

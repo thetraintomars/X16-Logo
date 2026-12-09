@@ -28,7 +28,7 @@ for t in ${TESTS:-tests/*.lg}; do
     cp "$t" "$DIR/TEST.LG"
     log=$(mktemp)
     start=$(date +%s)
-    "$X16EMU" -fsroot "$DIR" -prg "$DIR/LOGO.PRG" -run -echo iso -warp -ram "$RAM" \
+    "$X16EMU" -sound none -fsroot "$DIR" -prg "$DIR/LOGO.PRG" -run -echo iso -warp -ram "$RAM" \
         >"$log" 2>&1 &
     pid=$!
     for _ in $(seq $((TIMEOUT * 4))); do

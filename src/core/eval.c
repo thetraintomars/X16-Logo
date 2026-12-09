@@ -106,21 +106,43 @@ static inline uint16_t dec(obj o)
 
 /* ---- list -> trees cache (for RUN, IF, REPEAT lists) ----------------- */
 
-#define LC_SIZE 16
+/* Two-way set-associative: each list hashes to a set of two entries, and
+   a miss replaces the one not used last. A direct-mapped cache lost too
+   many lists to collisions (the same IF / FOR lists re-parsed over and
+   over in a search). LC_SETS * 2 entries, 6 bytes each, in low RAM. */
+#define LC_SETS 16
+#define LC_SIZE (2 * LC_SETS)
 static obj lc_list[LC_SIZE], lc_trees[LC_SIZE];
 static uint16_t lc_gen[LC_SIZE];
+static uint8_t lc_last[LC_SETS];   /* entry of the set used last: 0 or 1 */
 
 static obj list_trees(obj list)
 {
     if (list == NIL)
         return NIL;
-    uint8_t slot = (uint8_t)((list ^ (list >> 4)) & (LC_SIZE - 1));
-    if (lc_list[slot] == list && lc_gen[slot] == defgen)
-        return lc_trees[slot];
+    uint8_t set = (uint8_t)((list ^ (list >> 5)) & (LC_SETS - 1));
+    uint8_t e = (uint8_t)(2 * set);
+    for (uint8_t w = 0; w < 2; ++w)
+        if (lc_list[e + w] == list && lc_gen[e + w] == defgen) {
+            lc_last[set] = w;
+            return lc_trees[e + w];
+        }
     obj t = treeify_list(list);
-    lc_list[slot] = list;
-    lc_trees[slot] = t;
-    lc_gen[slot] = defgen;
+    uint8_t w = (uint8_t)(lc_last[set] ^ 1);   /* replace the other one */
+    lc_list[e + w] = list;
+    lc_trees[e + w] = t;
+    lc_gen[e + w] = defgen;
+    lc_last[set] = w;
+    return t;
+}
+
+/* list_trees for code in other banks (loops.c): FOR / WHILE / ... bodies
+   are parsed once and reused each time the loop statement runs */
+BANKSAFE obj eval_list_trees(obj list)
+{
+    uint8_t saved = mem_bank_get();
+    obj t = list_trees(list);
+    mem_bank_set(saved);
     return t;
 }
 

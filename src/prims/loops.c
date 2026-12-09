@@ -85,20 +85,34 @@ static obj trees(uint8_t i, uint8_t raw)
 {
     obj t = get(i);
     if (t == NIL && get(raw) != NIL) {
-        t = treeify_list(get(raw));
+        t = eval_list_trees(get(raw));   /* cached across loop starts */
         put(i, t);
     }
     return t;
 }
 
 static obj as_list(obj x);
+static uint8_t for_value(obj v);
+static uint8_t finish(uint8_t ph);
 
-/* evaluate the next FOR control member (a word or a list, run) */
+/* The next FOR control member (start, end, step), run as UCBLogo does.
+   A number or :variable is used as it is; a list is evaluated from the
+   evaluator's parse cache (the member is part of the FOR line, so the
+   same list each time the FOR runs); any other word is parsed afresh. */
 static uint8_t next_expr(void)
 {
-    obj m = get(F6);
-    put(F6, cdr(m));
-    loop_arg = treeify_list(as_list(car(m)));
+    obj ms = get(F6);
+    obj m = car(ms);
+    put(F6, cdr(ms));
+    if (IS_FIX(m) || is_tag(m, T_INT) || is_tag(m, T_FLOAT))
+        return for_value(m);
+    if (is_word(m) && (node_extra(m) & WF_COLON)) {
+        obj b = word_find_bind(node_c(m));
+        if (b == NIL || node_a(b) == UNBOUND)
+            err_no_value(node_c(m));
+        return for_value(node_a(b));
+    }
+    loop_arg = is_list(m) ? eval_list_trees(m) : treeify_list(as_list(m));
     return LA_EXPR;
 }
 
@@ -147,6 +161,28 @@ static void num_add(num *a, const num *b)
     a->isf = true;
 }
 
+/* the value v of a FOR control member: store start, end, step in turn
+   (f3, f4, f5), then evaluate the next member or start the loop */
+static uint8_t for_value(obj v)
+{
+    num n;
+    if (v == NOVALUE || !num_of(v, &n))
+        err_bad_input(v == NOVALUE ? pargs[0] : v);
+    v = num_make(&n);
+    uint8_t slot = get(F3) == NIL ? F3 : get(F4) == NIL ? F4 : F5;
+    put(slot, v);
+    if (get(F6) != NIL)
+        return next_expr();
+    if (slot == F4) {   /* no step: 1, or -1 counting down */
+        num s, e;
+        num_of(get(F3), &s);
+        num_of(get(F4), &e);
+        put(F5, mkfix(num_cmp(&s, &e) > 0 ? -1 : 1));
+    }
+    uint8_t a = for_test();
+    return a == LA_DONE ? finish(PH_FOR_EXPR) : a;
+}
+
 /* ---- the loops ------------------------------------------------------- */
 
 static bool cond_true(obj v)
@@ -182,25 +218,8 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
     cur_prim = (uint8_t)fixval(get(PRIM));   /* for error messages */
     uint8_t a;
     switch (ph) {
-    case PH_FOR_EXPR: {
-        num n;
-        if (v == NOVALUE || !num_of(v, &n))
-            err_bad_input(v == NOVALUE ? pargs[0] : v);
-        v = num_make(&n);
-        /* store start, end, step in turn (f3, f4, f5) */
-        uint8_t slot = get(F3) == NIL ? F3 : get(F4) == NIL ? F4 : F5;
-        put(slot, v);
-        if (get(F6) != NIL)
-            return next_expr();
-        if (slot == F4) {   /* no step: 1, or -1 counting down */
-            num s, e;
-            num_of(get(F3), &s);
-            num_of(get(F4), &e);
-            put(F5, mkfix(num_cmp(&s, &e) > 0 ? -1 : 1));
-        }
-        a = for_test();
-        break;
-    }
+    case PH_FOR_EXPR:
+        return for_value(v);
     case PH_FOR_BODY: {
         num cur, step;
         num_of(get(F3), &cur);
