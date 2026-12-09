@@ -71,5 +71,6 @@ enum {
 #define WF_QUOTE 0x02   /* "word                                           */
 #define WF_COLON 0x04   /* :word                                           */
 #define WF_PERM  0x08   /* never collected                                 */
+#define WF_BURIED 0x10  /* procedure hidden from listings (BURY, library)  */
 
 #endif

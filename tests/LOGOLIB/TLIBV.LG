@@ -1,0 +1,4 @@
+; test fixture: takes a variable number of inputs only in ( ) form
+to tlibv :a :b
+output (list :a :b)
+end

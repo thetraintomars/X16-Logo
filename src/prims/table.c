@@ -14,6 +14,7 @@
 #define CTRL(n, c, d, lo, hi) {n, 0, d, lo, hi, c, 0}
 #define TURT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_TURTLE}
 #define DAT2(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_DATA2}
+#define LOOP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_LOOPS}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -201,6 +202,10 @@ const struct prim prims[] = {
     TURT("fs", p_fullscreen, 0, 0, 0),
 
     /* workspace */
+    LOOP("bury", p_bury, 1, 1, 1),
+    LOOP("unbury", p_unbury, 1, 1, 1),
+    LOOP("buriedp", p_buriedp, 1, 1, 1),
+    LOOP("buried?", p_buriedp, 1, 1, 1),
     PRIM("recycle", p_recycle, 0, 0, 0),
     PRIM("nodes", p_nodes, 0, 0, 0),
 };

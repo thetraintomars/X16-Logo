@@ -1,0 +1,8 @@
+; test fixture for autoload (tests/autoload.lg): a procedure and a helper
+to tliba :x
+output tlibhelp :x * 2
+end
+
+to tlibhelp :y
+output :y + 1
+end

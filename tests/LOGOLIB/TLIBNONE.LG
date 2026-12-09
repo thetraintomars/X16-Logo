@@ -1,0 +1,4 @@
+; test fixture: doesn't define the procedure it's named after
+to tlibother
+output "other
+end

@@ -173,10 +173,16 @@ operand:   /* unary minus signs, then one primary */
                expression */
             obj w = cur != NIL ? car(cur) : NIL;
             obj after = (w != NIL && cdr(cur) != NIL) ? car(cdr(cur)) : NIL;
-            if (is_word(w) && infix_index(w) < 0 && word_proc(w) != NIL &&
-                !(node_extra(w) & (WF_QUOTE | WF_COLON)) && infix_index(after) < 0) {
+            obj pw = NIL;
+            if (is_word(w) && infix_index(w) < 0 && !(node_extra(w) & (WF_QUOTE | WF_COLON)) &&
+                infix_index(after) < 0) {
+                pw = word_proc(w);
+                if (pw == NIL && !is_slot_word(w))
+                    pw = proc_autoload(w);   /* (map ...) before MAP is loaded */
+            }
+            if (pw != NIL) {
                 cur = cdr(cur);
-                spush(word_proc(w));
+                spush(pw);
                 spush(NIL);
                 spush(NIL);
                 spush(mkfix(0));
@@ -218,6 +224,8 @@ operand:   /* unary minus signs, then one primary */
             v = node_new(T_TVAR, word_bind(t), t, NIL);
             goto done;
         }
+        if (procref == NIL)
+            procref = proc_autoload(t);   /* LOGOLIB/X.LG */
         if (procref == NIL)
             err_dont_know(t);
         spush(procref);

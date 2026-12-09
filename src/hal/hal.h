@@ -37,6 +37,14 @@ enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
 void    screen_set(uint8_t mode);
 uint8_t screen_get(void);
 
+/* ---- files (read only, one at a time) ---------------------------------
+ * Names are relative to the program's directory, upper case, e.g.
+ * "LOGOLIB/MAP.LG" (X16: next to LOGO.PRG; host: under $LOGO_FSROOT,
+ * default "lib"). */
+bool hal_file_open(const char *name);           /* false if it isn't there */
+int  hal_file_readline(char *buf, uint16_t max); /* like con_readline       */
+void hal_file_close(void);
+
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60
 void hal_wait_ticks(uint16_t ticks);  /* 1 tick = 1/60 s (one VSYNC) */

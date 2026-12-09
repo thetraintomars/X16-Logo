@@ -1,0 +1,4 @@
+; test fixture: an unclosed bracket runs to the end of the file
+to tlibsyn
+print [unclosed
+end

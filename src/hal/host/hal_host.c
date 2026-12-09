@@ -112,6 +112,38 @@ int con_readline(char *buf, uint16_t max)
 
 bool con_interactive(void) { return isatty(0); }
 
+/* ---- files ----------------------------------------------------------- */
+
+static FILE *lib_file;
+
+bool hal_file_open(const char *name)
+{
+    const char *root = getenv("LOGO_FSROOT");
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
+    lib_file = fopen(path, "r");
+    return lib_file != NULL;
+}
+
+int hal_file_readline(char *buf, uint16_t max)
+{
+    uint16_t n = 0;
+    int c;
+    while ((c = fgetc(lib_file)) != EOF && c != '\n')
+        if (c != '\r' && n + 1 < max)
+            buf[n++] = (char)c;
+    buf[n] = 0;
+    if (c == EOF && n == 0)
+        return -1;
+    return n;
+}
+
+void hal_file_close(void)
+{
+    fclose(lib_file);
+    lib_file = NULL;
+}
+
 /* ---- timing ---------------------------------------------------------- */
 void hal_wait_ticks(uint16_t ticks) { (void)ticks; } /* tests run at full speed */
 

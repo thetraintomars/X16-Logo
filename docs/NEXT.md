@@ -1,7 +1,7 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5c, 5d-1, loops done; parser/reader/
+[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5c, 5d-1, loops, 5d-2 done; parser/reader/
 printer non-recursive; all tests pass on host and x16emu 2 MB / 512 KB).
 
 ## Resume here
@@ -24,12 +24,22 @@ from low RAM to bank 7: C stack room 1,175 → 4,511 bytes.
 Benchmarks (1000 rounds of `make "s :s + :i`): `REPEAT` 0.91 s, `FOR`
 1.76 s, `WHILE` 2.39 s; `FOREACH` over 500 items 1.73 s.
 
+**Done 2026-12-09: 5d-2 library loading.** "I don't know how to X" loads
+`LOGOLIB/X.LG` (UCBLogo's autoload) from the parser, `( )` calls and
+`APPLY`/`FOREACH` templates; library files may only define procedures
+(so loading never runs Logo code mid-parse), everything loaded is
+buried (`WF_BURIED`; `BURY UNBURY BURIEDP`), and a file with an error is
+closed and reported. HAL: `hal_file_open/readline/close` (X16: KERNAL,
+logical file 4, missing file detected from the drive status channel).
+Library sources in `lib/LOGOLIB/`, copied next to LOGO.PRG by the build;
+test fixtures in `tests/LOGOLIB/`. *Decision:* no start-up core file —
+with autoload it isn't needed (and costs start-up time and memory);
+easy to add later (`LOAD` in Step 7).
+
 **Next, in order:**
-1. 5d-2 library loading (start-up core file, autoload of `LOGOLIB/X.LG`
-   on "I don't know how to X", buried library procedures).
-2. 5d-3 the library in Logo (`MAP MAP.SE FILTER FIND REDUCE REMOVE
-   REMDUP COMBINE TRANSFER CASCADE PICK ...`; the loops are now
-   primitives), 5e wrap-up.
+1. 5d-3 the library in Logo (`MAP MAP.SE FILTER FIND REDUCE REMOVE
+   REMDUP COMBINE TRANSFER CASCADE PICK ...`), compared with UCBLogo.
+2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
 
 **How to work (set up 2026-12-08):**
 - Reference interpreter: UCBLogo 6.2.5 at `~/opt/ucblogo/bin/ucblogo`
@@ -47,6 +57,9 @@ Benchmarks (1000 rounds of `make "s :s + :i`): `REPEAT` 0.91 s, `FOR`
       shapes in them are exact).
 - [ ] Is the 16×16 rainbow turtle readable, or use a simpler shape?
 - [ ] LOGO.PRG + LOGO.BNK on real hardware (SD card), 512 KB and 2 MB.
+- [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
+      (tested with x16emu's host filesystem only), and how long does a
+      load take (instant in the emulator)?
 
 ## Step 5 — words, lists, arrays, property lists, Logo library
 
@@ -119,10 +132,8 @@ Checkpoints (commit, push, tick here and in PLAN at each):
         inlining it: +1 KB resident and a call per procedure call).
         `tools/check_banks.py` now reports C stack room (1,615 bytes)
         and fails below 1 KB.
-  - [ ] **5d-2 Loading library files**: core loaded at start-up from SD
-        (`LOGOLIB.LG` next to LOGO.PRG; host reads `lib/logolib.lg`),
-        autoload of `LOGOLIB/X.LG` on "I don't know how to X", buried
-        library procedures. Measure load time from SD on the X16.
+  - [x] **5d-2 Loading library files** (2026-12-09): autoload of
+        `LOGOLIB/X.LG`, buried library procedures (see "Resume here").
   - [x] **Loops as C primitives** (2026-12-09): `FOR FOREACH WHILE UNTIL
         DO.WHILE DO.UNTIL`, see "Resume here".
   - [ ] **5d-3 The library**: `MAP MAP.SE FILTER FIND REDUCE REMOVE REMDUP

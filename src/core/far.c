@@ -58,6 +58,13 @@ __attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
     return FAR(BANK_DATA2, list_to_array_impl(list, origin));
 }
 
+/* library autoload (repl.c): the procedure for word, or NIL */
+obj autoload_impl(obj word);
+__attribute__((noinline)) obj proc_autoload(obj word)
+{
+    return FAR(BANK_REPL, autoload_impl(word));
+}
+
 /* numbers to and from text (numtext.c) */
 bool    num_parse_impl(const char *s, uint8_t len, num *out);
 uint8_t num_format_impl(const num *n, char *buf);

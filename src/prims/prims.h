@@ -201,6 +201,10 @@ obj p_textscreen(void);
 obj p_splitscreen(void);
 obj p_fullscreen(void);
 
+obj p_bury(void);
+obj p_unbury(void);
+obj p_buriedp(void);
+
 obj p_wait(void);
 obj p_bye(void);
 obj p_recycle(void);

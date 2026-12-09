@@ -8,12 +8,17 @@
  * Prompts and the banner appear only when the console is interactive, so
  * piped test input produces clean output.
  *
+ * Also the library loader (autoload_impl): the same line reading and
+ * TO ... END handling, with input from a file.
+ *
  * Runs from code bank BANK_REPL; reader_parse and proc_define are in
  * BANK_FRONT and reached through their resident wrappers (far.c).
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
 #endif
+
+#include <string.h>
 
 #include "core/repl.h"
 #include "core/bank.h"
@@ -31,6 +36,7 @@
 
 static char line[LINE_MAX];
 static bool interactive;
+static bool from_file;   /* reading a library file (autoload_impl) */
 
 /* Read one instruction line (several physical lines while [ is open).
    Returns false at end of input. */
@@ -38,9 +44,10 @@ static bool read_instruction(const char *prompt, obj *out)
 {
     uint16_t len = 0;
     for (;;) {
-        if (interactive)
+        if (interactive && !from_file)
             con_puts(len ? "~ " : prompt);
-        int n = con_readline(line + len, (uint16_t)(LINE_MAX - len - 1));
+        int n = from_file ? hal_file_readline(line + len, (uint16_t)(LINE_MAX - len - 1))
+                          : con_readline(line + len, (uint16_t)(LINE_MAX - len - 1));
         bool eof = n < 0;
         if (eof) {
             if (len == 0)
@@ -104,9 +111,86 @@ static void define_procedure(obj toks)
     formals = fl.head;
     lines = ll.head;
     proc_define(name, formals, lines);
-    print_obj(name, false, (putc_fn)con_putc);
-    con_puts(" defined\n");
+    if (from_file) {
+        /* library procedures are buried: kept out of listings */
+        obj c = word_canon(name);
+        node_set_extra(c, (uint8_t)(node_extra(c) | WF_BURIED));
+    } else {
+        print_obj(name, false, (putc_fn)con_putc);
+        con_puts(" defined\n");
+    }
     UNPROTECT(3);
+}
+
+/* ---- the library ----------------------------------------------------- */
+
+/* "I don't know how to X": look for LOGOLIB/X.LG (as UCBLogo does), load
+   it and output X's procedure, or NIL. A library file may only define
+   procedures (TO ... END), so loading never runs Logo code: this is
+   called from the parser in the middle of reading a line. The names are
+   buried and the file is closed even if it has an error. */
+BANKED_ENTRY obj autoload_impl(obj word)
+{
+    if (from_file || !is_word(word))
+        return NIL;   /* no loads inside loads */
+    /* the file name: LOGOLIB/ + the name in upper case + .LG, for names
+       of letters, digits and dots only */
+    static char name[8 + 12 + 4];
+    char *p = name;
+    for (const char *d = "LOGOLIB/"; *d; ++d)
+        *p++ = *d;
+    char w[WORD_MAX + 1];
+    uint8_t n = word_text(word, w);
+    if (n == 0 || n > 12)
+        return NIL;
+    for (uint8_t i = 0; i < n; ++i) {
+        char c = w[i];
+        if (c >= 'a' && c <= 'z')
+            c = (char)(c - 32);
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.'))
+            return NIL;
+        *p++ = c;
+    }
+    for (const char *d = ".LG"; *d; ++d)
+        *p++ = *d;
+    *p = 0;
+    if (!hal_file_open(name))
+        return NIL;
+
+    /* errors inside the file: close it, then pass the error on */
+    jmp_buf outer;
+    uint8_t outer_bank = err_bank;
+    memcpy(outer, err_jmp, sizeof outer);
+    PROTECT(word);
+    if (setjmp(err_jmp)) {
+        hal_file_close();
+        from_file = false;
+        memcpy(err_jmp, outer, sizeof outer);
+        err_bank = outer_bank;
+        mem_bank_set(err_bank);
+        longjmp(err_jmp, 1);
+    }
+    err_bank = mem_bank_get();
+    from_file = true;
+    obj toks;
+    while (read_instruction("", &toks)) {
+        if (toks == NIL)
+            continue;
+        obj first = car(toks);
+        if (!is_word(first) || word_canon(first) != w_to) {
+            err_begin();
+            err_str(name);
+            err_str(" may only define procedures");
+            err_throw();
+        }
+        define_procedure(toks);
+    }
+    from_file = false;
+    hal_file_close();
+    memcpy(err_jmp, outer, sizeof outer);
+    err_bank = outer_bank;
+    UNPROTECT(1);
+    return word_proc(word);
 }
 
 static void banner(void)

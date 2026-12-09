@@ -1,7 +1,11 @@
 # lib
 
-Logo procedures written in Logo itself (`MAP`, `FILTER`, `REDUCE`,
-`FOREACH`, `FOR`, …). Arrives in Step 5 (see [docs/NEXT.md](../docs/NEXT.md)):
-a small core is loaded at start-up, the rest is autoloaded from
-`LOGOLIB/` on the SD card the first time a procedure is used, and
-programs can `LOAD` what they need.
+The Logo library: procedures written in Logo itself (`MAP`, `FILTER`,
+`REDUCE`, ...), one file per procedure in `LOGOLIB/NAME.LG`. See
+[LOGOLIB/README.md](LOGOLIB/README.md).
+
+A file is loaded the first time a program uses the procedure: "I don't
+know how to NAME" makes the interpreter look for `LOGOLIB/NAME.LG`
+(UCBLogo's autoload). The build copies `LOGOLIB/` next to `LOGO.PRG`;
+the host build reads `lib/` (or `$LOGO_FSROOT`). Test-only library files
+are in `tests/LOGOLIB/`.

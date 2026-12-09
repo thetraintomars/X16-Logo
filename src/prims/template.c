@@ -29,6 +29,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/parse.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
@@ -152,6 +153,8 @@ obj template_prepare(obj t, uint8_t n)
     PROTECT(t);
     if (is_word(t)) {
         proc = word_proc(t);
+        if (proc == NIL)
+            proc = proc_autoload(t);
         if (proc == NIL)
             err_dont_know(t);
     } else if (is_cons(t)) {

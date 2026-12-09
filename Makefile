@@ -44,6 +44,9 @@ X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
 ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile \
               assets/sprites/TURTLES.BIN
+LIB_FILES  := $(wildcard lib/LOGOLIB/*.LG)
+# library files only the tests use (tests/autoload.lg)
+TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
 WARN        := -Wall -Wextra
 X16_CFLAGS  := -std=c23 $(WARN) -Isrc -DHAL_X16 -Oz -flto $(X16_EXTRA)
@@ -60,7 +63,7 @@ host: $(HOST_BIN)
 
 # One link produces the resident PRG and the banked sections; the banks
 # are cut out of the ELF and packed into LOGO.BNK.
-$(X16_PRG): $(ALL_DEPS)
+$(X16_PRG): $(ALL_DEPS) $(LIB_FILES)
 	@mkdir -p $(X16_DIR)
 	$(X16_CC) $(X16_CFLAGS) $(X16_LDFLAGS) -T $(X16_LD) -o $@ $(X16_SRC)
 	@# the linker's .elf side file has been seen to read back as all zeros
@@ -70,6 +73,9 @@ $(X16_PRG): $(ALL_DEPS)
 		$(OBJCOPY) -O binary --only-section=.bank$$b $(X16_DIR)/LOGO.elf $(X16_DIR)/bank$$b.bin; done
 	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
 	@python3 tools/pack_banks.py $(X16_BNK) 1 $(X16_BNK_IMAGES)
+	@# the Logo library goes next to LOGO.PRG (LOGOLIB/NAME.LG)
+	@mkdir -p $(X16_DIR)/LOGOLIB
+	@$(if $(LIB_FILES),cp $(LIB_FILES) $(X16_DIR)/LOGOLIB/)
 	@python3 tools/check_banks.py $(OBJDUMP) $(X16_DIR)/LOGO.elf
 
 $(X16_BNK): $(X16_PRG)
@@ -96,6 +102,7 @@ emu-test: $(X16_TEST)
 emu-logo-test:
 	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
 		$(BUILD)/x16test/LOGO.PRG
+	@mkdir -p $(BUILD)/x16test/LOGOLIB && cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16test/LOGOLIB/
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
 
 ucb-compare: $(HOST_BIN)

@@ -1,0 +1,5 @@
+; test fixture: an instruction outside TO ... END is an error
+to tlibbad
+print "bad
+end
+print "this-must-not-run

@@ -25,6 +25,14 @@ check_smoke() {
 check_smoke 256
 check_smoke 64
 
+# the Logo library for the tests: lib/LOGOLIB plus the fixtures in
+# tests/LOGOLIB (tests/autoload.lg), as the emulator build gets them
+FSROOT=$(mktemp -d)
+trap 'rm -rf "$FSROOT"' EXIT
+mkdir -p "$FSROOT/LOGOLIB"
+cp lib/LOGOLIB/*.LG tests/LOGOLIB/*.LG "$FSROOT/LOGOLIB/" 2>/dev/null
+export LOGO_FSROOT="$FSROOT"
+
 shopt -s nullglob
 for t in tests/*.lg; do
     exp="${t%.lg}.expected"

@@ -1,0 +1,41 @@
+; Step 5d-2: the library is loaded the first time it's used
+; (fixtures in tests/LOGOLIB, copied into LOGOLIB/ for the tests)
+print tliba 3
+print tlibhelp 10
+print buriedp "tliba
+print buried? "tlibhelp
+print TLIBA 1
+; inside procedures, RUN lists, APPLY / FOREACH templates
+to usev
+output (tlibv 1 2)
+end
+show usev
+show apply "tliba [5]
+foreach [1 2] [print tliba ?]
+run [print tliba 0]
+; a procedure you define first wins (no load)
+to tlibmine
+output "mine
+end
+print tlibmine
+; BURY / UNBURY
+print buriedp "tlibmine
+bury "tlibmine
+print buriedp "tlibmine
+unbury [tlibmine tliba]
+print buriedp "tliba
+print buriedp "TLIBMINE
+; errors: the file is closed and later loads still work
+tlibbad
+print "after-bad
+tlibsyn
+print "after-syn
+print tlibnone
+print namep "tlibother
+print tlibother
+print nosuch
+print no?such
+print (tlibv 7 8)
+bury 5
+print buriedp [a]
+print "done
