@@ -37,14 +37,14 @@ for which in A B; do
 done
 
 python3 - "$W" "$N" <<'PY'
-import json, sys
+import json, os, sys
 w, n = sys.argv[1], int(sys.argv[2])
 for kind in ("f", "l"):
     a = json.load(open(f"{w}/A.{kind}.json")); b = json.load(open(f"{w}/B.{kind}.json"))
     d = {k: b.get(k, 0) - a.get(k, 0) for k in set(a) | set(b)}
     tot = sum(d.values())
     print(("per function" if kind == "f" else "per source line") + f": {tot / n:.0f} instructions")
-    for k, v in sorted(d.items(), key=lambda x: -x[1])[:25]:
+    for k, v in sorted(d.items(), key=lambda x: -x[1])[:int(os.environ.get("TOP", "25"))]:
         print(f"{v / n:9.0f} {100 * v / tot:5.1f}%  {k}")
     print()
 PY

@@ -43,10 +43,13 @@ def main():
     ba = {b: [a for a, _ in L] for b, L in bk.items()}
     cnt = collections.Counter()
     on, ended, tail = False, False, ""
+    rec = re.compile(r"\[ *\d+\]")   # "[ 1146400]" or "[10386582]"
     for line in open(sys.argv[2], errors="replace"):
         # echoed program output appears in front of trace lines; ROM
-        # source-listing lines (indented) are ignored
-        j = line.find("[ ")
+        # source-listing lines (indented) are ignored. The instruction
+        # counter loses its leading space past 9,999,999, so match it.
+        m = rec.search(line)
+        j = m.start() if m else -1
         if j > 0 or (j < 0 and not line.startswith("    ")):
             tail = (tail + (line if j < 0 else line[:j]))[-200:]
             if not on and "BEGIN@@" in tail:
