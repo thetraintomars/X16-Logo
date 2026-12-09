@@ -1,8 +1,8 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5d done; parser/reader/
-printer non-recursive; all tests pass on host and x16emu 2 MB / 512 KB).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-09: Step 5 complete; all tests
+pass on host and x16emu 2 MB / 512 KB. Next: Step 6 (sound).
 
 ## Resume here
 
@@ -176,8 +176,10 @@ RAM -250 bytes (the float compare/divide library routines are resident):
 C stack room 1,826 bytes. **Sound (Step 6) gets bank 11** (bank.h,
 memmap.h, logo.ld, Makefile; minimum RAM 224 KB).
 
-**Next, in order:**
-1. 5e wrap-up (README command list, PLAN, benchmarks, size report).
+**Step 5 is complete (2026-12-09).** Next, in order:
+1. Step 6 — Sound (PLAN §8): PSG `TONE`, FM `PLAY`, background queue.
+   Its code goes in a new bank 11 (bank.h, memmap.h, logo.ld, Makefile;
+   minimum RAM 224 KB). Watch low RAM: C stack room is 1,826 bytes.
 2. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
    in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;
    Forth as a separate language project).
@@ -285,8 +287,9 @@ Checkpoints (commit, push, tick here and in PLAN at each):
   - [x] **Loops as C primitives** (2026-12-09): `FOR FOREACH WHILE UNTIL
         DO.WHILE DO.UNTIL`, see "Resume here".
   - [x] **5d-3 The library** (2026-12-09), see "Resume here".
-- [ ] **5e Wrap-up**: README command list, PLAN, benchmarks (e.g. `MAP`
-      over 500 items, array fill/sum), size report.
+- [x] **5e Wrap-up** (2026-12-09): README status and command
+      reference (checked against the primitive table), PLAN Step 5 entry
+      with the benchmark table and size report.
 
 Design decisions (2026-12-05):
 1. Arrays: **chunked nodes** first. Revisit if the literature test suite

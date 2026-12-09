@@ -280,8 +280,42 @@ another language (see §11, Forth), and free of GC interactions.
         *Later:* faster lines (VERA FX line helper or an assembly
         Bresenham with auto-increment); check sprite colours on real
         hardware (emulator GIFs quantise colours).
-- [ ] **Step 5 — Words, lists, arrays, plists** + `lib/logolib.lg`.
-      Checkpoints 5a–5e and open questions: [NEXT.md](NEXT.md).
+- [x] **Step 5 — Words, lists, arrays, plists, the Logo library.**
+      Done 2026-12-09; checkpoints 5a–5e in [NEXT.md](NEXT.md), behaviour
+      checked against UCBLogo 6.2.5 ([UCBLOGO.md](UCBLOGO.md)).
+      - 5a word/list primitives; 5b arrays (3-way node trees, up to 59,049
+        members); 5c property lists; 5d `APPLY`/`INVOKE` templates, loops
+        as C primitives, library autoload (`LOGOLIB/X.LG`, buried), the
+        library (`MAP FILTER REDUCE ...`), `TO` optional/rest inputs.
+      - Then: parser, reader and printer made non-recursive (the 6502
+        stack is 256 bytes); `CATCH THROW ERROR`; `FOREVER TEST IFTRUE
+        IFFALSE`; `READLIST READWORD READCHAR READCHARS KEYP`; the STOP
+        key; maths (`SIN COS ARCTAN EXP LN LOG10 POWER FORM`); the loop
+        parse cache (speed option 0); code banks 9 and 10.
+      - Ran Harvey's CSLS programs and Hutton's tic-tac-toe (examples/).
+      - Benchmarks at real X16 speed (`tools/emu_bench.sh`, 2026-12-09):
+
+        | benchmark | what | s |
+        |---|---|---|
+        | repeat | 1000 × `make "x :x + 1` | 0.92 |
+        | forloop / whileloop | the same with `FOR` / `WHILE` | 1.78 / 2.38 |
+        | foreach | `FOREACH` over 500 items | 1.81 |
+        | forinproc | a procedure with short FOR, WHILE, FOREACH loops, run 300 times | 5.91 |
+        | fib | `fib 15`, doubly recursive | 3.61 |
+        | tailloop | tail-recursive loop, 5000 calls | 6.22 |
+        | deeprec | 10 × recursion 1000 deep | 18.91 |
+        | buildlist | `fput` list of 500 by recursion | 1.11 |
+        | applycall / apply | 200-item map by a procedure / `INVOKE` | 0.71 / 1.13 |
+        | map | library `MAP` over 500 items | 3.08 |
+        | mapapply | `MAP FILTER REDUCE` over 200 items | 2.79 |
+        | array / listitem | 500 `SETITEM`+`ITEM` on an array / `ITEM` on a list | 2.00 / 3.71 |
+        | squares / circles | turtle: 144 long lines / 720 short moves | 1.00 / 1.14 |
+
+      - Sizes: `LOGO.PRG` 33,596 bytes (low RAM limit 38,655); C stack
+        room 1,826 bytes. Code banks (of 8,188): 1 8,067; 2 7,304;
+        3 7,829; 4 6,453; 6 6,163; 7 7,171; 8 6,694; 9 2,162;
+        10 5,963 (bank 5: turtle sprites, 4,608). Heap: 7,170 free nodes
+        at the 216 KB minimum, 31,746 at 512 KB and up.
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
