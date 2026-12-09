@@ -223,6 +223,40 @@ BANKED_ENTRY obj p_readword(void)
     return intern(line, (uint8_t)n);
 }
 
+/* ---- READCHAR / READCHARS / KEYP --------------------------------------
+   Characters from the input stream (con_getc): the keyboard, without
+   echo and without waiting for Return, so games can read single keys
+   (the arrow keys come as their codes: ASCII READCHAR is 145 for up). As
+   in UCBLogo, reading from a file reads its characters in order, so the
+   rest of a line is then read as instructions; at the end of input
+   READCHAR outputs []. */
+BANKED_ENTRY obj p_readchar(void)
+{
+    int c = con_getc();
+    if (c < 0)
+        return NIL;
+    char ch = (char)c;
+    return intern(&ch, 1);
+}
+
+/* READCHARS n: n characters as one word ([] if none are left) */
+BANKED_ENTRY obj p_readchars(void)
+{
+    int32_t n = arg_int(0);
+    if (n > WORD_MAX)
+        n = WORD_MAX;
+    uint8_t k = 0;
+    while (k < n) {
+        int c = con_getc();
+        if (c < 0)
+            break;
+        line[k++] = (char)c;   /* the REPL's line is free while running */
+    }
+    return k ? intern(line, k) : NIL;
+}
+
+BANKED_ENTRY obj p_keyp(void) { return truth_obj(con_keyp()); }
+
 /* ---- ERROR -----------------------------------------------------------
    The error just caught, as UCBLogo describes it: [code message
    procedure line]. The message is one word, spaces and all; the

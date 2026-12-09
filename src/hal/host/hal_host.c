@@ -96,6 +96,17 @@ int con_getc(void)
 
 int con_poll(void) { return -1; }   /* no async keyboard on host */
 
+/* standard input is a file or a pipe: a character is "waiting" unless
+   it has ended (UCBLogo's KEYP reading a file) */
+bool con_keyp(void)
+{
+    int c = getchar();
+    if (c == EOF)
+        return false;
+    ungetc(c, stdin);
+    return true;
+}
+
 int con_readline(char *buf, uint16_t max)
 {
     fflush(stdout);

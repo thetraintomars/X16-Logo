@@ -143,9 +143,17 @@ input (count -1) and `IFTRUE`/`IFFALSE` are `IF` with one input;
 `TEST` (bank 9, `src/prims/control.c`) keeps its result in a hidden
 variable made local to the calling procedure. Resident cost ~0.3 KB.
 
+**Done 2026-12-09: `READCHAR RC READCHARS RCS KEYP KEY?`** (bank 7,
+repl.c; `tests/readchar.lg` identical to UCBLogo). They read the input
+stream a character at a time (HAL `con_getc`): the keyboard on the X16
+(no echo, no Return needed; arrow keys arrive as their codes), the test
+file in test builds, standard input on the host, where, as in UCBLogo,
+the rest of a line is then read as instructions. `KEYP` peeks the
+KERNAL keyboard queue (`cx16_k_kbdbuf_peek`); reading a file it is
+false only at the end. Resident cost 128 bytes.
+
 **Next, in order:**
-1. Likely next primitives, by the CSLS counts: `READCHAR KEYP`, `SIN COS
-   ARCTAN EXP LN`.
+1. Maths: `SIN COS ARCTAN EXP LN` (and `FORM`?).
 2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
 3. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
    in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;
@@ -167,6 +175,9 @@ variable made local to the calling procedure. Resident cost ~0.3 KB.
       shapes in them are exact).
 - [ ] Is the 16×16 rainbow turtle readable, or use a simpler shape?
 - [ ] LOGO.PRG + LOGO.BNK on real hardware (SD card), 512 KB and 2 MB.
+- [ ] Keys at the keyboard (`make run`): `repeat 5 [show ascii readchar]`
+      shows each key at once without Return (arrows 145 17 157 29);
+      `forever [if keyp [show readchar]]` shows keys as typed.
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?

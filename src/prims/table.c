@@ -128,6 +128,12 @@ const struct prim prims[] = {
     REPL("readword", p_readword, 0, 0, 0),
     REPL("rw", p_readword, 0, 0, 0),
     REPL("error", p_error, 0, 0, 0),
+    REPL("readchar", p_readchar, 0, 0, 0),
+    REPL("rc", p_readchar, 0, 0, 0),
+    REPL("readchars", p_readchars, 1, 1, 1),
+    REPL("rcs", p_readchars, 1, 1, 1),
+    REPL("keyp", p_keyp, 0, 0, 0),
+    REPL("key?", p_keyp, 0, 0, 0),
 
     /* output */
     PRIM("print", p_print, 1, 0, REST),

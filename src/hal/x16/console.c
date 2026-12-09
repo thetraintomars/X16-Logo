@@ -188,6 +188,7 @@ int con_poll(void)
     return c == 0x0D ? '\n' : c;
 }
 
+#if !defined(LOGO_TEST_FILE)
 int con_getc(void)
 {
     int c;
@@ -196,10 +197,35 @@ int con_getc(void)
     return c;
 }
 
+/* a key waiting in the KERNAL's keyboard queue (not taken from it) */
+bool con_keyp(void) { return cx16_k_kbdbuf_peek(0) >= 0; }
+#endif
+
 #if defined(LOGO_TEST_FILE)
 /* Test build: input comes from the file TEST.LG instead of the keyboard,
    so the golden tests can run unattended in the emulator. */
 static bool test_eof;
+
+/* READCHAR reads the test file a character at a time, as UCBLogo reads
+   its input stream: what follows on the line is read as instructions */
+int con_getc(void)
+{
+    if (test_eof)
+        return -1;
+    cbm_k_chkin(TEST_IN);
+    uint8_t c = cbm_k_chrin();
+    uint8_t st = cbm_k_readst();
+    cbm_k_clrch();
+    if (st & ~0x40) {   /* error: no byte */
+        test_eof = true;
+        return -1;
+    }
+    if (st & 0x40)      /* that was the last byte */
+        test_eof = true;
+    return c == '\r' ? '\n' : c;
+}
+
+bool con_keyp(void) { return !test_eof; }
 
 void con_test_open(void)
 {

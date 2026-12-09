@@ -23,8 +23,12 @@ void con_putc(char c);
 void con_puts(const char *s);
 void con_putu(uint16_t v);        /* unsigned decimal */
 void con_puthex8(uint8_t v);
-int  con_getc(void);              /* blocking; returns -1 on end of input */
+/* The next character of the input stream - the keyboard, or the test
+   file in test builds, standard input on the host - not echoed; waits
+   for one. Return is '\n'. -1 at end of input. */
+int  con_getc(void);
 int  con_poll(void);              /* non-blocking; returns -1 if no key   */
+bool con_keyp(void);              /* would con_getc have a character now? */
 /* Read one line of input (without the newline) into buf, NUL-terminated.
    Returns its length, or -1 at end of input. */
 int  con_readline(char *buf, uint16_t max);
