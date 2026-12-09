@@ -1,0 +1,90 @@
+; FOREVER, TEST, IFTRUE/IFT, IFFALSE/IFF (UCBLogo behaviour)
+; IFTRUE / IFFALSE with no TEST: error 25 (before any top-level TEST,
+; which stays in force)
+to t7
+iftrue [print 1]
+end
+catch "error [t7]
+show butlast error
+to t8
+test "true
+end
+t8
+catch "error [iffalse [print "leaked]]
+show butlast error
+; ---- FOREVER ---------------------------------------------------------------
+to f1
+make "n 0
+forever [make "n :n + 1 if :n = 5 [output :n]]
+end
+show f1
+show catch "x [forever [if repcount = 4 [(throw "x repcount)]]]
+to f3
+forever [if repcount > 2 [output "x] ignore 1]
+end
+show f3
+; REPCOUNT is the innermost loop's
+to f4
+output catch "done [forever [repeat 2 [if repcount = 2 [type repcount]] ~
+  if repcount = 3 [(throw "done repcount)]]]
+end
+show f4
+print "
+catch "error [forever 3]
+show error
+catch "error [forever "nosuchproc]
+show first error
+; ---- TEST, IFTRUE, IFFALSE --------------------------------------------------
+test 1 = 1
+iftrue [print "yes]
+iffalse [print "no]
+ift [print "yes2]
+iff [print "no2]
+test "false
+iftrue [print "yes3]
+iffalse [print "no3]
+test "TRUE
+ift [print "upper]
+catch "error [test 3]
+show error
+; local to the procedure that runs TEST, seen by the ones it calls
+to t1
+test "false
+iffalse [print "t1.false]
+t2
+iffalse [print "t1.still.false]
+end
+to t2
+iftrue [print "t2.sees.caller]
+iffalse [print "t2.sees.false]
+test "true
+iftrue [print "t2.true]
+end
+test "true
+t1
+iftrue [print "top.still.true]
+to t3
+ift [print "t3.inherits]
+end
+t3
+; IFTRUE can output; STOP inside it ends the procedure
+to t4
+output iftrue [3]
+end
+show t4
+show iftrue [4 + 1]
+to t5
+test "true
+iftrue [stop]
+print "t5.no
+end
+t5
+print "t5.done
+; STOP inside FOREVER ends the procedure, as in REPEAT (a deliberate
+; difference: UCBLogo 6.2.5 leaves just the loop)
+to f2
+forever [if repcount = 3 [stop]]
+print "f2.no
+end
+f2
+print "f2.done

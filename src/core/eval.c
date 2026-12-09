@@ -437,7 +437,15 @@ static obj control(uint8_t ctl)
 
     case CTL_IF:
     case CTL_IFELSE: {
-        bool c = truth(pargs[0]);
+        bool c;
+        if (pargc == 1) {
+            /* IFTRUE / IFFALSE (IF needs 2 inputs): run the list if the
+               last TEST agrees (prims/control.c) */
+            c = test_get();
+            pargs[1] = pargs[0];
+        } else {
+            c = truth(pargs[0]);
+        }
         if (c)
             run_list(pargs[1]);
         else if (pargc == 3)
@@ -451,22 +459,28 @@ static obj control(uint8_t ctl)
     }
 
     case CTL_REPEAT: {
-        num n;
-        int32_t count;
-        if (!num_of(pargs[0], &n) || !num_to_int(&n, &count))
-            err_bad_input(pargs[0]);
-        if (!is_list(pargs[1]))
-            err_bad_input(pargs[1]);
-        if (count <= 0 || pargs[1] == NIL) {
-            pargc = 0;
-            val = NOVALUE;
-            eval_mode = false;
-            return NIL;
+        /* REPEAT count list; FOREVER list (one input) has count -1 */
+        int32_t count = -1;
+        obj body = pargs[pargc - 1];
+        if (pargc == 2) {
+            num n;
+            if (!num_of(pargs[0], &n) || !num_to_int(&n, &count))
+                err_bad_input(pargs[0]);
+            if (!is_list(body))
+                err_bad_input(body);
+            if (count <= 0 || body == NIL) {
+                pargc = 0;
+                val = NOVALUE;
+                eval_mode = false;
+                return NIL;
+            }
+        } else {
+            body = as_runlist(body);
         }
         spush(enc(rp));
         spush(num_from_i32(count));
         spush(mkfix(1));
-        obj t = list_trees(pargs[1]);
+        obj t = list_trees(body);
         spush(t);
         spush(K_REPEAT);
         rp = sp - 1;
@@ -700,7 +714,8 @@ static void machine(void)
             num_to_int(&n, &i);
             num_of(sget(sp - 3), &n);
             num_to_int(&n, &count);
-            if (++i > count) {
+            i = (int32_t)((uint32_t)i + 1);   /* FOREVER may run past 2^31 */
+            if (i > count && count >= 0) {   /* count -1: FOREVER */
                 rp = dec(sget(sp - 4));
                 sp -= 4;
                 val = NOVALUE;

@@ -1,0 +1,35 @@
+t7 defined
+[25 iftrue without TEST t7]
+t8 defined
+[25 iffalse without TEST []]
+f1 defined
+5
+4
+f3 defined
+x
+f4 defined
+2223
+
+[9 You don't say what to do with 3 [] []]
+13
+yes
+yes2
+no3
+upper
+[7 test doesn't like 3 as input [] []]
+t1 defined
+t2 defined
+t1.false
+t2.sees.false
+t2.true
+t1.still.false
+top.still.true
+t3 defined
+t3.inherits
+t4 defined
+3
+5
+t5 defined
+t5.done
+f2 defined
+f2.done

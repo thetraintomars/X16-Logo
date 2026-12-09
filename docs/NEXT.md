@@ -136,9 +136,16 @@ full heap and 13 spare banks. `unwind.c` moved to bank 9
 4 1,749, 6 2,029, 7 1,138, 8 1,498, 9 6,328, 10 8,188 bytes.
 Add further banks the same way (bank.h, memmap.h, logo.ld, Makefile).
 
+**Done 2026-12-09: `FOREVER TEST IFTRUE IFT IFFALSE IFF`** (UCBLogo
+behaviour, see UCBLOGO.md; `tests/forever.lg`). With no control codes
+left (`ctl` is 4 bits, all 16 used), `FOREVER` is `REPEAT` with one
+input (count -1) and `IFTRUE`/`IFFALSE` are `IF` with one input;
+`TEST` (bank 9, `src/prims/control.c`) keeps its result in a hidden
+variable made local to the calling procedure. Resident cost ~0.3 KB.
+
 **Next, in order:**
-1. Likely next primitives, by the CSLS counts: `FOREVER`, `TEST IFTRUE
-   IFFALSE`, `READCHAR KEYP`, `SIN COS ARCTAN EXP LN`.
+1. Likely next primitives, by the CSLS counts: `READCHAR KEYP`, `SIN COS
+   ARCTAN EXP LN`.
 2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
 3. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
    in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;

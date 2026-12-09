@@ -208,6 +208,7 @@ obj p_fullscreen(void);
 obj p_readlist(void);
 obj p_readword(void);
 obj p_error(void);
+obj p_test(void);
 obj p_bury(void);
 obj p_unbury(void);
 obj p_buriedp(void);

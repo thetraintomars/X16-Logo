@@ -17,6 +17,7 @@
 #define DAT2(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_DATA2}
 #define LOOP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_LOOPS}
 #define REPL(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_REPL}
+#define CTL9(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_CONTROL}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -149,6 +150,13 @@ const struct prim prims[] = {
     CTRL("if", CTL_IF, 2, 2, 3),
     CTRL("ifelse", CTL_IFELSE, 3, 3, 3),
     CTRL("repeat", CTL_REPEAT, 2, 2, 2),
+    CTRL("forever", CTL_REPEAT, 1, 1, 1),   /* REPEAT with one input */
+    /* IF with one input; eval.c tells them apart by the third letter */
+    CTRL("iftrue", CTL_IF, 1, 1, 1),
+    CTRL("ift", CTL_IF, 1, 1, 1),
+    CTRL("iffalse", CTL_IF, 1, 1, 1),
+    CTRL("iff", CTL_IF, 1, 1, 1),
+    CTL9("test", p_test, 1, 1, 1),
     CTRL("stop", CTL_STOP, 0, 0, 0),
     CTRL("output", CTL_OUTPUT, 1, 1, 1),
     CTRL("op", CTL_OUTPUT, 1, 1, 1),

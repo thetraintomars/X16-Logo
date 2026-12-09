@@ -107,4 +107,14 @@ Differences (deliberate or accepted):
 - Errors from infix operators name the primitive (`quotient doesn't
   like 0`, UCBLogo `/ doesn't like 0`).
 
+### FOREVER, TEST, IFTRUE, IFFALSE (2026-12-09)
+
+Matched (`tests/forever.lg`): `FOREVER` sets `REPCOUNT`; `OUTPUT`
+inside it outputs from the procedure; `TEST` is local to the procedure
+that runs it and seen by the procedures it calls (a `TEST` at top level
+stays in force); `IFTRUE`/`IFT` and `IFFALSE`/`IFF` can output, and
+without a `TEST` give error 25 `iftrue without TEST`.
+Difference (deliberate): `STOP` inside `FOREVER` ends the procedure, as
+for `REPEAT` (6.2.5 leaves just the loop).
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

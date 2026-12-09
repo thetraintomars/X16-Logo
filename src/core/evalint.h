@@ -48,6 +48,7 @@ bool throw_find(void);            /* THROW on pargs: true if caught      */
 bool catch_error(void);           /* to the innermost CATCH "ERROR       */
 bool catch_wanted(void);          /* OUTPUT: a wanted CATCH in the way   */
 void catch_start(void);           /* CATCH on pargs: push its frame      */
+bool test_get(void);              /* IFTRUE/IFFALSE: run the list?       */
 extern obj catch_trees;           /* ... and the list to run             */
 
 #endif
