@@ -117,4 +117,12 @@ without a `TEST` give error 25 `iftrue without TEST`.
 Difference (deliberate): `STOP` inside `FOREVER` ends the procedure, as
 for `REPEAT` (6.2.5 leaves just the loop).
 
+### The STOP key (2026-12-09)
+
+UCBLogo 6.2.5 (SIGINT) reports error 16 `Stopping...`, and `CATCH
+"ERROR` catches it. X16 Logo gives the same error but doesn't let
+`CATCH "ERROR` catch it, following UCBLogo's manual (the interrupt key
+acts like `THROW "TOPLEVEL`): otherwise `forever [catch "error
+[step]]` could never be stopped.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

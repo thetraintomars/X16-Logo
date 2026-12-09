@@ -6,6 +6,7 @@
  * Sound    -> logged to stdout as "[snd ...]" lines when LOGO_TRACE_SND is set
  * Banks    -> simulated; LOGO_BANKS sets the count (default 256 = 2 MB)
  */
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,8 +24,26 @@ static bool spr_visible;
 static int16_t spr_x = GFX_WIDTH / 2, spr_y = GFX_HEIGHT / 2;
 static bool trace_snd;
 
+/* Ctrl+C (SIGINT) asks the running program to stop, as the STOP key
+   does on the X16 (hal_stop_key) */
+static volatile sig_atomic_t stop_requested;
+static void on_sigint(int sig)
+{
+    (void)sig;
+    stop_requested = 1;
+}
+
+bool hal_stop_key(void)
+{
+    if (!stop_requested)
+        return false;
+    stop_requested = 0;
+    return true;
+}
+
 void hal_init(void)
 {
+    signal(SIGINT, on_sigint);
     const char *nb = getenv("LOGO_BANKS");
     if (nb) {
         long n = strtol(nb, NULL, 10);

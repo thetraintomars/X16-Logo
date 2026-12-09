@@ -188,6 +188,17 @@ int con_poll(void)
     return c == 0x0D ? '\n' : c;
 }
 
+bool kernal_stop(void);   /* stop.s */
+
+bool hal_stop_key(void)
+{
+    if (!kernal_stop())
+        return false;
+    while (cbm_k_getin())   /* drop the Ctrl+C and anything typed */
+        ;
+    return true;
+}
+
 #if !defined(LOGO_TEST_FILE)
 int con_getc(void)
 {

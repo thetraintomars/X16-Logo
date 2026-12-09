@@ -74,6 +74,18 @@ void err_simple(uint8_t code, const char *msg)
     err_throw();
 }
 
+/* The STOP key: error 16, as in UCBLogo, but CATCH "ERROR doesn't catch
+   it (UCBLogo's manual: like THROW "TOPLEVEL), so a program that catches
+   its errors can still be stopped. */
+void err_stopped(void)
+{
+    err_begin();
+    err_code = 16;
+    err_catchable = false;
+    err_str("Stopping...");
+    err_throw();
+}
+
 void err_no_value(obj word)
 {
     err_begin();

@@ -29,6 +29,10 @@ void con_puthex8(uint8_t v);
 int  con_getc(void);
 int  con_poll(void);              /* non-blocking; returns -1 if no key   */
 bool con_keyp(void);              /* would con_getc have a character now? */
+/* Has the user asked to stop the running program (STOP key: Ctrl+C or
+   Pause/Break on the X16; Ctrl+C on the host)? Clears the request and
+   any keys typed. */
+bool hal_stop_key(void);
 /* Read one line of input (without the newline) into buf, NUL-terminated.
    Returns its length, or -1 at end of input. */
 int  con_readline(char *buf, uint16_t max);

@@ -39,6 +39,7 @@ NORETURN void err_didnt_output(obj callee, obj caller);
 NORETURN void err_dont_say(obj value);
 NORETURN void err_bad_input(obj value);   /* "<current prim> doesn't like" */
 NORETURN void err_bad_value(obj value);   /* the same, error code 4 */
+NORETURN void err_stopped(void);          /* the STOP key            */
 
 
 #endif

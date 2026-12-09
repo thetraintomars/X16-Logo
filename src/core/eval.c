@@ -65,6 +65,7 @@
 /* continuation codes and frame layout: core/evalint.h */
 
 static obj expr, val;
+static uint8_t stop_count;   /* steps until the next STOP key check */
 uint16_t eval_fp = NONE, eval_rp = NONE;   /* evalint.h */
 #define fp eval_fp
 #define rp eval_rp
@@ -598,6 +599,15 @@ static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
     return true;
 }
 
+/* Every 256 instructions (and REPEAT rounds), see whether the STOP key
+   was pressed: at most a few times a second, so it costs nothing
+   measurable. Instruction boundaries are safe places to stop. */
+static __attribute__((noinline)) void stop_check(void)
+{
+    if (hal_stop_key())
+        err_stopped();
+}
+
 /* Collecting inputs is part of machine() below (label `collect`), not a
    function: it runs several times per Logo call, and as a separate C
    function its register save/restore cost more than the work itself. */
@@ -671,6 +681,8 @@ static void machine(void)
 
         case K_SEQ_STMT:
         case K_SEQ_RUN: {
+            if (!--stop_count)
+                stop_check();
             /* [rem][k]: k is popped; update rem in place and, if there is
                more to do, re-push k (its entry above sp is unchanged) */
             obj rem = sget(sp - 1);
@@ -708,6 +720,8 @@ static void machine(void)
 
         case K_REPEAT: {
             /* [prev_rp][count][i][trees] at sp-4 .. sp-1 */
+            if (!--stop_count)   /* FOREVER [] runs no instructions */
+                stop_check();
             num n;
             int32_t i, count;
             num_of(sget(sp - 2), &n);

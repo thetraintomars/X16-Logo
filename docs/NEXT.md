@@ -152,6 +152,13 @@ the rest of a line is then read as instructions. `KEYP` peeks the
 KERNAL keyboard queue (`cx16_k_kbdbuf_peek`); reading a file it is
 false only at the end. Resident cost 128 bytes.
 
+**Done 2026-12-09: the STOP key** stops a running program: every 256
+instructions or REPEAT rounds the evaluator calls `hal_stop_key` (X16:
+KERNAL STOP, `src/hal/x16/stop.s`, then the keyboard queue is emptied;
+host: SIGINT). Error 16 `Stopping...` as in UCBLogo, but not caught by
+`CATCH "ERROR` (deliberate, see UCBLOGO.md). Host tests send SIGINT
+(`tools/run_tests.sh`).
+
 **Next, in order:**
 1. Maths: `SIN COS ARCTAN EXP LN` (and `FORM`?).
 2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
@@ -175,9 +182,12 @@ false only at the end. Resident cost 128 bytes.
       shapes in them are exact).
 - [ ] Is the 16×16 rainbow turtle readable, or use a simpler shape?
 - [ ] LOGO.PRG + LOGO.BNK on real hardware (SD card), 512 KB and 2 MB.
-- [ ] Keys at the keyboard (`make run`): `repeat 5 [show ascii readchar]`
+- [x] Keys at the keyboard (`make run`): `repeat 5 [show ascii readchar]`
       shows each key at once without Return (arrows 145 17 157 29);
-      `forever [if keyp [show readchar]]` shows keys as typed.
+      `forever [if keyp [show readchar]]` shows keys as typed. Confirmed
+      by Tim 2026-12-09.
+- [ ] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
+      Pause/Break) prints `Stopping...` and returns to the prompt.
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?

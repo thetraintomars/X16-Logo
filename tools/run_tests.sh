@@ -33,6 +33,27 @@ mkdir -p "$FSROOT/LOGOLIB"
 cp lib/LOGOLIB/*.LG tests/LOGOLIB/*.LG "$FSROOT/LOGOLIB/" 2>/dev/null
 export LOGO_FSROOT="$FSROOT"
 
+# The STOP key (Ctrl+C, SIGINT on the host) stops a running program, even
+# inside CATCH "ERROR and FOREVER [], and the next lines still run.
+check_interrupt() {
+    local name="$1" prog="$2" want="$3" out
+    out=$("$BIN" < <(printf '%b' "$prog"; sleep 2; printf 'print "after\n') 2>&1 &
+          pid=$!; sleep 1; kill -INT "$pid"; wait "$pid")
+    if [ "$out" = "$(printf '%b' "$want")" ]; then
+        echo "ok    interrupt: $name"
+        pass=$((pass + 1))
+    else
+        echo "FAIL  interrupt: $name"
+        echo "$out" | sed 's/^/      /'
+        fail=$((fail + 1))
+    fi
+}
+check_interrupt "procedure" 'to spin\nforever [make "x 1]\nend\nspin\n' \
+    'spin defined\nStopping...  in spin\nafter'
+check_interrupt "catch error" 'to spin\nforever [make "x 1]\nend\ncatch "error [spin]\n' \
+    'spin defined\nStopping...  in spin\nafter'
+check_interrupt "forever []" 'forever []\n' 'Stopping...\nafter'
+
 shopt -s nullglob
 for t in tests/*.lg; do
     exp="${t%.lg}.expected"
