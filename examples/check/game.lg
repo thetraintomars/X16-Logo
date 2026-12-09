@@ -1,0 +1,11 @@
+; a scripted game against tictactoe-fast.lg, compared with UCBLogo
+fastplay
+1
+9
+3
+7
+4
+6
+8
+2
+print :fast.count

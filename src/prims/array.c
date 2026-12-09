@@ -27,12 +27,12 @@
 #include "core/word.h"
 #include "prims/prims.h"
 
-#define ARRAY_MAX FIX_MAX   /* length and index fit a fixnum */
+#define ARRAY_MAX ((int32_t)59049)   /* 3^10: a tree of height 9 (pow3 below) */
 
 /* 3^k members under one subtree of a node at height k */
 static const uint16_t pow3[] = {1, 3, 9, 27, 81, 243, 729, 2187, 6561, 19683};
 
-static uint16_t arr_len(obj a) { return (uint16_t)fixval(node_a(a)); }
+static uint16_t arr_len(obj a) { return array_len(a); }
 static int16_t arr_origin(obj a) { return fixval(node_b(a)); }
 
 /* slot d (0, 1, 2) of a tree node */
@@ -65,7 +65,7 @@ obj array_new(uint16_t len, int16_t origin)
     uint8_t h = 0;
     while ((uint32_t)pow3[h] * 3 < len)
         ++h;
-    obj a = node_new(T_ARRAY, mkfix((int16_t)len), mkfix(origin), NIL);
+    obj a = node_new_data(T_ARRAY, len, mkfix(origin));   /* c = NIL */
     node_set_extra(a, h);
     return a;
 }

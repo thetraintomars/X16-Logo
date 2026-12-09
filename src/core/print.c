@@ -46,7 +46,7 @@ BANKED_ENTRY void print_obj_impl(obj o, bool brackets, putc_fn put)
                 put('.');
             } else if (is_array(o)) {
                 put('{');
-                if (fixval(node_a(o)) == 0) {
+                if (array_len(o) == 0) {
                     put('}');
                 } else {
                     spush(o);
@@ -85,7 +85,7 @@ BANKED_ENTRY void print_obj_impl(obj o, bool brackets, putc_fn put)
             if (k == PR_ARRAY) {
                 obj a = sget(sp - 3);
                 uint16_t i = (uint16_t)fixval(sget(sp - 2));
-                if (i < (uint16_t)fixval(node_a(a))) {
+                if (i < array_len(a)) {
                     put(' ');
                     sset(sp - 2, mkfix((int16_t)(i + 1)));
                     o = array_item_impl(a, i);

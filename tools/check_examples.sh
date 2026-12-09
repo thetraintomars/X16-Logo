@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# check_examples.sh <host-binary> [full]
+# Checks the example programs:
+#  - a scripted tic-tac-toe game (examples/tictactoe-fast.lg) must give
+#    the same output in X16 Logo and in UCBLogo (if UCBLOGO is set);
+#  - tictactoe-fast.lg must choose the same moves as the plain minimax in
+#    tictactoe.lg in every position 2-3 moves deep ("full": 2-5 moves,
+#    17280 positions, about 5 minutes).
+set -u
+BIN="$1"
+DEPTHS="[2 3]"
+[ "${2:-}" = full ] && DEPTHS="[2 3 4 5]"
+fail=0
+game=$(cat examples/tictactoe-fast.lg examples/check/game.lg)
+ours=$(printf '%s\n' "$game" | "$BIN" 2>&1 | grep -v ' defined$')
+if [ -n "${UCBLOGO:-}" ]; then
+    ref=$(printf '%s\n' "$game" | "$UCBLOGO" 2>&1 \
+          | grep -v 'Welcome to Berkeley\|^Thank you for using\|^Have a nice day\| defined$')
+    if [ "$(printf '%s' "$ref" | sed '/^$/d')" = "$(printf '%s' "$ours" | sed '/^$/d')" ]; then
+        echo "ok    tictactoe-fast game (same as UCBLogo)"
+    else
+        echo "FAIL  tictactoe-fast game differs from UCBLogo"
+        diff <(printf '%s\n' "$ref" | sed '/^$/d') <(printf '%s\n' "$ours" | sed '/^$/d') | sed 's/^/      /'
+        fail=1
+    fi
+fi
+res=$( { cat examples/tictactoe.lg examples/tictactoe-fast.lg
+         echo "make \"depths $DEPTHS"; cat examples/check/verify.lg; } | "$BIN" 2>&1 | tail -1)
+case "$res" in
+    *"different 0"*) echo "ok    fastmove = bestmove: $res" ;;
+    *) echo "FAIL  fastmove vs bestmove: $res"; fail=1 ;;
+esac
+exit $fail

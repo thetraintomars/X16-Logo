@@ -9,3 +9,11 @@ UCBLogo 6.2.5.
   a transcription of its code. `play` to play (you are O). Correct, and
   identical to UCBLogo, but slow on the X16 as written: about 0.5 s per
   grid examined, so the first reply would take hours (see docs/NEXT.md).
+- `tictactoe-fast.lg` — the same game with the chapter's exercises done
+  for a strict language on a small machine: one board changed in place,
+  every position's value remembered (19683-entry array), search stopped
+  at the first win found. Picks the same moves as `tictactoe.lg`. On the
+  X16 the first reply takes 2-3 minutes, the rest under a second.
+  `fastplay` to play.
+- `check/` — checks run by `tools/check_examples.sh` (fast vs plain
+  moves; a scripted game against UCBLogo).

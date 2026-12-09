@@ -1,0 +1,146 @@
+; tictactoe-fast.lg -- the same unbeatable tic-tac-toe as tictactoe.lg,
+; with the improvements from the exercises of chapter 11 of Graham
+; Hutton, "Programming in Haskell" (2nd ed., CUP 2016), done the way a
+; strict language on a small machine needs them. Independent Logo code.
+;
+;   fastplay        you are O and move first; the computer plays X
+;
+; What changes from the plain minimax in tictactoe.lg:
+;  - one board, an array of 9 squares, changed in place: a move is made,
+;    searched below, and taken back, so the search makes no garbage;
+;  - each position has a number, its squares read as a base-3 number
+;    (blank 0, O 1, X 2), kept up to date as moves are made and taken
+;    back; it is below 3^9 = 19683;
+;  - every position's value is remembered in an array indexed by that
+;    number, and reused for the rest of the game (Hutton's "build the
+;    tree once" exercise: the full tree has 549946 grids but only 5478
+;    different positions);
+;  - the search of a position stops as soon as the player to move finds
+;    a win (the simplest alpha-beta cut; values are only -1 0 1, so it
+;    never changes a value and the remembered values stay exact);
+;  - a win can only come from the square just played, so only the lines
+;    through it are checked.
+; The computer picks the first square, in order 1-9, with the best
+; value -- the same choice as BESTMOVE in tictactoe.lg.
+
+; ---- the board --------------------------------------------------------
+
+to fastnew
+make "fast.board {b b b b b b b b b}
+make "fast.key 0
+make "fast.memo (array 19683 0)
+make "fast.count 0
+end
+
+; square value in the position number: 3^(square - 1)
+to fast.weight :sq
+output item :sq {1 3 9 27 81 243 729 2187 6561}
+end
+
+to fast.place :sq :p
+setitem :sq :fast.board :p
+make "fast.key :fast.key + (fast.weight :sq) * ifelse :p = "o [1] [2]
+end
+
+to fast.unplace :sq :p
+setitem :sq :fast.board "b
+make "fast.key :fast.key - (fast.weight :sq) * ifelse :p = "o [1] [2]
+end
+
+to fast.other :p
+output ifelse :p = "o ["x] ["o]
+end
+
+; the lines through each square
+to fast.lines :sq
+output item :sq [[[2 3] [4 7] [5 9]] [[1 3] [5 8]] [[1 2] [6 9] [5 7]]
+                 [[5 6] [1 7]] [[4 6] [2 8] [1 9] [3 7]] [[4 5] [3 9]]
+                 [[8 9] [1 4] [3 5]] [[7 9] [2 5]] [[7 8] [3 6] [1 5]]]
+end
+
+; did player p just win by taking square sq?
+to fast.won :sq :p
+foreach fast.lines :sq [
+  if and (:p = item first ? :fast.board) (:p = item last ? :fast.board) [output "true]]
+output "false
+end
+
+; ---- search -----------------------------------------------------------
+
+; The value of the position for p, the player to move, with n blank
+; squares: 1 if p can force a win, 0 a draw, -1 a loss.
+to fast.value :p :n
+localmake "known item :fast.key :fast.memo
+if not emptyp :known [output :known]
+make "fast.count :fast.count + 1
+localmake "best -1
+for [sq 1 9] [
+  if (item :sq :fast.board) = "b [
+    localmake "v fast.try :sq :p :n
+    if :v > :best [make "best :v]
+    if :best = 1 [output fast.remember 1]]]
+output fast.remember :best
+end
+
+; the value for p of taking square sq
+to fast.try :sq :p :n
+fast.place :sq :p
+localmake "v ifelse fast.won :sq :p [1] ~
+           [ifelse :n = 1 [0] [minus fast.value fast.other :p :n - 1]]
+fast.unplace :sq :p
+output :v
+end
+
+to fast.remember :v
+setitem :fast.key :fast.memo :v
+output :v
+end
+
+; the square the player to move (p, with n blanks) should take
+to fastmove :p :n
+localmake "best -2
+localmake "square 0
+for [sq 1 9] [
+  if (item :sq :fast.board) = "b [
+    localmake "v fast.try :sq :p :n
+    if :v > :best [make "best :v make "square :sq]
+    if :best = 1 [output :square]]]
+output :square
+end
+
+; ---- playing ----------------------------------------------------------
+
+to fastplay
+fastnew
+fast.turn "o 9
+end
+
+to fast.show
+foreach [1 4 7] [print (list item ? :fast.board item ? + 1 :fast.board
+                             item ? + 2 :fast.board)]
+print "
+end
+
+to fast.turn :p :n
+fast.show
+if :n = 0 [print [It's a draw.] stop]
+localmake "sq ifelse :p = "o [fast.yours] [fastmove :p :n]
+if :p = "x [type [I take ] print :sq]
+fast.place :sq :p
+if fast.won :sq :p [fast.show print ifelse :p = "o [[You win!]] [[I win!]] stop]
+fast.turn fast.other :p :n - 1
+end
+
+to fast.yours
+type [Your square (1-9)? ]
+localmake "r readlist
+if not emptyp :r [if fast.free first :r [output first :r]]
+print [Not a free square.]
+output fast.yours
+end
+
+to fast.free :sq
+if not numberp :sq [output "false]
+if or :sq < 1 :sq > 9 [output "false]
+output (item :sq :fast.board) = "b
+end

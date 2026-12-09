@@ -143,6 +143,6 @@ obj p_count(void)
     if (is_list(x))
         return num_from_i32(list_length(x));
     if (is_array(x))
-        return node_a(x);
+        return num_from_i32(array_len(x));
     return num_from_i32(arg_text(0, txt_a));
 }

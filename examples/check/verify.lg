@@ -1,0 +1,25 @@
+; Checks tictactoe-fast.lg against tictactoe.lg: in every position
+; DEPTHS moves deep (still in play), FASTMOVE must pick the same square
+; as BESTMOVE. Run by tools/check_examples.sh after both programs.
+; set the fast board from a grid list (tictactoe.lg form)
+to fast.setup :g
+fastnew
+foreach :g [if not ? = "b [fast.place # ?]]
+end
+make "checked 0
+make "bad 0
+to check :g
+fast.setup :g
+localmake "a bestmove :g
+localmake "b fastmove turn :g count filter [? = "b] :g
+make "checked :checked + 1
+if not :a = :b [make "bad :bad + 1 print (list :g :a :b)]
+end
+; all positions d moves deep that are still in play
+to walk :g :d
+if or won :g full :g [stop]
+if :d = 0 [check :g stop]
+foreach moves :g [walk ? :d - 1]
+end
+foreach :depths [walk empty ?]
+print (list "checked :checked "different :bad)

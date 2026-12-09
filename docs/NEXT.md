@@ -86,8 +86,21 @@ per grid at real X16 speed (234 grids 122 s), so replying to the first
 move (~55,000 grids) would take ~8 hours. Options in the reply to Tim.
 Bank 1 is now 8,036 of 8,188 bytes.
 
+**Hutton exercise version, 2026-12-09** (`examples/tictactoe-fast.lg`):
+one board array changed in place, a base-3 position number, every
+position's value remembered in a 19683-entry array (Hutton's "build the
+tree once"), search stopped as soon as the mover finds a win (exact
+values, so the memo stays valid), win check only through the square just
+played. Same moves as the plain version in all 17,280 positions 2-5
+moves deep (`tools/check_examples.sh build/host/logo full`); a scripted
+game is identical to UCBLogo. X16 real speed: first reply 105 s (to a
+corner, 673 positions) or 165 s (to the centre, 1001 positions); later
+replies ~0.4 s (all positions already known). Arrays may now have up to
+59049 members (length stored as a raw 16-bit number).
+
 **Next, in order:**
-1. Tim's decision on making tic-tac-toe fast enough.
+1. Tim's call on the first reply's 2-3 minutes (opening book, symmetry,
+   or interpreter speed).
 2. Likely next primitives, by the CSLS counts: `CATCH THROW ERROR`,
    `FOREVER`, `TEST IFTRUE IFFALSE`, `READLIST READWORD READCHAR KEYP`,
    `SIN COS ARCTAN EXP LN`.

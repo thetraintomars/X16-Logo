@@ -31,7 +31,7 @@ static uint16_t member_find(obj *tail)
 {
     obj thing = pargs[0], l = pargs[1];
     if (is_array(l)) {   /* MEMBERP only: MEMBER rejects arrays (UCBLogo) */
-        for (uint16_t i = 0, n = (uint16_t)fixval(node_a(l)); i < n; ++i)
+        for (uint16_t i = 0, n = array_len(l); i < n; ++i)
             if (logo_equal(array_item(l, i), thing))
                 return 0;
         return NOT_FOUND;

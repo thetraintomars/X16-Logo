@@ -31,6 +31,9 @@ static inline bool is_cons(obj o) { return is_tag(o, T_CONS); }
 static inline bool is_list(obj o) { return o == NIL || is_cons(o); }
 static inline bool is_word(obj o) { return is_tag(o, T_WORD); }
 static inline bool is_array(obj o) { return is_tag(o, T_ARRAY); }
+/* an array's number of members: a plain 16-bit number in field a (the GC
+   doesn't trace it), so arrays can be longer than a fixnum */
+static inline uint16_t array_len(obj a) { return node_a(a); }
 /* a word or a number (anything with text: not a list, array, ...) */
 static inline bool is_wordlike(obj o)
 {

@@ -99,6 +99,12 @@ make "s 0
 repeat 1000 [make "s :s + item repcount :big]
 print :s
 print count arraytolist :big
+; arrays longer than a small integer (up to 3^10 = 59049 members)
+make "long (array 19683 0)
+setitem 19682 :long "end
+print item 19682 :long
+print count :long
+show item 0 :long
 ; garbage: copies and nested lists, forcing collections
 make "keep array 600
 repeat 600 [setitem repcount :keep (list repcount "x)]
@@ -124,6 +130,7 @@ print mditem [1 4] :m
 print mditem [1 1 1] :m
 print mditem [] :m
 show array -1
+show array 59050
 show array "x
 show array 2.5
 show mdarray []
