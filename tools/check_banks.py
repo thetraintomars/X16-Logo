@@ -21,7 +21,8 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            "template_setup", "print_obj",
            "loop_start", "loop_step",
            "num_parse", "num_format",
-           "proc_autoload", "vararg_setup"}
+           "proc_autoload", "vararg_setup",
+           "catch_start", "unwind_to", "throw_find", "catch_error", "catch_wanted"}
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 

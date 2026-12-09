@@ -113,15 +113,32 @@ the fix): heap access 23%, evaluator stack 16%, evaluator 15%, parsing
 Also: the profiler failed silently past 10M instructions (fixed); x16emu
 runs use `-sound none` (CoreAudio failures stopped every test).
 
+**Done 2026-12-09: `CATCH THROW ERROR`** (UCBLogo behaviour, see
+UCBLOGO.md "CATCH, THROW, ERROR"; `tests/catch.lg`). CATCH and loop
+frames are now chained on the evaluator stack (`xp`, eval.h: a CATCH
+frame is 5 entries, a loop frame gained a link and is 11), so THROW and
+errors unwind procedure frames and loops innermost first and put back
+inputs, locals, FOR's variable and FOREACH's `#`/`?REST`. This also
+fixed an old bug: an error inside a top-level FOR left the variable
+changed. Errors carry UCBLogo's error codes (`err_code`); `err_simple`
+takes one. A caught error resumes the evaluator from the REPL's
+handler (`eval_catch_error`, `eval_resume`). The rare work (unwinding,
+THROW, CATCH set-up) is in `src/core/unwind.c`, code bank 6; resident
+cost ~1.0 KB (C stack room 3,493 -> 2,554 bytes; part of it is
+`machine()` no longer inlined into `eval_line`, which costs nothing per
+call). Speed unchanged (fib 3.59 s, tailloop 6.18, forinproc 5.88).
+**Code banks are filling up:** free bytes bank 1 121, 2 2,160, 3 387,
+4 1,749, 6 169, 7 1,138, 8 1,498 (about 7 KB in all). Steps 6-9 will
+need more: decide where further code banks come from (e.g. fewer
+evaluator-stack banks, or the heap starting later).
+
 **Next, in order:**
-1. Tim's choice of the next speed step: the evaluator inner loop in
-   assembly (largest general gain, est. 1.5-2x), C versions of
-   MAP/FILTER/FIND/REDUCE (~2x for those), or Forth (separate language
-   project, not mainly a Logo speed-up).
-2. Likely next primitives, by the CSLS counts: `CATCH THROW ERROR`,
-   `FOREVER`, `TEST IFTRUE IFFALSE`, `READLIST READWORD READCHAR KEYP`,
-   `SIN COS ARCTAN EXP LN`.
-3. 5e wrap-up (README command list, PLAN, benchmarks, size report).
+1. Likely next primitives, by the CSLS counts: `FOREVER`, `TEST IFTRUE
+   IFFALSE`, `READCHAR KEYP`, `SIN COS ARCTAN EXP LN`.
+2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
+3. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
+   in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;
+   Forth as a separate language project).
 
 **How to work (set up 2026-12-08):**
 - Reference interpreter: UCBLogo 6.2.5 at `~/opt/ucblogo/bin/ucblogo`

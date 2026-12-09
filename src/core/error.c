@@ -12,8 +12,13 @@ uint8_t err_bank;
 #define ERR_MAX 120
 char err_msg[ERR_MAX + 1];
 static uint8_t err_len;
+uint8_t err_code;
+bool err_catchable;
+uint8_t err_base;
+obj err_last = NIL;
+static NORETURN void err_bad(obj value, uint8_t code);
 
-static void err_putc(char c)
+void err_putc(char c)
 {
     if (err_len < ERR_MAX)
         err_msg[err_len++] = c;
@@ -24,6 +29,8 @@ void err_begin(void)
 {
     err_len = 0;
     err_msg[0] = 0;
+    err_code = 7;   /* "... doesn't like ...", the commonest */
+    err_catchable = true;
 }
 
 void err_str(const char *s)
@@ -44,9 +51,11 @@ void err_procref(obj p)
         print_obj(p, false, err_putc);
 }
 
-void err_throw(void)
+void err_throw(void) { err_throw_at(eval_current_proc()); }
+
+void err_throw_at(obj where)
 {
-    obj where = eval_current_proc();
+    err_base = err_len;
     if (where != NIL) {
         err_str("  in ");
         err_procref(where);
@@ -56,9 +65,11 @@ void err_throw(void)
     longjmp(err_jmp, 1);
 }
 
-void err_simple(const char *msg)
+void err_simple(uint8_t code, const char *msg)
 {
     err_begin();
+    err_code = code;
+    err_catchable = code != 0;   /* 0: internal error, as UCBLogo's fatal */
     err_str(msg);
     err_throw();
 }
@@ -66,6 +77,7 @@ void err_simple(const char *msg)
 void err_no_value(obj word)
 {
     err_begin();
+    err_code = 11;
     print_obj(word, false, err_putc);
     err_str(" has no value");
     err_throw();
@@ -74,6 +86,7 @@ void err_no_value(obj word)
 void err_dont_know(obj word)
 {
     err_begin();
+    err_code = 13;
     err_str("I don't know how to ");
     print_obj(word, false, err_putc);
     err_throw();
@@ -82,6 +95,7 @@ void err_dont_know(obj word)
 void err_not_enough(obj procref)
 {
     err_begin();
+    err_code = 6;
     err_str("not enough inputs to ");
     err_procref(procref);
     err_throw();
@@ -90,6 +104,7 @@ void err_not_enough(obj procref)
 void err_too_many(obj procref)
 {
     err_begin();
+    err_code = 8;
     err_str("too many inputs to ");
     err_procref(procref);
     err_throw();
@@ -98,6 +113,7 @@ void err_too_many(obj procref)
 void err_didnt_output(obj callee, obj caller)
 {
     err_begin();
+    err_code = 5;
     err_procref(callee);
     err_str(" didn't output to ");
     err_procref(caller);
@@ -107,14 +123,24 @@ void err_didnt_output(obj callee, obj caller)
 void err_dont_say(obj value)
 {
     err_begin();
+    /* UCBLogo: 30 for a value left in a procedure, 9 at top level */
+    err_code = eval_current_proc() != NIL ? 30 : 9;
     err_str("You don't say what to do with ");
     err_obj(value);
     err_throw();
 }
 
-void err_bad_input(obj value)
+/* code 7: UCBLogo's "recoverable" bad input (another value might do) */
+void err_bad_input(obj value) { err_bad(value, 7); }
+
+/* code 4: a value that can't work, e.g. dividing by zero, an item
+   number past the end */
+void err_bad_value(obj value) { err_bad(value, 4); }
+
+static void err_bad(obj value, uint8_t code)
 {
     err_begin();
+    err_code = code;
     err_str(prims[cur_prim].name);
     err_str(" doesn't like ");
     err_obj(value);

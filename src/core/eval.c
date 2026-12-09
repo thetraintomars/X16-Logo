@@ -15,6 +15,8 @@
  *   procedure call       [old_0..old_k-1][prev_fp][prev_rp][proc][saved][binds][K_PROCRET+k]  <- fp
  *                        (+ K_NOVALUE when the frame's value isn't wanted)
  *   repeat               [prev_rp][count][i][trees][K_REPEAT]        <- rp
+ *   catch                [prev_xp][tag][rp][prim][K_CATCH]           <- xp
+ *   loop (prims/loops.c) [prev_xp][9 fields][prim][phase]            <- xp
  *   top level            [K_DONE]
  *
  * Variables use shallow dynamic binding: a binding node holds the current
@@ -30,11 +32,13 @@
  * Every stack entry is a handle or a fixnum, so the GC can scan it blindly.
  */
 #include "core/eval.h"
+#include "core/evalint.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/heapraw.h"
 #include "core/number.h"
 #include "core/parse.h"
+#include "core/repl.h"
 #include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
@@ -58,51 +62,22 @@
 #define node_set_a hraw_set_a
 #define BANKSAFE __attribute__((noinline))
 
-#define K_DONE     FIXC(1)
-#define K_SEQ_STMT FIXC(3)   /* a value left over is an error          */
-#define K_SEQ_RUN  FIXC(4)   /* the last value is passed to the caller */
-/* K_PROCRET+k: return from a procedure whose frame has k old values.
-   K_NOVALUE is added when a tail call in statement position reused the
-   frame: the procedure that owned it wanted no value, so one arriving at
-   the return is an error ("You don't say what to do with ..."). */
-#define K_PROCRET0    FIXC(128)
-#define K_PROCRETLAST FIXC(255)
-#define K_NOVALUE     64
-#define K_NARGS(k)    ((uint8_t)(((k) - K_PROCRET0) & 63))
-#define K_REPEAT   FIXC(6)
-#define K_LOOP     FIXC(7)   /* a loop frame below (prims/loops.c)      */
-/* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
-   it; the value in val is input i */
-#define K_ARG0     FIXC(16)
-#define K_ARGLAST  FIXC(16 + ARGS_MAX)
-
-#define NONE 0xFFFFu
-
-/* procedure frame slots, relative to fp (which holds K_PROCRET+k) */
-#define F_BINDS   1
-#define F_SAVED   2
-#define F_PROC    3
-#define F_PREV_RP 4
-#define F_PREV_FP 5
-#define F_FIXED   5   /* slots below K_PROCRET+k before the old values */
+/* continuation codes and frame layout: core/evalint.h */
 
 static obj expr, val;
-static uint16_t fp = NONE, rp = NONE;
+uint16_t eval_fp = NONE, eval_rp = NONE;   /* evalint.h */
+#define fp eval_fp
+#define rp eval_rp
 static bool eval_mode;
 
 obj pargs[ARGS_MAX];
 uint8_t pargc;
 uint8_t cur_prim;
 
-/* Stack indices kept on the stack itself (saved fp / rp) are fixnums,
-   so the GC can scan the stack blindly. Using the whole fixnum range
-   (index - 16384) allows indices up to 32766; NONE is the largest fixnum. */
-static inline obj enc(uint16_t i) { return mkfix(i == NONE ? FIX_MAX : (int16_t)(i - 16384)); }
-static inline uint16_t dec(obj o)
-{
-    int16_t v = fixval(o);
-    return v == FIX_MAX ? NONE : (uint16_t)(v + 16384);
-}
+uint16_t xp;   /* innermost loop or CATCH frame, 0 if none (eval.h) */
+
+#define enc stack_enc   /* stack indices as fixnums (stack.h) */
+#define dec stack_dec
 
 /* ---- list -> trees cache (for RUN, IF, REPEAT lists) ----------------- */
 
@@ -157,6 +132,7 @@ void eval_gc_mark(void)
 {
     gc_mark(expr);
     gc_mark(val);
+    gc_mark(err_last);
     for (uint8_t i = 0; i < pargc; ++i)
         gc_mark(pargs[i]);
     for (uint8_t i = 0; i < 2 * TMPL_CACHE; ++i)
@@ -237,11 +213,48 @@ static void note_owner(void)
     sset(fp - F_SAVED, cons(cons(NIL, owner), saved));
 }
 
+/* ---- loop and CATCH frames (the xp chain, eval.h) ------------------- */
+
+static uint8_t x_ctl(uint16_t x) { return prims[fixval(sget(x - 1))].ctl; }
+
+/* the frame below x in the chain: a CATCH frame is 5 entries, a loop 11 */
+static uint16_t x_prev(uint16_t x)
+{
+    return dec(sget((uint16_t)(x - (x_ctl(x) == CTL_CATCH ? 4 : 10))));
+}
+
+/* A procedure is ending, or a tail call reusing its frame at f: loop and
+   CATCH frames above f are gone. Their bindings need nothing here - the
+   procedure frame's saved alist restores them (eval_local). */
+static __attribute__((noinline)) void drop_x(uint16_t f)
+{
+    while (xp > f)
+        xp = x_prev(xp);
+}
+
+/* bank-safe restore_frame, for unwind.c */
+BANKSAFE void eval_restore_frame(uint16_t f, uint8_t k)
+{
+    uint8_t saved = mem_bank_get();
+    restore_frame(f, k);
+    mem_bank_set(saved);
+}
+
+/* After unwind.c ended a CATCH frame: CATCH's value is v. */
+static void caught(obj v)
+{
+    val = v;
+    pargc = 0;
+    eval_mode = false;
+}
+
 /* Leave the frame at fp (sp == fp, its code popped; nk old values):
    restore its bindings and the caller's fp, rp and sp. */
 static void pop_frame(uint8_t nk)
 {
     uint16_t f = fp;
+    if (xp > f)
+        drop_x(f);
     restore_frame(f, nk);
     rp = dec(sget(f - F_PREV_RP));
     fp = dec(sget(f - F_PREV_FP));
@@ -341,6 +354,8 @@ static void user_call(obj proc)
             }
         }
         sp = fp + 1;
+        if (xp > fp)   /* loops or CATCH in the frame being reused */
+            drop_x(fp);
         rp = dec(sget(fp - F_PREV_RP));
         sset(fp - F_PROC, proc);
         /* a self tail call has the same binds: nothing new to save */
@@ -480,6 +495,7 @@ static obj control(uint8_t ctl)
         if (fp == NONE) {
         outside:
             err_begin();
+            err_code = 31;
             err_str("Can only use ");
             err_str(prims[cur_prim].name);
             err_str(" inside a procedure");
@@ -503,10 +519,40 @@ static obj control(uint8_t ctl)
             if (fp == NONE)
                 goto outside;
         }
+        /* Likewise a CATCH whose value is wanted ends without one
+           (UCBLogo: "catch didn't output to ..."). */
+        if (ctl == CTL_OUTPUT && xp > fp && catch_wanted()) {
+            caught(NOVALUE);
+            return NIL;
+        }
         pargc = 0;
         sp = fp + 1;
+        if (xp > fp)
+            drop_x(fp);
         eval_mode = false;
         return NIL;
+
+    case CTL_CATCH:
+        /* THROW shares the control code (prims.h has room for 16): its
+           default number of inputs is 1, CATCH's 2 */
+        if (prims[cur_prim].dflt == 1) {
+            obj v = pargc == 2 ? pargs[1] : NOVALUE;
+            throw_find();   /* returns only if a CATCH has the tag */
+            caught(v);
+            return NIL;
+        }
+    {
+        /* Used as a command (a statement with more after it), its list
+           runs as statements, so a value left over is an error inside
+           the CATCH, as in UCBLogo; otherwise the list's value is
+           CATCH's output. */
+        obj top = sget(sp - 1);
+        bool cmd = top == K_SEQ_STMT || (top == K_SEQ_RUN && sget(sp - 2) != NIL);
+        catch_start();   /* the frame, then the list parsed inside it */
+        pargc = 0;
+        start_seq(catch_trees, cmd ? K_SEQ_STMT : K_SEQ_RUN);
+        return NIL;
+    }
     }
     return NIL;
 }
@@ -639,6 +685,13 @@ static void machine(void)
             break;
         }
 
+        case K_CATCH:
+            /* [prev_xp][tag][rp][prim]: the list ended; its value (in
+               val) is CATCH's */
+            xp = dec(sget(sp - 4));
+            sp -= 4;
+            break;
+
         case K_REPEAT: {
             /* [prev_rp][count][i][trees] at sp-4 .. sp-1 */
             num n;
@@ -661,7 +714,7 @@ static void machine(void)
         }
 
         default:
-            err_simple("Internal error: bad continuation");
+            err_simple(0, "Internal error: bad continuation");
         }
         continue;
 
@@ -752,6 +805,7 @@ static void machine(void)
 void eval_init(void)
 {
     sp = 0;
+    xp = 0;
     fp = rp = NONE;
     expr = val = NIL;
     pargc = 0;
@@ -772,11 +826,25 @@ BANKSAFE void eval_line(obj tokens)
 BANKSAFE void eval_reset(void)
 {
     uint8_t saved = mem_bank_get();
-    while (fp != NONE) {
-        restore_frame(fp, K_NARGS(sget(fp)));
-        fp = dec(sget(fp - F_PREV_FP));
-    }
+    unwind_to(0);
     eval_init();
+    mem_bank_set(saved);
+}
+
+BANKSAFE bool eval_catch_error(void)
+{
+    uint8_t saved = mem_bank_get();
+    bool found = catch_error();
+    if (found)
+        caught(NOVALUE);   /* CATCH "ERROR doesn't output */
+    mem_bank_set(saved);
+    return found;
+}
+
+BANKSAFE void eval_resume(void)
+{
+    uint8_t saved = mem_bank_get();
+    machine();
     mem_bank_set(saved);
 }
 

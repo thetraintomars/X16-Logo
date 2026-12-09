@@ -61,7 +61,7 @@ static bool read_instruction(const char *prompt, obj *out)
                 return false;
             int8_t r = reader_parse(line, 0, true, out);
             if (r == 1)
-                err_simple("']' missing at end of input");
+                err_simple(7, "']' missing at end of input");
             return true;   /* an open ( is the parser's to report */
         }
         /* a ~ at the end of a line continues the instruction (UCBLogo) */
@@ -84,7 +84,7 @@ static void define_procedure(obj toks)
 
     obj rest = cdr(toks);
     if (rest == NIL)
-        err_simple("not enough inputs to to");
+        err_simple(6, "not enough inputs to to");
     obj name = car(rest);
     if (!is_word(name) || (node_extra(name) & (WF_QUOTE | WF_COLON))) {
         err_begin();
@@ -223,6 +223,34 @@ BANKED_ENTRY obj p_readword(void)
     return intern(line, (uint8_t)n);
 }
 
+/* ---- ERROR -----------------------------------------------------------
+   The error just caught, as UCBLogo describes it: [code message
+   procedure line]. The message is one word, spaces and all; the
+   procedure is where the error happened ([] at top level). The line is
+   always [] here: X16 Logo doesn't keep the source text of a running
+   instruction. */
+static obj error_list(void)
+{
+    uint8_t n = (uint8_t)strlen(err_msg);
+    obj where = NIL;
+    if (n > err_base + 5)   /* "  in <procedure>" */
+        where = word_from_text(err_msg + err_base + 5, (uint8_t)(n - err_base - 5));
+    PROTECT(where);
+    obj msg = word_from_text(err_msg, err_base);
+    PROTECT(msg);
+    obj l = cons(mkfix(err_code), cons(msg, cons(where, cons(NIL, NIL))));
+    UNPROTECT(2);
+    return l;
+}
+
+/* ERROR outputs the last caught error once, then [] */
+BANKED_ENTRY obj p_error(void)
+{
+    obj e = err_last;
+    err_last = NIL;
+    return e;
+}
+
 static void banner(void)
 {
     con_puts("X16 Logo 0.3 - ");
@@ -241,11 +269,21 @@ BANKED_ENTRY void repl_run_impl(void)
     err_bank = mem_bank_get();
     for (;;) {
         if (setjmp(err_jmp)) {
-            /* error: message is in err_msg; unwind and carry on */
-            eval_reset();
+            /* error: message is in err_msg. Inside CATCH "ERROR the
+               program carries on after the CATCH; otherwise unwind and
+               report it. */
             gc_protect_restore(0);
-            con_puts(err_msg);
-            con_putc('\n');
+            if (err_catchable && eval_catch_error()) {
+                err_last = error_list();
+                eval_resume();
+            } else {
+                eval_reset();
+                err_last = NIL;   /* ERROR: only caught errors */
+                if (err_msg[0]) {   /* THROW "TOPLEVEL: nothing */
+                    con_puts(err_msg);
+                    con_putc('\n');
+                }
+            }
         }
         if (logo_quit)
             break;

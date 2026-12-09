@@ -54,7 +54,7 @@ static obj fix16_obj(fix16 v)
 static obj moved(bool ok)
 {
     if (!ok)
-        err_simple("Turtle out of bounds");
+        err_simple(3, "Turtle out of bounds");
     return NOVALUE;
 }
 
@@ -141,7 +141,7 @@ obj p_fence(void)
 {
     /* like UCBLogo: refuse if the turtle is already off screen */
     if (!turtle_on_screen())
-        err_simple("Turtle out of bounds");
+        err_simple(3, "Turtle out of bounds");
     turtle_setmode(TURTLE_FENCE);
     return NOVALUE;
 }

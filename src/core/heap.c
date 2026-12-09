@@ -84,10 +84,10 @@ static obj alloc_raw(void)
         gc_collect();
         if (nfree <= RESERVE) {
             if (!freelist)
-                err_simple("Out of space");
+                err_simple(1, "Out of space");
             /* let this allocation through, but stop the program */
             if (nfree <= RESERVE / 2)
-                err_simple("Out of space");
+                err_simple(1, "Out of space");
         }
     }
     obj h = freelist;
@@ -201,7 +201,7 @@ static uint8_t nprot;
 void gc_protect(obj *p)
 {
     if (nprot >= PROT_MAX)
-        err_simple("Internal error: protect overflow");
+        err_simple(0, "Internal error: protect overflow");
     prot[nprot++] = p;
 }
 void gc_unprotect(uint8_t n) { nprot -= n; }

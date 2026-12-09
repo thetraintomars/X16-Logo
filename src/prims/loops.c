@@ -20,7 +20,10 @@
  * call a procedure on pargs (loop_arg = procref), or stop.
  *
  * Frame (top of stack on the right), FRAME entries:
- *   [f7][f0][f6][f5][f4][f3][f2][f1][prim][phase]
+ *   [prev_xp][f7][f0][f6][f5][f4][f3][f2][f1][prim][phase]
+ * The frame is on the evaluator's chain of loop and CATCH frames (xp,
+ * eval.h), so THROW and errors can put back what it changed (eval.c
+ * x_undo reads FOR's f1/f2 and FOREACH's f4/f5, f0/f7 by position).
  *   FOR:     f1 variable binding, f2 its old value, f3 current value,
  *            f4 end, f5 step, f6 control members still to evaluate
  *            (as UCBLogo: [var start end step], each member run on its
@@ -55,8 +58,9 @@ obj template_prepare(obj t, uint8_t n);   /* template.c, same bank */
 
 obj loop_arg;   /* trees or procref for the evaluator (see LA_*) */
 
-#define FRAME 10
-/* field i of the frame (0 = phase, 1 = prim, 2.. = f1..; 8 = f0, 9 = f7) */
+#define FRAME 11
+/* field i of the frame (0 = phase, 1 = prim, 2.. = f1..; 8 = f0, 9 = f7,
+   10 = the previous xp) */
 #define FIELD(i) ((uint16_t)(sp - 1 - (i)))
 #define PHASE  0
 #define PRIM   1
@@ -68,6 +72,7 @@ obj loop_arg;   /* trees or procref for the evaluator (see LA_*) */
 #define F6 7
 #define F0 8
 #define F7 9
+#define XPREV 10
 
 enum {
     PH_FOR_EXPR = 1,   /* evaluating start / end / step                */
@@ -206,6 +211,7 @@ static uint8_t finish(uint8_t ph)
         node_set_a(get(F4), get(F5));
         node_set_a(get(F0), get(F7));
     }
+    xp = stack_dec(get(XPREV));
     sp -= FRAME;
     return LA_DONE;
 }
@@ -281,9 +287,11 @@ done:
 /* Start loop `ctl` on pargs: push its frame and say what to do first. */
 BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
 {
-    for (uint8_t i = 0; i < FRAME; ++i)
+    spush(stack_enc(xp));
+    for (uint8_t i = 1; i < FRAME; ++i)
         spush(NIL);
     put(PRIM, mkfix(cur_prim));
+    xp = sp - 1;   /* on the chain before anything can go wrong */
     switch (ctl) {
     case CTL_FOR: {
         obj c = pargs[0];

@@ -71,7 +71,7 @@ static void read_line(void)
         } else if (ch == ']' || ch == '}') {
             ++rp;
             if (ch != close)
-                err_simple(ch == ']' ? "unexpected ']'" : "unexpected '}'");
+                err_simple(ch == ']' ? 26 : 27, ch == ']' ? "unexpected ']'" : "unexpected '}'");
             item = lb.head;   /* the finished list; back to its parent */
             close = (char)fixval(spop());
             lb.tail = spop();
@@ -85,7 +85,7 @@ static void read_line(void)
                     uint8_t len = read_word(false);
                     if (!num_parse(wbuf, len, &n) || !num_to_int(&n, &v) || v < FIX_MIN ||
                         v > FIX_MAX)
-                        err_simple("bad array origin");
+                        err_simple(7, "bad array origin");
                     origin = (int16_t)v;
                 }
                 item = list_to_array(item, origin);

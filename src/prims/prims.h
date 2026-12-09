@@ -11,7 +11,8 @@
 enum {
     CTL_NONE, CTL_RUN, CTL_IF, CTL_IFELSE, CTL_REPEAT, CTL_STOP, CTL_OUTPUT,
     CTL_APPLY, CTL_INVOKE,
-    CTL_FOR, CTL_FOREACH, CTL_WHILE, CTL_UNTIL, CTL_DOWHILE, CTL_DOUNTIL
+    CTL_FOR, CTL_FOREACH, CTL_WHILE, CTL_UNTIL, CTL_DOWHILE, CTL_DOUNTIL,
+    CTL_CATCH   /* CATCH and THROW (told apart by their default inputs) */
 };
 
 /* Loops (prims/loops.c, bank 8, through resident wrappers in far.c):
@@ -206,6 +207,7 @@ obj p_fullscreen(void);
 
 obj p_readlist(void);
 obj p_readword(void);
+obj p_error(void);
 obj p_bury(void);
 obj p_unbury(void);
 obj p_buriedp(void);

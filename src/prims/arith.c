@@ -101,7 +101,7 @@ obj p_quotient(void)
         arg_num(1, &b);
     }
     if (num_tof(&b) == 0)
-        err_bad_input(pargs[pargc - 1]);
+        err_bad_value(pargs[pargc - 1]);
     if (!a.isf && !b.isf && !(a.i == INT32_MIN && b.i == -1) && a.i % b.i == 0) {
         a.i /= b.i;
         return num_make(&a);
@@ -115,7 +115,7 @@ static void int_args(int32_t *a, int32_t *b)
     *a = arg_int(0);
     *b = arg_int(1);
     if (*b == 0)
-        err_bad_input(pargs[1]);
+        err_bad_value(pargs[1]);
 }
 
 obj p_remainder(void)

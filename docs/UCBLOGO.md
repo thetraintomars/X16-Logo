@@ -67,4 +67,44 @@ operation without using its value (`to a1  b1  end`, `b1` outputs 3)
 output that value, because the tail call reused the frame. UCBLogo (and
 now X16 Logo) reports `You don't say what to do with 3  in a1`.
 
+### CATCH, THROW, ERROR (2026-12-09)
+
+Probed in 6.2.5 and matched (`tests/catch.lg`):
+
+- Tags compare case-insensitively; numbers work as tags; `(THROW tag
+  value)` gives `CATCH` its output, plain `THROW` none.
+- `CATCH` used as a command runs its list as statements (a value left
+  over is an error inside it); used as an operation, the list's value is
+  `CATCH`'s output.
+- `OUTPUT` inside `CATCH` outputs from the procedure; if the `CATCH`'s
+  own value is wanted, it ends without one (`catch didn't output to
+  ...`), as for templates.
+- `CATCH "ERROR` catches errors, including parse errors in its list, and
+  doesn't output; `ERROR` then outputs `[code message procedure line]`
+  once (message a single word), else `[]`. An uncaught error clears it.
+- `THROW "ERROR` is error 21 (`Throw "Error`); `(THROW "ERROR msg)` is
+  error 35 with msg as the message, located where the throwing procedure
+  was called. `THROW "TOPLEVEL` goes back to the prompt silently,
+  `THROW "SYSTEM` leaves Logo.
+- A `THROW` with no matching `CATCH` reports `Can't find catch tag for
+  x` with no location, and `CATCH "ERROR` doesn't catch it.
+- Error codes are UCBLogo's (manual, `ERROR`): 2 stack overflow, 4 / 7
+  bad input (4 for dividing by zero and `ITEM` past the end), 5 didn't
+  output, 6 not enough inputs, 8 too many, 9 / 30 you don't say, 11 no
+  value, 13 don't know how, 22 is a primitive, 31 STOP/OUTPUT outside
+  a procedure, ...
+
+Differences (deliberate or accepted):
+
+- `STOP` inside `CATCH` ends the procedure (6.2.5 ends just the
+  `CATCH`), as decided for `REPEAT`.
+- `ERROR`'s 4th member (the instruction line) is always `[]`: X16 Logo
+  doesn't keep the source text of running instructions. Likewise error
+  messages don't echo the line.
+- A procedure called as the last instruction of another (a tail call)
+  reuses its caller's frame, so `(THROW "ERROR msg)` there can't name
+  the caller.
+- Errors from infix operators name the primitive (`quotient doesn't
+  like 0`, UCBLogo `/ doesn't like 0`).
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

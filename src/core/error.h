@@ -12,14 +12,25 @@ extern jmp_buf err_jmp;
 extern uint8_t err_bank;   /* code bank to map before jumping to err_jmp */
 extern char err_msg[];
 
+/* About the error being raised, for CATCH "ERROR and ERROR (repl.c):
+   its UCBLogo error number (7 unless set after err_begin), whether
+   CATCH "ERROR may catch it, and the length of err_msg before the
+   "  in <procedure>" that err_throw adds. */
+extern uint8_t err_code;
+extern bool err_catchable;
+extern uint8_t err_base;
+extern obj err_last;   /* ERROR's next output: the last caught error, or [] */
+
 /* Build a message piece by piece, then throw. */
 void err_begin(void);
 void err_str(const char *s);
 void err_obj(obj o);          /* printed as SHOW would print it */
 void err_procref(obj p);      /* name of a primitive or procedure */
-NORETURN void err_throw(void);
+NORETURN void err_throw(void);   /* "  in <current procedure>" */
+NORETURN void err_throw_at(obj where);   /* where: procref or NIL */
+void err_putc(char c);
 
-NORETURN void err_simple(const char *msg);
+NORETURN void err_simple(uint8_t code, const char *msg);
 NORETURN void err_no_value(obj word);
 NORETURN void err_dont_know(obj word);
 NORETURN void err_not_enough(obj procref);
@@ -27,5 +38,7 @@ NORETURN void err_too_many(obj procref);
 NORETURN void err_didnt_output(obj callee, obj caller);
 NORETURN void err_dont_say(obj value);
 NORETURN void err_bad_input(obj value);   /* "<current prim> doesn't like" */
+NORETURN void err_bad_value(obj value);   /* the same, error code 4 */
+
 
 #endif

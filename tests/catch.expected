@@ -1,0 +1,109 @@
+1
+after
+42
+[a b]
+case
+4
+7
+outer
+inner
+1
+empty
+deep defined
+bottom
+setv defined
+global
+false
+g defined
+2
+global
+h1 defined
+3
+h2 defined
+h2.done
+h3 defined
+9
+h4 defined
+h4.caught
+5
+hash
+loopy defined
+proc
+proc
+2
+-1
+5
+catch didn't output to show
+until
+3
+42
+filtered
+leave defined
+7
+loop.tail defined
+done
+still.works
+3000
+thrower defined
+125250
+[]
+4
+true
+[]
+[]
+continued
+badsum defined
+7
+sum doesn't like a as input
+badsum
+13
+[11 nothere has no value []]
+[6 not enough inputs to print []]
+1
+[9 You don't say what to do with 2 []]
+[31 Can only use stop inside a procedure []]
+[31 Can only use output inside a procedure []]
+[7 first doesn't like [] as input []]
+[4 item doesn't like 5 as input []]
+[8 too many inputs to first []]
+[7 if doesn't like x as input []]
+h5 defined
+h6 defined
+[5 h6 didn't output to print h5]
+h7 defined
+h8 defined
+[30 You don't say what to do with 1 h7]
+3
+catch didn't output to show
+[21 Throw "Error []]
+[35 my message []]
+[35 a [b c] d []]
+complain defined
+caller defined
+[35 oops []]
+[35 oops caller]
+outer
+4
+errv defined
+global
+false
+5
+tryit defined
+catch didn't output to localmake  in tryit
+catch didn't output to localmake  in tryit
+2000
+quotient doesn't like 0 as input
+z
+Can't find catch tag for nosuch
+next
+thrower2 defined
+Can't find catch tag for nosuch
+custom err
+Throw "Error
+oops  in caller
+next2
+notprinted
+next3
+tl defined
+next4
+[]

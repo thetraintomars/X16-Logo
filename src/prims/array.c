@@ -61,7 +61,7 @@ static uint8_t digit(uint16_t *i, uint16_t p)
 obj array_new(uint16_t len, int16_t origin)
 {
     if (len > ARRAY_MAX)
-        err_simple("Array too big");
+        err_simple(7, "Array too big");
     uint8_t h = 0;
     while ((uint32_t)pow3[h] * 3 < len)
         ++h;
@@ -165,7 +165,7 @@ obj p_array(void)
 static obj mdarray(obj dims, int16_t origin, uint8_t depth)
 {
     if (depth > 20)
-        err_simple("Too many dimensions");
+        err_simple(7, "Too many dimensions");
     num v;
     int32_t n;
     if (!num_of(car(dims), &v) || !num_to_int(&v, &n) || n < 0 || n > ARRAY_MAX)
@@ -230,12 +230,12 @@ obj p_item(void)
         for (; x != NIL && i > 1; --i)
             x = cdr(x);
         if (x == NIL)
-            err_bad_input(pargs[0]);
+            err_bad_value(pargs[0]);
         return car(x);
     }
     uint8_t n = arg_text(1, txt_a);
     if (i > n)
-        err_bad_input(pargs[0]);
+        err_bad_value(pargs[0]);
     return word_from_text(txt_a + i - 1, 1);
 }
 

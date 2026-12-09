@@ -130,7 +130,7 @@ obj p_word(void)
     for (uint8_t i = 0; i < pargc; ++i) {
         uint8_t n = arg_text(i, part);
         if (len + n > WORD_MAX)
-            err_simple("Word too long");
+            err_simple(7, "Word too long");
         for (uint8_t k = 0; k < n; ++k)
             txt_a[len++] = part[k];
     }

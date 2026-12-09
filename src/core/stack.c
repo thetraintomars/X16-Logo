@@ -15,7 +15,7 @@ void stack_init(uint8_t first_bank)
     sp = 0;
 }
 
-void stack_overflow(void) { err_simple("Stack overflow"); }
+void stack_overflow(void) { err_simple(2, "Stack overflow"); }
 
 BANKSAFE obj sget(uint16_t i)
 {

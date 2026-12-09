@@ -117,7 +117,7 @@ expr:   /* start an infix expression (minimum precedence 1) */
 operand:   /* unary minus signs, then one primary */
     for (;;) {
         if (cur == NIL)
-            err_simple("')' missing");
+            err_simple(10, "')' missing");
         obj m = car(cur);
         /* "-" with no left operand ("print - 3") is also unary minus */
         if (m != w_uminus && m != w_minus)
@@ -145,7 +145,7 @@ operand:   /* unary minus signs, then one primary */
             goto done;
         }
         if (!is_word(t))
-            err_simple("Internal error: bad token");
+            err_simple(0, "Internal error: bad token");
         if (t == w_lparen) {
             /* "(proc a b c)" passes a variable number of inputs, unless
                an infix operator follows the name: "(xcor > 3)" is an
@@ -172,7 +172,7 @@ operand:   /* unary minus signs, then one primary */
             goto expr;
         }
         if (t == w_rparen)
-            err_simple("unexpected ')'");
+            err_simple(12, "unexpected ')'");
         uint8_t f = node_extra(t);
         if (f & WF_QUOTE) {
             v = node_new(T_TCONST, node_c(t), NIL, NIL);
@@ -226,7 +226,7 @@ call_next: {   /* the call frame on top: another input, or finish it */
                 goto expr;
             }
             if (cur == NIL)
-                err_simple("')' missing");
+                err_simple(10, "')' missing");
             cur = cdr(cur);
             if (n < min)
                 err_not_enough(procref);
@@ -252,7 +252,7 @@ done:   /* v is finished: give it to the frame on top */
         if (k == PK_PAREN) {
             --sp;
             if (cur == NIL || car(cur) != w_rparen)
-                err_simple("')' missing");
+                err_simple(10, "')' missing");
             cur = cdr(cur);
             continue;
         }
@@ -377,6 +377,7 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
         err_bad_input(name);
     if (IS_FIX(node_b(b)) && !redefinable(prims[fixval(node_b(b))].name)) {
         err_begin();
+        err_code = 22;
         err_obj(name);
         err_str(" is a primitive");
         err_throw();

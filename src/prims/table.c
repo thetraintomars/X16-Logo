@@ -126,6 +126,7 @@ const struct prim prims[] = {
     REPL("rl", p_readlist, 0, 0, 0),
     REPL("readword", p_readword, 0, 0, 0),
     REPL("rw", p_readword, 0, 0, 0),
+    REPL("error", p_error, 0, 0, 0),
 
     /* output */
     PRIM("print", p_print, 1, 0, REST),
@@ -159,6 +160,8 @@ const struct prim prims[] = {
     CTRL("until", CTL_UNTIL, 2, 2, 2),
     CTRL("do.while", CTL_DOWHILE, 2, 2, 2),
     CTRL("do.until", CTL_DOUNTIL, 2, 2, 2),
+    CTRL("catch", CTL_CATCH, 2, 2, 2),
+    CTRL("throw", CTL_CATCH, 1, 1, 2),
     PRIM("repcount", p_repcount, 0, 0, 0),
     PRIM("wait", p_wait, 1, 1, 1),
     PRIM("bye", p_bye, 0, 0, 0),
