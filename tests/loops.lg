@@ -1,0 +1,122 @@
+; FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL (C primitives, UCBLogo behaviour)
+; FOR: step 1, -1 counting down, given steps, fractions
+for [i 1 3] [print :i]
+for [i 3 1] [print :i]
+for [i 1 2 0.5] [print :i]
+for [i 1 10 3] [print :i]
+for [i 10 1 -4] [print :i]
+for [i 1 1] [print :i]
+for [i 1 0 1] [print "never]
+for [i 1 1.5] [print :i]
+for [i 0.1 0.35 0.1] [print :i]
+; start, end and step are expressions, evaluated once
+make "n 4
+for [i 2 :n] [type :i] print "
+for [i 1 :n * 2 :n - 1] [type :i] print "
+for [i 1 3] [make "n 1 type :i] print "
+; the variable is local to the loop
+make "i "outer
+for [i 1 2] [print :i]
+print :i
+make "i 5
+for [i 1 :i] [type :i] print "
+print :i
+for [i 1 3] [make "last :i]
+print :last
+for [i 1 3] [print repcount]
+for [i 1 2] [for [j 1 2] [type list :i :j]] print "
+for [i 1 0] [type :i] print "
+; FOREACH: lists, words, several lists, #, every template form
+foreach [a b c] [print ?]
+foreach "abc [print ?]
+foreach 123 [print ? + 1]
+foreach [a b c] [print #]
+foreach [a b c] [print (list # ?)]
+(foreach [a b] [1 2] [print (list ?1 ?2)])
+(foreach [a b c] [1 2] [print ?2])
+(foreach [a b] [1 2] [[x y] print word :x :y])
+foreach [5 6] [[x] [print :x] [print :x * 10]]
+foreach [1 2] "print
+foreach [] [print ?]
+foreach [[a b] [c]] [show ?]
+foreach [1 2] [foreach [a b] [type (word ? #)]] print "
+make "# "outside
+foreach [x] [print #]
+print :#
+; WHILE UNTIL DO.WHILE DO.UNTIL
+make "x 0
+while [:x < 3] [make "x :x + 1 print :x]
+until [:x = 0] [make "x :x - 1 print :x]
+do.while [print "once] ["false]
+do.until [print "once2] ["true]
+make "x 0
+do.while [make "x :x + 1 type :x] [:x < 3] print "
+do.until [make "x :x - 1 type :x] [:x = 0] print "
+while ["false] [nosuchproc]
+; STOP and OUTPUT: FOR/WHILE bodies act on the procedure; FOREACH's
+; STOP skips to the next item, OUTPUT outputs from the procedure
+to f1
+for [i 1 4] [if :i = 2 [output :i * 100] print :i]
+output "none
+end
+show f1
+to f2
+for [i 1 3] [if :i = 2 [stop] print :i]
+print "f2-after
+end
+f2
+to f3
+make "k 0
+while [:k < 5] [make "k :k + 1 if :k = 3 [output "three]]
+output "none
+end
+show f3
+to f4
+foreach [1 2 3 4] [if ? = 2 [output "found] print ?]
+output "none
+end
+show f4
+to f5
+foreach [1 2 3] [if ? = 2 [stop] print ?]
+print "f5-after
+end
+f5
+to f6
+foreach [1 2] [foreach [a b] [if ? = "b [output "inner]]]
+output "none
+end
+show f6
+to f7 :i
+for [i 1 2] [if :i = 2 [output :i]]
+end
+show f7 "input
+make "i "global
+show f7 9
+print :i
+; long loops don't grow the stack; garbage is collected on the way
+make "s 0
+for [i 1 3000] [make "s :s + :i]
+print :s
+make "big []
+repeat 300 [make "big fput repcount :big]
+make "c 0
+foreach :big [make "c :c + ?]
+print :c
+make "c 0
+repeat 20 [foreach :big [make "l list ? ?]]
+print :l
+make "x 0
+while [:x < 2000] [make "x :x + 1]
+print :x
+; errors
+foreach [1 2] [?]
+for [i 1 2] [:i]
+for [i 1] [print :i]
+for "i [print 1]
+for [i a 3] [print :i]
+for [i 1 3] "print
+foreach [1 2] 5
+while [3] [print "bad]
+while [print 1] [print "bad]
+until "x [print "bad]
+print "done

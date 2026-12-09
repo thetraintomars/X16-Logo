@@ -29,8 +29,9 @@ $A000-$BFFF  BANKED WINDOW                                      [as built]
    banks 1-8   code and data banks from LOGO.BNK: 1 front end (reader,
                parser), 2 arithmetic, 3 data/logic/misc primitives,
                4 turtle engine + turtle primitives, 5 turtle sprite
-               images (data), 6 arrays and mutators, 7 REPL (later the
-               editor); 8 reserved (sound or files)
+               images (data), 6 arrays, mutators, PRINT formatting,
+               7 REPL and number text (later the editor), 8 loops and
+               APPLY templates
    banks 9-16  evaluator stack (32,512 16-bit entries)
    banks 17-48 node heap: up to 32 banks → 32,768 handles × 8 bytes
    next        flood-fill stack, sound queue, edit buffer

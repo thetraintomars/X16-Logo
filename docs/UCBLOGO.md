@@ -59,7 +59,8 @@ in UCBLogo (it recurses until X16 Logo's stack overflows).
    departure from 6.2.5's "skip to the next round".
 3. **`FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL` are C primitives** with
    UCBLogo's behaviour (`STOP` in `FOREACH`'s template skips to the next
-   item, `OUTPUT` outputs from the procedure), for speed.
+   item, `OUTPUT` outputs from the procedure), for speed. Done
+   2026-12-09; `tests/loops.lg` matches 6.2.5 except error wording.
 
 Also found and fixed: a procedure whose last instruction called an
 operation without using its value (`to a1  b1  end`, `b1` outputs 3)

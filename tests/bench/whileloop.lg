@@ -1,0 +1,4 @@
+make "i 0
+make "s 0
+while [:i < 1000] [make "i :i + 1 make "s :s + :i]
+print :s

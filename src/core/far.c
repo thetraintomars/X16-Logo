@@ -6,6 +6,7 @@
 #include "core/bank.h"
 #include "core/eval.h"
 #include "core/heap.h"
+#include "core/number.h"
 #include "core/parse.h"
 #include "core/printer.h"
 #include "core/reader.h"
@@ -57,16 +58,36 @@ __attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
     return FAR(BANK_DATA2, list_to_array_impl(list, origin));
 }
 
+/* numbers to and from text (numtext.c) */
+bool    num_parse_impl(const char *s, uint8_t len, num *out);
+uint8_t num_format_impl(const num *n, char *buf);
+__attribute__((noinline)) bool num_parse(const char *s, uint8_t len, num *out)
+{
+    return FAR(BANK_REPL, num_parse_impl(s, len, out));
+}
+__attribute__((noinline)) uint8_t num_format(const num *n, char *buf)
+{
+    return FAR(BANK_REPL, num_format_impl(n, buf));
+}
+
 void print_obj_impl(obj o, bool brackets, putc_fn put);
 __attribute__((noinline)) void print_obj(obj o, bool brackets, putc_fn put)
 {
     FARV(BANK_DATA2, print_obj_impl(o, brackets, put));
 }
 
+uint8_t loop_start_impl(uint8_t ctl);
+uint8_t loop_step_impl(obj v);
+__attribute__((noinline)) uint8_t loop_start(uint8_t ctl)
+{
+    return FAR(BANK_LOOPS, loop_start_impl(ctl));
+}
+__attribute__((noinline)) uint8_t loop_step(obj v) { return FAR(BANK_LOOPS, loop_step_impl(v)); }
+
 obj template_setup_impl(bool is_apply);
 __attribute__((noinline)) obj template_setup(bool is_apply)
 {
-    return FAR(BANK_DATA2, template_setup_impl(is_apply));
+    return FAR(BANK_LOOPS, template_setup_impl(is_apply));
 }
 
 __attribute__((noinline)) obj prim_call(const struct prim *p)

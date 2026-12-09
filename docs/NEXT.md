@@ -1,8 +1,8 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5c, 5d-1 done; parser/reader/printer
-non-recursive; all tests pass on host and x16emu 2 MB / 512 KB).
+[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5c, 5d-1, loops done; parser/reader/
+printer non-recursive; all tests pass on host and x16emu 2 MB / 512 KB).
 
 ## Resume here
 
@@ -13,16 +13,23 @@ tests fail if a test uses more than 200 bytes of 6502 stack or leaves
 under 256 bytes of C stack. Bank 6 is nearly full (7.7 of 8 KB): new
 code goes in bank 8.
 
+**Done 2026-12-09:** loop primitives `FOR FOREACH WHILE UNTIL DO.WHILE
+DO.UNTIL` in C (`src/prims/loops.c`, code bank 8 with the templates),
+matching UCBLogo 6.2.5 (`tests/loops.lg`; remaining differences are
+error wording only, where UCBLogo's messages come from its Logo library).
+`FOR` reads `[var start end step]` as UCBLogo does: each member run on
+its own, step only with exactly four members. Instruction lists are
+parsed when first run. Numbers to/from text (`numtext.c`, 3 KB) moved
+from low RAM to bank 7: C stack room 1,175 → 4,511 bytes.
+Benchmarks (1000 rounds of `make "s :s + :i`): `REPEAT` 0.91 s, `FOR`
+1.76 s, `WHILE` 2.39 s; `FOREACH` over 500 items 1.73 s.
+
 **Next, in order:**
-1. Loop primitives in C (decided 2026-12-08): `FOR FOREACH WHILE UNTIL
-   DO.WHILE DO.UNTIL`, UCBLogo behaviour (`STOP` in `FOREACH`'s template
-   skips to the next item; `OUTPUT` outputs from the procedure). Bodies
-   run in the caller's context like `REPEAT`; `?`/`FOR` variables in a
-   template-style frame that `OUTPUT` passes through. Bank 8 (needs the
-   linker/Makefile entries bank 7 got). Check
-   each against UCBLogo (`make ucb-compare`, probe files) and benchmark.
-2. 5d-2 library loading, 5d-3 the library in Logo (the loops are no
-   longer in it), 5e wrap-up.
+1. 5d-2 library loading (start-up core file, autoload of `LOGOLIB/X.LG`
+   on "I don't know how to X", buried library procedures).
+2. 5d-3 the library in Logo (`MAP MAP.SE FILTER FIND REDUCE REMOVE
+   REMDUP COMBINE TRANSFER CASCADE PICK ...`; the loops are now
+   primitives), 5e wrap-up.
 
 **How to work (set up 2026-12-08):**
 - Reference interpreter: UCBLogo 6.2.5 at `~/opt/ucblogo/bin/ucblogo`
@@ -47,9 +54,10 @@ Already built: `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE
 WORD COUNT ITEM EMPTYP WORDP LISTP NUMBERP EQUALP` (and `?` forms), `MAKE
 THING LOCAL NAMEP RUN IF IFELSE REPEAT REPCOUNT STOP OUTPUT`, arithmetic.
 
-Code-size note (2026-12-08): bank 1 (reader/parser) 5.9 KB, bank 3
-(data/logic/misc/plists) 7.5 KB, bank 6 (arrays) 4.9 KB, bank 7 (REPL)
-2.1 KB, bank 8 reserved. New primitives go in bank 6 or 8.
+Code-size note (2026-12-09): bank 1 (reader/parser) 6.5 KB, bank 2
+(arithmetic) 6.0, bank 3 (data/logic/misc/plists) 7.6, bank 4 (turtle)
+6.4, bank 6 (arrays, printer) 6.2, bank 7 (REPL, number text) 5.5,
+bank 8 (loops, templates) 4.8. LOGO.PRG 31.1 KB; C stack room 4.5 KB.
 
 Checkpoints (commit, push, tick here and in PLAN at each):
 
@@ -115,9 +123,10 @@ Checkpoints (commit, push, tick here and in PLAN at each):
         (`LOGOLIB.LG` next to LOGO.PRG; host reads `lib/logolib.lg`),
         autoload of `LOGOLIB/X.LG` on "I don't know how to X", buried
         library procedures. Measure load time from SD on the X16.
-  - [ ] **5d-3 The library**: `MAP MAP.SE FILTER FIND REDUCE FOREACH FOR
-        WHILE UNTIL DO.WHILE REMOVE REMDUP COMBINE TRANSFER CASCADE`,
-        tests compared with UCBLogo behaviour.
+  - [x] **Loops as C primitives** (2026-12-09): `FOR FOREACH WHILE UNTIL
+        DO.WHILE DO.UNTIL`, see "Resume here".
+  - [ ] **5d-3 The library**: `MAP MAP.SE FILTER FIND REDUCE REMOVE REMDUP
+        COMBINE TRANSFER CASCADE`, tests compared with UCBLogo behaviour.
 - [ ] **5e Wrap-up**: README command list, PLAN, benchmarks (e.g. `MAP`
       over 500 items, array fill/sum), size report.
 
@@ -188,6 +197,8 @@ long copyrighted listings out of the repository.
 ## Backlog (not scheduled; pick when useful)
 
 Speed (keep the 20% bar for risky changes, tests first):
+- `FOR` overhead ~0.85 ms per round (general number maths in loop_step):
+  a small-integer fast path; `WHILE` re-evaluates its condition list.
 - Faster lines: VERA FX line helper, or assembly Bresenham with VERA
   auto-increment (~390 → <60 cycles/pixel).
 - Turtle maths: avoid 32-bit multiplies in `fix16_mul` for ±1/0 sines;

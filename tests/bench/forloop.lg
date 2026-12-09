@@ -1,0 +1,3 @@
+make "s 0
+for [i 1 1000] [make "s :s + :i]
+print :s

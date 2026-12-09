@@ -10,10 +10,23 @@
 /* Control primitives are run by the evaluator itself. */
 enum {
     CTL_NONE, CTL_RUN, CTL_IF, CTL_IFELSE, CTL_REPEAT, CTL_STOP, CTL_OUTPUT,
-    CTL_APPLY, CTL_INVOKE
+    CTL_APPLY, CTL_INVOKE,
+    CTL_FOR, CTL_FOREACH, CTL_WHILE, CTL_UNTIL, CTL_DOWHILE, CTL_DOUNTIL
 };
 
-/* APPLY / INVOKE templates (prims/template.c, bank 6, entered through
+/* Loops (prims/loops.c, bank 8, through resident wrappers in far.c):
+   what the evaluator does next, with loop_arg */
+enum {
+    LA_DONE,   /* the loop has finished                         */
+    LA_BODY,   /* run instruction trees loop_arg                */
+    LA_EXPR,   /* evaluate trees loop_arg, give the value back  */
+    LA_CALL    /* run procref loop_arg on pargs                 */
+};
+extern obj loop_arg;
+uint8_t loop_start(uint8_t ctl);   /* push the frame for loop ctl on pargs */
+uint8_t loop_step(obj v);          /* v: value of the work just done */
+
+/* APPLY / INVOKE templates (prims/template.c, bank 8, entered through
    the resident wrapper template_setup). The cache is marked by the GC
    (eval.c). */
 #define TMPL_CACHE 8   /* power of two */

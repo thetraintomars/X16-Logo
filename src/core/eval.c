@@ -70,6 +70,7 @@
 #define K_NOVALUE     64
 #define K_NARGS(k)    ((uint8_t)(((k) - K_PROCRET0) & 63))
 #define K_REPEAT   FIXC(6)
+#define K_LOOP     FIXC(7)   /* a loop frame below (prims/loops.c)      */
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
 #define K_ARG0     FIXC(16)
@@ -357,6 +358,24 @@ static void run_list(obj list)
     start_seq(t, K_SEQ_RUN);
 }
 
+/* Carry out loop action a (prims/loops.c). Returns the procedure to
+   run on pargs for LA_CALL, else NIL. Out of line: two callers. */
+static __attribute__((noinline)) obj loop_do(uint8_t a)
+{
+    if (a == LA_DONE) {
+        pargc = 0;
+        val = NOVALUE;
+        eval_mode = false;
+        return NIL;
+    }
+    spush(K_LOOP);   /* come back to loop_step afterwards */
+    if (a == LA_CALL)
+        return loop_arg;
+    pargc = 0;
+    start_seq(loop_arg, a == LA_BODY ? K_SEQ_STMT : K_SEQ_RUN);
+    return NIL;
+}
+
 /* Runs control primitive ctl on pargs. Returns NIL, or for APPLY and
    INVOKE the procedure to run next on pargs (apply() loops on it, so
    user_call keeps a single call site and stays inlined). */
@@ -406,6 +425,14 @@ static obj control(uint8_t ctl)
         start_seq(t, K_SEQ_STMT);
         return NIL;
     }
+
+    case CTL_FOR:
+    case CTL_FOREACH:
+    case CTL_WHILE:
+    case CTL_UNTIL:
+    case CTL_DOWHILE:
+    case CTL_DOUNTIL:
+        return loop_do(loop_start(ctl));
 
     case CTL_APPLY:
     case CTL_INVOKE: {
@@ -477,36 +504,6 @@ static inline __attribute__((always_inline)) bool fast_arith(uint8_t idx)
     return true;
 }
 
-static inline __attribute__((always_inline)) void apply(obj tree, uint8_t n)
-{
-    obj proc = node_a(tree);
-    if (IS_FIX(proc) && n == 2 && fixval(proc) < P__FIRST_GENERAL &&
-        fast_arith((uint8_t)fixval(proc)))
-        return;
-    for (uint8_t i = 0; i < n; ++i)
-        pargs[i] = sget((uint16_t)(sp - n + i));
-    pargc = n;
-    sp -= (uint16_t)(n + 1);
-
-    for (;;) {
-        if (!IS_FIX(proc)) {
-            user_call(proc);
-            return;
-        }
-        cur_prim = (uint8_t)fixval(proc);
-        const struct prim *p = &prims[cur_prim];
-        if (p->ctl == CTL_NONE) {
-            val = prim_call(p);
-            pargc = 0;
-            eval_mode = false;
-            return;
-        }
-        proc = control(p->ctl);   /* APPLY / INVOKE: run proc on pargs */
-        if (proc == NIL)
-            return;
-    }
-}
-
 /* Collecting inputs is part of machine() below (label `collect`), not a
    function: it runs several times per Logo call, and as a separate C
    function its register save/restore cost more than the work itself. */
@@ -516,6 +513,7 @@ static inline __attribute__((always_inline)) void apply(obj tree, uint8_t n)
 static void machine(void)
 {
     obj ca_tree, ca_rem = NIL;   /* call being collected; n > 2: list cursor */
+    obj proc;                    /* procedure being applied */
     uint8_t ca_n, ca_i;          /* its number of inputs; next input */
     for (;;) {
         if (eval_mode) {
@@ -596,6 +594,17 @@ static void machine(void)
         }
 
 
+        case K_LOOP: {
+            /* [frame][K_LOOP]: a loop's body, condition or template call
+               is done; loops.c says what next */
+            obj lp = loop_do(loop_step(val));
+            if (lp != NIL) {
+                proc = lp;
+                goto dispatch;
+            }
+            break;
+        }
+
         case K_REPEAT: {
             /* [prev_rp][count][i][trees] at sp-4 .. sp-1 */
             num n;
@@ -665,7 +674,36 @@ static void machine(void)
             }
             spush(v);
         }
-        apply(ca_tree, ca_n);
+        /* all inputs in: apply the call */
+        proc = node_a(ca_tree);
+        if (IS_FIX(proc) && ca_n == 2 && fixval(proc) < P__FIRST_GENERAL &&
+            fast_arith((uint8_t)fixval(proc)))
+            continue;
+        for (uint8_t i = 0; i < ca_n; ++i)
+            pargs[i] = sget((uint16_t)(sp - ca_n + i));
+        pargc = ca_n;
+        sp -= (uint16_t)(ca_n + 1);
+
+    dispatch:
+        /* run proc on pargs. The only call of user_call, so it stays
+           inlined; APPLY and loops come back here with a procedure. */
+        for (;;) {
+            if (!IS_FIX(proc)) {
+                user_call(proc);
+                break;
+            }
+            cur_prim = (uint8_t)fixval(proc);
+            const struct prim *p = &prims[cur_prim];
+            if (p->ctl == CTL_NONE) {
+                val = prim_call(p);
+                pargc = 0;
+                eval_mode = false;
+                break;
+            }
+            proc = control(p->ctl);   /* APPLY, INVOKE, FOREACH: run proc */
+            if (proc == NIL)
+                break;
+        }
     next:;
     }
 }

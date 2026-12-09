@@ -1,7 +1,8 @@
 /*
  * template.c — turning APPLY / INVOKE templates into procedures (Step 5d).
- * Runs from code bank BANK_DATA2; entered through template_setup (far.c)
- * from the evaluator, which then calls the result like any procedure.
+ * Runs from code bank BANK_LOOPS; entered through template_setup (far.c)
+ * from the evaluator, which then calls the result like any procedure;
+ * FOREACH (loops.c, same bank) uses template_prepare.
  *
  * A word template names a procedure and is handled by the evaluator. A
  * list template becomes an anonymous T_PROC (its "name" is the template,
@@ -22,7 +23,7 @@
  * list is parsed once even across collections.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
+#pragma clang section text = ".bank8.text" rodata = ".bank8.rodata"
 #endif
 
 #include "core/bank.h"
@@ -113,6 +114,8 @@ static obj template_proc(obj t, uint8_t n)
 /* APPLY template list / (INVOKE template input ...): leave the inputs in
    pargs[0..pargc-1] and return the procedure to run on them (a primitive
    index or a T_PROC), after checking the number of inputs. */
+obj template_prepare(obj t, uint8_t n);
+
 BANKED_ENTRY obj template_setup_impl(bool is_apply)
 {
     obj t = pargs[0];
@@ -135,9 +138,18 @@ BANKED_ENTRY obj template_setup_impl(bool is_apply)
             pargs[i] = pargs[i + 1];
     }
     pargc = n;
+    UNPROTECT(1);
+    return template_prepare(t, n);
+}
 
+/* The procedure to run template t on the n inputs in pargs[0..n-1]
+   (pargc == n): a primitive index or a T_PROC, after checking the number
+   of inputs. A ? template also gets ? (= ?1) as one more input. */
+obj template_prepare(obj t, uint8_t n)
+{
     obj proc;
     uint8_t min, max;
+    PROTECT(t);
     if (is_word(t)) {
         proc = word_proc(t);
         if (proc == NIL)
