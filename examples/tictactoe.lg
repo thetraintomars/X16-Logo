@@ -1,0 +1,137 @@
+; tictactoe.lg -- unbeatable tic-tac-toe by minimax, in X16 Logo.
+;
+; The game and its structure follow chapter 11 of Graham Hutton,
+; "Programming in Haskell" (2nd ed., Cambridge University Press, 2016):
+; players O and X (O moves first), a blank B, the game tree of all
+; possible plays, and minimax labelling of that tree with O < B < X.
+; This is an independent Logo version, not a transcription. Haskell
+; builds the whole tree lazily; here minimax walks the same tree depth
+; first without keeping it, because the full tree (549946 grids) is far
+; bigger than the X16's memory.
+;
+;   play            you are O and move first; the computer plays X
+;   treesize empty  the number of grids in the full game tree
+
+; ---- grids ------------------------------------------------------------
+; A grid is a list of 9 cells, row by row: o, x or b (blank).
+; Squares are numbered 1 2 3 / 4 5 6 / 7 8 9.
+
+to empty
+output [b b b b b b b b b]
+end
+
+to full :g
+output not memberp "b :g
+end
+
+; whose turn it is: O moves first, so O moves when the counts are equal
+to turn :g
+output ifelse (count filter [? = "o] :g) > (count filter [? = "x] :g) ["x] ["o]
+end
+
+; the eight lines through the grid (rows, columns, diagonals)
+to lines
+output [[1 2 3] [4 5 6] [7 8 9] [1 4 7] [2 5 8] [3 6 9] [1 5 9] [3 5 7]]
+end
+
+; does player p fill a whole line?
+to wins :p :g
+output not emptyp find [line.all ?] lines
+end
+
+to line.all :line
+output (and (:p = item first :line :g) (:p = item item 2 :line :g) ~
+            (:p = item last :line :g))
+end
+
+to won :g
+output or wins "o :g wins "x :g
+end
+
+; ---- moves ------------------------------------------------------------
+
+to valid :g :i
+if not numberp :i [output "false]
+if or :i < 1 :i > 9 [output "false]
+output (item :i :g) = "b
+end
+
+; the grid after player p takes square i
+to move :g :i :p
+output map [ifelse # = :i [:p] [?]] :g
+end
+
+; the squares the player to move can take (none once the game is over)
+to choices :g
+if or won :g full :g [output []]
+output filter [valid :g ?] iseq 1 9
+end
+
+; the grids one move on
+to moves :g
+localmake "p turn :g
+output map [move :g ? :p] choices :g
+end
+
+; ---- minimax ----------------------------------------------------------
+; The label of a grid: the winner if the game is over (b for a draw),
+; otherwise the best label the player to move can reach: O wants the
+; smallest (o < b < x), X the largest.
+
+to minimax :g
+if wins "o :g [output "o]
+if wins "x :g [output "x]
+if full :g [output "b]
+output best.of turn :g map "minimax moves :g
+end
+
+to best.of :p :labels
+if :p = "o [output first filter [memberp ? :labels] [o b x]]
+output first filter [memberp ? :labels] [x b o]
+end
+
+; the square the player to move should take: the first one whose grid
+; has the label of the whole position
+to bestmove :g
+localmake "p turn :g
+localmake "squares choices :g
+localmake "labels map [minimax move :g ? :p] :squares
+localmake "target best.of :p :labels
+output item (first filter [(item ? :labels) = :target] iseq 1 count :labels) :squares
+end
+
+; ---- the full tree (chapter 11 exercise) --------------------------------
+
+to treesize :g
+output 1 + reduce "sum fput 0 map "treesize moves :g
+end
+
+; ---- playing ----------------------------------------------------------
+
+to showgrid :g
+foreach [1 4 7] [print (list item ? :g item ? + 1 :g item ? + 2 :g)]
+print "
+end
+
+to play
+playfrom empty
+end
+
+to playfrom :g
+showgrid :g
+if wins "o :g [print [You win!] stop]
+if wins "x :g [print [I win!] stop]
+if full :g [print [It's a draw.] stop]
+if (turn :g) = "o [playfrom move :g yourmove :g "o stop]
+localmake "m bestmove :g
+type [I take ] print :m
+playfrom move :g :m "x
+end
+
+to yourmove :g
+type [Your square (1-9)? ]
+localmake "r readlist
+if not emptyp :r [if valid :g first :r [output first :r]]
+print [Not a free square.]
+output yourmove :g
+end

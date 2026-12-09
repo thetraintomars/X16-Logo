@@ -14,4 +14,13 @@ abs defined
 true
 false
 member doesn't like {1 2 3} as input
+[hello [big] world 3]
+  two  words here
+[]
+[Your square (1-9)?]
+3
+3
+7
+[x y]
+1 5
 done

@@ -1,7 +1,9 @@
 /*
  * reader.c — the Logo reader.
  *
- * Words are separated by spaces and by [ ] { } ( ). {a b c} is an array
+ * Words are separated by spaces and by [ ] { }, and at the top level of a
+ * line by ( ) (inside a list they are characters until it is run, when
+ * runparse splits them off). {a b c} is an array
  * (origin 1, or {a b c}@0 for origin 0). Infix characters are NOT
  * separators here: [a+b] is a one-word list, as in UCBLogo. runparse()
  * does the extra splitting when a list is about to be run.
@@ -33,7 +35,7 @@ static inline bool is_delim(char c)
            c == ')' || c == ';';
 }
 
-static uint8_t read_word(void);
+static uint8_t read_word(bool in_list);
 /* The instruction being read can span several lines (while a bracket
    or parenthesis is open, or after a ~), so the reader carries on where
    the last line stopped: the innermost open list is kept here, and each
@@ -80,7 +82,7 @@ static void read_line(void)
                     ++rp;
                     num n;
                     int32_t v;
-                    uint8_t len = read_word();
+                    uint8_t len = read_word(false);
                     if (!num_parse(wbuf, len, &n) || !num_to_int(&n, &v) || v < FIX_MIN ||
                         v > FIX_MAX)
                         err_simple("bad array origin");
@@ -89,13 +91,15 @@ static void read_line(void)
                 item = list_to_array(item, origin);
             }
             lb_add(&lb, item);
-        } else if (ch == '(' || ch == ')') {
+        } else if ((ch == '(' || ch == ')') && close == 0) {
+            /* at the top level ( and ) are tokens; inside brackets they
+               are ordinary characters until the list is run (runparse),
+               as in UCBLogo: [(1-9)?] stays one word */
             ++rp;
-            if (close == 0)
-                rd_parens = (int8_t)(rd_parens + (ch == '(' ? 1 : -1));
+            rd_parens = (int8_t)(rd_parens + (ch == '(' ? 1 : -1));
             lb_add(&lb, ch == '(' ? w_lparen : w_rparen);
         } else {
-            uint8_t n = read_word();
+            uint8_t n = read_word(close != 0);
             lb_add(&lb, word_from_text(wbuf, n));
         }
     }
@@ -106,11 +110,12 @@ static void read_line(void)
 }
 
 /* Reads the characters of one word into wbuf; returns its length. */
-static uint8_t read_word(void)
+static uint8_t read_word(bool in_list)
 {
     uint8_t n = 0;
     bool bars = false;   /* inside |...|: spaces, brackets and ; are letters */
-    while (rp < rend && (bars || !is_delim(*rp))) {
+    while (rp < rend && (bars || !is_delim(*rp) ||
+                         (in_list && (*rp == '(' || *rp == ')')))) {
         char ch = *rp++;
         if (ch == '|') {   /* UCBLogo: |...| quotes characters; bars dropped */
             bars = !bars;
@@ -177,14 +182,30 @@ obj runparse(obj list)
     PROTECT(list);
     for (obj l = list; l != NIL; l = cdr(l)) {
         obj x = car(l);
-        if (!is_word(x) || (node_extra(x) & WF_QUOTE) || x == w_lparen || x == w_rparen) {
+        if (!is_word(x) || x == w_lparen || x == w_rparen) {
             lb_add(&lb, x);
             continue;
         }
         uint8_t len = word_text(x, tbuf);
+        if (node_extra(x) & WF_QUOTE) {
+            /* a quoted word keeps its infix characters ("a+b) but ends at
+               a parenthesis: [(list "x)] runs as ( list "x ) */
+            uint8_t start = 0;
+            for (uint8_t i = 0; i < len; ++i)
+                if (tbuf[i] == '(' || tbuf[i] == ')') {
+                    add_piece(&lb, start, i);
+                    lb_add(&lb, tbuf[i] == '(' ? w_lparen : w_rparen);
+                    start = (uint8_t)(i + 1);
+                }
+            if (start == 0)
+                lb_add(&lb, x);
+            else
+                add_piece(&lb, start, len);
+            continue;
+        }
         bool has_op = false;
         for (uint8_t i = 0; i < len; ++i)
-            if (is_infix_char(tbuf[i])) {
+            if (is_infix_char(tbuf[i]) || tbuf[i] == '(' || tbuf[i] == ')') {
                 has_op = true;
                 break;
             }
@@ -204,7 +225,11 @@ obj runparse(obj list)
             start = i = 1;
         }
         while (i < len) {
-            if (is_infix_char(tbuf[i])) {
+            if (tbuf[i] == '(' || tbuf[i] == ')') {   /* "(sum" from a list */
+                add_piece(&lb, start, i);
+                lb_add(&lb, tbuf[i] == '(' ? w_lparen : w_rparen);
+                start = ++i;
+            } else if (is_infix_char(tbuf[i])) {
                 add_piece(&lb, start, i);
                 uint8_t used;
                 obj op = op_word(tbuf[i], i + 1 < len ? tbuf[i + 1] : 0, &used);

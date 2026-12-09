@@ -152,4 +152,18 @@ print abs -3
 print memberp 3 {1 2 3}
 print memberp 4 {1 2 3}
 show member 2 {1 2 3}
+; READLIST and READWORD read the next input line (here, from this file)
+show readlist
+hello [big] world 3
+show readword
+  two  words here
+show readlist
+
+; parentheses inside a list are characters until the list is run
+show [Your square (1-9)?]
+print count [(sum 1 2)]
+run [print (sum 1 2)]
+run [print(sum 3 4)]
+run [show (list "x "y)]
+if "true [print (list 1 (sum 2 3))]
 print "done

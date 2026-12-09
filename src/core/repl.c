@@ -40,14 +40,22 @@ static bool from_file;   /* reading a library file (autoload_impl) */
 
 /* Read one instruction line (several physical lines while [ is open).
    Returns false at end of input. */
+/* One line into `line` from the file being loaded or the console; -1 at
+   the end. The only caller of con_readline, so the line editor (about
+   700 bytes) is inlined here in this bank instead of in low RAM. */
+static __attribute__((noinline)) int get_line(void)
+{
+    return from_file ? hal_file_readline(line, LINE_MAX - 1)
+                     : con_readline(line, LINE_MAX - 1);
+}
+
 static bool read_instruction(const char *prompt, obj *out)
 {
     bool more = false;   /* continuing an instruction from the last line */
     for (;;) {
         if (interactive && !from_file)
             con_puts(more ? "~ " : prompt);
-        int n = from_file ? hal_file_readline(line, LINE_MAX - 1)
-                          : con_readline(line, LINE_MAX - 1);
+        int n = get_line();
         if (n < 0) {   /* end of input */
             if (!more)
                 return false;
@@ -189,6 +197,30 @@ BANKED_ENTRY obj autoload_impl(obj word)
     err_bank = outer_bank;
     UNPROTECT(1);
     return word_proc(word);
+}
+
+/* ---- READLIST / READWORD ----------------------------------------------
+   One line from the keyboard (or the test file): READLIST outputs it as
+   a list (brackets make sublists, nothing is run), READWORD as a single
+   word, spaces and all. At the end of input, READLIST outputs the empty
+   word, as UCBLogo does. The REPL's line buffer is free while a program
+   runs, so they share it. */
+BANKED_ENTRY obj p_readlist(void)
+{
+    obj out;
+    if (!read_instruction("", &out))
+        return word_from_text("", 0);
+    return out;
+}
+
+BANKED_ENTRY obj p_readword(void)
+{
+    int n = get_line();
+    if (n < 0)
+        return NIL;   /* end of input: [] */
+    if (n > WORD_MAX)
+        n = WORD_MAX;
+    return intern(line, (uint8_t)n);
 }
 
 static void banner(void)

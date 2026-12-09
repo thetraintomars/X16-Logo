@@ -16,6 +16,7 @@
 #define TURT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_TURTLE}
 #define DAT2(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_DATA2}
 #define LOOP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_LOOPS}
+#define REPL(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_REPL}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -119,6 +120,12 @@ const struct prim prims[] = {
     DAT2(".eq", p_doteq, 2, 2, 2),
     DAT2(".setfirst", p_dotsetfirst, 2, 2, 2),
     DAT2(".setbf", p_dotsetbf, 2, 2, 2),
+
+    /* input */
+    REPL("readlist", p_readlist, 0, 0, 0),
+    REPL("rl", p_readlist, 0, 0, 0),
+    REPL("readword", p_readword, 0, 0, 0),
+    REPL("rw", p_readword, 0, 0, 0),
 
     /* output */
     PRIM("print", p_print, 1, 0, REST),

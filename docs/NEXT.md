@@ -76,8 +76,18 @@ from `~/opt/src/ucblogo/csls`, run in both interpreters, not copied in):
 - Code size: bank 1 7.8 KB and bank 3 7.8 KB (about 400 bytes free
   each); new primitives go to banks 2, 6, 7 or 8.
 
+**Hutton's tic-tac-toe, 2026-12-09** (`examples/tictactoe.lg`, from
+*Programming in Haskell* ch. 11, written independently): output
+identical to UCBLogo, including play. Needed `READLIST READWORD` (added)
+and parentheses inside lists kept as characters until the list is run
+(UCBLogo: `[Your square (1-9)?]` prints as written; runparse now splits
+`(`, `)`, also off quoted words). **Speed is the problem:** about 0.5 s
+per grid at real X16 speed (234 grids 122 s), so replying to the first
+move (~55,000 grids) would take ~8 hours. Options in the reply to Tim.
+Bank 1 is now 8,036 of 8,188 bytes.
+
 **Next, in order:**
-1. Tim's program from a modern text (waiting on Tim).
+1. Tim's decision on making tic-tac-toe fast enough.
 2. Likely next primitives, by the CSLS counts: `CATCH THROW ERROR`,
    `FOREVER`, `TEST IFTRUE IFFALSE`, `READLIST READWORD READCHAR KEYP`,
    `SIN COS ARCTAN EXP LN`.
