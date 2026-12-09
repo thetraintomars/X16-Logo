@@ -186,8 +186,9 @@ host: SIGINT). Error 16 `Stopping...` as in UCBLogo, but not caught by
       shows each key at once without Return (arrows 145 17 157 29);
       `forever [if keyp [show readchar]]` shows keys as typed. Confirmed
       by Tim 2026-12-09.
-- [ ] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
+- [x] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
       Pause/Break) prints `Stopping...` and returns to the prompt.
+      Confirmed by Tim 2026-12-09.
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?
