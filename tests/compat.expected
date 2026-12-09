@@ -1,0 +1,17 @@
+6
+1 5
+3
+a b
+[x ; y]
+3
+<=
+120
+[120 item number 120 with some words]
+quoted defined
+qa
+abs defined
+3
+true
+false
+member doesn't like {1 2 3} as input
+done

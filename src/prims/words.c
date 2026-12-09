@@ -30,6 +30,12 @@ static uint8_t member_len;   /* length of the word searched (in txt_a) */
 static uint16_t member_find(obj *tail)
 {
     obj thing = pargs[0], l = pargs[1];
+    if (is_array(l)) {   /* MEMBERP only: MEMBER rejects arrays (UCBLogo) */
+        for (uint16_t i = 0, n = (uint16_t)fixval(node_a(l)); i < n; ++i)
+            if (logo_equal(array_item(l, i), thing))
+                return 0;
+        return NOT_FOUND;
+    }
     if (is_list(l)) {
         while (l != NIL && !logo_equal(car(l), thing))
             l = cdr(l);
@@ -54,6 +60,8 @@ obj p_memberp(void)
 
 obj p_member(void)
 {
+    if (is_array(pargs[1]))
+        err_bad_input(pargs[1]);
     obj tail = NIL;
     uint16_t i = member_find(&tail);
     if (is_list(pargs[1]))

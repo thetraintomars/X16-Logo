@@ -6,7 +6,8 @@
  * separators here: [a+b] is a one-word list, as in UCBLogo. runparse()
  * does the extra splitting when a list is about to be run.
  *
- * ; starts a comment to end of line. \ makes the next character literal.
+ * ; starts a comment to end of line. \ makes the next character literal,
+ * and so does |...| for all the characters between the bars.
  *
  * Runs from code bank BANK_FRONT (called only by the REPL and parser).
  */
@@ -33,15 +34,21 @@ static inline bool is_delim(char c)
 }
 
 static uint8_t read_word(void);
-/* Reads a whole line into a list. Not recursive (the 6502's hardware
-   stack is small): for each open bracket the list built so far waits on
-   the evaluator stack as [head][tail][close], where close is the bracket
-   that ends it (']' or '}', 0 at top level). */
-static obj read_list(void)
+/* The instruction being read can span several lines (while a bracket
+   or parenthesis is open, or after a ~), so the reader carries on where
+   the last line stopped: the innermost open list is kept here, and each
+   enclosing one waits on the evaluator stack as [head][tail][close],
+   where close is the bracket that ends it (']' or '}', 0 at top level).
+   Nothing allocates between lines, so these need no GC protection then.
+   Not recursive: the 6502's hardware stack is small. */
+static obj rd_head, rd_tail;   /* the innermost open list */
+static char rd_close;          /* its closing bracket, 0 at top level  */
+static int8_t rd_parens;       /* ( not yet closed, outside brackets   */
+
+static void read_line(void)
 {
-    lbuild lb;   /* the innermost open list */
-    lb_init(&lb);
-    char close = 0;
+    lbuild lb = {rd_head, rd_tail};
+    char close = rd_close;
     obj item = NIL;
     PROTECT(lb.head);
     PROTECT(item);
@@ -84,22 +91,31 @@ static obj read_list(void)
             lb_add(&lb, item);
         } else if (ch == '(' || ch == ')') {
             ++rp;
+            if (close == 0)
+                rd_parens = (int8_t)(rd_parens + (ch == '(' ? 1 : -1));
             lb_add(&lb, ch == '(' ? w_lparen : w_rparen);
         } else {
             uint8_t n = read_word();
             lb_add(&lb, word_from_text(wbuf, n));
         }
     }
+    rd_head = lb.head;
+    rd_tail = lb.tail;
+    rd_close = close;
     UNPROTECT(2);
-    return lb.head;
 }
 
 /* Reads the characters of one word into wbuf; returns its length. */
 static uint8_t read_word(void)
 {
     uint8_t n = 0;
-    while (rp < rend && !is_delim(*rp)) {
+    bool bars = false;   /* inside |...|: spaces, brackets and ; are letters */
+    while (rp < rend && (bars || !is_delim(*rp))) {
         char ch = *rp++;
+        if (ch == '|') {   /* UCBLogo: |...| quotes characters; bars dropped */
+            bars = !bars;
+            continue;
+        }
         if (ch == '\\' && rp < rend)
             ch = *rp++;
         if (n < WORD_MAX)
@@ -108,29 +124,21 @@ static uint8_t read_word(void)
     return n;
 }
 
-BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, obj *out)
+BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, bool more, obj *out)
 {
-    /* bracket balance first, so incomplete input needs no allocation */
-    int16_t depth = 0;
-    for (uint16_t i = 0; i < len; ++i) {
-        char c = s[i];
-        if (c == ';') {
-            while (i < len && s[i] != '\n')
-                ++i;
-        } else if (c == '\\') {
-            ++i;
-        } else if (c == '[' || c == '{') {
-            ++depth;
-        } else if (c == ']' || c == '}') {
-            if (--depth < 0)
-                err_simple(c == ']' ? "unexpected ']'" : "unexpected '}'");
-        }
+    if (!more) {
+        rd_head = rd_tail = NIL;
+        rd_close = 0;
+        rd_parens = 0;
     }
-    if (depth > 0)
-        return 1;
     rp = s;
     rend = s + len;
-    *out = read_list();
+    read_line();
+    if (rd_close)
+        return 1;
+    if (rd_parens > 0)
+        return 2;
+    *out = rd_head;
     return 0;
 }
 

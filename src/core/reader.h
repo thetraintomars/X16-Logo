@@ -4,10 +4,12 @@
 
 #include "core/obj.h"
 
-/* Parse text into a list of words, numbers and sublists.
-   Returns 0 when complete (*out set), or 1 if a [ is still open and the
-   caller should append another line and try again. */
-int8_t reader_parse(const char *s, uint16_t len, obj *out);
+/* Parse one line of text into a list of words, numbers and sublists.
+   more: this line continues the instruction of the previous call.
+   Returns 0 when the instruction is complete (*out set); 1 if a [ or {
+   is still open, 2 if only a ( is: then the caller passes the next line
+   with more = true (an instruction can span any number of lines). */
+int8_t reader_parse(const char *s, uint16_t len, bool more, obj *out);
 
 /* Split words at infix operators, as needed before running a list:
    [print 3+4] -> [print 3 + 4]. Quoted words are left alone. */

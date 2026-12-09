@@ -31,11 +31,11 @@ __attribute__((noinline)) obj proc_cache(obj proc)
 __attribute__((noinline)) void repl_run(void) { FARV(BANK_REPL, repl_run_impl()); }
 
 /* front end (bank 1) entry points used by the REPL (bank 7) */
-int8_t reader_parse_impl(const char *s, uint16_t len, obj *out);
+int8_t reader_parse_impl(const char *s, uint16_t len, bool more, obj *out);
 void   proc_define_impl(obj name, obj formals, obj lines);
-__attribute__((noinline)) int8_t reader_parse(const char *s, uint16_t len, obj *out)
+__attribute__((noinline)) int8_t reader_parse(const char *s, uint16_t len, bool more, obj *out)
 {
-    return FAR(BANK_FRONT, reader_parse_impl(s, len, out));
+    return FAR(BANK_FRONT, reader_parse_impl(s, len, more, out));
 }
 __attribute__((noinline)) void proc_define(obj name, obj formals, obj lines)
 {

@@ -320,6 +320,27 @@ BANKED_ENTRY obj treeify_list_impl(obj list)
 
 /* ---- procedures ------------------------------------------------------ */
 
+/* Primitives here that are library procedures in UCBLogo (or not in it
+   at all): a program may define its own, as it could in UCBLogo (many
+   from the books define QUOTED, REVERSE, ABS, ...). */
+static const char redefinable_names[] =
+    " abs do.until do.while for foreach gensym ignore invoke localmake mdarray"
+    " mditem mdsetitem name quoted recycle reverse until while xcor ycor ";
+
+static bool redefinable(const char *name)
+{
+    for (const char *p = redefinable_names; *p; ++p) {
+        if (*p != ' ')
+            continue;
+        const char *a = p + 1, *b = name;
+        while (*b && *a == *b)
+            ++a, ++b;
+        if (!*b && *a == ' ')
+            return true;
+    }
+    return false;
+}
+
 static NORETURN void bad_formal(obj x)
 {
     err_begin();
@@ -354,7 +375,7 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
     obj b = word_bind(name);
     if (b == NIL || !is_word(name))
         err_bad_input(name);
-    if (IS_FIX(node_b(b))) {
+    if (IS_FIX(node_b(b)) && !redefinable(prims[fixval(node_b(b))].name)) {
         err_begin();
         err_obj(name);
         err_str(" is a primitive");

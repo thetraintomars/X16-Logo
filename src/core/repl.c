@@ -32,7 +32,7 @@
 #include "hal/hal.h"
 #include "prims/prims.h"
 
-#define LINE_MAX 512
+#define LINE_MAX 512   /* one physical line; instructions can span lines */
 
 static char line[LINE_MAX];
 static bool interactive;
@@ -42,33 +42,30 @@ static bool from_file;   /* reading a library file (autoload_impl) */
    Returns false at end of input. */
 static bool read_instruction(const char *prompt, obj *out)
 {
-    uint16_t len = 0;
+    bool more = false;   /* continuing an instruction from the last line */
     for (;;) {
         if (interactive && !from_file)
-            con_puts(len ? "~ " : prompt);
-        int n = from_file ? hal_file_readline(line + len, (uint16_t)(LINE_MAX - len - 1))
-                          : con_readline(line + len, (uint16_t)(LINE_MAX - len - 1));
-        bool eof = n < 0;
-        if (eof) {
-            if (len == 0)
+            con_puts(more ? "~ " : prompt);
+        int n = from_file ? hal_file_readline(line, LINE_MAX - 1)
+                          : con_readline(line, LINE_MAX - 1);
+        if (n < 0) {   /* end of input */
+            if (!more)
                 return false;
-            n = 0;
+            int8_t r = reader_parse(line, 0, true, out);
+            if (r == 1)
+                err_simple("']' missing at end of input");
+            return true;   /* an open ( is the parser's to report */
         }
-        len = (uint16_t)(len + n);
         /* a ~ at the end of a line continues the instruction (UCBLogo) */
-        uint16_t e = len;
+        uint16_t e = (uint16_t)n;
         while (e > 0 && (line[e - 1] == ' ' || line[e - 1] == '\t'))
             --e;
-        bool more = !eof && e > 0 && line[e - 1] == '~';
-        if (more)
+        bool tilde = e > 0 && line[e - 1] == '~';
+        if (tilde)
             line[e - 1] = ' ';
-        else if (reader_parse(line, len, out) == 0)
+        if (reader_parse(line, (uint16_t)n, more, out) == 0 && !tilde)
             return true;
-        if (eof)
-            err_simple("']' missing at end of input");
-        if (len >= LINE_MAX - 2)
-            err_simple("Line too long");
-        line[len++] = '\n';
+        more = true;
     }
 }
 

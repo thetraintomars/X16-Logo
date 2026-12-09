@@ -1,0 +1,155 @@
+; compatibility fixes found by running the CSLS programs (2026-12-09)
+; an open ( continues an instruction on the next line, as [ and { do
+print (sum 1
+2 3)
+print (list 1
+(sum 2
+3))
+; a tilde at the end of a line continues it
+print sum 1 ~
+2
+; |...| makes characters literal: spaces, brackets, ;
+show "|a b|
+show [x |;| y]
+print count "|[a]|
+show "|<=|
+; an instruction much longer than one line (the reader carries on
+; line by line, with no limit)
+make "data [
+[1 item number 1 with some words]
+[2 item number 2 with some words]
+[3 item number 3 with some words]
+[4 item number 4 with some words]
+[5 item number 5 with some words]
+[6 item number 6 with some words]
+[7 item number 7 with some words]
+[8 item number 8 with some words]
+[9 item number 9 with some words]
+[10 item number 10 with some words]
+[11 item number 11 with some words]
+[12 item number 12 with some words]
+[13 item number 13 with some words]
+[14 item number 14 with some words]
+[15 item number 15 with some words]
+[16 item number 16 with some words]
+[17 item number 17 with some words]
+[18 item number 18 with some words]
+[19 item number 19 with some words]
+[20 item number 20 with some words]
+[21 item number 21 with some words]
+[22 item number 22 with some words]
+[23 item number 23 with some words]
+[24 item number 24 with some words]
+[25 item number 25 with some words]
+[26 item number 26 with some words]
+[27 item number 27 with some words]
+[28 item number 28 with some words]
+[29 item number 29 with some words]
+[30 item number 30 with some words]
+[31 item number 31 with some words]
+[32 item number 32 with some words]
+[33 item number 33 with some words]
+[34 item number 34 with some words]
+[35 item number 35 with some words]
+[36 item number 36 with some words]
+[37 item number 37 with some words]
+[38 item number 38 with some words]
+[39 item number 39 with some words]
+[40 item number 40 with some words]
+[41 item number 41 with some words]
+[42 item number 42 with some words]
+[43 item number 43 with some words]
+[44 item number 44 with some words]
+[45 item number 45 with some words]
+[46 item number 46 with some words]
+[47 item number 47 with some words]
+[48 item number 48 with some words]
+[49 item number 49 with some words]
+[50 item number 50 with some words]
+[51 item number 51 with some words]
+[52 item number 52 with some words]
+[53 item number 53 with some words]
+[54 item number 54 with some words]
+[55 item number 55 with some words]
+[56 item number 56 with some words]
+[57 item number 57 with some words]
+[58 item number 58 with some words]
+[59 item number 59 with some words]
+[60 item number 60 with some words]
+[61 item number 61 with some words]
+[62 item number 62 with some words]
+[63 item number 63 with some words]
+[64 item number 64 with some words]
+[65 item number 65 with some words]
+[66 item number 66 with some words]
+[67 item number 67 with some words]
+[68 item number 68 with some words]
+[69 item number 69 with some words]
+[70 item number 70 with some words]
+[71 item number 71 with some words]
+[72 item number 72 with some words]
+[73 item number 73 with some words]
+[74 item number 74 with some words]
+[75 item number 75 with some words]
+[76 item number 76 with some words]
+[77 item number 77 with some words]
+[78 item number 78 with some words]
+[79 item number 79 with some words]
+[80 item number 80 with some words]
+[81 item number 81 with some words]
+[82 item number 82 with some words]
+[83 item number 83 with some words]
+[84 item number 84 with some words]
+[85 item number 85 with some words]
+[86 item number 86 with some words]
+[87 item number 87 with some words]
+[88 item number 88 with some words]
+[89 item number 89 with some words]
+[90 item number 90 with some words]
+[91 item number 91 with some words]
+[92 item number 92 with some words]
+[93 item number 93 with some words]
+[94 item number 94 with some words]
+[95 item number 95 with some words]
+[96 item number 96 with some words]
+[97 item number 97 with some words]
+[98 item number 98 with some words]
+[99 item number 99 with some words]
+[100 item number 100 with some words]
+[101 item number 101 with some words]
+[102 item number 102 with some words]
+[103 item number 103 with some words]
+[104 item number 104 with some words]
+[105 item number 105 with some words]
+[106 item number 106 with some words]
+[107 item number 107 with some words]
+[108 item number 108 with some words]
+[109 item number 109 with some words]
+[110 item number 110 with some words]
+[111 item number 111 with some words]
+[112 item number 112 with some words]
+[113 item number 113 with some words]
+[114 item number 114 with some words]
+[115 item number 115 with some words]
+[116 item number 116 with some words]
+[117 item number 117 with some words]
+[118 item number 118 with some words]
+[119 item number 119 with some words]
+[120 item number 120 with some words]
+]
+print count :data
+show last :data
+; programs may define procedures that are library ones in UCBLogo
+to quoted :x
+output word "q :x
+end
+print quoted "a
+to abs :x
+output ifelse :x < 0 [minus :x] [:x]
+end
+print abs -3
+; MEMBERP looks in arrays too (MEMBER does not)
+print memberp 3 {1 2 3}
+print memberp 4 {1 2 3}
+show member 2 {1 2 3}
+print "done

@@ -14,5 +14,4 @@ noout didn't output to print
 Can only use stop inside a procedure
 Can only use output inside a procedure
 ')' missing
-unexpected ')'
 after-errors

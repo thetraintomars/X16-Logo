@@ -52,12 +52,36 @@ Fixed: the 5d-2 autoloader wrote the RAM-bank register from banked
 code in its error path (harmless, same bank, but against the rule); the
 bank check had flagged it and the output filter hid it.
 
+**CSLS programs, 2026-12-09** (Harvey, *Computer Science Logo Style*,
+from `~/opt/src/ucblogo/csls`, run in both interpreters, not copied in):
+- All files load like UCBLogo except `pascal`, `plot`, `streams` (need
+  `.MACRO` / backquote) and `master`, `mines`, `buttons` (UCBLogo-only
+  helpers `CSLSLOAD`, `LogoPlatform`).
+- Output identical to UCBLogo: `pour [8 5 3] 4` (water-jug search),
+  `pokerhand`, the `match` pattern matcher; `student` matches for its
+  first 10 lines, then needs `THROW`.
+- Fixed to get there (`tests/compat.lg`, identical to UCBLogo): an
+  instruction may span any number of lines (the reader now resumes line
+  by line; "Line too long" is gone), an open `(` continues a line,
+  `|...|` quoting, `MEMBERP` on arrays, and programs may redefine the 20
+  primitives that are library procedures (or absent) in UCBLogo
+  (`QUOTED REVERSE ABS FOR ...`).
+- **Missing, by how many CSLS programs use it:** `CATCH THROW ERROR` (9),
+  `FOREVER` (9), `TEXT DEFINE PROCEDUREP NAMES ERASE ERPLS COPYDEF`
+  (Step 7), `TEST IFTRUE IFFALSE` (5), `READCHAR READWORD READLIST KEYP`
+  (5), `CLEARTEXT SETCURSOR CURSOR` (4), `LABEL FILL ARC SETPENSIZE
+  PENPAINT PENERASE SETBG` (Step 8), `OPENREAD SETREAD CLOSE OPENWRITE
+  SETWRITE EOFP` (Step 7), `SIN COS EXP LN FORM`, `TIME`, `TONE` (Step 6),
+  `.MACRO` and backquote, `GOTO`, `MOUSEPOS BUTTONP`.
+- Code size: bank 1 7.8 KB and bank 3 7.8 KB (about 400 bytes free
+  each); new primitives go to banks 2, 6, 7 or 8.
+
 **Next, in order:**
-1. Run the CSLS programs (`~/opt/src/ucblogo/csls`, Harvey's *Computer
-   Science Logo Style*; they use the library heavily) in both
-   interpreters to find gaps — the start of the literature suite. Keep
-   them out of the repository (licence); record gaps here.
-2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
+1. Tim's program from a modern text (waiting on Tim).
+2. Likely next primitives, by the CSLS counts: `CATCH THROW ERROR`,
+   `FOREVER`, `TEST IFTRUE IFFALSE`, `READLIST READWORD READCHAR KEYP`,
+   `SIN COS ARCTAN EXP LN`.
+3. 5e wrap-up (README command list, PLAN, benchmarks, size report).
 
 **How to work (set up 2026-12-08):**
 - Reference interpreter: UCBLogo 6.2.5 at `~/opt/ucblogo/bin/ucblogo`
