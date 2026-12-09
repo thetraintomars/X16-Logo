@@ -56,18 +56,6 @@ static int8_t infix_index(obj w)
     return -1;
 }
 
-void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
-{
-    if (IS_FIX(p)) {
-        const struct prim *pr = &prims[fixval(p)];
-        *dflt = pr->dflt;
-        *min = pr->min;
-        *max = pr->max;
-    } else {
-        *dflt = *min = *max = node_extra(p) & PF_NARGS;
-    }
-}
-
 /* see T_TCALL in obj.h: up to two inputs are kept in the node itself */
 static obj mkcall(obj procref, obj args, uint8_t n)
 {
@@ -78,24 +66,15 @@ static obj mkcall(obj procref, obj args, uint8_t n)
     return t;
 }
 
-/* ?, ?<digits> or # (words of at most 4 characters: one T_STR chunk) */
+/* template slot words: ?, ?1 ?2 ..., ?REST, ?IN, ?OUT (any word that
+   starts with ?) and # */
 static bool is_slot_word(obj w)
 {
     obj s = node_a(w);
-    if (node_c(s) != NIL)
-        return false;
-    uint8_t n = node_extra(s);
     char c = (char)node_byte(s, 2);
-    if (n == 1)
-        return c == '?' || c == '#';
-    if (c != '?')
-        return false;
-    for (uint8_t k = 1; k < n; ++k) {
-        c = (char)node_byte(s, (uint8_t)(2 + k));
-        if (c < '0' || c > '9')
-            return false;
-    }
-    return true;
+    if (c == '?')
+        return true;
+    return c == '#' && node_extra(s) == 1 && node_c(s) == NIL;
 }
 
 /* ---- expression parser ---------------------------------------------
@@ -217,9 +196,9 @@ operand:   /* unary minus signs, then one primary */
             goto done;
         }
         obj procref = word_proc(t);
-        /* template slots ? ?1 ?2 ... and # are variables (see
-           template.c), unless someone has defined a procedure by that
-           name */
+        /* template slots ? ?1 ?2 ?REST ... and # are variables (see
+           template.c, loops.c), unless someone has defined a procedure by
+           that name */
         if (procref == NIL && is_slot_word(t)) {
             v = node_new(T_TVAR, word_bind(t), t, NIL);
             goto done;
@@ -341,6 +320,32 @@ BANKED_ENTRY obj treeify_list_impl(obj list)
 
 /* ---- procedures ------------------------------------------------------ */
 
+static NORETURN void bad_formal(obj x)
+{
+    err_begin();
+    err_str("to doesn't like ");
+    err_obj(x);
+    err_str(" as input");
+    err_throw();
+}
+
+/* the name in :name, or NIL */
+static obj colon_name(obj x)
+{
+    return is_word(x) && (node_extra(x) & WF_COLON) ? node_c(x) : NIL;
+}
+
+/*
+ * Inputs, as UCBLogo: required :a, then optional [:b default-expression],
+ * then one rest [:c], then a default number of inputs. Plain procedures
+ * (required inputs only) store formals as the list of names. Others get
+ * PF_VAR and formals = (vinfo . items):
+ *   items  name (required), (name . expression tokens) (optional),
+ *          (name) (rest)
+ *   vinfo  (min + 32*default  max . dcache); max REST if there is a rest
+ *          input; dcache = (gen . trees of MAKE "name expression for each
+ *          optional input), built by vararg_setup_impl
+ */
 BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
 {
     PROTECT(name);
@@ -356,11 +361,55 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
         err_throw();
     }
     PROTECT(b);
-    obj p = node_new(T_PROC, name, cons(formals, lines), NIL);
-    node_set_extra(p, (uint8_t)list_length(formals));
+
+    lbuild items;
+    lb_init(&items);
+    PROTECT(items.head);
+    uint8_t nreq = 0, nopt = 0, rest = 0, dflt = 255;
+    for (obj f = formals; f != NIL; f = cdr(f)) {
+        obj x = car(f), w;
+        if (dflt != 255)
+            bad_formal(x);   /* nothing after the default number */
+        if ((w = colon_name(x)) != NIL) {
+            if (nopt || rest)
+                bad_formal(x);   /* required inputs come first */
+            ++nreq;
+            lb_add(&items, w);
+        } else if (is_cons(x) && (w = colon_name(car(x))) != NIL) {
+            if (rest)
+                bad_formal(x);   /* the rest input comes last */
+            if (cdr(x) == NIL)
+                rest = 1;
+            else
+                ++nopt;
+            lb_add(&items, cons(w, cdr(x)));
+        } else {
+            num n;
+            int32_t v;
+            if (!num_of(x, &n) || !num_to_int(&n, &v) || v < nreq ||
+                (!rest && v > nreq + nopt) || v >= ARGS_MAX)
+                bad_formal(x);
+            dflt = (uint8_t)v;
+        }
+    }
+    uint8_t names = (uint8_t)(nreq + nopt + rest);
+    if (names > PF_NARGS)
+        bad_formal(name);
+    obj stored = items.head;
+    uint8_t flags = 0;
+    if (nopt || rest || dflt != 255) {
+        if (dflt == 255)
+            dflt = nreq;
+        obj vinfo = cons(mkfix((int16_t)(nreq | dflt << 5)),
+                         cons(mkfix(rest ? REST : (int16_t)(nreq + nopt)), NIL));
+        stored = cons(vinfo, items.head);
+        flags = PF_VAR;
+    }
+    obj p = node_new(T_PROC, name, cons(stored, lines), NIL);
+    node_set_extra(p, (uint8_t)(flags | names));
     node_set_b(b, p);
     defgen = (uint16_t)((defgen + 1) & 0x3FFF);
-    UNPROTECT(4);
+    UNPROTECT(5);
 }
 
 BANKED_ENTRY obj proc_cache_impl(obj p)
@@ -376,8 +425,13 @@ BANKED_ENTRY obj proc_cache_impl(obj p)
     PROTECT(binds.head);
     PROTECT(trees.head);
 
-    for (obj f = car(node_b(p)); f != NIL; f = cdr(f))
-        lb_add(&binds, word_bind(car(f)));
+    obj fl = car(node_b(p));
+    if (node_extra(p) & PF_VAR)
+        fl = cdr(fl);   /* skip vinfo */
+    for (; fl != NIL; fl = cdr(fl)) {
+        obj x = car(fl);
+        lb_add(&binds, word_bind(is_cons(x) ? car(x) : x));
+    }
 
     for (obj l = cdr(node_b(p)); l != NIL; l = cdr(l)) {
         obj t = treeify_list(car(l));

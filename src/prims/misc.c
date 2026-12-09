@@ -48,6 +48,25 @@ obj p_make(void)
     return NOVALUE;
 }
 
+/* LOCALMAKE name value: LOCAL then MAKE, in the caller's procedure (UCBLogo
+   has it as a library macro; a primitive runs in the caller's frame) */
+obj p_localmake(void)
+{
+    eval_local(pargs[0]);
+    return p_make();
+}
+
+/* NAME value name: MAKE with its inputs the other way round */
+obj p_name(void)
+{
+    obj v = pargs[0];
+    pargs[0] = pargs[1];
+    pargs[1] = v;
+    return p_make();
+}
+
+obj p_ignore(void) { return NOVALUE; }
+
 obj p_thing(void)
 {
     obj b = word_find_bind(pargs[0]);

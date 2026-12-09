@@ -1,0 +1,6 @@
+; QUEUE queuename thing
+; Adds thing to the end of the list in the variable queuename.
+
+to queue :queue.name :queue.thing
+make :queue.name lput :queue.thing thing :queue.name
+end

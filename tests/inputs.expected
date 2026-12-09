@@ -1,0 +1,44 @@
+p1 defined
+1 10 11
+1 2 3
+1 2 3
+p2 defined
+[1 []]
+[1 [2 3 4]]
+[1 []]
+p3 defined
+[5 6]
+[]
+[1 2 3]
+p4 defined
+a dflt
+a b
+p5 defined
+6
+14
+6
+8
+[1 [2 3]]
+apply didn't output to print
+p6 defined
+[1 2 3 []]
+[1 5 6 []]
+[1 5 9 [10 11]]
+7 10 17
+outer
+p7 defined
+1
+I don't know how to nosuch
+not enough inputs to p1
+too many inputs to p4
+to doesn't like :b as input
+to doesn't like [:s] as input
+to doesn't like 0 as input
+to doesn't like 3 as input
+ok5 defined
+1 [2 3 4 5 6 7]
+sumall defined
+55
+0
+1800
+done

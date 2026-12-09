@@ -1,0 +1,10 @@
+; ISEQ from to
+; Outputs the list of whole numbers from FROM to TO (counting down if TO
+; is smaller).
+;   iseq 3 7                                 -> [3 4 5 6 7]
+
+to iseq :iseq.from :iseq.to
+localmake "iseq.out []
+for (list "iseq.i :iseq.to :iseq.from) [make "iseq.out fput :iseq.i :iseq.out]
+output :iseq.out
+end

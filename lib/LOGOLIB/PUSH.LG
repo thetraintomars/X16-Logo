@@ -1,0 +1,6 @@
+; PUSH stackname thing
+; Adds thing to the front of the list in the variable stackname.
+
+to push :push.name :push.thing
+make :push.name fput :push.thing thing :push.name
+end

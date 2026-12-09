@@ -348,6 +348,18 @@ static void user_call(obj proc)
     start_seq(cdr(cache), (node_extra(proc) & PF_RUN) ? K_SEQ_RUN : K_SEQ_STMT);
 }
 
+/* Just after user_call of a PF_VAR procedure with missing optional
+   inputs: run their MAKE "name default trees before the body. The body's
+   sequence entry gets its whole list back (user_call took the first tree
+   into expr) and the defaults run as a sequence on top of it. */
+static __attribute__((noinline)) void run_defaults(obj pre, obj proc)
+{
+    obj trees = cdr(cdr(node_c(proc)));   /* cache (gen . (binds . trees)) */
+    if (trees != NIL)
+        sset(sp - 2, trees);
+    start_seq(pre, K_SEQ_STMT);
+}
+
 /* ---- control primitives ---------------------------------------------- */
 
 
@@ -689,7 +701,12 @@ static void machine(void)
            inlined; APPLY and loops come back here with a procedure. */
         for (;;) {
             if (!IS_FIX(proc)) {
+                obj pre = NIL;   /* defaults of missing optional inputs */
+                if (node_extra(proc) & PF_VAR)
+                    pre = vararg_setup(proc);
                 user_call(proc);
+                if (pre != NIL)
+                    run_defaults(pre, proc);
                 break;
             }
             cur_prim = (uint8_t)fixval(proc);

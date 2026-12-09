@@ -1,0 +1,9 @@
+; LIB.WORD list
+; Helper for MAP and FILTER on words: joins a list of words given in
+; REVERSE order into one word.
+
+to lib.word :lib.list
+localmake "lib.out "
+foreach :lib.list [make "lib.out word ? :lib.out]
+output :lib.out
+end

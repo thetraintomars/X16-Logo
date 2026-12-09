@@ -1,0 +1,14 @@
+; MAP template data            (MAP template data1 data2 ...)
+; Outputs a list (or a word, if the first data input is a word) of the
+; results of the template applied to each member (or character) of the
+; data. With several data inputs, the template gets one member of each:
+;   map [? * ?] [1 2 3]                      -> [1 4 9]
+;   (map [word ?1 ?2] [a b] [1 2])           -> [a1 b2]
+;   map [word ? ?] "abc                      -> aabbcc
+; In the template, # is the position and ?REST the rest of the data.
+
+to map :map.template [:map.lists] 2
+localmake "map.out lib.collect :map.template :map.lists
+if wordp first :map.lists [output lib.word :map.out]
+output reverse :map.out
+end

@@ -1,0 +1,16 @@
+; CROSSMAP template listlist   (CROSSMAP template data1 data2 ...)
+; Like MAP, but applies the template to every combination of members,
+; one from each data list (the first list varies slowest). With one
+; input, that input is the list of data lists.
+;   (crossmap [word ?1 ?2] [a b] [1 2])      -> [a1 a2 b1 b2]
+
+to crossmap :crossmap.template [:crossmap.lists] 2
+if emptyp bf :crossmap.lists [make "crossmap.lists first :crossmap.lists]
+output crossmap.from :crossmap.lists []
+end
+
+; the results for every way of choosing from lists, after chosen
+to crossmap.from :crossmap.rest :crossmap.chosen
+if emptyp :crossmap.rest [output (list apply :crossmap.template :crossmap.chosen)]
+output map.se [crossmap.from bf :crossmap.rest lput ? :crossmap.chosen] first :crossmap.rest
+end

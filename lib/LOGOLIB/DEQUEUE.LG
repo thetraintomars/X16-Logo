@@ -1,0 +1,9 @@
+; DEQUEUE queuename
+; Outputs the first (least recently queued) member of the list in the
+; variable queuename and removes it from the list.
+
+to dequeue :dequeue.name
+localmake "dequeue.first first thing :dequeue.name
+make :dequeue.name bf thing :dequeue.name
+output :dequeue.first
+end

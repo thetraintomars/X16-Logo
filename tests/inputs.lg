@@ -1,0 +1,73 @@
+; TO with optional, rest and default-count inputs (UCBLogo syntax):
+;   to name :required [:optional default] [:rest] defaultcount
+to p1 :a [:b 10] [:c :a + :b]
+print (list :a :b :c)
+end
+p1 1
+(p1 1 2)
+(p1 1 2 3)
+to p2 :a [:more]
+show list :a :more
+end
+p2 1
+(p2 1 2 3 4)
+(p2 1)
+to p3 [:all] 2
+show :all
+end
+p3 5 6
+(p3)
+(p3 1 2 3)
+to p4 :x [:y "dflt] 1
+print list :x :y
+end
+p4 "a
+(p4 "a "b)
+to p5 [:n 3]
+output :n * 2
+end
+print p5
+print (p5 7)
+print apply "p5 []
+print apply "p5 [4]
+print apply "p2 [1 2 3]
+to p6 :a [:b :a * 2] [:c :b + 1] [:d]
+show (list :a :b :c :d)
+end
+(p6 1)
+(p6 1 5)
+(p6 1 5 9 10 11)
+make "b "outer
+p1 7
+print :b
+to p7 :x [:y nosuch]
+print :x
+end
+(p7 1 2)
+p7 1
+(p1)
+(p4 1 2 3)
+to bad1 [:a 1] :b
+end
+to bad2 [:r] [:s]
+end
+to bad3 :a 0
+end
+to bad4 :a [:b 1] 3
+end
+to ok5 :a [:b] 7
+print (list :a :b)
+end
+ok5 1 2 3 4 5 6 7
+; deep recursion through a procedure with a rest input
+to sumall [:nums]
+if emptyp :nums [output 0]
+output (first :nums) + apply "sumall bf :nums
+end
+print (sumall 1 2 3 4 5 6 7 8 9 10)
+print sumall
+; garbage: many calls building rest lists
+make "t 0
+repeat 300 [make "t :t + (sumall 1 2 3)]
+print :t
+print "done

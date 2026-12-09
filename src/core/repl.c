@@ -55,7 +55,14 @@ static bool read_instruction(const char *prompt, obj *out)
             n = 0;
         }
         len = (uint16_t)(len + n);
-        if (reader_parse(line, len, out) == 0)
+        /* a ~ at the end of a line continues the instruction (UCBLogo) */
+        uint16_t e = len;
+        while (e > 0 && (line[e - 1] == ' ' || line[e - 1] == '\t'))
+            --e;
+        bool more = !eof && e > 0 && line[e - 1] == '~';
+        if (more)
+            line[e - 1] = ' ';
+        else if (reader_parse(line, len, out) == 0)
             return true;
         if (eof)
             err_simple("']' missing at end of input");
@@ -87,17 +94,9 @@ static void define_procedure(obj toks)
     lb_init(&ll);
     PROTECT(fl.head);
     PROTECT(ll.head);
-    for (obj f = cdr(rest); f != NIL; f = cdr(f)) {
-        obj x = car(f);
-        if (!is_word(x) || !(node_extra(x) & WF_COLON)) {
-            err_begin();
-            err_str("to doesn't like ");
-            err_obj(x);
-            err_str(" as input");
-            err_throw();
-        }
-        lb_add(&fl, node_c(x));
-    }
+    /* the inputs as written (:a [:b 2] [:c] 3): proc_define checks them */
+    for (obj f = cdr(rest); f != NIL; f = cdr(f))
+        lb_add(&fl, car(f));
 
     for (;;) {
         obj l;
@@ -167,7 +166,9 @@ BANKED_ENTRY obj autoload_impl(obj word)
         from_file = false;
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;
-        mem_bank_set(err_bank);
+        /* no bank switch: the outer handler is the REPL, in this bank,
+           which err_throw has already mapped (banked code must not
+           write the bank register, see bank.h) */
         longjmp(err_jmp, 1);
     }
     err_bank = mem_bank_get();

@@ -1,0 +1,2 @@
+make "l iseq 1 200
+print reduce "sum filter [0 = remainder ? 3] map [? * ?] :l

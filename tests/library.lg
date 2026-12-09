@@ -1,0 +1,95 @@
+; Step 5d-3: the Logo library (lib/LOGOLIB), loaded on first use;
+; behaviour checked against UCBLogo 6.2.5 (make ucb-compare)
+show reduce "sum [1 2 3]
+show reduce [word ?1 ?2] "abc
+show reduce "sum [5]
+show iseq 3 7
+show iseq 7 3
+show rseq 0 1 5
+show rseq 3 5 9
+show remdup [a b a c b]
+show remdup "banana
+show remove "a [a b a c]
+show remove "a "banana
+show combine "a [b c]
+show combine "a "bc
+show map [? * ?] [1 2 3]
+show map [word ? ?] "abc
+show map [?] []
+show map [?] "
+show (map [?1 + ?2] [1 2] [10 20])
+show map [#] [a b c]
+show map [list ? ?rest] [a b c]
+show map.se [list ? ?] [a b]
+show map.se [?] [[a b] [] [c]]
+show map.se [word ? ?] "ab
+show filter [? > 2] [1 5 2 7]
+show filter [equalp ? "a] "banana
+show filter [? > 2] []
+show find [? > 2] [1 5 2 7]
+show find [? > 9] [1 5]
+show find [equalp ? "n] "banana
+show (crossmap [word ?1 ?2] [a b] [1 2])
+show crossmap [list ?1 ?2] [[a b] [1 2]]
+show (crossmap [(list ?1 ?2 ?3)] [a b] [1 2] [x])
+show cascade 5 [lput # ?] []
+show cascade 0 [? * 2] 7
+show cascade [? > 100] [? * 2] 1
+show (cascade 5 [?1 + ?2] 1 [?1] 0)
+show (cascade [?1 > 50] [?1 * 2] 1 [?2 + 1] 0 [list ?1 ?2])
+show cascade.2 3 [?1 + ?2] 1 [?1] 0
+show cascade 5 [# * ?] 1
+show cascade [memberp first ? [a e i o u]] [bf ?] "spring
+show transfer [] [fput ?in ?out] [a b c]
+show transfer [emptyp ?in] [lput ?in ?out] [a b c]
+show transfer [equalp ?in "c] [lput ?in ?out] [a b c d]
+show map [? * 2] "123
+show filter "numberp [a 1 b 2]
+show map "first [[a b] [c d]]
+show reduce [?1 - ?2] [10 3 2]
+print pick [a]
+show crossmap [?] [[a b]]
+make "s []
+push "s 1
+push "s 2
+show :s
+print pop "s
+show :s
+make "q []
+queue "q 1
+queue "q 2
+print dequeue "q
+show :q
+to fibonacci :n
+output (cascade :n [?1 + ?2] 1 [?1] 0)
+end
+print fibonacci 10
+to piglatin :w
+output (cascade [memberp first ? [a e i o u]] [word bf ? first ?] :w [word ? "ay])
+end
+print piglatin "string
+to maxof [:inputs] 2
+output reduce [ifelse ?1 > ?2 [?1] [?2]] :inputs
+end
+print (maxof 3 9 4)
+print maxof 2 1
+show map [map [? * 10] ?] [[1 2] [3]]
+show filter [not emptyp ?] map [filter "numberp ?] [[a 1] [b] [2 3]]
+show reduce "sentence map [list ? ?] [a b]
+print reduce [?1 * ?2] iseq 1 6
+show (map [[x y] :x * :y] [1 2 3] [4 5 6])
+show map "uppercase [a b]
+foreach map [? + 1] [1 2] [print ?]
+; longer lists, with collections on the way
+make "big iseq 1 300
+print reduce "sum map [? * 2] :big
+print count filter [0 = remainder ? 7] :big
+print find [? > 290] :big
+print count map.se [list ? ?] :big
+print last (map [?1 + ?2] :big :big)
+show cascade 20 [fput # ?] []
+; templates see the caller's variables; library names are buried
+make "k 100
+show map [? + :k] [1 2]
+print buriedp "map
+print "done

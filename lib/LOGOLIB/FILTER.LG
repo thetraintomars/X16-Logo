@@ -1,0 +1,12 @@
+; FILTER template data
+; Outputs the members of a list (or characters of a word) for which the
+; template outputs TRUE, in their original order.
+;   filter [? > 2] [1 5 2 7]                 -> [5 7]
+;   filter [memberp ? [a e i o u]] "elephant -> eea
+
+to filter :filter.template :filter.data
+localmake "filter.out []
+foreach :filter.data [if invoke :filter.template ? [make "filter.out fput ? :filter.out]]
+if wordp :filter.data [output lib.word :filter.out]
+output reverse :filter.out
+end

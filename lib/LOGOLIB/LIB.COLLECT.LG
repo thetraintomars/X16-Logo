@@ -1,0 +1,22 @@
+; LIB.COLLECT template lists
+; Helper for MAP and MAP.SE: applies the template to the members of the
+; data lists (or the characters of data words) in parallel and outputs
+; the results in REVERSE order (building a list from the front is fast).
+; Inside the template, # is the position and ?REST the rest of the first
+; data input. One data input goes through FOREACH, which sets # and ?REST
+; itself; several go round a WHILE loop.
+
+to lib.collect :lib.template :lib.lists
+local [lib.out # ?rest]
+make "lib.out []
+if emptyp bf :lib.lists [
+  foreach first :lib.lists [make "lib.out fput invoke :lib.template ? :lib.out]
+  output :lib.out]
+make "# 0
+while [not emptyp first :lib.lists] [
+  make "# :# + 1
+  make "?rest bf first :lib.lists
+  make "lib.out fput apply :lib.template firsts :lib.lists :lib.out
+  make "lib.lists bfs :lib.lists]
+output :lib.out
+end

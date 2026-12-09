@@ -47,7 +47,7 @@ enum {
     T_BIND,      /* a = value, b = procedure, c = property list           */
     T_INT,       /* a = low 16 bits, b = high 16 bits of an int32         */
     T_FLOAT,     /* a, b = IEEE single-precision bits                     */
-    T_PROC,      /* extra = PF_* flags | #inputs, a = name (a template
+    T_PROC,      /* extra = PF_* flags | #input names, a = name (a template
                     list for APPLY templates), b = (formals . lines),
                     c = cache (gen . (binds . trees))                     */
     T_TCONST,    /* tree: literal, a = value                              */
@@ -61,10 +61,12 @@ enum {
     T__COUNT
 };
 
-/* Procedure flags (T_PROC extra, above the number of inputs) */
+/* Procedure flags (T_PROC extra, above the number of input names) */
 #define PF_RUN   0x80   /* body runs like RUN: its last value is the output */
 #define PF_SLOTS 0x40   /* ? template: inputs ?1..?n, then ? (= ?1)         */
-#define PF_NARGS 0x3F
+#define PF_VAR   0x20   /* optional / rest inputs: formals = (vinfo . items),
+                           see proc_define_impl in parse.c                  */
+#define PF_NARGS 0x1F   /* number of input names (at most 31)              */
 
 /* Word flags (node extra) */
 #define WF_CANON 0x01   /* this word is its own canonical (lower-case) form */

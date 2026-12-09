@@ -1,0 +1,8 @@
+; REMOVE thing data
+; Outputs the data (a list or word) without the members (characters)
+; equal to thing.
+;   remove "a [a b a c]                      -> [b c]
+
+to remove :remove.thing :remove.data
+output filter [not equalp ? :remove.thing] :remove.data
+end

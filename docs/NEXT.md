@@ -1,7 +1,7 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5c, 5d-1, loops, 5d-2 done; parser/reader/
+[PLAN.md](PLAN.md) §8. Updated 2026-12-09 (Steps 5a-5d done; parser/reader/
 printer non-recursive; all tests pass on host and x16emu 2 MB / 512 KB).
 
 ## Resume here
@@ -36,9 +36,27 @@ test fixtures in `tests/LOGOLIB/`. *Decision:* no start-up core file —
 with autoload it isn't needed (and costs start-up time and memory);
 easy to add later (`LOAD` in Step 7).
 
+**Done 2026-12-09: 5d-3 the library.** `lib/LOGOLIB/`: `MAP MAP.SE FILTER
+FIND REDUCE CROSSMAP CASCADE CASCADE.2 TRANSFER REMOVE REMDUP COMBINE
+PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE` (helpers `LIB.COLLECT LIB.WORD`),
+written from the UCBLogo manual's descriptions (not its GPL source),
+built on the C `FOREACH`. `tests/library.lg` is identical to UCBLogo.
+Needed for it, also done: `TO` with optional `[:x default]`, rest `[:x]`
+and default-count inputs (`tests/inputs.lg`, UCBLogo's syntax; PF_VAR
+procedures, defaults precompiled as MAKE trees, set-up in bank 8);
+`~` line continuation; `?REST`/`?IN`/`?OUT` (any `?word` that isn't a
+procedure is a variable; FOREACH binds `?REST`); `LOCALMAKE NAME IGNORE`
+primitives. Speed: `MAP` over 500 items 3.05 s (~6 ms per item; a C
+`MAP` would be ~2x faster — backlog).
+Fixed: the 5d-2 autoloader wrote the RAM-bank register from banked
+code in its error path (harmless, same bank, but against the rule); the
+bank check had flagged it and the output filter hid it.
+
 **Next, in order:**
-1. 5d-3 the library in Logo (`MAP MAP.SE FILTER FIND REDUCE REMOVE
-   REMDUP COMBINE TRANSFER CASCADE PICK ...`), compared with UCBLogo.
+1. Run the CSLS programs (`~/opt/src/ucblogo/csls`, Harvey's *Computer
+   Science Logo Style*; they use the library heavily) in both
+   interpreters to find gaps — the start of the literature suite. Keep
+   them out of the repository (licence); record gaps here.
 2. 5e wrap-up (README command list, PLAN, benchmarks, size report).
 
 **How to work (set up 2026-12-08):**
@@ -111,7 +129,7 @@ Checkpoints (commit, push, tick here and in PLAN at each):
       primitives go to bank 6 (3.2 KB free) or the reserved bank 8.
       Later (Step 7 workspace): `ERPL ERPLS`, and `PLISTS` must skip
       buried (library) names.
-- [ ] **5d Logo library**, in three commits:
+- [x] **5d Logo library**, in three commits (plus loops):
   - [x] **5d-1 `APPLY`/`INVOKE` and templates** (2026-12-08). Word
         templates name a procedure; `[? * 2]`/`[?1 + ?2]` explicit slots;
         `[[x y] :x + :y]` lambda; `[[x] [line] [line]]` procedure text.
@@ -136,8 +154,7 @@ Checkpoints (commit, push, tick here and in PLAN at each):
         `LOGOLIB/X.LG`, buried library procedures (see "Resume here").
   - [x] **Loops as C primitives** (2026-12-09): `FOR FOREACH WHILE UNTIL
         DO.WHILE DO.UNTIL`, see "Resume here".
-  - [ ] **5d-3 The library**: `MAP MAP.SE FILTER FIND REDUCE REMOVE REMDUP
-        COMBINE TRANSFER CASCADE`, tests compared with UCBLogo behaviour.
+  - [x] **5d-3 The library** (2026-12-09), see "Resume here".
 - [ ] **5e Wrap-up**: README command list, PLAN, benchmarks (e.g. `MAP`
       over 500 items, array fill/sum), size report.
 
@@ -186,6 +203,11 @@ Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
 - **Error messages:** UCBLogo names infix operators (`/ doesn't like 0`),
   shows the offending line after `in proc`, and shows the empty word as
   `||`. Ours: `quotient doesn't like 0`, no line. (Step 7 friendly errors.)
+- **A `TO` line with bad inputs:** UCBLogo reports it at once and runs the
+  body lines as instructions; ours reads the whole definition first and
+  then reports the error (safer at the keyboard).
+- **`(? 2)` / `(?REST 2)` forms** are not supported (`?2` works; `?REST`
+  is the rest of the first data input).
 - **Named-slot formals:** UCBLogo doesn't accept `[[:x] ...]`; ours
   strips the colon.
 - **Deliberate:** numbers are 32-bit floats (6 significant digits, UCBLogo
@@ -208,6 +230,7 @@ long copyrighted listings out of the repository.
 ## Backlog (not scheduled; pick when useful)
 
 Speed (keep the 20% bar for risky changes, tests first):
+- `MAP`/`FILTER` in C (like FOREACH): ~2x faster than the Logo library.
 - `FOR` overhead ~0.85 ms per round (general number maths in loop_step):
   a small-integer fast path; `WHILE` re-evaluates its condition list.
 - Faster lines: VERA FX line helper, or assembly Bresenham with VERA

@@ -1,0 +1,9 @@
+; POP stackname
+; Outputs the first member of the list in the variable stackname and
+; removes it from the list.
+
+to pop :pop.name
+localmake "pop.first first thing :pop.name
+make :pop.name bf thing :pop.name
+output :pop.first
+end

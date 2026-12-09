@@ -1,0 +1,6 @@
+; CASCADE.2 endtest template1 start1 template2 start2
+; CASCADE with two template/start pairs (five inputs by default).
+
+to cascade.2 :c2.end :c2.temp1 :c2.start1 :c2.temp2 :c2.start2
+output (cascade :c2.end :c2.temp1 :c2.start1 :c2.temp2 :c2.start2)
+end

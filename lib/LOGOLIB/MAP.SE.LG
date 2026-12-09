@@ -1,0 +1,12 @@
+; MAP.SE template data         (MAP.SE template data1 data2 ...)
+; Like MAP, but the results are joined with SENTENCE: a list result adds
+; its members, a word adds itself, an empty list adds nothing.
+;   map.se [list ? ?] [a b]                  -> [a a b b]
+
+to map.se :map.se.template [:map.se.lists] 2
+localmake "map.se.out []
+foreach lib.collect :map.se.template :map.se.lists [
+  ifelse listp ? [foreach reverse ? [make "map.se.out fput ? :map.se.out]] ~
+                 [make "map.se.out fput ? :map.se.out]]
+output :map.se.out
+end

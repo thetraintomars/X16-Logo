@@ -29,6 +29,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/number.h"
 #include "core/parse.h"
 #include "core/word.h"
 #include "prims/prims.h"
@@ -166,17 +167,79 @@ obj template_prepare(obj t, uint8_t n)
     } else {
         err_bad_input(t);
     }
-    if (IS_FIX(proc)) {
+    uint8_t dflt;
+    procref_arity(proc, &dflt, &min, &max);
+    if (IS_FIX(proc))
         cur_prim = (uint8_t)fixval(proc);
-        min = prims[cur_prim].min;
-        max = prims[cur_prim].max;
-    } else {
-        min = max = node_extra(proc) & PF_NARGS;
-    }
     if (n < min)
         err_not_enough(proc);
     if (n > max)
         err_too_many(proc);
     UNPROTECT(1);
     return proc;
+}
+
+/* ---- calls of procedures with optional / rest inputs ------------------ */
+
+/* A call of a PF_VAR procedure with the pargc inputs in pargs: arrange
+   pargs to match its input names (missing optional inputs UNBOUND, the
+   rest input a list), and output the MAKE trees that give the missing
+   optional inputs their defaults, to run before the body (NIL if none).
+   Missing inputs are always the last optional ones, so the trees are a
+   tail of the list for all of them, which is built once per defgen. */
+BANKED_ENTRY obj vararg_setup_impl(obj p)
+{
+    obj formals = car(node_b(p));
+    obj vinfo = car(formals);
+    uint8_t nreq = (uint8_t)(fixval(car(vinfo)) & 31);
+    uint8_t nopt = 0, rest = 0;
+    for (obj i = cdr(formals); i != NIL; i = cdr(i))
+        if (is_cons(car(i))) {
+            if (cdr(car(i)) == NIL)
+                rest = 1;
+            else
+                ++nopt;
+        }
+    uint8_t n = pargc, k = (uint8_t)(nreq + nopt);
+    if (rest) {
+        lbuild lb;
+        lb_init(&lb);
+        PROTECT(lb.head);
+        for (uint8_t i = k; i < n; ++i)
+            lb_add(&lb, pargs[i]);
+        UNPROTECT(1);
+        pargs[k] = lb.head;
+    }
+    for (uint8_t i = n; i < k; ++i)
+        pargs[i] = UNBOUND;   /* given by the default below */
+    pargc = (uint8_t)(k + rest);
+    if (n >= k)
+        return NIL;
+
+    obj dc = cdr(cdr(vinfo));
+    if (dc == NIL || car(dc) != mkfix((int16_t)defgen)) {
+        lbuild d;
+        lb_init(&d);
+        PROTECT(d.head);
+        obj w_make = intern_cstr("make");
+        char buf[WORD_MAX + 1];
+        for (obj i = cdr(formals); i != NIL; i = cdr(i)) {
+            obj x = car(i);
+            if (!is_cons(x) || cdr(x) == NIL)
+                continue;
+            /* make "name expression */
+            buf[0] = '"';
+            uint8_t len = word_text(car(x), buf + 1);
+            obj toks = cons(intern(buf, (uint8_t)(len + 1)), cdr(x));
+            toks = cons(w_make, toks);
+            lb_add(&d, car(treeify_list(toks)));
+        }
+        dc = cons(mkfix((int16_t)defgen), d.head);
+        node_set_b(cdr(vinfo), dc);
+        UNPROTECT(1);
+    }
+    obj t = cdr(dc);
+    for (uint8_t i = (uint8_t)(n - nreq); i > 0; --i)
+        t = cdr(t);
+    return t;
 }

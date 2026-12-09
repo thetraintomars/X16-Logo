@@ -1,0 +1,9 @@
+; FIND template data
+; Outputs the first member of a list (or character of a word) for which
+; the template outputs TRUE, or [] if there is none.
+;   find [? > 2] [1 5 2 7]                   -> 5
+
+to find :find.template :find.data
+foreach :find.data [if invoke :find.template ? [output ?]]
+output []
+end

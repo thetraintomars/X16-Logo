@@ -58,6 +58,12 @@ __attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
     return FAR(BANK_DATA2, list_to_array_impl(list, origin));
 }
 
+obj vararg_setup_impl(obj proc);
+__attribute__((noinline)) obj vararg_setup(obj proc)
+{
+    return FAR(BANK_LOOPS, vararg_setup_impl(proc));
+}
+
 /* library autoload (repl.c): the procedure for word, or NIL */
 obj autoload_impl(obj word);
 __attribute__((noinline)) obj proc_autoload(obj word)

@@ -3,6 +3,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/parse.h"
 #include "core/number.h"
 #include "core/printer.h"
 #include "core/word.h"
@@ -128,6 +129,9 @@ const struct prim prims[] = {
     /* variables */
     PRIM("make", p_make, 2, 2, 2),
     PRIM("thing", p_thing, 1, 1, 1),
+    PRIM("localmake", p_localmake, 2, 2, 2),
+    PRIM("name", p_name, 2, 2, 2),
+    PRIM("ignore", p_ignore, 1, 1, 1),
     PRIM("local", p_local, 1, 1, REST),
     PRIM("namep", p_namep, 1, 1, 1),
     PRIM("name?", p_namep, 1, 1, 1),
@@ -221,6 +225,29 @@ void prims_init(void)
 }
 
 /* ---- helpers --------------------------------------------------------- */
+
+/* default, minimum and maximum inputs of a primitive or procedure (for
+   PF_VAR procedures from vinfo, see proc_define_impl in parse.c) */
+void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
+{
+    if (IS_FIX(p)) {
+        const struct prim *pr = &prims[fixval(p)];
+        *dflt = pr->dflt;
+        *min = pr->min;
+        *max = pr->max;
+        return;
+    }
+    uint8_t e = node_extra(p);
+    if (!(e & PF_VAR)) {
+        *dflt = *min = *max = e & PF_NARGS;
+        return;
+    }
+    obj vinfo = car(car(node_b(p)));
+    uint16_t a = (uint16_t)fixval(car(vinfo));
+    *min = (uint8_t)(a & 31);
+    *dflt = (uint8_t)(a >> 5);
+    *max = (uint8_t)fixval(car(cdr(vinfo)));
+}
 
 obj truth_obj(bool b) { return b ? w_true : w_false; }
 

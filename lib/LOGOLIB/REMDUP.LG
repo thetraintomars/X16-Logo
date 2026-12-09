@@ -1,0 +1,8 @@
+; REMDUP data
+; Outputs the data (a list or word) with repeated members (characters)
+; removed; of equal members, the rightmost is kept.
+;   remdup [a b a c b]                       -> [a c b]
+
+to remdup :remdup.data
+output filter [not memberp ? ?rest] :remdup.data
+end

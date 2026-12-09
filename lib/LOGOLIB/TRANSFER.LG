@@ -1,0 +1,17 @@
+; TRANSFER endtest template inbasket
+; Moves the members of the inbasket, one at a time, into an outbasket
+; (at first []): each round the template's value is the new outbasket.
+; In the templates, ?IN is the current member and ?OUT the outbasket.
+; Endtest [] means use the whole inbasket; otherwise it is a template
+; that stops the transfer (before ?IN is used) when it outputs TRUE.
+;   transfer [] [fput ?in ?out] [a b c]      -> [c b a]
+
+to transfer :transfer.end :transfer.template :transfer.in
+local [?in ?out]
+make "?out []
+foreach :transfer.in [
+  make "?in ?
+  if not emptyp :transfer.end [if apply :transfer.end [] [output :?out]]
+  make "?out apply :transfer.template []]
+output :?out
+end

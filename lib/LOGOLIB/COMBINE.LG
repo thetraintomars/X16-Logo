@@ -1,0 +1,7 @@
+; COMBINE thing1 thing2
+; WORD thing1 thing2 if thing2 is a word, else FPUT thing1 thing2.
+
+to combine :combine.this :combine.those
+if wordp :combine.those [output word :combine.this :combine.those]
+output fput :combine.this :combine.those
+end

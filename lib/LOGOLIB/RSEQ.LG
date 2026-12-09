@@ -1,0 +1,10 @@
+; RSEQ from to count
+; Outputs a list of COUNT numbers evenly spaced from FROM to TO.
+;   rseq 0 1 5                               -> [0 0.25 0.5 0.75 1]
+
+to rseq :rseq.from :rseq.to :rseq.count
+localmake "rseq.out []
+for (list "rseq.i :rseq.count - 1 0) [
+  make "rseq.out fput :rseq.from + :rseq.i * (:rseq.to - :rseq.from) / (:rseq.count - 1) :rseq.out]
+output :rseq.out
+end

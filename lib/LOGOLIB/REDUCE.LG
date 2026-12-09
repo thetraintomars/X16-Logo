@@ -1,0 +1,13 @@
+; REDUCE template data
+; Combines the members of the data with a two-input template, from the
+; right: the template gets the next-to-last and last members first, then
+; each earlier member with the result so far. One member: that member.
+;   reduce "sum [1 2 3]                       -> 6
+;   reduce [?1 - ?2] [10 3 2]                 -> 9  (10 - (3 - 2))
+
+to reduce :reduce.template :reduce.data
+localmake "reduce.out last :reduce.data
+foreach reverse butlast :reduce.data [
+  make "reduce.out (invoke :reduce.template ? :reduce.out)]
+output :reduce.out
+end

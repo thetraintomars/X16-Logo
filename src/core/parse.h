@@ -17,7 +17,11 @@ obj  proc_cache(obj proc);   /* (binds . trees), rebuilt when defgen changes */
    X's procedure or NIL (repl.c, through far.c) */
 obj proc_autoload(obj word);
 
-/* arity of a procref (primitive fixnum or T_PROC) */
+/* PF_VAR procedures: arrange pargs for a call; outputs the default-value
+   trees to run first, or NIL (prims/template.c, through far.c) */
+obj vararg_setup(obj proc);
+
+/* arity of a procref (primitive fixnum or T_PROC; resident, table.c) */
 void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max);
 
 #endif

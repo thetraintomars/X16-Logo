@@ -1,0 +1,43 @@
+; CASCADE endtest template startvalue
+; (CASCADE endtest template1 start1 template2 start2 ... [finaltemplate])
+; Applies the template repeatedly: first to the start value, then to its
+; own last result. Endtest is a number of times, or a template that
+; stops the cascade when it outputs TRUE (tested before each round).
+; With several template/start pairs, each round applies every template
+; to all the current values (?1 ?2 ...). The output is the last value of
+; the first template, or the final template applied to the last values.
+; In the templates, # is the round number (1, 2, ...).
+;   cascade 5 [lput # ?] []                  -> [1 2 3 4 5]
+;   cascade [? > 100] [? * 2] 1              -> 128
+;   (cascade 5 [?1 + ?2] 1 [?1] 0)           -> 8 (Fibonacci)
+
+to cascade :cascade.end [:cascade.inputs] 3
+local [cascade.temps cascade.vals cascade.final #]
+make "cascade.temps []
+make "cascade.vals []
+make "cascade.final []
+while [not emptyp :cascade.inputs] [
+  ifelse emptyp bf :cascade.inputs [
+    make "cascade.final first :cascade.inputs
+    make "cascade.inputs []] [
+    make "cascade.temps lput first :cascade.inputs :cascade.temps
+    make "cascade.vals lput first bf :cascade.inputs :cascade.vals
+    make "cascade.inputs bf bf :cascade.inputs]]
+make "# 0
+while [cascade.more] [
+  make "# :# + 1
+  make "cascade.vals cascade.round :cascade.temps]
+if emptyp :cascade.final [output first :cascade.vals]
+output apply :cascade.final :cascade.vals
+end
+
+to cascade.more
+if numberp :cascade.end [output :# < :cascade.end]
+output not apply :cascade.end :cascade.vals
+end
+
+; every template applied to the current values
+to cascade.round :cascade.left
+if emptyp :cascade.left [output []]
+output fput (apply first :cascade.left :cascade.vals) cascade.round bf :cascade.left
+end

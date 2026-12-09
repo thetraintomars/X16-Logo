@@ -32,7 +32,9 @@
  * Instruction lists are parsed when first run, as UCBLogo does (a body
  * that never runs can't give an error).
  *   FOREACH: f1 template, f2 data lists (a private list of lists),
- *            f3 count (#), f4 binding of #, f5 its old value, f6 n
+ *            f3 count (#), f4 binding of #, f5 its old value, f6 n,
+ *            f0 binding of ?REST (the rest of the first data list; a
+ *            list of characters for a word), f7 its old value
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank8.text" rodata = ".bank8.rodata"
@@ -164,8 +166,10 @@ static uint8_t finish(uint8_t ph)
 {
     if (ph == PH_FOR_EXPR || ph == PH_FOR_BODY)
         node_set_a(get(F1), get(F2));
-    else if (ph == PH_EACH)
+    else if (ph == PH_EACH) {
         node_set_a(get(F4), get(F5));
+        node_set_a(get(F0), get(F7));
+    }
     sp -= FRAME;
     return LA_DONE;
 }
@@ -243,7 +247,8 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         pargc = n;
         obj count = mkfix((int16_t)(fixval(get(F3)) + 1));
         put(F3, count);
-        node_set_a(get(F4), count);   /* # */
+        node_set_a(get(F4), count);              /* # */
+        node_set_a(get(F0), car(get(F2)));       /* ?REST */
         loop_arg = template_prepare(get(F1), n);
         return LA_CALL;
     }
@@ -315,6 +320,11 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         put(F5, node_a(hash));
         eval_local(intern("#", 1));   /* see FOR */
         node_set_a(hash, get(F5));
+        obj rest = word_bind(intern("?rest", 5));
+        put(F0, rest);
+        put(F7, node_a(rest));
+        eval_local(intern("?rest", 5));
+        node_set_a(rest, get(F7));
         put(F3, mkfix(0));
         put(F6, mkfix(n));
         put(PHASE, mkfix(PH_EACH));

@@ -166,6 +166,9 @@ obj p_show(void);
 
 obj p_make(void);
 obj p_thing(void);
+obj p_localmake(void);
+obj p_name(void);
+obj p_ignore(void);
 obj p_local(void);
 obj p_namep(void);
 obj p_repcount(void);
