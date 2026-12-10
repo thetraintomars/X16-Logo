@@ -22,7 +22,9 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            "loop_start", "loop_step",
            "num_parse", "num_format",
            "proc_autoload", "vararg_setup",
-           "test_get", "catch_start", "unwind_to", "throw_find", "catch_error", "catch_wanted"}
+           "test_get", "catch_start", "unwind_to", "throw_find", "catch_error", "catch_wanted",
+           "err_stopped", "snd_shutdown_x16",
+           "bg_irq"}  # bg_irq: the sound interrupt stub (src/hal/x16/sndirq.s)
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 

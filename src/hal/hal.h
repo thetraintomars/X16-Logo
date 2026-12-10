@@ -131,12 +131,26 @@ void spr_heading(uint8_t k);
 /* PSG frequency word = Hz * 2^17 / 48828.125 = Hz * 2.68435, taken as
    Hz * 2749 / 1024 (0.008% sharp); the host uses it for the checksum */
 #define SND_FREQ_WORD(hz) ((uint16_t)(((uint32_t)(hz) * 2749u) >> 10))
+/* X16: snd_tone, snd_off and the snd_bg_* / snd_quiet calls below are
+   in code bank 11 (BANK_SOUND): call them from there or through FARV */
 void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume /*0-63*/);
 void snd_off(uint8_t voice);
 /* Test builds: a running checksum of every PSG register write (on the
    X16 read back from VRAM), printed as "sound XXXXXXXX" after a run so
    golden tests check sound on both builds; 0 if nothing was played. */
 uint32_t snd_checksum(void);
+
+/* The background queue (BGTONE): notes played one after another on
+   voice SND_BG_VOICE by the 60 Hz interrupt while the program runs on.
+   snd_bg_add queues hz (0: a rest) for ticks (>= 1) 60ths, false if
+   the queue is full; snd_bg_busy is true until the last note has ended;
+   snd_quiet empties the queue and silences the voice. On the host the
+   queue plays only while hal_wait_ticks waits, one tick at a time. */
+#define SND_BG_VOICE 1
+#define SND_VOLUME   63
+bool snd_bg_add(uint16_t hz, uint16_t ticks);
+bool snd_bg_busy(void);
+void snd_quiet(void);
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

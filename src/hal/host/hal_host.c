@@ -175,7 +175,14 @@ void hal_file_close(void)
 }
 
 /* ---- timing ---------------------------------------------------------- */
-void hal_wait_ticks(uint16_t ticks) { (void)ticks; } /* tests run at full speed */
+/* tests run at full speed: no real waiting, but the background sound
+   queue advances by the ticks waited (snd_bg_tick) */
+static void snd_bg_tick(void);
+void hal_wait_ticks(uint16_t ticks)
+{
+    while (ticks--)
+        snd_bg_tick();
+}
 
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return bank_count; }
@@ -284,6 +291,52 @@ void snd_off(uint8_t voice)
 }
 
 uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
+
+/* the background queue, as src/hal/x16/sndirq.s plays it each VSYNC; the
+   interrupt's register writes are not in the checksum on either build */
+#define BGQ_SIZE 16
+static uint16_t bgq_hz[BGQ_SIZE], bgq_ticks[BGQ_SIZE];
+static uint8_t bgq_head, bgq_tail;
+static uint16_t bg_ticks;
+static bool bg_busy;
+
+bool snd_bg_add(uint16_t hz, uint16_t ticks)
+{
+    uint8_t next = (uint8_t)((bgq_tail + 1) % BGQ_SIZE);
+    if (next == bgq_head)
+        return false;
+    bgq_hz[bgq_tail] = hz;
+    bgq_ticks[bgq_tail] = ticks;
+    bgq_tail = next;
+    return true;
+}
+
+bool snd_bg_busy(void) { return bgq_head != bgq_tail || bg_busy; }
+
+void snd_quiet(void)
+{
+    bgq_head = bgq_tail;
+    bg_ticks = 0;
+    bg_busy = false;
+    snd_off(SND_BG_VOICE);
+}
+
+static void snd_bg_tick(void)
+{
+    if (bg_ticks && --bg_ticks)
+        return;
+    if (bgq_head != bgq_tail) {
+        if (trace_snd)
+            printf("[bg hz=%u ticks=%u]\n", bgq_hz[bgq_head], bgq_ticks[bgq_head]);
+        bg_ticks = bgq_ticks[bgq_head];
+        bg_busy = true;
+        bgq_head = (uint8_t)((bgq_head + 1) % BGQ_SIZE);
+    } else if (bg_busy) {
+        if (trace_snd)
+            printf("[bg off]\n");
+        bg_busy = false;
+    }
+}
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void) { return "HOST"; }

@@ -317,6 +317,9 @@ another language (see §11, Forth), and free of GC interactions.
         10 5,963 (bank 5: turtle sprites, 4,608). Heap: 7,170 free nodes
         at the 216 KB minimum, 31,746 at 512 KB and up.
 - [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
+      *Progress (2026-12-10):* 6a `TONE` (blocking, as UCBLogo) and
+      6b `BGTONE QUIET SOUNDP` (queue played by the VSYNC interrupt,
+      golden RAM) done, code bank 11; see NEXT.md. FM `PLAY` to do.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.

@@ -1,0 +1,50 @@
+; BGTONE pitch duration: queued, played by the 60 Hz interrupt on PSG
+; voice 1 while the program runs on. SOUNDP is TRUE until the last note
+; ends; QUIET empties the queue. Notes are long enough that the program
+; between them takes far less than a note (the X16 runs in real time;
+; the host queue only advances while WAIT waits).
+print soundp
+bgtone 440 30
+print soundp
+wait 45
+print soundp
+; a tune longer than the queue: BGTONE waits for room, then returns
+to tune :n
+repeat :n [bgtone 200 + 20 * repcount 3]
+end
+tune 20
+print sound?
+wait 60
+print soundp
+; rests (pitch 0) count as playing
+bgtone 0 30
+print soundp
+wait 40
+print soundp
+; QUIET stops at once
+bgtone 330 600
+bgtone 440 600
+print soundp
+quiet
+print soundp
+; TONE (voice 0) blocks while the queue plays on
+bgtone 262 40
+tone 392 10
+print soundp
+wait 40
+print soundp
+; drawing while the queue plays: the interrupt must put VERA's address
+; and the RAM bank back (the screen checksum must match the host's)
+bgtone 262 20
+bgtone 330 20
+bgtone 392 20
+repeat 36 [fd 60 bk 60 rt 10]
+quiet
+bgtone 440 0
+print soundp
+bgtone -1 5
+bgtone 24412 5
+bgtone 440 65536
+bgtone 440.5 5
+bgtone "a 5
+quiet

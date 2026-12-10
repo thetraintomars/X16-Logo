@@ -1,4 +1,5 @@
 /* error.c — error message construction. Messages follow UCBLogo wording. */
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/eval.h"
 #include "core/heap.h"
@@ -79,6 +80,7 @@ void err_simple(uint8_t code, const char *msg)
    its errors can still be stopped. */
 void err_stopped(void)
 {
+    FARV(BANK_SOUND, snd_quiet());   /* also stop BGTONE's queued notes */
     err_begin();
     err_code = 16;
     err_catchable = false;

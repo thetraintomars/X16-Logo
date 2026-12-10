@@ -2,6 +2,11 @@
 #ifndef MEMMAP_H
 #define MEMMAP_H
 
+/* golden RAM $0400-$07FF (low RAM the KERNAL leaves free):
+   $0400-$045A  background sound queue and its interrupt's variables
+                (src/hal/x16/sndirq.s) */
+#define GOLDEN_SOUND 0x0400
+
 /* bank 0: KERNAL */
 #define CODE_BANK0     1    /* code banks 1-11 (see bank.h), from LOGO.BNK */
 #define CODE_BANKS_MAX 11

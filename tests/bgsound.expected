@@ -1,0 +1,20 @@
+false
+true
+false
+tune defined
+true
+false
+true
+false
+true
+false
+true
+false
+false
+bgtone doesn't like -1 as input
+bgtone doesn't like 24412 as input
+bgtone doesn't like 65536 as input
+bgtone doesn't like 440.5 as input
+bgtone doesn't like a as input
+screen 3be0079d
+sound 0b000161

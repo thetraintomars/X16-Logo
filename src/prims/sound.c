@@ -1,5 +1,5 @@
 /*
- * sound.c — TONE and WAIT. Code bank BANK_SOUND.
+ * sound.c — TONE BGTONE QUIET SOUNDP WAIT. Code bank BANK_SOUND.
  *
  * TONE pitch duration plays a square wave of pitch Hz on PSG voice 0 for
  * duration 60ths of a second and returns when it ends, as in UCBLogo
@@ -8,7 +8,15 @@
  * fractions and does nothing if either input is 0 or less. Pitches above
  * SND_MAX_HZ (inaudible) play as SND_MAX_HZ.
  *
- * Both wait a tick at a time and check the STOP key at each, so a long
+ * BGTONE pitch duration queues the note and returns at once; the 60 Hz
+ * interrupt plays queued notes one after another on PSG voice 1 (so
+ * they never clash with TONE's voice 0) while the program runs on.
+ * Pitch 0 is a rest. Up to 15 notes wait in the queue; when it is full,
+ * BGTONE waits for room. QUIET empties the queue and silences it, as
+ * does the STOP key; SOUNDP is TRUE until the last queued note ends.
+ * These are ours: UCBLogo has only the blocking TONE.
+ *
+ * TONE and WAIT wait a tick at a time and check the STOP key at each, so a long
  * WAIT or TONE can be stopped; TONE turns its voice off first.
  */
 #if defined(HAL_X16)
@@ -21,7 +29,6 @@
 #include "prims/prims.h"
 
 #define TONE_VOICE  0
-#define TONE_VOLUME 63
 
 /* input i as a whole number, fractions dropped (UCBLogo's TONE) */
 static int32_t arg_trunc(uint8_t i)
@@ -57,7 +64,7 @@ obj p_tone(void)
         return NOVALUE;
     if (hz > SND_MAX_HZ)
         hz = SND_MAX_HZ;
-    snd_tone(TONE_VOICE, (uint16_t)hz, TONE_VOLUME);
+    snd_tone(TONE_VOICE, (uint16_t)hz, SND_VOLUME);
     bool stopped = wait_ticks(ticks);
     snd_off(TONE_VOICE);
     if (stopped)
@@ -74,3 +81,27 @@ obj p_wait(void)
         err_stopped();
     return NOVALUE;
 }
+
+obj p_bgtone(void)
+{
+    int32_t hz = arg_int(0);
+    int32_t ticks = arg_int(1);
+    if (hz < 0 || hz > SND_MAX_HZ)
+        err_bad_input(pargs[0]);
+    if (ticks < 0 || ticks > 65535)
+        err_bad_input(pargs[1]);
+    if (ticks == 0)
+        return NOVALUE;
+    while (!snd_bg_add((uint16_t)hz, (uint16_t)ticks))
+        if (wait_ticks(1))   /* queue full: wait for room */
+            err_stopped();
+    return NOVALUE;
+}
+
+obj p_quiet(void)
+{
+    snd_quiet();
+    return NOVALUE;
+}
+
+obj p_soundp(void) { return truth_obj(snd_bg_busy()); }

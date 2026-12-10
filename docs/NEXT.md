@@ -2,7 +2,7 @@
 
 Working log of what to do next; the roadmap and history are in
 [PLAN.md](PLAN.md) §8. Updated 2026-12-09: Step 5 complete; all tests
-pass on host and x16emu 2 MB / 512 KB. Next: Step 6 (sound).
+pass on host and x16emu 2 MB / 512 KB. Step 6 (sound): 6a, 6b done; next FM `PLAY`.
 
 ## Resume here
 
@@ -191,10 +191,34 @@ on host and x16emu (2 MB, 512 KB, 224 KB). Stack now banks 12-19, heap
 *Needs Tim's ear:* `make run`, then `tone 440 60` and
 `repeat 8 [tone 220 * repcount 10]`.
 
+**Done 2026-12-10: 6b background sound queue.** Tim chose: `TONE`
+stays blocking (UCBLogo); new `BGTONE pitch 60ths` queues (pitch 0 is a
+rest; integer inputs, 0-24,411 Hz, 0-65,535 ticks), `QUIET` empties the
+queue, `SOUNDP`/`SOUND?` is TRUE until the last note ends; the STOP key
+also quiets it. Played on PSG voice 1 (TONE uses voice 0, so they mix)
+by the 60 Hz VSYNC interrupt: `src/hal/x16/sndirq.s`, a 16-entry ring
+(15 usable; a full queue makes BGTONE wait) in **golden RAM $0400-$045A**
+(first use of it; memmap.h). Resident cost is only the interrupt stub
+(maps bank 11 in, calls `bg_tick` there, puts the bank back) and the
+remove routine; installed by the first BGTONE (`hal_init` runs before
+the code banks are loaded). The handler saves VERA CTRL and port 0's
+address. The X16 sound HAL is now mostly in bank 11
+(`src/hal/x16/sndbank.c`); `err_stopped` and `snd_shutdown_x16` reach it
+through FARV (both added to check_banks' ALLOWED). Host build simulates
+the queue, advanced by `hal_wait_ticks`, so `tests/bgsound.lg` (timing
+via SOUNDP, full queue, rests, QUIET, drawing while playing) gives the
+same output on both. Checked by recording x16emu's audio (`-wav`,
+without `-sound none`) and measuring it: notes, rest and lengths exact
+to the tick, voice silenced at the end, also while the turtle draws.
+C stack room 1,660 bytes (test build 1,462); bank 11 1,766 bytes.
+*Needs Tim's ear:* `bgtone 262 20 bgtone 330 20 bgtone 392 40
+repeat 36 [fd 60 bk 60 rt 10]`.
+
 **Step 5 is complete (2026-12-09).** Next, in order:
-1. Step 6 — Sound (PLAN §8): PSG `TONE`, FM `PLAY`, background queue.
-   Its code goes in a new bank 11 (bank.h, memmap.h, logo.ld, Makefile;
-   minimum RAM 224 KB). Watch low RAM: C stack room is 1,826 bytes.
+1. Step 6 — Sound (PLAN §8): 6a `TONE` and 6b `BGTONE` queue done;
+   next FM `PLAY [C4 E4 G4]`/`INSTRUMENT` (ROM AUDIO bank via JSRFAR,
+   or YM2151 registers directly — not from the interrupt), then the
+   wrap-up (PLAN entry, README). Code bank 11 has 6.4 KB free.
 2. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
    in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;
    Forth as a separate language project).
