@@ -195,6 +195,8 @@ const struct prim prims[] = {
     SND("quiet", p_quiet, 0, 0, 0),
     SND("soundp", p_soundp, 0, 0, 0),
     SND("sound?", p_soundp, 0, 0, 0),
+    SND("play", p_play, 1, 1, 1),
+    SND("instrument", p_instrument, 1, 1, 1),
     PRIM("bye", p_bye, 0, 0, 0),
 
     /* turtle graphics */

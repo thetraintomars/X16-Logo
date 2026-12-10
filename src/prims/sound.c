@@ -1,5 +1,6 @@
 /*
- * sound.c — TONE BGTONE QUIET SOUNDP WAIT. Code bank BANK_SOUND.
+ * sound.c — TONE BGTONE QUIET SOUNDP PLAY INSTRUMENT WAIT. Code bank
+ * BANK_SOUND.
  *
  * TONE pitch duration plays a square wave of pitch Hz on PSG voice 0 for
  * duration 60ths of a second and returns when it ends, as in UCBLogo
@@ -16,6 +17,14 @@
  * does the STOP key; SOUNDP is TRUE until the last queued note ends.
  * These are ours: UCBLogo has only the blocking TONE.
  *
+ * PLAY notes plays a tune on the YM2151 (FM channel 0) and returns when
+ * it ends: notes is a word, or a list of words joined with spaces, in
+ * X16 BASIC's FMPLAY notation (e.g. [t120 o4 l8 c d e f g2 r4 >c],
+ * see the X16 Programmer's Reference Guide), played by the ROM's own
+ * player. Letters are made capitals for it. Up to 255 characters.
+ * INSTRUMENT n loads ROM instrument n (0-162, as BASIC's FMINST) for
+ * PLAY. Both are ours (UCBLogo has no FM).
+ *
  * TONE and WAIT wait a tick at a time and check the STOP key at each, so a long
  * WAIT or TONE can be stopped; TONE turns its voice off first.
  */
@@ -24,7 +33,9 @@
 #endif
 
 #include "core/error.h"
+#include "core/heap.h"
 #include "core/number.h"
+#include "core/printer.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
 
@@ -105,3 +116,54 @@ obj p_quiet(void)
 }
 
 obj p_soundp(void) { return truth_obj(snd_bg_busy()); }
+
+/* add word w's text to PLAY's string at len, in capitals; the new length */
+static uint16_t play_add(char *buf, uint16_t len, obj w)
+{
+    if (!is_wordlike(w))
+        err_bad_input(pargs[0]);
+    uint8_t n = obj_text(w, buf + len);
+    for (uint8_t i = 0; i < n; ++i) {
+        char c = buf[len + i];
+        if (c >= 'a' && c <= 'z')
+            buf[len + i] = (char)(c - 'a' + 'A');
+    }
+    return len + n;
+}
+
+obj p_play(void)
+{
+    char *buf = fm_text();
+    uint16_t len = 0;
+    obj x = pargs[0];
+    if (is_list(x)) {
+        for (; x != NIL; x = cdr(x)) {
+            if (len)
+                buf[len++] = ' ';
+            len = play_add(buf, len, car(x));
+            if (len > FM_TEXT_MAX)
+                err_bad_input(pargs[0]);   /* too long */
+        }
+    } else {
+        len = play_add(buf, 0, x);
+    }
+    if (len > FM_TEXT_MAX)
+        err_bad_input(pargs[0]);
+    if (len == 0)
+        return NOVALUE;
+    fm_play((uint8_t)len);
+    if (hal_stop_key()) {   /* the ROM player stops early on STOP too */
+        fm_stop();
+        err_stopped();
+    }
+    return NOVALUE;
+}
+
+obj p_instrument(void)
+{
+    int32_t n = arg_int(0);
+    if (n < 0 || n >= FM_PATCHES)
+        err_bad_input(pargs[0]);
+    fm_patch_load((uint8_t)n);
+    return NOVALUE;
+}

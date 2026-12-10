@@ -177,6 +177,27 @@ void hal_file_close(void)
 /* ---- timing ---------------------------------------------------------- */
 /* tests run at full speed: no real waiting, but the background sound
    queue advances by the ticks waited (snd_bg_tick) */
+static char fm_buf[FM_TEXT_MAX + 256];
+char *fm_text(void) { return fm_buf; }
+
+void fm_play(uint8_t len)
+{
+    if (trace_snd)
+        printf("[fm play \"%.*s\"]\n", len, fm_buf);
+}
+
+void fm_patch_load(uint8_t patch)
+{
+    if (trace_snd)
+        printf("[fm patch %u]\n", patch);
+}
+
+void fm_stop(void)
+{
+    if (trace_snd)
+        printf("[fm release]\n");
+}
+
 static void snd_bg_tick(void);
 void hal_wait_ticks(uint16_t ticks)
 {

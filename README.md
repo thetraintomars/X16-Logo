@@ -9,11 +9,12 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
-> **Status:** Steps 1–5 of 9 are done: the interpreter core, turtle
-> graphics, and the word, list, array and property-list primitives with
-> the Logo library, all checked against UCBLogo 6.2.5. The same tests pass
-> on the X16 (emulator, 512 KB and 2 MB) as in the host build. Next: sound
-> (Step 6). See [docs/PLAN.md](docs/PLAN.md) for the architecture and
+> **Status:** Steps 1–6 of 9 are done: the interpreter core, turtle
+> graphics, the word, list, array and property-list primitives with the
+> Logo library (checked against UCBLogo 6.2.5), and sound (PSG tones, a
+> background queue, FM tunes). The same tests pass on the X16 (emulator,
+> 512 KB and 2 MB) as in the host build. Next: the editor, SAVE/LOAD and
+> friendlier errors (Step 7). See [docs/PLAN.md](docs/PLAN.md) for the architecture and
 > roadmap, and [docs/UCBLOGO.md](docs/UCBLOGO.md) for where X16 Logo
 > differs from UCBLogo.
 
@@ -59,7 +60,7 @@ end
 | Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` |
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?` |
-| Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?` |
+| Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?`; `PLAY [t120 o4 l8 c d e f g2]` (YM2151 FM, X16 BASIC `FMPLAY` notation, waits until the tune ends), `INSTRUMENT n` (ROM patch 0-162, as `FMINST`) |
 | Memory | `RECYCLE NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 

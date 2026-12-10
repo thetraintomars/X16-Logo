@@ -1,0 +1,21 @@
+; PLAY (YM2151 FM channel 0, X16 BASIC FMPLAY notation) and INSTRUMENT.
+; The host only checks the inputs; on the X16 these really play (check
+; by ear, or record x16emu's audio with -wav). Short and fast here.
+play [t240 o4 l32 c e g >c]
+play "|T240 L32 <C D E|
+play []
+play "
+instrument 0
+instrument 162
+play [l32 c d]
+instrument 163
+instrument -1
+instrument "piano
+play [l32 [c] d]
+play {c d}
+to many :n
+output ifelse :n = 0 [[]] [fput "cdefgab many :n - 1]
+end
+play many 40
+play many 31
+print "done

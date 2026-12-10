@@ -7,6 +7,7 @@
 #pragma clang section text = ".bank11.text" rodata = ".bank11.rodata"
 #endif
 
+#include "core/memmap.h"
 #include "hal/hal.h"
 #include "sound.h"
 #include "vera.h"
@@ -85,3 +86,14 @@ void snd_quiet(void)
     __asm__ volatile("cli");
     snd_off(SND_BG_VOICE);
 }
+
+/* ---- FM (fm.s) ------------------------------------------------------- */
+
+void fm_play_text(uint8_t channel, uint8_t len);
+void fm_patch(uint8_t channel, uint8_t patch);
+void fm_release(uint8_t channel);
+
+char *fm_text(void) { return (char *)FM_TEXT; }
+void fm_play(uint8_t len) { fm_play_text(FM_CHANNEL, len); }
+void fm_patch_load(uint8_t patch) { fm_patch(FM_CHANNEL, patch); }
+void fm_stop(void) { fm_release(FM_CHANNEL); }

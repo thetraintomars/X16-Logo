@@ -1,0 +1,8 @@
+instrument doesn't like 163 as input
+instrument doesn't like -1 as input
+instrument doesn't like piano as input
+play doesn't like [l32 [c] d] as input
+play doesn't like {c d} as input
+many defined
+play doesn't like [cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefgab cdefg
+done

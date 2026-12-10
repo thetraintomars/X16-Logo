@@ -2,7 +2,7 @@
 
 Working log of what to do next; the roadmap and history are in
 [PLAN.md](PLAN.md) §8. Updated 2026-12-09: Step 5 complete; all tests
-pass on host and x16emu 2 MB / 512 KB. Step 6 (sound): 6a, 6b done; next FM `PLAY`.
+pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next: Step 7.
 
 ## Resume here
 
@@ -213,11 +213,36 @@ C stack room 1,660 bytes (test build 1,462); bank 11 1,766 bytes.
 *Heard by Tim 2026-12-10* (`bgtone 262 20 bgtone 330 20 bgtone 392
 40 repeat 36 [fd 60 bk 60 rt 10]`): plays while the turtle draws.
 
+**Done 2026-12-10: 6c FM `PLAY` and `INSTRUMENT`.** `PLAY notes` plays a
+word, or a list of words joined with spaces, in X16 BASIC's FMPLAY
+notation (`[t120 o4 l8 c d e f g2 r4 >c]`: tempo, octave, lengths, dots,
+sharps/flats, rests, volume...) through the ROM's own player
+(`bas_fmplaystring`) on FM channel 0, and returns when it ends (like
+TONE; the player also stops on the STOP key, then we release the note
+and report Stopping...). Letters go to capitals; up to 255 characters.
+`INSTRUMENT n` loads ROM patch 0-162 (`ym_loadpatch`, as FMINST).
+*Decision:* PLAN's `PLAY [C4 E4 G4]` would mean quarter notes in this
+notation, not octave 4; we use the X16's documented language rather
+than invent one. `src/hal/x16/fm.s` (bank 11) maps ROM bank 10 in via
+$01 and saves llvm-mos's callee-saved rc20-rc29 ($0E-$17, inside the
+KERNAL's r0-r15, which the ROM uses) in golden RAM $0460; the note
+string is in golden RAM $0500 (the ROM wants low RAM). Host: inputs
+checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
+(FFT): C4 E4 G4 quarter notes at 120 bpm 0.5 s each, rest, patch 64 at
+A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
+interrupt runs fine during the ROM player). Resident cost 32 bytes.
+
+**Step 6 is complete (2026-12-10).** Sizes: LOGO.PRG 33,793 bytes, C
+stack room 1,628 (test build ~1,430), bank 11 2,443 bytes. Benchmarks
+unchanged (nothing new runs unless sound is used: the interrupt is
+installed by the first BGTONE). Backlog: FM in the background
+(`BGPLAY`, queue FM notes from the interrupt with our own YM writes —
+the ROM player can't be called from the interrupt), chords
+(`bas_fmchordstring`), more channels/voices, PSG volume/waveform.
+
 **Step 5 is complete (2026-12-09).** Next, in order:
-1. Step 6 — Sound (PLAN §8): 6a `TONE` and 6b `BGTONE` queue done;
-   next FM `PLAY [C4 E4 G4]`/`INSTRUMENT` (ROM AUDIO bank via JSRFAR,
-   or YM2151 registers directly — not from the interrupt), then the
-   wrap-up (PLAN entry, README). Code bank 11 has 6.4 KB free.
+1. Step 7 (PLAN §8): editor, SAVE/LOAD, workspace primitives, file
+   streams, friendly errors. Code bank 11 (sound) has 5.7 KB free.
 2. On hold (Tim, 2026-12-09): the next speed step (evaluator inner loop
    in assembly, est. 1.5-2x; C MAP/FILTER/FIND/REDUCE ~2x for those;
    Forth as a separate language project).
@@ -231,6 +256,10 @@ C stack room 1,660 bytes (test build 1,462); bank 11 1,766 bytes.
 - The build fails if C stack room drops under 1 KB (now 1,199 bytes).
 
 ## Open checks (need a person at the emulator / real X16)
+
+- [ ] FM by ear (`make run`): `play [t120 o4 l8 c d e f g2]`, then
+      `instrument 64 play [o5 l4 a]`; and the STOP key during a long
+      `play [t60 l1 c d e f]` (should print Stopping... and go quiet).
 
 - [x] Line editor at the prompt (`make run`): keyboard confirmed working
       2026-12-08 (after the REPL moved to bank 7).

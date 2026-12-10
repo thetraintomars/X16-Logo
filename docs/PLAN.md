@@ -316,10 +316,21 @@ another language (see §11, Forth), and free of GC interactions.
         3 7,829; 4 6,453; 6 6,163; 7 7,171; 8 6,694; 9 2,162;
         10 5,963 (bank 5: turtle sprites, 4,608). Heap: 7,170 free nodes
         at the 216 KB minimum, 31,746 at 512 KB and up.
-- [ ] **Step 6 — Sound.** PSG `TONE`, FM `PLAY`, background queue.
-      *Progress (2026-12-10):* 6a `TONE` (blocking, as UCBLogo) and
-      6b `BGTONE QUIET SOUNDP` (queue played by the VSYNC interrupt,
-      golden RAM) done, code bank 11; see NEXT.md. FM `PLAY` to do.
+- [x] **Step 6 — Sound.** Done 2026-12-10, code bank 11; details in
+      [NEXT.md](NEXT.md).
+      - 6a `TONE hz 60ths` on the PSG, blocking as in UCBLogo; `WAIT` and
+        `TONE` check the STOP key each tick.
+      - 6b `BGTONE QUIET SOUNDP`: a queue played on PSG voice 1 by the
+        VSYNC interrupt (handler in bank 11 behind a resident stub;
+        queue in golden RAM $0400).
+      - 6c `PLAY` (X16 BASIC FMPLAY notation, the ROM's player on FM
+        channel 0) and `INSTRUMENT` (ROM patches 0-162).
+      - Tests compare a checksum of PSG register writes (read back from
+        VRAM) and queue timing on host and X16; actual sound checked by
+        recording x16emu's audio (`-wav`) and measuring it.
+      - Sizes: `LOGO.PRG` 33,793 bytes; C stack room 1,628 bytes; bank 11
+        2,443 of 8,188. Minimum RAM 224 KB.
+      - Later: FM in the background, chords, more voices.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
