@@ -37,7 +37,8 @@
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding after errors; more control */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER FORM (floats) */
-#define CODE_BANKS 10   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_SOUND 11   /* TONE WAIT; later PLAY and the sound queue */
+#define CODE_BANKS 11   /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */

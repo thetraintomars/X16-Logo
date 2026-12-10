@@ -55,10 +55,11 @@ end
 | Property lists | `PPROP GPROP REMPROP PLIST PLISTP PLISTS` |
 | Variables | `MAKE THING :name LOCAL LOCALMAKE NAME NAMEP IGNORE` |
 | Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP` |
-| Control | `RUN IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF WAIT BYE` |
+| Control | `RUN IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF WAIT BYE` (`WAIT` in 60ths of a second) |
 | Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` |
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?` |
+| Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends) |
 | Memory | `RECYCLE NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 
@@ -118,7 +119,7 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
-library. At least 216 KB of banked RAM is needed;
+library. At least 224 KB of banked RAM is needed;
 512 KB or more gives the full 256 KB heap.
 
 ### Host build environment variables

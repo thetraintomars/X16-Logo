@@ -250,17 +250,40 @@ void spr_heading(uint8_t k) { (void)k; }
 void spr_move(int16_t x, int16_t y) { spr_x = x; spr_y = y; }
 
 /* ---- sound ----------------------------------------------------------- */
+/* the same sum as the X16 test build, over the bytes the X16 writes to
+   the PSG registers (src/hal/x16/sound.c) */
+static uint16_t snd_sum1, snd_sum2;
+static void snd_sum(uint8_t b)
+{
+    snd_sum1 = (uint16_t)(snd_sum1 + b);
+    snd_sum2 = (uint16_t)(snd_sum2 + snd_sum1);
+}
+
 void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume)
 {
+    if (voice >= SND_VOICES)
+        return;
     if (trace_snd)
         printf("[snd voice=%u hz=%u vol=%u]\n", voice, hz, volume);
+    uint16_t fw = SND_FREQ_WORD(hz);
+    snd_sum(voice);
+    snd_sum((uint8_t)fw);
+    snd_sum((uint8_t)(fw >> 8));
+    snd_sum((uint8_t)(0xC0 | (volume & 0x3F)));   /* both speakers */
+    snd_sum(0x3F);                                /* square, 50% */
 }
 
 void snd_off(uint8_t voice)
 {
+    if (voice >= SND_VOICES)
+        return;
     if (trace_snd)
         printf("[snd voice=%u off]\n", voice);
+    snd_sum(voice);
+    snd_sum(0);
 }
+
+uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void) { return "HOST"; }

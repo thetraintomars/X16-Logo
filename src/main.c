@@ -31,15 +31,21 @@
 
 /* "screen XXXXXXXX" after a test run if anything was drawn, so golden
    tests check pictures too (same checksum on the host and the X16) */
-[[maybe_unused]] static void print_screen_sum(void)
+[[maybe_unused]] static void print_sum(const char *what, uint32_t sum)
 {
-    uint32_t sum = gfx_checksum();
     if (!sum)
         return;
-    con_puts("screen ");
+    con_puts(what);
     for (int8_t sh = 28; sh >= 0; sh -= 4)
         con_putc("0123456789abcdef"[(sum >> sh) & 15]);
     con_putc('\n');
+}
+
+/* ... and "sound XXXXXXXX" if anything was played (snd_checksum) */
+[[maybe_unused]] static void print_screen_sum(void)
+{
+    print_sum("screen ", gfx_checksum());
+    print_sum("sound ", snd_checksum());
 }
 
 #if defined(LOGO_TEST_FILE) && defined(HAL_X16)
@@ -91,7 +97,7 @@ static void cstack_report(void)
     cstack_fill();
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
-        con_puts("X16 Logo needs at least 216 KB of banked RAM\n");
+        con_puts("X16 Logo needs at least 224 KB of banked RAM\n");
         return 1;
     case LOGO_INIT_NO_CODE:
         con_puts("Can't load LOGO.BNK - keep it next to LOGO.PRG\n");

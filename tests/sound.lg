@@ -1,0 +1,26 @@
+; TONE pitch duration (PSG voice 0, duration in 60ths), WAIT.
+; The run ends with "sound XXXXXXXX", a checksum of every PSG register
+; written (read back from VRAM on the X16), so both builds must agree.
+tone 440 2
+tone 261.9 1.7
+tone 24411 1
+tone 30000 1
+tone 0 5
+tone -440 5
+tone 440 0
+tone 440 -3
+tone "a 3
+tone 440 "b
+tone [440] 3
+wait 0
+wait 2
+wait 1.5
+wait -1
+wait "x
+to scale :notes
+if emptyp :notes [stop]
+tone first :notes 1
+scale bf :notes
+end
+scale [262 294 330 349 392 440 494 523]
+print "done

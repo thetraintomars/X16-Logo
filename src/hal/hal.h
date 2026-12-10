@@ -127,8 +127,16 @@ void spr_heading(uint8_t k);
 
 /* ---- sound (VERA PSG) ------------------------------------------------ */
 #define SND_VOICES 16
+#define SND_MAX_HZ 24411   /* the largest that gives a 16-bit PSG frequency */
+/* PSG frequency word = Hz * 2^17 / 48828.125 = Hz * 2.68435, taken as
+   Hz * 2749 / 1024 (0.008% sharp); the host uses it for the checksum */
+#define SND_FREQ_WORD(hz) ((uint16_t)(((uint32_t)(hz) * 2749u) >> 10))
 void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume /*0-63*/);
 void snd_off(uint8_t voice);
+/* Test builds: a running checksum of every PSG register write (on the
+   X16 read back from VRAM), printed as "sound XXXXXXXX" after a run so
+   golden tests check sound on both builds; 0 if nothing was played. */
+uint32_t snd_checksum(void);
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

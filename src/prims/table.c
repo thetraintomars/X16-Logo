@@ -19,6 +19,7 @@
 #define REPL(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_REPL}
 #define CTL9(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_CONTROL}
 #define FLT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}
+#define SND(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_SOUND}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -188,7 +189,8 @@ const struct prim prims[] = {
     CTRL("catch", CTL_CATCH, 2, 2, 2),
     CTRL("throw", CTL_CATCH, 1, 1, 2),
     PRIM("repcount", p_repcount, 0, 0, 0),
-    PRIM("wait", p_wait, 1, 1, 1),
+    SND("wait", p_wait, 1, 1, 1),
+    SND("tone", p_tone, 2, 2, 2),
     PRIM("bye", p_bye, 0, 0, 0),
 
     /* turtle graphics */

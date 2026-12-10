@@ -100,19 +100,6 @@ obj p_repcount(void) { return eval_repcount(); }
 
 /* ---- system ---------------------------------------------------------- */
 
-obj p_wait(void)
-{
-    int32_t t = arg_int(0);
-    if (t < 0)
-        err_bad_input(pargs[0]);
-    while (t > 0) {
-        uint16_t chunk = t > 60000 ? 60000 : (uint16_t)t;
-        hal_wait_ticks(chunk);
-        t -= chunk;
-    }
-    return NOVALUE;
-}
-
 obj p_bye(void)
 {
     repl_quit();

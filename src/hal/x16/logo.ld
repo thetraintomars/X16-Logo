@@ -34,6 +34,7 @@ SECTIONS {
         .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.*) }
         .bank9 { *(.bank9.text .bank9.text.* .bank9.rodata .bank9.rodata.*) }
         .bank10 { *(.bank10.text .bank10.text.* .bank10.rodata .bank10.rodata.*) }
+        .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.*) }
     } >bankwin
 }
 
@@ -46,6 +47,7 @@ ASSERT(SIZEOF(.bank7) <= 0x1ffc, "code bank 7 is full")
 ASSERT(SIZEOF(.bank8) <= 0x1ffc, "code bank 8 is full")
 ASSERT(SIZEOF(.bank9) <= 0x1ffc, "code bank 9 is full")
 ASSERT(SIZEOF(.bank10) <= 0x1ffc, "code bank 10 is full")
+ASSERT(SIZEOF(.bank11) <= 0x1ffc, "code bank 11 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

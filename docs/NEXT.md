@@ -176,6 +176,21 @@ RAM -250 bytes (the float compare/divide library routines are resident):
 C stack room 1,826 bytes. **Sound (Step 6) gets bank 11** (bank.h,
 memmap.h, logo.ld, Makefile; minimum RAM 224 KB).
 
+**Done 2026-12-10: 6a `TONE`, code bank 11.** `TONE pitch duration`
+(`src/prims/sound.c`, bank 11 = BANK_SOUND) plays a square wave on PSG
+voice 0 for duration 60ths and returns when it ends: UCBLogo's
+undocumented TONE (its Mac version takes 60ths; CSLS `crypto` uses
+`tone 440 15`), fractions dropped, nothing if either input is 0 or
+less; pitches above 24,411 Hz (the 16-bit PSG limit) play at 24,411.
+`WAIT` moved to bank 11; both now check the STOP key every tick
+(`WAIT 60000` couldn't be stopped). Test builds keep a checksum of
+every PSG register write (read back from VRAM on the X16) and print
+`sound XXXXXXXX` after the run, like `screen`; `tests/sound.lg` agrees
+on host and x16emu (2 MB, 512 KB, 224 KB). Stack now banks 12-19, heap
+20-51, minimum RAM 224 KB. C stack room 1,795 bytes; bank 11 973 bytes.
+*Needs Tim's ear:* `make run`, then `tone 440 60` and
+`repeat 8 [tone 220 * repcount 10]`.
+
 **Step 5 is complete (2026-12-09).** Next, in order:
 1. Step 6 — Sound (PLAN §8): PSG `TONE`, FM `PLAY`, background queue.
    Its code goes in a new bank 11 (bank.h, memmap.h, logo.ld, Makefile;

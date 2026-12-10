@@ -227,6 +227,7 @@ obj p_unbury(void);
 obj p_buriedp(void);
 
 obj p_wait(void);
+obj p_tone(void);
 obj p_bye(void);
 obj p_recycle(void);
 obj p_nodes(void);
