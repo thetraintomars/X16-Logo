@@ -140,4 +140,21 @@ rounds exact halves to even, as UCBLogo (printf) does. Differences:
 - `FORM`'s precision is 0 to 9 and width up to 60; a negative precision
   (UCBLogo: the width is a printf format) is an error.
 
+### Sound (2026-12-10)
+
+UCBLogo's only sound primitive is `TONE pitch duration`, undocumented;
+its source (`ltone`, graphics.c) truncates both inputs and does nothing
+if the pitch is 0 or less, and its Mac version counts the duration in
+60ths of a second (CSLS `crypto` uses `tone 440 15`). X16 Logo's `TONE`
+does the same and waits until the note ends; a duration of 0 or less
+does nothing, and pitches above 24,411 Hz (the PSG's limit) play at
+24,411. `WAIT` matches UCBLogo (60ths; `wait 1.5` and `wait -1` are
+errors) and can be stopped with the STOP key.
+
+Ours only (UCBLogo has nothing like them): `BGTONE QUIET SOUNDP/SOUND?`
+(a background queue on the PSG) and `PLAY INSTRUMENT` (the YM2151
+through the X16 ROM, in X16 BASIC's `FMPLAY` notation). The tests
+(`sound.lg`, `bgsound.lg`, `fm.lg`) therefore can't be compared with
+UCBLogo beyond `TONE`'s error messages.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.
