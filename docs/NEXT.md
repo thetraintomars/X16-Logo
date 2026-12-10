@@ -188,8 +188,7 @@ every PSG register write (read back from VRAM on the X16) and print
 `sound XXXXXXXX` after the run, like `screen`; `tests/sound.lg` agrees
 on host and x16emu (2 MB, 512 KB, 224 KB). Stack now banks 12-19, heap
 20-51, minimum RAM 224 KB. C stack room 1,795 bytes; bank 11 973 bytes.
-*Needs Tim's ear:* `make run`, then `tone 440 60` and
-`repeat 8 [tone 220 * repcount 10]`.
+*Heard by Tim 2026-12-10* (`make run`: `tone 440 60`): as described.
 
 **Done 2026-12-10: 6b background sound queue.** Tim chose: `TONE`
 stays blocking (UCBLogo); new `BGTONE pitch 60ths` queues (pitch 0 is a
@@ -211,8 +210,8 @@ same output on both. Checked by recording x16emu's audio (`-wav`,
 without `-sound none`) and measuring it: notes, rest and lengths exact
 to the tick, voice silenced at the end, also while the turtle draws.
 C stack room 1,660 bytes (test build 1,462); bank 11 1,766 bytes.
-*Needs Tim's ear:* `bgtone 262 20 bgtone 330 20 bgtone 392 40
-repeat 36 [fd 60 bk 60 rt 10]`.
+*Heard by Tim 2026-12-10* (`bgtone 262 20 bgtone 330 20 bgtone 392
+40 repeat 36 [fd 60 bk 60 rt 10]`): plays while the turtle draws.
 
 **Step 5 is complete (2026-12-09).** Next, in order:
 1. Step 6 — Sound (PLAN §8): 6a `TONE` and 6b `BGTONE` queue done;
