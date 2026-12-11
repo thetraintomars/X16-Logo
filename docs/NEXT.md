@@ -455,6 +455,16 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
+again at **pattern fills** (an 8x8 tile of colours; also the dithering
+the 640x480 4-colour mode needs), **bitmap fills** (needs picture
+loading), and **procedural fills** (colour from a Logo expression of
+x, y). Game ideas for Step 9 once the game loop exists: an original
+area-claiming game with Qix-style mechanics (claiming = flood fill;
+patterned fills for claimed areas), and point-and-click adventures in
+the SCUMM style (patterned and dithered backgrounds, a parser or verbs,
+rooms as property lists). Our own names, art and levels, not copies.
+
 **Plans (Tim, 2026-12-11):** code bank 13 added (BANK_GRAPHICS2, for
 Step 8; minimum RAM 240 KB, checked: 232 KB is refused). The real
 hardware run waits until December 28 or after. Step 8 next, starting

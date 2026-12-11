@@ -382,6 +382,10 @@ another language (see §11, Forth), and free of GC interactions.
         adventure.
       - *Real-time*: polling with `KEY?`/`WAIT` (snake), and event-driven
         play (Breakout or Asteroids-style).
+      - Ideas (Tim, 2026-12-11): an original area-claiming game with
+        Qix-style mechanics (flood fills, ideally patterned); a
+        point-and-click adventure in the SCUMM style (patterned and
+        dithered backgrounds). See NEXT.md "Later" for the fill types.
 
       New machinery: sprites with speed and heading, moved by the 60 Hz
       VSYNC IRQ outside Logo (`SETSPEED`); `WHEN` handlers for hardware
