@@ -54,7 +54,7 @@ uint8_t screen_get(void);
  * (X16: next to LOGO.PRG, at most HAL_NAME_MAX characters; host: under
  * $LOGO_FSROOT, default "lib"). Mode 'r' reads, 'w' writes (replacing
  * the file), 'a' adds to its end. */
-#define HAL_FILES    4
+#define HAL_FILES    6   /* Tim, 2026-12-11; X16: logical files 4-9 */
 #define HAL_NAME_MAX 40
 int8_t hal_fopen(const char *name, char mode);   /* handle, or -1        */
 int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline */

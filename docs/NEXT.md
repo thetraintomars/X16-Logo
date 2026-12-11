@@ -232,6 +232,10 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**2026-12-11: up to 6 files open** (was 4; Tim). The KERNAL allows 10
+logical files and drive 8 has 13 data channels; how many CMDR-DOS on a
+real SD card holds open at once is the open check below.
+
 **Done 2026-12-11: 7c file streams** (`src/prims/streams.c`, bank 7;
 `tests/streams.lg` matches UCBLogo apart from UCBLOGO.md "File
 streams"). Open files are named in `stream_name[]` (indexed by HAL
@@ -374,6 +378,9 @@ the ROM player can't be called from the interrupt), chords
 - [x] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
       Pause/Break) prints `Stopping...` and returns to the prompt.
       Confirmed by Tim 2026-12-09.
+- [ ] Six files open at once on a real SD card (after Step 7, with the
+      editor): `repeat 6 [openwrite word "f repcount]`, write to each,
+      read them back; does CMDR-DOS hold them all?
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?

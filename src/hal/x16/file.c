@@ -3,7 +3,7 @@
    SAVE and, later, OPENREAD/OPENWRITE.
 
    Up to HAL_FILES files are open at once. Handle h uses logical file
-   and secondary address FIRST_LFN + h (4-7) on drive 8; the test build's
+   and secondary address FIRST_LFN + h (4-9) on drive 8; the test build's
    TEST.LG input and output use 2 and 3, and the drive's command channel
    is 15. Every read or write selects its channel (CHKIN/CHKOUT ... CLRCHN),
    so open files never get in each other's way.

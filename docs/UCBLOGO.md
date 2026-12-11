@@ -199,8 +199,8 @@ set after them. Differences:
 - `SETREAD [a]` (a list other than `[]`) says "setread doesn't like [a]
   as input"; UCBLogo says "File a not open". Both reject lists in
   `OPENREAD`/`OPENWRITE`. Names may hold spaces (`"|my file.txt|`).
-- At most 4 files open at once, counting `LOAD`/`SAVE` and the library
-  loader (X16 logical files 4-7). No `OPENUPDATE`, `DRIBBLE`,
+- At most 6 files open at once, counting `LOAD`/`SAVE` and the library
+  loader (X16 logical files 4-9; our choice, not a KERNAL limit). No `OPENUPDATE`, `DRIBBLE`,
   `ERASEFILE`.
 
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.
