@@ -21,3 +21,6 @@ dump.bin
 # Python bytecode (tools import each other)
 __pycache__/
 *.pyc
+
+# scratch files (hand-run tests, LOGO_FSROOT for them); clean out now and then
+/tmp/
