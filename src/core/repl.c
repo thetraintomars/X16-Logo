@@ -38,6 +38,15 @@ static char line[LINE_MAX];
 static bool interactive;
 static bool from_file;   /* reading a library file (autoload_impl) */
 
+/* Source capture for PO and SAVE (parse.h, proc_source): while src_lb is
+   set, read_instruction adds the text of every physical line it reads,
+   as typed, to that list. inst_lines and inst_len describe the last
+   instruction read: how many physical lines, and the last one's length
+   (its text is still in `line`), so a one-line TO title can be kept. */
+static lbuild *src_lb;
+static uint8_t inst_lines;
+static uint16_t inst_len;
+
 /* Read one instruction line (several physical lines while [ is open).
    Returns false at end of input. */
 /* One line into `line` from the file being loaded or the console; -1 at
@@ -52,10 +61,18 @@ static __attribute__((noinline)) int get_line(void)
 static bool read_instruction(const char *prompt, obj *out)
 {
     bool more = false;   /* continuing an instruction from the last line */
+    inst_lines = 0;
     for (;;) {
         if (interactive && !from_file)
             con_puts(more ? "~ " : prompt);
         int n = get_line();
+        if (n >= 0) {
+            if (inst_lines < 255)
+                ++inst_lines;
+            inst_len = (uint16_t)n;
+            if (src_lb)   /* before the ~ below changes the line */
+                lb_add(src_lb, str_new(line, (uint16_t)n));
+        }
         if (n < 0) {   /* end of input */
             if (!more)
                 return false;
@@ -82,6 +99,13 @@ static void define_procedure(obj toks)
     obj formals = NIL, lines = NIL;
     PROTECT(toks);
 
+    /* the title as typed, if the TO instruction was one physical line
+       (otherwise PO rebuilds it); library files keep no source */
+    obj title = NIL;
+    if (!from_file && inst_lines == 1)
+        title = str_new(line, inst_len);
+    PROTECT(title);
+
     obj rest = cdr(toks);
     if (rest == NIL)
         err_simple(6, "not enough inputs to to");
@@ -94,24 +118,38 @@ static void define_procedure(obj toks)
         err_throw();
     }
 
-    lbuild fl, ll;
+    lbuild fl, ll, sl;
     lb_init(&fl);
     lb_init(&ll);
+    lb_init(&sl);
     PROTECT(fl.head);
     PROTECT(ll.head);
+    PROTECT(sl.head);
     /* the inputs as written (:a [:b 2] [:c] 3): proc_define checks them */
     for (obj f = cdr(rest); f != NIL; f = cdr(f))
         lb_add(&fl, car(f));
 
+    if (!from_file)
+        src_lb = &sl;
     for (;;) {
         obj l;
+        obj before = sl.tail;   /* the source so far, without this line */
         if (!read_instruction("> ", &l))
             break;   /* end of input acts as END */
-        if (l != NIL && is_word(car(l)) && word_canon(car(l)) == w_end)
+        if (l != NIL && is_word(car(l)) && word_canon(car(l)) == w_end) {
+            /* the END line isn't kept: PO prints its own */
+            if (before == NIL)
+                sl.head = sl.tail = NIL;
+            else {
+                node_set_b(before, NIL);
+                sl.tail = before;
+            }
             break;
+        }
         if (l != NIL)
             lb_add(&ll, l);
     }
+    src_lb = NULL;
     formals = fl.head;
     lines = ll.head;
     proc_define(name, formals, lines);
@@ -120,10 +158,11 @@ static void define_procedure(obj toks)
         obj c = word_canon(name);
         node_set_extra(c, (uint8_t)(node_extra(c) | WF_BURIED));
     } else {
+        proc_set_source(word_proc(name), cons(title, sl.head));
         print_obj(name, false, (putc_fn)con_putc);
         con_puts(" defined\n");
     }
-    UNPROTECT(3);
+    UNPROTECT(5);
 }
 
 /* ---- the library ----------------------------------------------------- */
@@ -307,6 +346,7 @@ BANKED_ENTRY void repl_run_impl(void)
                program carries on after the CATCH; otherwise unwind and
                report it. */
             gc_protect_restore(0);
+            src_lb = NULL;   /* an error inside TO ... END */
             if (err_catchable && eval_catch_error()) {
                 err_last = error_list();
                 eval_resume();

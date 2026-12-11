@@ -332,6 +332,19 @@ another language (see §11, Forth), and free of GC interactions.
         2,443 of 8,188. Minimum RAM 224 KB.
       - Later: FM in the background, chords, more voices.
 - [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
+      Checkpoints (Tim, 2026-12-11: 7a, 7b, 7c, 7e first; 7d, the
+      editor, stays queued after them):
+      - [x] **7a** Workspace: `PO POALL POPS PONS POPLS POT POTS TEXT DEFINE
+        COPYDEF ERASE ERALL ERPS ERNS ERPLS ERN ERPL PROCEDURES NAMES
+        PLISTS CONTENTS PROCEDUREP PRIMITIVEP DEFINEDP`; procedures keep
+        their source text (Tim's choice), so PO shows them as typed.
+      - [ ] **7b** `SAVE` / `LOAD` (LOAD runs a file's instructions).
+      - [ ] **7c** File streams: `OPENREAD OPENWRITE SETREAD SETWRITE CLOSE
+        EOFP`.
+      - [ ] **7e** Friendly errors: infix names, the line after `in proc`,
+        `||` for the empty word.
+      - [ ] **7d** Full-screen `EDIT` (80x60 text, buffer in banked RAM).
+      - [ ] **7f** Wrap-up, then the end-of-step audit.
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
 - [ ] **Step 9 — Games.** Three loop styles, each with a demo program:

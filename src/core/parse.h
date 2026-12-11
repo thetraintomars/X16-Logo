@@ -2,6 +2,7 @@
 #ifndef PARSE_H
 #define PARSE_H
 
+#include "core/heap.h"
 #include "core/obj.h"
 
 extern uint16_t defgen;   /* bumped whenever a procedure is (re)defined */
@@ -9,9 +10,25 @@ extern uint16_t defgen;   /* bumped whenever a procedure is (re)defined */
 /* runparse + treeify a list: returns a list of instruction trees */
 obj treeify_list(obj list);
 
+/* A procedure (T_PROC) keeps, in field b, (formals . (lines . source)):
+   formals as proc_define stores them, lines the token list of each
+   instruction, and source (title . body) the text as typed, for PO and
+   SAVE: title and body lines are T_STR chains (word.c str_new), the
+   title NIL when PO should rebuild it (DEFINE, COPYDEF), source NIL when
+   there is no text (DEFINE, templates). The END line isn't kept. */
+static inline obj proc_formals(obj p) { return car(node_b(p)); }
+static inline obj proc_lines(obj p) { return car(cdr(node_b(p))); }
+static inline obj proc_source(obj p) { return cdr(cdr(node_b(p))); }
+static inline void proc_set_source(obj p, obj s) { node_set_b(cdr(node_b(p)), s); }
+
 /* Procedure definition and its compiled form */
 void proc_define(obj name, obj formals, obj lines);
 obj  proc_cache(obj proc);   /* (binds . trees), rebuilt when defgen changes */
+
+/* Error "X is a primitive" if bind (X's binding) holds a primitive a
+   program may not replace (the list is in prims/listing.c, bank 12;
+   resident wrapper in far.c) */
+void check_redefine(obj name, obj bind);
 
 /* "I don't know how to X": load LOGOLIB/X.LG if there is one; outputs
    X's procedure or NIL (repl.c, through far.c) */

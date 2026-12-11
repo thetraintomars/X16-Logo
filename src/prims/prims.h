@@ -161,7 +161,6 @@ obj p_gprop(void);
 obj p_remprop(void);
 obj p_plist(void);
 obj p_plistp(void);
-obj p_plists(void);
 
 obj p_array(void);
 obj p_mdarray(void);
@@ -236,6 +235,32 @@ obj p_buriedp(void);
 
 obj p_wait(void);
 obj p_tone(void);
+/* listing.c (bank 12) */
+obj p_procedures(void);
+obj p_names(void);
+obj p_plists(void);
+obj p_contents(void);
+obj p_procedurep(void);
+obj p_primitivep(void);
+obj p_definedp(void);
+obj p_text(void);
+obj p_define(void);
+obj p_copydef(void);
+obj p_po(void);
+obj p_pot(void);
+obj p_poall(void);
+obj p_pops(void);
+obj p_pons(void);
+obj p_popls(void);
+obj p_pots(void);
+obj p_erase(void);
+obj p_erall(void);
+obj p_erps(void);
+obj p_erns(void);
+obj p_erpls(void);
+obj p_ern(void);
+obj p_erpl(void);
+
 obj p_bgtone(void);
 obj p_quiet(void);
 obj p_soundp(void);

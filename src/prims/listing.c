@@ -1,0 +1,620 @@
+/*
+ * listing.c — the workspace: what is defined, listing it, erasing it.
+ * Code bank BANK_WORKSPACE (12).
+ *
+ *   PROCEDURES NAMES PLISTS CONTENTS   contents lists, sorted by name
+ *   PROCEDUREP PRIMITIVEP DEFINEDP     what a word names
+ *   TEXT DEFINE COPYDEF                procedures as data
+ *   PO POALL POPS PONS POPLS POT POTS  printing ("printout")
+ *   ERASE ERALL ERPS ERNS ERPLS ERN ERPL
+ *
+ * As in UCBLogo:
+ * - A contents list is [[procedures] [names] [property lists]]; commands
+ *   that take one also accept a word or a list of words (procedures).
+ * - Listings leave out buried names (library procedures, BURY).
+ * - PO prints a procedure as it was typed, comments and line breaks
+ *   included (parse.h, proc_source); one made by DEFINE, COPYDEF or a
+ *   multi-line TO title is rebuilt from its tokens. Variables print as
+ *   `Make "name value`, properties as `Pprop "name "prop value`.
+ * - Lists are sorted by name; property lists keep their own order.
+ *
+ * The X16 build keeps each bank's code separate (bank.h): everything
+ * here reaches other banks only through resident functions.
+ */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank12.text" rodata = ".bank12.rodata"
+#endif
+
+#include "core/bank.h"
+#include "core/error.h"
+#include "core/heap.h"
+#include "core/number.h"
+#include "core/parse.h"
+#include "core/printer.h"
+#include "core/word.h"
+#include "hal/hal.h"
+#include "prims/prims.h"
+
+/* ---- names ----------------------------------------------------------- */
+
+/* Primitives here that are library procedures in UCBLogo (or not in it
+   at all): a program may define its own, as it could in UCBLogo (many
+   from the books define QUOTED, REVERSE, ABS, ...). */
+static const char redefinable_names[] =
+    " abs do.until do.while for foreach gensym ignore invoke localmake mdarray"
+    " mditem mdsetitem name quoted recycle reverse until while xcor ycor ";
+
+static bool redefinable(const char *name)
+{
+    for (const char *p = redefinable_names; *p; ++p) {
+        if (*p != ' ')
+            continue;
+        const char *a = p + 1, *b = name;
+        while (*b && *a == *b)
+            ++a, ++b;
+        if (!*b && *a == ' ')
+            return true;
+    }
+    return false;
+}
+
+/* bind (name's binding) holds a primitive a program may not replace? */
+static bool fixed_primitive(obj bind)
+{
+    return bind != NIL && IS_FIX(node_b(bind)) &&
+           !redefinable(prims[fixval(node_b(bind))].name);
+}
+
+static NORETURN void err_primitive(obj name)
+{
+    err_begin();
+    err_code = 22;
+    err_obj(name);
+    err_str(" is a primitive");
+    err_throw();
+}
+
+/* TO, DEFINE and COPYDEF may not replace most primitives (parse.c calls
+   this through the resident wrapper in far.c) */
+BANKED_ENTRY void check_redefine_impl(obj name, obj bind)
+{
+    if (fixed_primitive(bind))
+        err_primitive(name);
+}
+
+/* name's user-defined procedure (T_PROC); errors for a primitive or an
+   unknown name, as PO and TEXT give them */
+static obj user_proc(obj name)
+{
+    if (!is_wordlike(name))
+        err_bad_input(name);
+    if (!is_word(name))
+        err_dont_know(name);   /* a number */
+    obj p = word_proc(name);
+    if (p == NIL)
+        err_dont_know(name);
+    if (IS_FIX(p))
+        err_primitive(name);
+    return p;
+}
+
+/* ---- contents lists -------------------------------------------------- */
+
+/* compare two words' names (T_STR chains), byte by byte */
+static int8_t name_cmp(obj a, obj b)
+{
+    obj sa = node_a(a), sb = node_a(b);
+    uint8_t ia = 0, ib = 0;
+    for (;;) {
+        while (sa != NIL && ia >= node_extra(sa))
+            sa = node_c(sa), ia = 0;
+        while (sb != NIL && ib >= node_extra(sb))
+            sb = node_c(sb), ib = 0;
+        if (sa == NIL || sb == NIL)
+            return (int8_t)((sa != NIL) - (sb != NIL));
+        uint8_t ca = node_byte(sa, (uint8_t)(2 + ia++));
+        uint8_t cb = node_byte(sb, (uint8_t)(2 + ib++));
+        if (ca != cb)
+            return ca < cb ? -1 : 1;
+    }
+}
+
+/* Sort a fresh list of words by name, in place (merge sort, bottom up:
+   no recursion and no allocation). */
+static obj sort_names(obj l)
+{
+    for (uint16_t run = 1;; run *= 2) {
+        obj head = NIL, tail = NIL, p = l;
+        uint16_t merges = 0;
+        while (p != NIL) {
+            ++merges;
+            obj q = p;
+            uint16_t psize = 0, qsize = run;
+            while (psize < run && q != NIL)
+                ++psize, q = cdr(q);
+            while (psize > 0 || (qsize > 0 && q != NIL)) {
+                obj e;
+                if (psize == 0 || (qsize > 0 && q != NIL && name_cmp(car(q), car(p)) < 0)) {
+                    e = q, q = cdr(q), --qsize;
+                } else {
+                    e = p, p = cdr(p), --psize;
+                }
+                if (tail == NIL)
+                    head = e;
+                else
+                    node_set_b(tail, e);
+                tail = e;
+            }
+            p = q;
+        }
+        if (tail != NIL)
+            node_set_b(tail, NIL);
+        l = head;
+        if (merges <= 1)
+            return l;
+    }
+}
+
+enum { C_PROCS, C_NAMES, C_PLISTS };
+
+/* the unburied words with a procedure, a value or a property list */
+static obj collect(uint8_t kind)
+{
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    for (uint8_t i = 0; i < OBHASH; ++i)
+        for (obj c = word_bucket(i); c != NIL; c = cdr(c)) {
+            obj w = car(c);
+            uint8_t f = node_extra(w);
+            if ((f & (WF_CANON | WF_QUOTE | WF_COLON)) != WF_CANON || (f & WF_BURIED))
+                continue;   /* bindings belong to canonical words */
+            obj b = node_c(w);
+            if (b == NIL)
+                continue;
+            bool has = kind == C_PROCS   ? is_tag(node_b(b), T_PROC)
+                       : kind == C_NAMES ? node_a(b) != UNBOUND
+                                         : node_c(b) != NIL;
+            if (has)
+                lb_add(&lb, w);
+        }
+    UNPROTECT(1);
+    return sort_names(lb.head);
+}
+
+/* [procs names plists], leaving parts out (NIL) unless asked for */
+static obj contents(bool procs, bool names, bool plists)
+{
+    obj r = cons(plists ? collect(C_PLISTS) : NIL, NIL);
+    PROTECT(r);
+    obj x = names ? collect(C_NAMES) : NIL;
+    r = cons(x, r);
+    x = procs ? collect(C_PROCS) : NIL;
+    r = cons(x, r);
+    UNPROTECT(1);
+    return r;
+}
+
+obj p_procedures(void) { return car(contents(true, false, false)); }
+obj p_contents(void) { return contents(true, true, true); }
+
+/* NAMES is [[] [names]], PLISTS [[] [] [names]] (UCBLogo) */
+obj p_names(void)
+{
+    obj r = cons(collect(C_NAMES), NIL);
+    return cons(NIL, r);
+}
+obj p_plists(void) { return contents(false, false, true); }
+
+/* Split a contents-list input: a word or a list of words is procedures;
+   a list of lists is [procs names plists], parts optional. */
+static void split(obj x, obj *procs, obj *names, obj *plists)
+{
+    *procs = *names = *plists = NIL;
+    if (is_wordlike(x)) {   /* a number too: "I don't know how to 3" */
+        *procs = cons(x, NIL);
+    } else if (is_list(x)) {
+        if (x != NIL && is_list(car(x))) {
+            *procs = car(x);
+            if ((x = cdr(x)) != NIL) {
+                *names = car(x);
+                if (cdr(x) != NIL)
+                    *plists = car(cdr(x));
+            }
+        } else {
+            *procs = x;
+        }
+    } else {
+        err_bad_input(x);
+    }
+    if (!is_list(*procs) || !is_list(*names) || !is_list(*plists))
+        err_bad_input(x);
+}
+
+/* ---- predicates ------------------------------------------------------ */
+
+obj p_procedurep(void)
+{
+    obj w = pargs[0];
+    if (!is_word(w))
+        err_bad_input(w);
+    return truth_obj(word_proc(w) != NIL);
+}
+
+obj p_primitivep(void)
+{
+    obj w = pargs[0];
+    if (!is_word(w))
+        err_bad_input(w);
+    obj p = word_proc(w);
+    return truth_obj(p != NIL && IS_FIX(p));
+}
+
+obj p_definedp(void)
+{
+    obj w = pargs[0];
+    if (!is_word(w))
+        err_bad_input(w);
+    return truth_obj(is_tag(word_proc(w), T_PROC));
+}
+
+/* ---- TEXT, DEFINE, COPYDEF ------------------------------------------- */
+
+/* The inputs as TEXT shows them, [a [b 5] [c] 2]: names without colons,
+   optional inputs with their defaults, the rest input, then the default
+   count if it isn't the number of required inputs. */
+static obj text_formals(obj p)
+{
+    obj fl = proc_formals(p);
+    obj dflt = NIL;
+    if (node_extra(p) & PF_VAR) {
+        uint8_t v = (uint8_t)fixval(car(car(fl)));   /* nreq | dflt << 5 */
+        if ((v >> 5) != (v & 0x1F))
+            dflt = mkfix((int16_t)(v >> 5));
+        fl = cdr(fl);
+    }
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    for (; fl != NIL; fl = cdr(fl))
+        lb_add(&lb, car(fl));
+    if (dflt != NIL)
+        lb_add(&lb, dflt);
+    UNPROTECT(1);
+    return lb.head;
+}
+
+obj p_text(void)
+{
+    obj p = user_proc(pargs[0]);
+    obj r = cons(text_formals(p), proc_lines(p));
+    return r;
+}
+
+/* a word's colon form: b -> :b */
+static obj colon_word(obj w)
+{
+    uint8_t n = word_text(w, txt_b);
+    if (n >= WORD_MAX)
+        err_bad_input(w);   /* no room for the colon */
+    txt_a[0] = ':';
+    for (uint8_t i = 0; i < n; ++i)
+        txt_a[i + 1] = txt_b[i];
+    return intern(txt_a, (uint8_t)(n + 1));
+}
+
+/* TEXT's inputs back to TO's form ([b 5] -> [:b 5]); bad ones are left
+   for proc_define to report */
+static obj to_formals(obj fl)
+{
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    for (; fl != NIL; fl = cdr(fl)) {
+        obj f = car(fl);
+        if (is_word(f) && !IS_FIX(f) && !num_is_number_obj(f)) {
+            lb_add(&lb, colon_word(f));
+        } else if (is_cons(f) && is_word(car(f))) {
+            obj c = colon_word(car(f));
+            lb_add(&lb, cons(c, cdr(f)));
+        } else {
+            lb_add(&lb, f);
+        }
+    }
+    UNPROTECT(1);
+    return lb.head;
+}
+
+obj p_define(void)
+{
+    obj name = pargs[0], text = pargs[1];
+    if (!is_word(name))
+        err_bad_input(name);
+    if (!is_cons(text) || !is_list(car(text)))
+        err_bad_input(text);
+    for (obj l = cdr(text); l != NIL; l = cdr(l))
+        if (!is_cons(l) || !is_list(car(l)))
+            err_bad_input(text);
+    check_redefine_impl(name, word_find_bind(name));
+    proc_define(name, to_formals(car(text)), cdr(text));
+    return NOVALUE;
+}
+
+/* COPYDEF new old: new gets old's definition (a primitive too). The copy
+   is a new procedure so its title shows the new name. */
+obj p_copydef(void)
+{
+    obj new = pargs[0], old = pargs[1];
+    if (!is_word(new))
+        err_bad_input(new);
+    if (!is_word(old))
+        err_bad_input(old);
+    obj p = word_proc(old);
+    if (p == NIL)
+        err_dont_know(old);
+    obj b = word_bind(new);
+    check_redefine_impl(new, b);
+    PROTECT(b);
+    if (is_tag(p, T_PROC)) {
+        obj src = proc_source(p);
+        obj body = src == NIL ? NIL : cons(NIL, cdr(src));   /* title rebuilt */
+        PROTECT(body);
+        obj lines = cons(proc_lines(p), body);
+        PROTECT(lines);
+        obj fb = cons(proc_formals(p), lines);
+        PROTECT(fb);
+        obj q = node_new(T_PROC, new, fb, NIL);
+        node_set_extra(q, node_extra(p));
+        p = q;
+        UNPROTECT(3);
+    }
+    node_set_b(b, p);
+    defgen = (uint16_t)((defgen + 1) & 0x3FFF);   /* calls compiled to the old */
+    UNPROTECT(1);
+    return NOVALUE;
+}
+
+/* ---- printing -------------------------------------------------------- */
+
+/* print_obj maps the printer's bank in and calls its output function
+   from there, so that must be resident (con_putc), never a function in
+   this bank (bank.h rule 5) */
+#define OUT ((putc_fn)con_putc)
+static void put(char c) { con_putc(c); }
+static void puts_(const char *s) { con_puts(s); }
+static void put_obj(obj o) { print_obj(o, true, OUT); }
+
+/* a T_STR chain (a source line), then a newline */
+static void put_str_line(obj s)
+{
+    for (; s != NIL; s = node_c(s)) {
+        uint8_t n = node_extra(s);
+        for (uint8_t k = 0; k < n; ++k)
+            put((char)node_byte(s, (uint8_t)(2 + k)));
+    }
+    put('\n');
+}
+
+/* a value as an input to MAKE or PPROP: words quoted, the empty word as
+   "||, numbers and lists as SHOW prints them */
+static void put_quoted(obj v)
+{
+    if (is_word(v)) {
+        put('"');
+        if (word_text(v, txt_a) == 0)
+            puts_("||");
+        else
+            print_obj(v, false, OUT);
+    } else {
+        put_obj(v);
+    }
+}
+
+/* "to name :a [:b 5] [:c] 2", rebuilt from the procedure's tokens */
+static void put_title_rebuilt(obj name, obj p)
+{
+    puts_("to ");
+    print_obj(name, false, OUT);
+    for (obj fl = text_formals(p); fl != NIL; fl = cdr(fl)) {
+        obj f = car(fl);
+        put(' ');
+        if (is_word(f) && !num_is_number_obj(f)) {
+            put(':');
+            print_obj(f, false, OUT);
+        } else if (is_cons(f)) {
+            puts_("[:");
+            print_obj(car(f), false, OUT);
+            for (obj d = cdr(f); d != NIL; d = cdr(d)) {
+                put(' ');
+                put_obj(car(d));
+            }
+            put(']');
+        } else {
+            put_obj(f);
+        }
+    }
+    put('\n');
+}
+
+static void put_title(obj name, obj p)
+{
+    obj src = proc_source(p);
+    if (src != NIL && car(src) != NIL)
+        put_str_line(car(src));
+    else
+        put_title_rebuilt(name, p);
+}
+
+/* PO of one procedure: as typed if the source was kept, else from its
+   tokens, one instruction a line */
+static void po_proc(obj name)
+{
+    obj p = user_proc(name);
+    put_title(name, p);
+    obj src = proc_source(p);
+    if (src != NIL) {
+        for (obj l = cdr(src); l != NIL; l = cdr(l))
+            put_str_line(car(l));
+    } else {
+        for (obj l = proc_lines(p); l != NIL; l = cdr(l)) {
+            for (obj t = car(l); t != NIL; t = cdr(t)) {
+                put_obj(car(t));
+                if (cdr(t) != NIL)
+                    put(' ');
+            }
+            put('\n');
+        }
+    }
+    puts_("end\n\n");
+}
+
+static void po_name(obj name)
+{
+    if (!is_word(name))
+        err_bad_input(name);
+    obj b = word_find_bind(name);
+    if (b == NIL || node_a(b) == UNBOUND)
+        err_no_value(name);
+    puts_("Make \"");
+    print_obj(name, false, OUT);
+    put(' ');
+    put_quoted(node_a(b));
+    put('\n');
+}
+
+static void po_plist(obj name)
+{
+    if (!is_word(name))
+        err_bad_input(name);
+    obj b = word_find_bind(name);
+    if (b == NIL)
+        return;
+    for (obj l = node_c(b); l != NIL && cdr(l) != NIL; l = cdr(cdr(l))) {
+        puts_("Pprop ");
+        put_quoted(name);
+        put(' ');
+        put_quoted(car(l));
+        put(' ');
+        put_quoted(car(cdr(l)));
+        put('\n');
+    }
+}
+
+/* PO / POT of a contents list (titles only for POT) */
+static void printout(obj x, bool titles)
+{
+    obj procs, names, plists;
+    PROTECT(x);   /* may be a fresh contents list */
+    split(x, &procs, &names, &plists);
+    PROTECT(procs);
+    for (obj l = procs; l != NIL; l = cdr(l)) {
+        if (titles)
+            put_title(car(l), user_proc(car(l)));
+        else
+            po_proc(car(l));
+    }
+    if (!titles) {
+        for (obj l = names; l != NIL; l = cdr(l))
+            po_name(car(l));
+        for (obj l = plists; l != NIL; l = cdr(l))
+            po_plist(car(l));
+    }
+    UNPROTECT(2);
+}
+
+obj p_po(void) { printout(pargs[0], false); return NOVALUE; }
+obj p_pot(void) { printout(pargs[0], true); return NOVALUE; }
+obj p_poall(void) { printout(contents(true, true, true), false); return NOVALUE; }
+obj p_pops(void) { printout(contents(true, false, false), false); return NOVALUE; }
+obj p_pons(void) { printout(contents(false, true, false), false); return NOVALUE; }
+obj p_popls(void) { printout(contents(false, false, true), false); return NOVALUE; }
+obj p_pots(void) { printout(contents(true, false, false), true); return NOVALUE; }
+
+/* ---- erasing --------------------------------------------------------- */
+
+/* the primitive called name (its index as a fixnum), or NIL */
+static obj primitive_named(obj name)
+{
+    uint8_t n = word_text(word_canon(name), txt_a);
+    for (uint8_t i = 0; i < nprims; ++i) {
+        const char *pn = prims[i].name;
+        uint8_t k = 0;
+        while (k < n && pn[k] == txt_a[k])
+            ++k;
+        if (k == n && pn[k] == 0)
+            return mkfix(i);
+    }
+    return NIL;
+}
+
+/* ERASE a contents list. Unknown names are ignored, primitives are an
+   error (UCBLogo); erasing a procedure invalidates compiled calls. A
+   program's own version of a redefinable primitive (ABS, FOR, ...) is
+   erased by bringing the primitive back. */
+static void erase(obj x)
+{
+    obj procs, names, plists;
+    PROTECT(x);
+    split(x, &procs, &names, &plists);
+    PROTECT(procs);
+    for (obj l = procs; l != NIL; l = cdr(l)) {
+        obj b = word_find_bind(car(l));
+        if (b == NIL || node_b(b) == NIL)
+            continue;
+        if (IS_FIX(node_b(b))) {
+            if (fixed_primitive(b))
+                err_primitive(car(l));
+            continue;   /* a redefinable primitive, not redefined */
+        }
+        node_set_b(b, primitive_named(car(l)));
+        defgen = (uint16_t)((defgen + 1) & 0x3FFF);
+    }
+    for (obj l = names; l != NIL; l = cdr(l)) {
+        obj b = word_find_bind(car(l));
+        if (b != NIL)
+            node_set_a(b, UNBOUND);
+    }
+    for (obj l = plists; l != NIL; l = cdr(l)) {
+        obj b = word_find_bind(car(l));
+        if (b != NIL)
+            node_set_c(b, NIL);
+    }
+    UNPROTECT(2);
+}
+
+obj p_erase(void) { erase(pargs[0]); return NOVALUE; }
+obj p_erall(void) { erase(contents(true, true, true)); return NOVALUE; }
+obj p_erps(void) { erase(contents(true, false, false)); return NOVALUE; }
+obj p_erns(void) { erase(contents(false, true, false)); return NOVALUE; }
+obj p_erpls(void) { erase(contents(false, false, true)); return NOVALUE; }
+
+/* ERN / ERPL take a name or a list of names */
+static obj as_list(obj x)
+{
+    if (is_word(x))
+        return cons(x, NIL);
+    if (!is_list(x))
+        err_bad_input(x);
+    return x;
+}
+
+obj p_ern(void)
+{
+    obj l = as_list(pargs[0]);
+    PROTECT(l);
+    obj c = cons(l, NIL);
+    erase(cons(NIL, c));
+    UNPROTECT(1);
+    return NOVALUE;
+}
+
+obj p_erpl(void)
+{
+    obj l = as_list(pargs[0]);
+    PROTECT(l);
+    obj c = cons(l, NIL);
+    c = cons(NIL, c);
+    erase(cons(NIL, c));
+    UNPROTECT(1);
+    return NOVALUE;
+}

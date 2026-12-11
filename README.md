@@ -61,6 +61,7 @@ end
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?` |
 | Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?`; `PLAY [t120 o4 l8 c d e f g2]` (YM2151 FM, X16 BASIC `FMPLAY` notation, waits until the tune ends), `INSTRUMENT n` (ROM patch 0-162, as `FMINST`) |
+| Workspace | `PO/PRINTOUT POALL POPS PONS POPLS POT POTS` (procedures as typed, comments included), `TEXT DEFINE COPYDEF`, `ERASE/ER ERALL ERPS ERNS ERPLS ERN ERPL`, `PROCEDURES NAMES PLISTS CONTENTS`, `PROCEDUREP PRIMITIVEP DEFINEDP` (and `?` forms) |
 | Memory | `RECYCLE NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 
@@ -120,7 +121,7 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
-library. At least 224 KB of banked RAM is needed;
+library. At least 232 KB of banked RAM is needed;
 512 KB or more gives the full 256 KB heap.
 
 ### Host build environment variables

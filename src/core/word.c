@@ -24,13 +24,13 @@ obj w_plus, w_minus, w_star, w_slash, w_eq, w_lt, w_gt, w_le, w_ge, w_ne;
 
 /* ---- strings --------------------------------------------------------- */
 
-obj str_new(const char *s, uint8_t len)
+obj str_new(const char *s, uint16_t len)
 {
     obj next = NIL;
     PROTECT(next);
     uint8_t nchunks = len ? (uint8_t)((len + 3) / 4) : 1;
     for (uint8_t i = nchunks; i-- > 0;) {
-        uint8_t off = (uint8_t)(i * 4);
+        uint16_t off = (uint16_t)(i * 4);
         uint8_t n = (uint8_t)(len - off > 4 ? 4 : len - off);
         obj h = node_new(T_STR, NIL, NIL, next);
         node_set_extra(h, n);

@@ -157,4 +157,25 @@ through the X16 ROM, in X16 BASIC's `FMPLAY` notation). The tests
 (`sound.lg`, `bgsound.lg`, `fm.lg`) therefore can't be compared with
 UCBLogo beyond `TONE`'s error messages.
 
+### Workspace (2026-12-11)
+
+`PO POALL POPS PONS POPLS POT POTS TEXT DEFINE COPYDEF ERASE ERALL
+ERPS ERNS ERPLS ERN ERPL PROCEDURES NAMES PLISTS CONTENTS PROCEDUREP
+PRIMITIVEP DEFINEDP` follow UCBLogo (`tests/workspace.lg`): lists
+sorted by name, buried (library) procedures left out, `PO` printing
+procedures as typed (comments, `~` line breaks) and variables and
+properties as `Make "v 3` / `Pprop "pl "k 7`, a procedure made by
+`DEFINE` or `COPYDEF` rebuilt from its tokens with the new name.
+Differences:
+- `TEXT` shows `(list ...)` as `( list ... )`: our reader splits
+  parentheses into words when it reads a line (UCBLogo keeps `(list`
+  until the line is run). `PO` shows the text as typed.
+- A default input count equal to the number of required inputs
+  (`to f :a [:b 2] 1`) isn't kept: `TEXT` and a rebuilt title leave it
+  out (same meaning).
+- `ERASE` of a program's own version of a primitive that UCBLogo keeps
+  in its library (`ABS`, `FOR`, ... see listing.c) brings our primitive
+  back; UCBLogo then says "I don't know how to abs".
+- No `FULLTEXT`.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

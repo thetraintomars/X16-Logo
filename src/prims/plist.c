@@ -104,24 +104,4 @@ obj p_plist(void)
 
 obj p_plistp(void) { return truth_obj(plist_of() != NIL); }
 
-/* PLISTS: a contents list [[] [] [names with property lists]] */
-obj p_plists(void)
-{
-    lbuild lb;
-    lb_init(&lb);
-    PROTECT(lb.head);
-    for (uint8_t i = 0; i < OBHASH; ++i)
-        for (obj c = word_bucket(i); c != NIL; c = cdr(c)) {
-            obj w = car(c);
-            if ((node_extra(w) & (WF_CANON | WF_QUOTE | WF_COLON)) != WF_CANON)
-                continue;   /* bindings belong to canonical words */
-            obj b = node_c(w);
-            if (b != NIL && node_c(b) != NIL)
-                lb_add(&lb, w);
-        }
-    obj r = cons(lb.head, NIL);
-    r = cons(NIL, r);
-    r = cons(NIL, r);
-    UNPROTECT(1);
-    return r;
-}
+/* PLISTS is in listing.c, with the other contents lists */

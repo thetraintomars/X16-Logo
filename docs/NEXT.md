@@ -232,6 +232,31 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Done 2026-12-11: 7a workspace primitives** (`src/prims/listing.c`,
+new code bank 12 = BANK_WORKSPACE; `tests/workspace.lg` matches UCBLogo
+apart from the differences in UCBLOGO.md "Workspace").
+- *Tim's choice:* procedures keep their source text, so PO (and SAVE,
+  EDIT) give them back as typed. A T_PROC's b field is now
+  (formals . (lines . source)), source = (title . body lines) as T_STR
+  chains; accessors in parse.h. The REPL captures each physical line
+  while a TO is open (repl.c `src_lb`); library files keep none.
+- **Bugs found on the way:** the source capture allocates between the
+  lines of a multi-line instruction, which the reader had assumed never
+  happens — its unfinished list (`rd_head`) is now a GC root; and
+  proc_define's new `cons(stored, cons(lines, NIL))` needed `stored`
+  protected (both caught by `make gc-stress`). On the X16, PO crashed:
+  print_obj was given an output function in bank 12, called after
+  print_obj had mapped its own bank. New rule 5 in bank.h: callbacks
+  handed to bank-switching resident code must be resident.
+- The "is a primitive" list (`redefinable`) moved from bank 1 to
+  listing.c (resident wrapper `check_redefine`); bank 1 gained 270
+  bytes. pbuf moved to golden RAM $0700 (memmap.h; golden RAM now
+  full). Minimum RAM 232 KB (stack banks 13-20, heap 21-52).
+- Sizes: C stack room 1,654 bytes; bank 12 6,828 of 8,188.
+- x16emu ran 5-8x slower than usual from about 00:45 (the previous
+  commit's build too, so not the code; display asleep?). Use a long
+  EMU_TIMEOUT then.
+
 **Audit after Step 6 (2026-12-11).** Tim's rule from now on: a focused
 audit at the end of every step, and code commented for future
 developers and porters. Fixed:

@@ -41,9 +41,11 @@ static uint8_t read_word(bool in_list);
    the last line stopped: the innermost open list is kept here, and each
    enclosing one waits on the evaluator stack as [head][tail][close],
    where close is the bracket that ends it (']' or '}', 0 at top level).
-   Nothing allocates between lines, so these need no GC protection then.
-   Not recursive: the 6502's hardware stack is small. */
-static obj rd_head, rd_tail;   /* the innermost open list */
+   Between lines the REPL allocates (it keeps the source text of TO
+   bodies, repl.c), so rd_head is a GC root (eval_gc_mark); rd_tail is
+   in rd_head's list. Not recursive: the 6502's hardware stack is small. */
+obj rd_head;                   /* the innermost open list */
+static obj rd_tail;
 static char rd_close;          /* its closing bracket, 0 at top level  */
 static int8_t rd_parens;       /* ( not yet closed, outside brackets   */
 

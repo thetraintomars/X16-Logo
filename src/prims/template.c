@@ -101,7 +101,7 @@ static obj template_proc(obj t, uint8_t n)
         lines = cons(t, NIL);
         flags = PF_RUN | PF_SLOTS;
     }
-    obj p = node_new(T_PROC, t, cons(fl.head, lines), NIL);
+    obj p = node_new(T_PROC, t, cons(fl.head, cons(lines, NIL)), NIL);
     node_set_extra(p, (uint8_t)(flags | list_length(fl.head)));
     UNPROTECT(3);
 
@@ -189,7 +189,7 @@ obj template_prepare(obj t, uint8_t n)
    tail of the list for all of them, which is built once per defgen. */
 BANKED_ENTRY obj vararg_setup_impl(obj p)
 {
-    obj formals = car(node_b(p));
+    obj formals = proc_formals(p);
     obj vinfo = car(formals);
     uint8_t nreq = (uint8_t)(fixval(car(vinfo)) & 31);
     uint8_t nopt = 0, rest = 0;

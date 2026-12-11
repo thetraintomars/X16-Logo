@@ -20,6 +20,7 @@
 
 #include "core/bank.h"
 #include "core/heap.h"
+#include "core/memmap.h"
 #include "core/printer.h"
 #include "core/stack.h"
 #include "core/word.h"
@@ -31,7 +32,11 @@
 
 obj array_item_impl(obj arr, uint16_t i);   /* prims/array.c, same bank */
 
+#if defined(HAL_X16)
+#define pbuf ((char *)PBUF)   /* golden RAM (memmap.h): keeps resident RAM */
+#else
 static char pbuf[WORD_MAX + 1];
+#endif
 
 BANKED_ENTRY void print_obj_impl(obj o, bool brackets, putc_fn put)
 {

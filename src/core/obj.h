@@ -48,7 +48,7 @@ enum {
     T_INT,       /* a = low 16 bits, b = high 16 bits of an int32         */
     T_FLOAT,     /* a, b = IEEE single-precision bits                     */
     T_PROC,      /* extra = PF_* flags | #input names, a = name (a template
-                    list for APPLY templates), b = (formals . lines),
+                    list for APPLY templates), b = (formals . (lines . source)),
                     c = cache (gen . (binds . trees))                     */
     T_TCONST,    /* tree: literal, a = value                              */
     T_TVAR,      /* tree: variable, a = binding, b = word (for messages)  */

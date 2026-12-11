@@ -320,27 +320,6 @@ BANKED_ENTRY obj treeify_list_impl(obj list)
 
 /* ---- procedures ------------------------------------------------------ */
 
-/* Primitives here that are library procedures in UCBLogo (or not in it
-   at all): a program may define its own, as it could in UCBLogo (many
-   from the books define QUOTED, REVERSE, ABS, ...). */
-static const char redefinable_names[] =
-    " abs do.until do.while for foreach gensym ignore invoke localmake mdarray"
-    " mditem mdsetitem name quoted recycle reverse until while xcor ycor ";
-
-static bool redefinable(const char *name)
-{
-    for (const char *p = redefinable_names; *p; ++p) {
-        if (*p != ' ')
-            continue;
-        const char *a = p + 1, *b = name;
-        while (*b && *a == *b)
-            ++a, ++b;
-        if (!*b && *a == ' ')
-            return true;
-    }
-    return false;
-}
-
 static NORETURN void bad_formal(obj x)
 {
     err_begin();
@@ -375,13 +354,7 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
     obj b = word_bind(name);
     if (b == NIL || !is_word(name))
         err_bad_input(name);
-    if (IS_FIX(node_b(b)) && !redefinable(prims[fixval(node_b(b))].name)) {
-        err_begin();
-        err_code = 22;
-        err_obj(name);
-        err_str(" is a primitive");
-        err_throw();
-    }
+    check_redefine(name, b);   /* most primitives can't be replaced */
     PROTECT(b);
 
     lbuild items;
@@ -427,11 +400,12 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
         stored = cons(vinfo, items.head);
         flags = PF_VAR;
     }
-    obj p = node_new(T_PROC, name, cons(stored, lines), NIL);
+    PROTECT(stored);   /* a fresh cons when PF_VAR; cons below allocates */
+    obj p = node_new(T_PROC, name, cons(stored, cons(lines, NIL)), NIL);
     node_set_extra(p, (uint8_t)(flags | names));
     node_set_b(b, p);
     defgen = (uint16_t)((defgen + 1) & 0x3FFF);
-    UNPROTECT(5);
+    UNPROTECT(6);
 }
 
 BANKED_ENTRY obj proc_cache_impl(obj p)
@@ -447,7 +421,7 @@ BANKED_ENTRY obj proc_cache_impl(obj p)
     PROTECT(binds.head);
     PROTECT(trees.head);
 
-    obj fl = car(node_b(p));
+    obj fl = proc_formals(p);
     if (node_extra(p) & PF_VAR)
         fl = cdr(fl);   /* skip vinfo */
     for (; fl != NIL; fl = cdr(fl)) {
@@ -455,7 +429,7 @@ BANKED_ENTRY obj proc_cache_impl(obj p)
         lb_add(&binds, word_bind(is_cons(x) ? car(x) : x));
     }
 
-    for (obj l = cdr(node_b(p)); l != NIL; l = cdr(l)) {
+    for (obj l = proc_lines(p); l != NIL; l = cdr(l)) {
         obj t = treeify_list(car(l));
         if (t == NIL)
             continue;

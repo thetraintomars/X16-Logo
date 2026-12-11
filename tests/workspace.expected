@@ -1,0 +1,125 @@
+sq defined
+opt defined
+multi defined
+[[n] [output :n * :n]]
+[[a [b 5] [c] 2] [print ( list :a :b :c )] [if :a > 1 [print "big]] [print "two words print [nested [list] here]]]
+[[x] [print :x + 1]]
+to sq :n
+output :n * :n
+end
+
+to opt :a [:b 5] [:c] 2
+print (list :a :b :c)
+if :a > 1 [print "big] ; a comment
+print "|two words| print [nested [list] here]
+end
+
+to multi :x
+print :x ~
+  + 1
+end
+
+to multi :x
+to opt :a [:b 5] [:c] 2
+to sq :n
+to sq :n
+to multi :x
+to sq :n
+output :n * :n
+end
+
+Make "v 3
+Pprop "pl "i "x
+Pprop "pl "j [1 2]
+Pprop "pl "k 7
+to multi :x
+print :x ~
+  + 1
+end
+
+to opt :a [:b 5] [:c] 2
+print (list :a :b :c)
+if :a > 1 [print "big] ; a comment
+print "|two words| print [nested [list] here]
+end
+
+to sq :n
+output :n * :n
+end
+
+Make "e "||
+Make "n 3.5
+Make "s "hello
+Make "v 3
+Make "w [a b]
+Pprop "pl "i "x
+Pprop "pl "j [1 2]
+Pprop "pl "k 7
+[multi opt sq]
+[[] [e n s v w]]
+[[] [] [pl]]
+[[multi opt sq] [e n s v w] [pl]]
+true
+true
+false
+true
+false
+true
+false
+27
+to cube :n
+output :n * :n * :n
+end
+
+[[n] [output :n * :n * :n]]
+to nothing
+end
+
+3
+6
+to dflt :a [:b 2]
+print :a + :b
+end
+
+16
+to square :n
+output :n * :n
+end
+
+hi
+false
+4
+false
+false
+Make "n 3.5
+[[] [] []]
+[[] [] []]
+abs defined
+99
+3
+[[] []]
+[]
+keep defined
+[2 4]
+[keep]
+broken defined
+to broken
+print [unclosed
+]
+end
+
+Make "after 1
+[[] [] []]
+print is a primitive
+I don't know how to nosuch
+print is a primitive
+I don't know how to nosuch
+print is a primitive
+print is a primitive
+I don't know how to nosuch
+print is a primitive
+define doesn't like [x [print "hi]] as input
+define doesn't like [[x] print] as input
+print is a primitive
+I don't know how to 3
+nov has no value

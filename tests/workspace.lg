@@ -1,0 +1,113 @@
+; TEXT DEFINE COPYDEF, PO and friends, ERASE and friends (UCBLogo 6.2.5)
+to sq :n
+output :n * :n
+end
+to opt :a [:b 5] [:c] 2
+print (list :a :b :c)
+if :a > 1 [print "big] ; a comment
+print "|two words| print [nested [list] here]
+end
+to multi :x
+print :x ~
+  + 1
+end
+make "v 3
+make "w [a b]
+make "s "hello
+make "e "
+make "n 3.5
+pprop "pl "k 7
+pprop "pl "j [1 2]
+pprop "pl "i "x
+show text "sq
+show text "opt
+show text "multi
+po "sq
+po "opt
+po "multi
+pots
+pot [sq multi]
+po [[sq] [v] [pl]]
+poall
+show procedures
+show names
+show plists
+show contents
+show procedurep "sq
+show procedurep "print
+show procedurep "nosuch
+show primitivep "print
+show primitivep "sq
+show definedp "sq
+show definedp "print
+define "cube [[n] [output :n * :n * :n]]
+show cube 3
+po "cube
+show text "cube
+define "nothing [[]]
+po "nothing
+define "dflt [[a [b 2] 1] [print :a + :b]]
+dflt 1
+(dflt 1 5)
+po "dflt
+copydef "square "sq
+show square 4
+po "square
+copydef "say "print
+say "hi
+erase "sq
+show procedurep "sq
+show square 2
+erase [[] [v] []]
+show namep "v
+ern "w
+show namep "w
+ern [s e]
+pons
+erpl "pl
+show plists
+pprop "pl "k 7
+erpls
+show plists
+to abs :x
+output 99
+end
+show abs -3
+erase "abs
+show abs -3
+make "z 1
+erns
+show names
+erps
+show procedures
+to keep
+end
+; library procedures (buried) stay out of listings and ERALL
+show map [? * 2] [1 2]
+show procedures
+; an error inside TO ... END doesn't leave the source capture on
+to broken
+print [unclosed
+]
+end
+po "broken
+make "after 1
+pons
+erall
+show contents
+; errors
+po "print
+po "nosuch
+show text "print
+show text "nosuch
+erase "print
+copydef "print "say
+copydef "new "nosuch
+define "print [[] []]
+define "f [x [print "hi]]
+define "f [[x] print]
+pot "print
+po 3
+po [[] [nov] []]
+erase "nosuch
+ern "nov

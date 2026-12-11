@@ -8,7 +8,7 @@
 #define OBHASH 128   /* buckets in the word table */
 
 /* strings: chains of T_STR nodes, 4 chars each */
-obj     str_new(const char *s, uint8_t len);
+obj     str_new(const char *s, uint16_t len);   /* len < 1024 */
 uint8_t str_copy(obj s, char *buf);   /* buf must hold WORD_MAX bytes */
 
 /* words */

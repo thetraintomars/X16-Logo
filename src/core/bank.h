@@ -12,6 +12,10 @@
  *     stack) puts the previous bank back before returning, so the
  *     banked caller's code is mapped in again when control returns.
  *  4. Code in one bank never calls code in another bank directly.
+ *  5. A function pointer handed to resident code that may switch banks
+ *     (print_obj's output function, for one) must point to resident
+ *     code: the callee's bank is mapped when it is called, not the
+ *     caller's. tools/check_banks.py can't see these calls.
  *
  * A banked source file starts with
  *     #if defined(HAL_X16)
@@ -37,8 +41,9 @@
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding after errors; more control */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER FORM (floats) */
-#define BANK_SOUND 11   /* TONE WAIT; later PLAY and the sound queue */
-#define CODE_BANKS 11   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
+#define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
+#define CODE_BANKS 12   /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */

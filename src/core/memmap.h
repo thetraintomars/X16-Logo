@@ -11,20 +11,21 @@
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;
                 the ROM player wants it in low RAM). PLAY never runs
                 while a word primitive is using txt_a/txt_b.
-   $0700-$07FF  free */
+   $0700-$07FF  pbuf: the printer's word buffer (print.c) */
 #define GOLDEN_SOUND 0x0400
 #define TXT_A        0x0500
 #define TXT_B        0x0600
 #define FM_TEXT      0x0500
+#define PBUF         0x0700
 
 /* bank 0: KERNAL */
-#define CODE_BANK0     1    /* code banks 1-11 (see bank.h), from LOGO.BNK */
-#define CODE_BANKS_MAX 11
-#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 12 */
+#define CODE_BANK0     1    /* code banks 1-12 (see bank.h), from LOGO.BNK */
+#define CODE_BANKS_MAX 12
+#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 13 */
 #define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
-#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 20 */
+#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 21 */
 #define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
 #define HEAP_BANKS_MIN 8
-#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 28 = 224 KB */
+#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 29 = 232 KB */
 
 #endif

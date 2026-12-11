@@ -105,6 +105,11 @@ bool throw_find_impl(void);
 bool catch_error_impl(void);
 bool catch_wanted_impl(void);
 bool test_get_impl(void);   /* prims/control.c */
+void check_redefine_impl(obj name, obj bind);
+__attribute__((noinline)) void check_redefine(obj name, obj bind)
+{
+    FARV(BANK_WORKSPACE, check_redefine_impl(name, bind));
+}
 __attribute__((noinline)) bool test_get(void) { return FAR(BANK_CONTROL, test_get_impl()); }
 __attribute__((noinline)) void catch_start(void) { FARV(BANK_CONTROL, catch_start_impl()); }
 __attribute__((noinline)) void unwind_to(uint16_t limit) { FARV(BANK_CONTROL, unwind_to_impl(limit)); }

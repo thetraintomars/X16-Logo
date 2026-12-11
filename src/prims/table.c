@@ -20,6 +20,7 @@
 #define CTL9(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_CONTROL}
 #define FLT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}
 #define SND(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_SOUND}
+#define WSP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_WORKSPACE}
 
 const struct prim prims[] = {
     /* fixed indexes (see prims.h) */
@@ -117,7 +118,6 @@ const struct prim prims[] = {
     PRIM("plist", p_plist, 1, 1, 1),
     PRIM("plistp", p_plistp, 1, 1, 1),
     PRIM("plist?", p_plistp, 1, 1, 1),
-    PRIM("plists", p_plists, 0, 0, 0),
 
     /* arrays and mutators */
     DAT2("array", p_array, 1, 1, 2),
@@ -252,6 +252,37 @@ const struct prim prims[] = {
     LOOP("bury", p_bury, 1, 1, 1),
     LOOP("unbury", p_unbury, 1, 1, 1),
     LOOP("buriedp", p_buriedp, 1, 1, 1),
+
+    /* the workspace (listing.c, bank 12) */
+    WSP("procedures", p_procedures, 0, 0, 0),
+    WSP("names", p_names, 0, 0, 0),
+    WSP("plists", p_plists, 0, 0, 0),
+    WSP("contents", p_contents, 0, 0, 0),
+    WSP("procedurep", p_procedurep, 1, 1, 1),
+    WSP("procedure?", p_procedurep, 1, 1, 1),
+    WSP("primitivep", p_primitivep, 1, 1, 1),
+    WSP("primitive?", p_primitivep, 1, 1, 1),
+    WSP("definedp", p_definedp, 1, 1, 1),
+    WSP("defined?", p_definedp, 1, 1, 1),
+    WSP("text", p_text, 1, 1, 1),
+    WSP("define", p_define, 2, 2, 2),
+    WSP("copydef", p_copydef, 2, 2, 2),
+    WSP("po", p_po, 1, 1, 1),
+    WSP("printout", p_po, 1, 1, 1),
+    WSP("pot", p_pot, 1, 1, 1),
+    WSP("poall", p_poall, 0, 0, 0),
+    WSP("pops", p_pops, 0, 0, 0),
+    WSP("pons", p_pons, 0, 0, 0),
+    WSP("popls", p_popls, 0, 0, 0),
+    WSP("pots", p_pots, 0, 0, 0),
+    WSP("erase", p_erase, 1, 1, 1),
+    WSP("er", p_erase, 1, 1, 1),
+    WSP("erall", p_erall, 0, 0, 0),
+    WSP("erps", p_erps, 0, 0, 0),
+    WSP("erns", p_erns, 0, 0, 0),
+    WSP("erpls", p_erpls, 0, 0, 0),
+    WSP("ern", p_ern, 1, 1, 1),
+    WSP("erpl", p_erpl, 1, 1, 1),
     LOOP("buried?", p_buriedp, 1, 1, 1),
     PRIM("recycle", p_recycle, 0, 0, 0),
     PRIM("nodes", p_nodes, 0, 0, 0),
@@ -285,7 +316,7 @@ void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
         *dflt = *min = *max = e & PF_NARGS;
         return;
     }
-    obj vinfo = car(car(node_b(p)));
+    obj vinfo = car(proc_formals(p));
     uint16_t a = (uint16_t)fixval(car(vinfo));
     *min = (uint8_t)(a & 31);
     *dflt = (uint8_t)(a >> 5);

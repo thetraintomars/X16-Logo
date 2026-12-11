@@ -38,6 +38,7 @@
 #include "core/heapraw.h"
 #include "core/number.h"
 #include "core/parse.h"
+#include "core/reader.h"
 #include "core/repl.h"
 #include "core/stack.h"
 #include "core/word.h"
@@ -134,6 +135,7 @@ void eval_gc_mark(void)
     gc_mark(expr);
     gc_mark(val);
     gc_mark(err_last);
+    gc_mark(rd_head);   /* an instruction read over several lines */
     for (uint8_t i = 0; i < pargc; ++i)
         gc_mark(pargs[i]);
     for (uint8_t i = 0; i < 2 * TMPL_CACHE; ++i)

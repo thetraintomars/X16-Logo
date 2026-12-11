@@ -11,6 +11,9 @@
    with more = true (an instruction can span any number of lines). */
 int8_t reader_parse(const char *s, uint16_t len, bool more, obj *out);
 
+/* the unfinished instruction between lines (a GC root, eval.c) */
+extern obj rd_head;
+
 /* Split words at infix operators, as needed before running a list:
    [print 3+4] -> [print 3 + 4]. Quoted words are left alone. */
 obj runparse(obj list);
