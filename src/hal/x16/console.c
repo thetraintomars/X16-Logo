@@ -10,7 +10,7 @@
  *
  * The turtle sprite sits between the layers (z-depth 2), so opaque text
  * covers it. Input is read with GETIN and edited here (con_readline):
- * typing, Backspace, Left/Right, Home, Up/Down for earlier lines
+ * typing, Backspace, Left/Right, Home/End, Up/Down for earlier lines
  * (hal/con.c con_recall, core/history.c).
  *
  * In the LOGO_TEST_FILE build, input comes from TEST.LG and every output
@@ -319,6 +319,7 @@ bool con_interactive(void) { return false; }
 #define K_LEFT   0x9D
 #define K_RIGHT  0x1D
 #define K_HOME   0x13
+#define K_END    0x04
 #define K_STOP   0x03
 
 static uint8_t ex, ey;   /* screen position where the line starts */
@@ -394,6 +395,8 @@ int con_readline(char *buf, uint16_t max)
                 ++pos;
         } else if (k == K_HOME) {
             pos = 0;
+        } else if (k == K_END) {
+            pos = len;
         } else if (k == CON_KEY_UP || k == CON_KEY_DOWN) {
             uint16_t old = len;
             len = con_recall(&back, k, buf, max, len);

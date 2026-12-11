@@ -432,8 +432,9 @@ the ROM player can't be called from the interrupt), chords
       quit, F1 shows its message, which goes after 3 seconds (also a
       mistake's message after F2); the turtle picture and console text
       come back after.
-- [ ] History at the prompt (`make run`): Up/Down through earlier lines,
-      edit one and press Return.
+- [x] History at the prompt; the editor's function keys and message
+      timeout. Confirmed by Tim 2026-12-11.
+- [ ] Home/End at the prompt (End added 2026-12-11) and in the editor.
 
 - [x] FM by ear (`make run`): `play [t120 o4 l8 c d e f g2]`,
       `instrument 64 play [o5 l4 a]`, and the STOP key during a long
