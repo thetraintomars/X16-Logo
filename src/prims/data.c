@@ -10,7 +10,9 @@
 #include "core/word.h"
 #include "prims/prims.h"
 
-char txt_a[256], txt_b[256];
+#if !defined(HAL_X16)
+char txt_a[256], txt_b[256];   /* X16: golden RAM, see prims.h */
+#endif
 
 static obj copy_list_but_last(obj l)
 {

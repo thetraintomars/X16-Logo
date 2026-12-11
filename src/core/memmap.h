@@ -6,10 +6,15 @@
    $0400-$045A  background sound queue and its interrupt's variables
                 (src/hal/x16/sndirq.s)
    $0460-$046A  registers saved around ROM audio calls (fm.s)
-   $0500-$07FF  PLAY's note string (the ROM player wants it in low RAM;
-                768 bytes so a word of up to 255 can be added at any
-                length below 256) */
+   $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
+                buffers (prims.h), moved here from resident RAM
+   $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;
+                the ROM player wants it in low RAM). PLAY never runs
+                while a word primitive is using txt_a/txt_b.
+   $0700-$07FF  free */
 #define GOLDEN_SOUND 0x0400
+#define TXT_A        0x0500
+#define TXT_B        0x0600
 #define FM_TEXT      0x0500
 
 /* bank 0: KERNAL */

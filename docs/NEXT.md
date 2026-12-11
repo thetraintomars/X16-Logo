@@ -255,21 +255,23 @@ developers and porters. Fixed:
   [PORTING.md](PORTING.md) (layers, what a port provides, X16-only
   parts, compiler extensions, checking a port); selftest.h header.
 
-Open, for Tim to decide:
-- **Low RAM** (C stack room 1,628 bytes): ~2.3 KB of resident 256/512
-  byte buffers (`line` 512; `txt_a txt_b wbuf tbuf pbuf numbuf obarray`
-  256 each). Moving `txt_a`/`txt_b` to golden RAM and letting PLAY share
-  them would give ~500 bytes more room. Medium value, small job.
-- STOP during PLAY: the ROM player stops on STOP; we then rely on
-  `hal_stop_key` still seeing it. Unverified (open ear check).
-- Future: when VERA FX line drawing comes (backlog), the sound
-  interrupt's DATA0 writes must not run with FX modes on (save/clear
-  FX state in sndirq.s, or pause the queue while drawing).
-- Not audited: whether the KERNAL's own IRQ handler preserves r0-r15
-  (llvm-mos keeps callee-saved registers there); tests are stable.
-- Comments: arith.c, data.c, logic.c, error.c are readable but have
-  few per-function comments; add them when those files are next
-  touched. hal/x16/file.c: CRLF files give an extra empty line
+Findings, with Tim's decisions (2026-12-11):
+- **Low RAM: done.** `txt_a`/`txt_b` moved to golden RAM $0500-$06FF
+  on the X16, shared with PLAY's string: C stack room 1,628 -> 2,140
+  bytes. Still resident: `line` 512, `wbuf tbuf pbuf numbuf obarray`
+  256 each; golden RAM $0700-$07FF is free.
+- STOP during PLAY: **confirmed by Tim**, it stops correctly.
+- **Keep in mind** when choosing how to speed up lines: VERA FX line
+  drawing (backlog) would clash with the sound interrupt's DATA0
+  writes (save/clear FX state in sndirq.s, or pause the queue while
+  drawing).
+- Whether the KERNAL's IRQ handler preserves r0-r15 (llvm-mos keeps
+  callee-saved registers at $0E-$17): x16emu runs the real ROM, so
+  real hardware wouldn't tell more; check in the emulator by watching
+  writes to $0E-$17 during interrupts. **After Step 7**, with Tim's
+  real-hardware run.
+- **After Step 7:** per-function comments for arith.c, data.c, logic.c,
+  error.c. hal/x16/file.c: CRLF files give an extra empty line
   (harmless), drive 8 is fixed.
 
 **Step 6 is complete (2026-12-10).** Sizes: LOGO.PRG 33,793 bytes, C
@@ -297,9 +299,9 @@ the ROM player can't be called from the interrupt), chords
 
 ## Open checks (need a person at the emulator / real X16)
 
-- [ ] FM by ear (`make run`): `play [t120 o4 l8 c d e f g2]`, then
-      `instrument 64 play [o5 l4 a]`; and the STOP key during a long
-      `play [t60 l1 c d e f]` (should print Stopping... and go quiet).
+- [x] FM by ear (`make run`): `play [t120 o4 l8 c d e f g2]`,
+      `instrument 64 play [o5 l4 a]`, and the STOP key during a long
+      `play [t60 l1 c d e f]`. Confirmed by Tim 2026-12-11.
 
 - [x] Line editor at the prompt (`make run`): keyboard confirmed working
       2026-12-08 (after the REPL moved to bank 7).

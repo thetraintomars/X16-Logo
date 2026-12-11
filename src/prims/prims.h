@@ -77,10 +77,18 @@ int32_t arg_int(uint8_t i);
 uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
 obj     arg_list(uint8_t i);
 
-/* Text buffers shared by the bank-3 primitives (defined in data.c). A
+/* Text buffers shared by the bank-3 primitives (host: defined in data.c;
+   X16: golden RAM, shared with PLAY). A
    banked file's variables live in resident RAM, so sharing two buffers
    instead of one or two per file saves low RAM. logo_equal uses both. */
+#if defined(HAL_X16)
+/* in golden RAM (core/memmap.h), to keep resident RAM for the C stack */
+#include "core/memmap.h"
+#define txt_a ((char *)TXT_A)
+#define txt_b ((char *)TXT_B)
+#else
 extern char txt_a[256], txt_b[256];
+#endif
 bool logo_equal(obj a, obj b);   /* EQUALP's test; bank 3 only */
 obj  first_of(obj x);            /* FIRST of x; bank 3 only */
 obj  butfirst_of(obj x);         /* BUTFIRST of x; bank 3 only */
