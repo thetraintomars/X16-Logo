@@ -1,0 +1,7 @@
+; EDIT contents (or a name, or a list of names): edit in the full-screen
+; editor, then define what was edited and run its other instructions
+; (.EDIT in src/core/repl.c). (EDIT) with no input edits the same again.
+; Esc keeps the changes, STOP throws them away. As UCBLogo's EDIT.
+to edit [:ed.what []] 1
+run .edit :ed.what
+end

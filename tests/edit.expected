@@ -1,0 +1,40 @@
+sq defined
+10
+to sq :n
+output :n * :n + 1 ; squares
+end
+
+hi there
+to sq :n
+output :n * :n + 1 ; squares
+end
+
+to sq :n
+op :n * :n + 1 ; squares
+end
+
+to sq :n
+op :n * :n + 1 ; squaresend
+
+end
+
+to sq :n
+op :n * :n + 1 ; squares
+end
+
+oops
+false
+ran after
+42
+[a b c]
+70
+w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29
+1
+to longone
+print [w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29]
+    print 1
+end
+
+print is a primitive  in edit
+[run .edit :ed.what]
+[[broken greet longone sq]]

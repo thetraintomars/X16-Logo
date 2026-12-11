@@ -1,0 +1,5 @@
+; EDPL name (or list of names): edit those property lists.
+to edpl :ed.names
+if word? :ed.names [make "ed.names (list :ed.names)]
+run .edit (list [] [] :ed.names)
+end

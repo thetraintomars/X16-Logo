@@ -1,0 +1,4 @@
+; ED: short for EDIT.
+to ed [:ed.what []] 1
+run .edit :ed.what
+end

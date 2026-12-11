@@ -170,10 +170,8 @@ void con_putc(char c)
     cbm_k_chrout(c == '\n' ? 0x0D : (uint8_t)c);
     return;
 #endif
-    if (con_output >= 0) {   /* SAVE, SETWRITE: to a file instead */
-        hal_fputc(con_output, c);
+    if (con_redirected(c))   /* SAVE, SETWRITE, EDIT: not the screen */
         return;
-    }
     put_char(c);
 #if defined(LOGO_TEST_FILE)
     cbm_k_chkout(TEST_OUT);

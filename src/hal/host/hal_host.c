@@ -106,9 +106,7 @@ void hal_shutdown(void)
 /* ---- console --------------------------------------------------------- */
 void con_putc(char c)
 {
-    if (con_output >= 0)   /* SAVE, SETWRITE: to a file instead */
-        hal_fputc(con_output, c);
-    else
+    if (!con_redirected(c))   /* SAVE, SETWRITE, EDIT: not the screen */
         putchar(c);
 }
 
@@ -388,6 +386,32 @@ static void snd_bg_tick(void)
         bg_busy = false;
     }
 }
+
+/* ---- the editor's screen ---------------------------------------------- */
+/* kept in memory only; LOGO_EDSCREEN=1 prints it when the editor closes
+   (to stderr, for looking at by hand; the tests check what EDIT did) */
+static char ed_cells[ED_ROWS][ED_COLS];
+
+void ed_screen(bool on)
+{
+    if (on || !getenv("LOGO_EDSCREEN"))
+        return;
+    for (int y = 0; y < ED_ROWS; ++y) {
+        int n = ED_COLS;
+        while (n > 0 && ed_cells[y][n - 1] == ' ')
+            --n;
+        fprintf(stderr, "|%.*s\n", n, ed_cells[y]);
+    }
+}
+
+void ed_row(uint8_t y, const char *s, uint8_t n, bool reverse)
+{
+    (void)reverse;
+    for (uint8_t x = 0; x < ED_COLS; ++x)
+        ed_cells[y][x] = x < n ? s[x] : ' ';
+}
+
+void ed_cursor(uint8_t x, uint8_t y, bool on) { (void)x, (void)y, (void)on; }
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void) { return "HOST"; }

@@ -65,8 +65,27 @@ void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */
 
 /* Console output to a file: while con_output is a handle, con_putc (and
    so PRINT, PO, ...) writes there instead of the screen; -1 is the
-   screen. SAVE and SETWRITE use it. (hal/con.c) */
+   screen. SAVE and SETWRITE use it. CON_TO_EDITOR sends it into the
+   editor's text instead (EDIT, services/edbuf.c ed_putc). (hal/con.c) */
 extern int8_t con_output;
+#define CON_TO_EDITOR (-2)
+/* con_putc's first step on every platform: true if c went to a file or
+   the editor (con_output), false if it belongs on the screen */
+bool con_redirected(char c);
+
+/* ---- the editor's screen (EDIT, services/editor.c) ---------------------
+ * A full screen of ED_COLS x ED_ROWS text cells, separate from the
+ * console: ed_screen(true) shows it, ed_screen(false) brings back the
+ * console and the graphics as they were. ed_row draws row y: n characters
+ * of s, then blanks to the end of the row (reverse colours for the status
+ * line); ed_cursor shows or hides the cursor at a cell. Keys come from
+ * con_getc. X16: code bank 11 (call from there). Host: an in-memory
+ * screen, ed_screen_text gives row y of it (tests). */
+#define ED_COLS 80
+#define ED_ROWS 60
+void ed_screen(bool on);
+void ed_row(uint8_t y, const char *s, uint8_t n, bool reverse);
+void ed_cursor(uint8_t x, uint8_t y, bool on);
 
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60

@@ -1,0 +1,5 @@
+; EDN name (or list of names): edit those variables.
+to edn :ed.names
+if word? :ed.names [make "ed.names (list :ed.names)]
+run .edit list [] :ed.names
+end

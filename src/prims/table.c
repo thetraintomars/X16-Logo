@@ -285,6 +285,7 @@ const struct prim prims[] = {
     WSP("erpl", p_erpl, 1, 1, 1),
     WSP("save", p_save, 1, 1, 1),
     REPL(".load", p_dotload, 1, 1, 1),   /* LOAD is lib/LOGOLIB/LOAD.LG */
+    REPL(".edit", p_dotedit, 1, 1, 1),   /* EDIT, ED, EDALL ...: lib/LOGOLIB */
 
     /* streams (streams.c, bank 7) */
     REPL("openread", p_openread, 1, 1, 1),

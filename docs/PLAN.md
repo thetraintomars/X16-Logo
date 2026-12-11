@@ -344,7 +344,9 @@ another language (see §11, Forth), and free of GC interactions.
         SETWRITE READER WRITER ALLOPEN EOFP CLOSE CLOSEALL`.
       - [x] **7e** Friendly errors: infix names, the line after `in proc`,
         `||` for the empty word, ERROR's line item.
-      - [ ] **7d** Full-screen `EDIT` (80x60 text, buffer in banked RAM).
+      - [x] **7d** Full-screen `EDIT ED EDALL EDPS EDNS EDPLS EDN EDPL`
+        (80x60 text; Esc keeps, STOP cancels; buffer in the top 4 stack
+        banks). Function keys later (Tim).
       - [ ] **7f** Wrap-up, then the end-of-step audit.
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.

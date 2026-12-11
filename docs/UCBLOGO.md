@@ -198,6 +198,19 @@ has two spaces (we print one); an instruction split over lines with
 call left without an input at the end of a line is "not enough inputs
 to sum" (UCBLogo reads further and complains about the `+`).
 
+### EDIT (2026-12-11)
+
+`EDIT ED EDALL EDPS EDNS EDPLS EDN EDPL` work as UCBLogo's: the text is
+what `PO` prints (a new procedure starts as `to name` / `end`), and on
+leaving it is read back as by `LOAD`. UCBLogo hands the text to an
+external editor; ours is built in (80x60, Esc keeps, STOP cancels). A
+mistake found reading the text back (an unclosed `[`) puts you back in
+the editor with the message on its status line. `(EDIT)` with no input
+edits the same names again (UCBLogo: the same text). Errors say `in
+edit` (the commands are library procedures, as `LOAD`). The text has
+to fit in 32 KB, and EDIT can't run deep inside a recursion (it borrows
+the top of the evaluator stack): "Not enough room to edit here".
+
 ### File streams (2026-12-11)
 
 `OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER

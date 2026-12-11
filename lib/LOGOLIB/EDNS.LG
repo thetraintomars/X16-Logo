@@ -1,0 +1,4 @@
+; EDNS: edit all the variables.
+to edns
+run .edit names
+end

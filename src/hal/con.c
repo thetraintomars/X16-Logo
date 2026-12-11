@@ -3,6 +3,21 @@
 
 int8_t con_output = -1;   /* see hal.h */
 
+void ed_putc(char c);     /* services/edbuf.c */
+
+bool con_redirected(char c)
+{
+    if (con_output == -1)
+        return false;
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no editor */
+    if (con_output == CON_TO_EDITOR)
+        ed_putc(c);
+    else
+#endif
+        hal_fputc(con_output, c);
+    return true;
+}
+
 void con_puts(const char *s)
 {
     while (*s)

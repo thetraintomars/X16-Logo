@@ -1,0 +1,4 @@
+; EDPS: edit all the (unburied) procedures.
+to edps
+run .edit list procedures []
+end

@@ -13,6 +13,7 @@
 #include "core/reader.h"
 #include "core/repl.h"
 #include "prims/prims.h"
+#include "services/editor.h"
 
 obj  treeify_list_impl(obj list);
 obj  proc_cache_impl(obj proc);
@@ -105,6 +106,19 @@ bool throw_find_impl(void);
 bool catch_error_impl(void);
 bool catch_wanted_impl(void);
 bool test_get_impl(void);   /* prims/control.c */
+/* EDIT (repl.c p_dotedit): filling the text (listing.c, bank 12), the
+   editor itself (services/editor.c, bank 11) */
+void edit_fill_impl(obj x);
+__attribute__((noinline)) void edit_fill(obj x) { FARV(BANK_WORKSPACE, edit_fill_impl(x)); }
+__attribute__((noinline)) bool edit_run(const char *msg) { return FAR(BANK_SOUND, ed_run(msg)); }
+__attribute__((noinline)) void edit_start(void) { FARV(BANK_SOUND, ed_start()); }
+__attribute__((noinline)) bool edit_room(void) { return FAR(BANK_SOUND, ed_room()); }
+__attribute__((noinline)) void edit_rewind(void) { FARV(BANK_SOUND, ed_rewind()); }
+__attribute__((noinline)) int edit_readline(char *buf, uint16_t max)
+{
+    return FAR(BANK_SOUND, ed_readline(buf, max));
+}
+
 void logo_setup_impl(void);
 __attribute__((noinline)) void logo_setup(void) { FARV(BANK_CONTROL, logo_setup_impl()); }
 

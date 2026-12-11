@@ -30,6 +30,9 @@
 #include "core/printer.h"
 #include "core/reader.h"
 #include "core/word.h"
+#include "services/edbuf.h"
+#include "core/stack.h"
+#include "core/memmap.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
 
@@ -42,6 +45,15 @@ static bool interactive;
    printed) rather than the library */
 static int8_t in_file = -1;
 static bool loading;
+#define IN_EDITOR HAL_FILES   /* in_file: reading the editor's text back */
+
+/* far.c wrappers for EDIT's other banks */
+void edit_fill(obj x);
+bool edit_run(const char *msg);
+void edit_start(void);
+bool edit_room(void);
+void edit_rewind(void);
+int  edit_readline(char *buf, uint16_t max);
 
 /* Source capture for PO and SAVE (parse.h, proc_source): while src_lb is
    set, read_instruction adds the text of every physical line it reads,
@@ -59,6 +71,8 @@ static uint16_t inst_len;
    700 bytes) is inlined here in this bank instead of in low RAM. */
 static __attribute__((noinline)) int get_line(void)
 {
+    if (in_file == IN_EDITOR)
+        return edit_readline(line, LINE_MAX - 1);
     return in_file >= 0 ? hal_freadline(in_file, line, LINE_MAX - 1)
                         : con_readline(line, LINE_MAX - 1);
 }
@@ -279,6 +293,66 @@ BANKED_ENTRY obj p_dotload(void)
     return read_file(h, true, name);
 }
 
+/* ---- EDIT ------------------------------------------------------------
+   .EDIT contents: edit the text PO gives for it (or "to name"/"end" for
+   a new procedure) in the full-screen editor (services/editor.c), then,
+   if the editing ended with Esc, read the text back as LOAD reads a file:
+   procedures are defined (keeping the text as edited), and the other
+   instructions are output for EDIT (lib/LOGOLIB/EDIT.LG) to run. An error
+   in reading it back goes back into the editor with the message shown;
+   STOP leaves everything as it was. [] edits the last contents again.
+
+   The text is kept in the top banks of the evaluator stack
+   (services/edbuf.c), free unless EDIT is used deep in a recursion. */
+obj ed_last;   /* the last contents edited (a GC root, eval.c) */
+
+BANKED_ENTRY obj p_dotedit(void)
+{
+    obj x = pargs[0];
+    if (x == NIL)
+        x = ed_last;
+    else
+        ed_last = x;
+    if (sp >= (uint16_t)(STACK_BANKS - ED_BANKS) * 4096u)
+        err_simple(2, "Not enough room to edit here");
+    edbuf_open();
+    con_output = CON_TO_EDITOR;   /* the REPL puts it back after an error */
+    edit_fill(x);
+    con_output = -1;
+
+    if (!edit_room())
+        err_simple(2, "Too much to edit");
+    edit_start();
+
+    const char *msg = NULL;
+    for (;;) {
+        if (!edit_run(msg)) {
+            hal_stop_key();   /* forget the STOP that cancelled */
+            return NIL;
+        }
+        edit_rewind();
+        jmp_buf outer;
+        uint8_t outer_bank = err_bank;
+        uint8_t depth = gc_protect_depth();
+        uint16_t sp0 = sp;   /* the reader keeps unfinished lists there */
+        memcpy(outer, err_jmp, sizeof outer);
+        if (setjmp(err_jmp)) {   /* a mistake in the text: show it there */
+            memcpy(err_jmp, outer, sizeof outer);
+            err_bank = outer_bank;
+            gc_protect_restore(depth);
+            sp = sp0;
+            src_lb = NULL;   /* pointed into define_procedure's frame */
+            msg = err_msg;
+            continue;
+        }
+        err_bank = mem_bank_get();
+        obj run = read_file(IN_EDITOR, true, "");
+        memcpy(err_jmp, outer, sizeof outer);
+        err_bank = outer_bank;
+        return run;
+    }
+}
+
 /* ---- READLIST / READWORD ----------------------------------------------
    One line from the keyboard (or the test file): READLIST outputs it as
    a list (brackets make sublists, nothing is run), READWORD as a single
@@ -417,6 +491,8 @@ BANKED_ENTRY void repl_run_impl(void)
             in_file = -1;    /* or inside READLIST from a file */
             int8_t writer = con_output;   /* the message goes to the */
             con_output = -1;              /* screen; SETWRITE stays   */
+            if (writer == CON_TO_EDITOR)  /* (not EDIT's filling)     */
+                writer = -1;
             if (err_catchable && eval_catch_error()) {
                 con_output = writer;   /* nothing to report */
                 err_last = error_list();

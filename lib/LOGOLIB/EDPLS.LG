@@ -1,0 +1,4 @@
+; EDPLS: edit all the property lists.
+to edpls
+run .edit plists
+end

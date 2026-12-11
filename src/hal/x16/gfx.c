@@ -6,6 +6,16 @@
 #include "hal/hal.h"
 #include "vera.h"
 
+/* Plotting and lines run from the turtle's code bank 4: only the turtle
+   (services/turtle.c, bank 4) calls them, through gfx_mode, so they
+   needn't take low RAM. Clearing stays resident (hal_init clears the
+   screen before the code banks are loaded). They only touch VERA. */
+#if defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
+#define TURTLE_BANK
+#else
+#define TURTLE_BANK __attribute__((section(".bank4.text"), noinline))
+#endif
+
 static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
 {
     /* y*320 = y*256 + y*64 */
@@ -24,7 +34,7 @@ static void m0_clear(uint8_t color)
     }
 }
 
-static void m0_plot(int16_t x, int16_t y, uint8_t color)
+static TURTLE_BANK void m0_plot(int16_t x, int16_t y, uint8_t color)
 {
     if ((uint16_t)x >= GFX_WIDTH || (uint16_t)y >= GFX_HEIGHT)
         return;
@@ -32,7 +42,7 @@ static void m0_plot(int16_t x, int16_t y, uint8_t color)
     VERA.data0 = color;
 }
 
-static void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+static TURTLE_BANK void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
 {
     int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
     int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */

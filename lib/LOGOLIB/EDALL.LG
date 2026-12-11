@@ -1,0 +1,4 @@
+; EDALL: edit everything (unburied procedures, variables, property lists).
+to edall
+run .edit contents
+end

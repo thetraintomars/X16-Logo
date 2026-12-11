@@ -32,6 +32,9 @@ trap 'rm -rf "$FSROOT"' EXIT
 mkdir -p "$FSROOT/LOGOLIB"
 cp lib/LOGOLIB/*.LG tests/LOGOLIB/*.LG "$FSROOT/LOGOLIB/" 2>/dev/null
 export LOGO_FSROOT="$FSROOT"
+# AddressSanitizer: also catch use of a function's stack after it has
+# returned (a pointer to a local kept past a longjmp did this once)
+export ASAN_OPTIONS="${ASAN_OPTIONS:-detect_stack_use_after_return=1}"
 
 # The STOP key (Ctrl+C, SIGINT on the host) stops a running program, even
 # inside CATCH "ERROR and FOREVER [], and the next lines still run.

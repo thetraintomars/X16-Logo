@@ -623,6 +623,35 @@ obj p_erpl(void)
     return NOVALUE;
 }
 
+/* ---- EDIT ------------------------------------------------------------ */
+
+/* The text EDIT starts with (repl.c p_dotedit; console output goes into
+   the editor's buffer meanwhile): what PO prints, and for a procedure
+   that doesn't exist yet "to name" and "end" (UCBLogo). Primitives are
+   an error, as for PO. */
+BANKED_ENTRY void edit_fill_impl(obj x)
+{
+    obj procs, names, plists;
+    PROTECT(x);
+    split(x, &procs, &names, &plists);
+    PROTECT(procs);
+    for (obj l = procs; l != NIL; l = cdr(l)) {
+        obj w = car(l);
+        if (is_word(w) && word_proc(w) == NIL) {
+            puts_("to ");
+            print_obj(w, false, OUT);
+            puts_("\nend\n\n");
+        } else {
+            po_proc(w);
+        }
+    }
+    for (obj l = names; l != NIL; l = cdr(l))
+        po_name(car(l));
+    for (obj l = plists; l != NIL; l = cdr(l))
+        po_plist(car(l));
+    UNPROTECT(2);
+}
+
 /* ---- SAVE ------------------------------------------------------------ */
 
 /* SAVE "name: write what POALL prints (unburied procedures as typed,
