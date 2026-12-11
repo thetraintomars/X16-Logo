@@ -16,7 +16,8 @@ uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
 uint32_t snd_checksum(void) { return 0; }
 #endif
 
-void snd_shutdown_x16(void)
+/* noinline: a FAR wrapper (bank.h rule 2), so it stays out of main */
+__attribute__((noinline)) void snd_shutdown_x16(void)
 {
     if (snd_irq_on)
         snd_irq_remove();

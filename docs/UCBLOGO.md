@@ -176,6 +176,10 @@ Differences:
 - `ERASE` of a program's own version of a primitive that UCBLogo keeps
   in its library (`ABS`, `FOR`, ... see listing.c) brings our primitive
   back; UCBLogo then says "I don't know how to abs".
+- `PRIMITIVES` lists 260 names (UCBLogo 6.2.5: 333; it has more
+  primitives, and counts some that are library procedures here, such as
+  `MAP` and `EDIT`). Both include the operators (`+ - * / = < > <= >=
+  <>`), and `PRIMITIVEP "+` is TRUE.
 - No `FULLTEXT`.
 - `SAVE` writes the same file as UCBLogo (checked byte for byte).
   `LOAD` is a library procedure (`lib/LOGOLIB/LOAD.LG`) over the

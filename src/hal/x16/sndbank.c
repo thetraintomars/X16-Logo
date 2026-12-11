@@ -49,7 +49,9 @@ void snd_off(uint8_t voice)
     snd_sum_regs(voice, 2, 1);
 }
 
-void snd_all_off(void)
+/* noinline: reached through FARV from resident code (bank.h); inlined
+   there, its calls into this bank would become direct ones */
+__attribute__((noinline)) void snd_all_off(void)
 {
     for (uint8_t v = 0; v < SND_VOICES; ++v)
         snd_off(v);
@@ -77,7 +79,7 @@ bool snd_bg_add(uint16_t hz, uint16_t ticks)
 
 bool snd_bg_busy(void) { return snd_irq_on && (bgq_head != bgq_tail || bg_busy); }
 
-void snd_quiet(void)
+__attribute__((noinline)) void snd_quiet(void)   /* FARV: err_stopped */
 {
     __asm__ volatile("sei");
     bgq_head = bgq_tail;

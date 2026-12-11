@@ -1,0 +1,9 @@
+260
+*
+ycor
+[true true true]
+[false false]
+[true true true false]
+sq defined
+false
+[empty? emptyp eof? eofp equal? equalp er erall erase ern erns erpl erpls erps error exp]

@@ -90,7 +90,7 @@ void err_simple(uint8_t code, const char *msg)
 /* The STOP key: error 16, as in UCBLogo, but CATCH "ERROR doesn't catch
    it (UCBLogo's manual: like THROW "TOPLEVEL), so a program that catches
    its errors can still be stopped. */
-void err_stopped(void)
+__attribute__((noinline)) void err_stopped(void)   /* a FAR wrapper too */
 {
     FARV(BANK_SOUND, snd_quiet());   /* also stop BGTONE's queued notes */
     err_begin();

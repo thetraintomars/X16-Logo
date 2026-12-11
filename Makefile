@@ -57,6 +57,10 @@ X16_LDFLAGS :=
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
+# a target whose recipe fails (a size or bank check) is deleted, so a
+# later make never uses a program that failed its checks
+.DELETE_ON_ERROR:
+
 .PHONY: all x16 host test gc-stress run emu-test emu-logo-test size clean ucb-compare
 
 all: x16 host

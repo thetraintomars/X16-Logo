@@ -3,8 +3,10 @@
  * Code bank BANK_WORKSPACE (12).
  *
  *   PROCEDURES NAMES PLISTS CONTENTS   contents lists, sorted by name
+ *   PRIMITIVES                         the built-in names, sorted
  *   PROCEDUREP PRIMITIVEP DEFINEDP     what a word names
- *   TEXT DEFINE COPYDEF                procedures as data
+ *   TEXT                               a procedure as data (DEFINE and
+ *                                      COPYDEF: define.c, bank 6)
  *   PO POALL POPS PONS POPLS POT POTS  printing ("printout")
  *   ERASE ERALL ERPS ERNS ERPLS ERN ERPL
  *   SAVE                               POALL into a file (LOAD: repl.c)
@@ -200,6 +202,42 @@ static obj contents(bool procs, bool names, bool plists)
 }
 
 obj p_procedures(void) { return car(contents(true, false, false)); }
+
+/* the infix operators: primitives to UCBLogo (PRIMITIVES lists them,
+   PRIMITIVEP "+ is TRUE), though here the parser turns them into SUM
+   and friends, so they have no entry in the table */
+static bool is_operator(obj w)
+{
+    return w == w_plus || w == w_minus || w == w_star || w == w_slash ||
+           w == w_eq || w == w_lt || w == w_gt || w == w_le || w == w_ge ||
+           w == w_ne;
+}
+
+/* PRIMITIVES: every primitive's name, sorted, as UCBLogo (its spellings
+   too: BF and BUTFIRST, KEYP and KEY?) and the operators. Not "{", the
+   parser's internal name for array literals, which can't be typed. The
+   words already exist (prims_init and words_init interned them). */
+obj p_primitives(void)
+{
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    for (uint8_t i = 0; i < nprims; ++i)
+        if (prims[i].name[0] != '{')
+            lb_add(&lb, intern_cstr(prims[i].name));
+    lb_add(&lb, w_plus);
+    lb_add(&lb, w_minus);
+    lb_add(&lb, w_star);
+    lb_add(&lb, w_slash);
+    lb_add(&lb, w_eq);
+    lb_add(&lb, w_lt);
+    lb_add(&lb, w_gt);
+    lb_add(&lb, w_le);
+    lb_add(&lb, w_ge);
+    lb_add(&lb, w_ne);
+    UNPROTECT(1);
+    return sort_names(lb.head);
+}
 obj p_contents(void) { return contents(true, true, true); }
 
 /* NAMES is [[] [names]], PLISTS [[] [] [names]] (UCBLogo) */
@@ -251,7 +289,7 @@ obj p_primitivep(void)
     if (!is_word(w))
         err_bad_input(w);
     obj p = word_proc(w);
-    return truth_obj(p != NIL && IS_FIX(p));
+    return truth_obj((p != NIL && IS_FIX(p)) || is_operator(word_canon(w)));
 }
 
 obj p_definedp(void)
@@ -293,89 +331,6 @@ obj p_text(void)
     obj p = user_proc(pargs[0]);
     obj r = cons(text_formals(p), proc_lines(p));
     return r;
-}
-
-/* a word's colon form: b -> :b */
-static obj colon_word(obj w)
-{
-    uint8_t n = word_text(w, txt_b);
-    if (n >= WORD_MAX)
-        err_bad_input(w);   /* no room for the colon */
-    txt_a[0] = ':';
-    for (uint8_t i = 0; i < n; ++i)
-        txt_a[i + 1] = txt_b[i];
-    return intern(txt_a, (uint8_t)(n + 1));
-}
-
-/* TEXT's inputs back to TO's form ([b 5] -> [:b 5]); bad ones are left
-   for proc_define to report */
-static obj to_formals(obj fl)
-{
-    lbuild lb;
-    lb_init(&lb);
-    PROTECT(lb.head);
-    for (; fl != NIL; fl = cdr(fl)) {
-        obj f = car(fl);
-        if (is_word(f) && !IS_FIX(f) && !num_is_number_obj(f)) {
-            lb_add(&lb, colon_word(f));
-        } else if (is_cons(f) && is_word(car(f))) {
-            obj c = colon_word(car(f));
-            lb_add(&lb, cons(c, cdr(f)));
-        } else {
-            lb_add(&lb, f);
-        }
-    }
-    UNPROTECT(1);
-    return lb.head;
-}
-
-obj p_define(void)
-{
-    obj name = pargs[0], text = pargs[1];
-    if (!is_word(name))
-        err_bad_input(name);
-    if (!is_cons(text) || !is_list(car(text)))
-        err_bad_input(text);
-    for (obj l = cdr(text); l != NIL; l = cdr(l))
-        if (!is_cons(l) || !is_list(car(l)))
-            err_bad_input(text);
-    check_redefine_impl(name, word_find_bind(name));
-    proc_define(name, to_formals(car(text)), cdr(text));
-    return NOVALUE;
-}
-
-/* COPYDEF new old: new gets old's definition (a primitive too). The copy
-   is a new procedure so its title shows the new name. */
-obj p_copydef(void)
-{
-    obj new = pargs[0], old = pargs[1];
-    if (!is_word(new))
-        err_bad_input(new);
-    if (!is_word(old))
-        err_bad_input(old);
-    obj p = word_proc(old);
-    if (p == NIL)
-        err_dont_know(old);
-    obj b = word_bind(new);
-    check_redefine_impl(new, b);
-    PROTECT(b);
-    if (is_tag(p, T_PROC)) {
-        obj src = proc_source(p);
-        obj body = src == NIL ? NIL : cons(NIL, cdr(src));   /* title rebuilt */
-        PROTECT(body);
-        obj lines = cons(proc_lines(p), body);
-        PROTECT(lines);
-        obj fb = cons(proc_formals(p), lines);
-        PROTECT(fb);
-        obj q = node_new(T_PROC, new, fb, NIL);
-        node_set_extra(q, node_extra(p));
-        p = q;
-        UNPROTECT(3);
-    }
-    node_set_b(b, p);
-    defgen = (uint16_t)((defgen + 1) & 0x3FFF);   /* calls compiled to the old */
-    UNPROTECT(1);
-    return NOVALUE;
 }
 
 /* ---- printing -------------------------------------------------------- */

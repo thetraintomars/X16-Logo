@@ -442,9 +442,21 @@ installed by the first BGTONE). Backlog: FM in the background
 the ROM player can't be called from the interrupt), chords
 (`bas_fmchordstring`), more channels/voices, PSG volume/waveform.
 
-**Next (Tim, 2026-12-11):** `PRIMITIVES` (as UCBLogo: the built-in
-names, sorted), and a way to list the library's procedures without
-loading them.
+**Done 2026-12-11: `PRIMITIVES`** (listing.c): every built-in name,
+sorted, with the operators, as UCBLogo; `PRIMITIVEP "+` is TRUE.
+`tests/primitives.lg`. Bank 12 had filled up, so DEFINE and COPYDEF
+moved to a new `src/prims/define.c` in bank 6.
+- **Found (audit):** the emulator test build had been failing the bank
+  check (`main` calling bank 11: `snd_shutdown_x16`, a FAR wrapper, and
+  `snd_all_off` behind it were inlined), but make left the program in
+  place and the next `make emu-logo-test` ran the tests with it. Fixed
+  with `noinline` on those and on `err_stopped`, and the Makefile now has
+  `.DELETE_ON_ERROR`, so a build that fails a check leaves nothing to
+  run. Lesson: every function a FAR wrapper calls, and every wrapper,
+  must be noinline (BANKED_ENTRY), or LTO may move code across banks.
+
+**Next (Tim, 2026-12-11):** a way to list the library's procedures
+without loading them.
 
 **Step 5 is complete (2026-12-09).** Next, in order:
 1. Step 7 (PLAN §8): editor, SAVE/LOAD, workspace primitives, file

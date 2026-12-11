@@ -255,6 +255,7 @@ const struct prim prims[] = {
 
     /* the workspace (listing.c, bank 12) */
     WSP("procedures", p_procedures, 0, 0, 0),
+    WSP("primitives", p_primitives, 0, 0, 0),
     WSP("names", p_names, 0, 0, 0),
     WSP("plists", p_plists, 0, 0, 0),
     WSP("contents", p_contents, 0, 0, 0),
@@ -265,8 +266,8 @@ const struct prim prims[] = {
     WSP("definedp", p_definedp, 1, 1, 1),
     WSP("defined?", p_definedp, 1, 1, 1),
     WSP("text", p_text, 1, 1, 1),
-    WSP("define", p_define, 2, 2, 2),
-    WSP("copydef", p_copydef, 2, 2, 2),
+    DAT2("define", p_define, 2, 2, 2),
+    DAT2("copydef", p_copydef, 2, 2, 2),
     WSP("po", p_po, 1, 1, 1),
     WSP("printout", p_po, 1, 1, 1),
     WSP("pot", p_pot, 1, 1, 1),

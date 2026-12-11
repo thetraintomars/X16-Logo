@@ -59,7 +59,10 @@
 #endif
 
 /* Entry points called through FAR wrappers must not be inlined into
-   their (resident) wrapper. */
+   their (resident) wrapper, and the wrappers themselves must stay out
+   of line (noinline) or LTO may copy a wrapper's direct call into a
+   bank into its resident caller (tools/check_banks.py then fails, as it
+   did once in the test build only). */
 #define BANKED_ENTRY __attribute__((noinline))
 
 #if defined(HAL_X16)

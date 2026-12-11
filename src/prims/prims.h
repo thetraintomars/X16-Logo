@@ -242,6 +242,7 @@ obj p_wait(void);
 obj p_tone(void);
 /* listing.c (bank 12) */
 obj p_procedures(void);
+obj p_primitives(void);
 obj p_names(void);
 obj p_plists(void);
 obj p_contents(void);
