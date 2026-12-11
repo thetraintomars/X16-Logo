@@ -232,6 +232,19 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Done 2026-12-11: 7c file streams** (`src/prims/streams.c`, bank 7;
+`tests/streams.lg` matches UCBLogo apart from UCBLOGO.md "File
+streams"). Open files are named in `stream_name[]` (indexed by HAL
+handle, a GC root); `stream_reader` is SETREAD's file, `con_output`
+SETWRITE's. READLIST/READWORD/READCHAR(S)/KEYP follow `stream_reader`
+(READLIST by pointing the REPL's line reading at the file for the
+call); prompts and error messages go to the screen, the writer is put
+back after an error. HAL: `hal_fopen` takes a mode ('r' 'w' 'a';
+X16 ",S,A" appends), `hal_fgetc` added.
+**Low RAM:** the 12 new primitives' table entries cost ~270 bytes;
+won back by sharing the reader's word buffer with runparse's
+(`tbuf` = `wbuf`, reader.c: they never overlap). C stack room 1,390.
+
 **Done 2026-12-11: 7b `SAVE` and `LOAD`.** SAVE (listing.c) sends
 POALL into the file (`con_output`, below); the file matches UCBLogo's
 byte for byte (`tests/saveload.lg`). LOAD is `lib/LOGOLIB/LOAD.LG`:

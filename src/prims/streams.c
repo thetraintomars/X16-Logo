@@ -1,0 +1,172 @@
+/*
+ * streams.c — files as Logo streams, as in UCBLogo:
+ *
+ *   OPENREAD OPENWRITE OPENAPPEND "name   open a file (not yet in use)
+ *   SETREAD "name / SETREAD []          READLIST READWORD READCHAR(S)
+ *                                       and KEYP read the file / the
+ *                                       keyboard again
+ *   SETWRITE "name / SETWRITE []        PRINT TYPE SHOW PO ... write to
+ *                                       the file / the screen again
+ *   READER WRITER                       the file in use, or []
+ *   ALLOPEN                             the open files, newest first
+ *   EOFP (EOF?)                         nothing left to read (false
+ *                                       for the keyboard)
+ *   CLOSE "name, CLOSEALL
+ *
+ * Files are named by the word they were opened with (case ignored).
+ * The instructions typed at the prompt always come from the keyboard;
+ * only the read primitives follow SETREAD. Error messages always go to
+ * the screen.
+ *
+ * Code bank BANK_REPL (7), with the REPL and the read primitives. The
+ * handles are the HAL's (hal.h hal_fopen), shared with LOAD, SAVE and
+ * the library, so at most HAL_FILES files are open in all.
+ */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
+#endif
+
+#include "core/error.h"
+#include "core/heap.h"
+#include "core/word.h"
+#include "hal/hal.h"
+#include "prims/prims.h"
+
+/* the name of the stream on each HAL handle, NIL if the handle isn't a
+   stream (a GC root: eval.c); the handle being read (-1: keyboard) */
+obj stream_name[HAL_FILES];
+int8_t stream_reader = -1;
+static uint16_t opened[HAL_FILES], nopened;  /* opening order, for ALLOPEN */
+
+/* the open stream called name, or -1 */
+static int8_t find(obj name)
+{
+    obj c = word_canon(name);
+    for (int8_t h = 0; h < HAL_FILES; ++h)
+        if (stream_name[h] != NIL && word_canon(stream_name[h]) == c)
+            return h;
+    return -1;
+}
+
+/* "File X not open" (41), "File X already open" (42), as UCBLogo */
+static NORETURN void err_file(obj name, uint8_t code, const char *what)
+{
+    err_begin();
+    err_code = code;
+    err_str("File ");
+    err_obj(name);
+    err_str(what);
+    err_throw();
+}
+
+static obj stream_arg(void)
+{
+    obj name = pargs[0];
+    if (!is_word(name))
+        err_bad_input(name);
+    return name;
+}
+
+static int8_t open_stream(obj name)
+{
+    int8_t h = find(name);
+    if (h < 0)
+        err_file(name, 42, " not open");
+    return h;
+}
+
+static obj open_file(char mode)
+{
+    obj name = stream_arg();
+    if (find(name) >= 0)
+        err_file(name, 41, " already open");
+    char *text = file_name_arg(0);
+    int8_t h = hal_fopen(text, mode);
+    if (h < 0)
+        err_cant_open(text);
+    stream_name[h] = name;
+    opened[h] = ++nopened;
+    return NOVALUE;
+}
+
+obj p_openread(void) { return open_file('r'); }
+obj p_openwrite(void) { return open_file('w'); }
+obj p_openappend(void) { return open_file('a'); }
+
+static void close_stream(int8_t h)
+{
+    if (h == stream_reader)
+        stream_reader = -1;
+    if (h == con_output)
+        con_output = -1;
+    hal_fclose(h);
+    stream_name[h] = NIL;
+}
+
+obj p_close(void)
+{
+    close_stream(open_stream(stream_arg()));
+    return NOVALUE;
+}
+
+obj p_closeall(void)
+{
+    for (int8_t h = 0; h < HAL_FILES; ++h)
+        if (stream_name[h] != NIL)
+            close_stream(h);
+    return NOVALUE;
+}
+
+/* SETREAD / SETWRITE: a stream's name, or [] for the keyboard / screen */
+static int8_t which(void)
+{
+    obj x = pargs[0];
+    if (x == NIL)
+        return -1;
+    if (!is_word(x))
+        err_bad_input(x);
+    return open_stream(x);
+}
+
+obj p_setread(void)
+{
+    stream_reader = which();
+    return NOVALUE;
+}
+
+obj p_setwrite(void)
+{
+    con_output = which();
+    return NOVALUE;
+}
+
+static obj name_of(int8_t h) { return h < 0 ? NIL : stream_name[h]; }
+
+obj p_reader(void) { return name_of(stream_reader); }
+obj p_writer(void) { return name_of(con_output); }
+
+/* the open streams, newest first (UCBLogo); handles are reused, so the
+   order comes from `opened`, not from the handles */
+obj p_allopen(void)
+{
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    uint16_t below = 0xFFFF;   /* the last one listed */
+    for (;;) {
+        int8_t best = -1;
+        for (int8_t h = 0; h < HAL_FILES; ++h)
+            if (stream_name[h] != NIL && opened[h] < below &&
+                (best < 0 || opened[h] > opened[best]))
+                best = h;
+        if (best < 0)
+            break;
+        lb_add(&lb, stream_name[best]);
+        below = opened[best];
+    }
+    UNPROTECT(1);
+    return lb.head;
+}
+
+/* the keyboard never ends (UCBLogo asks whether its standard input has) */
+obj p_eofp(void) { return truth_obj(stream_reader >= 0 && hal_feof(stream_reader)); }

@@ -632,7 +632,7 @@ obj p_erpl(void)
 obj p_save(void)
 {
     char *name = file_name_arg(0);
-    int8_t h = hal_fopen(name, true);
+    int8_t h = hal_fopen(name, 'w');
     if (h < 0)
         err_cant_open(name);
     jmp_buf outer;

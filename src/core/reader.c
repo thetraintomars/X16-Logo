@@ -151,7 +151,11 @@ BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, bool more, ob
 
 /* ---- runparse -------------------------------------------------------- */
 
-static char tbuf[WORD_MAX + 1];
+/* runparse's word buffer is the reader's (wbuf), saving 256 bytes of
+   low RAM: the two never overlap. runparse finishes a list before the
+   parser looks anything up, and the reader runs again only from there
+   (loading a library file), never from inside runparse or read_line. */
+#define tbuf wbuf
 
 static void add_piece(lbuild *lb, uint8_t start, uint8_t end)
 {

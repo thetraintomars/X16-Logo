@@ -185,4 +185,21 @@ Differences:
   are all defined before any of its instructions run (UCBLogo: in file
   order), and errors say `in load` ("I can't open file x.lg  in load").
 
+### File streams (2026-12-11)
+
+`OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER
+WRITER ALLOPEN EOFP` follow UCBLogo (`tests/streams.lg`): files named by
+the word they were opened with, `ALLOPEN` newest first, `READLIST` at
+the end of a file outputs the empty word and `READWORD READCHAR
+READCHARS` output `[]`, prompts read from the keyboard whatever
+`SETREAD` says, error messages go to the screen and `SETWRITE` stays
+set after them. Differences:
+- `EOFP` reading the keyboard is always false (UCBLogo: whether its
+  standard input has ended).
+- Names must be words: `SETREAD [a]` is "setread doesn't like [a] as
+  input" (UCBLogo: "File a not open"; it allows lists for devices).
+- At most 4 files open at once, counting `LOAD`/`SAVE` and the library
+  loader (X16 logical files 4-7). No `OPENUPDATE`, `DRIBBLE`,
+  `ERASEFILE`.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

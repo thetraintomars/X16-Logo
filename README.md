@@ -62,7 +62,7 @@ end
 | Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?` |
 | Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?`; `PLAY [t120 o4 l8 c d e f g2]` (YM2151 FM, X16 BASIC `FMPLAY` notation, waits until the tune ends), `INSTRUMENT n` (ROM patch 0-162, as `FMINST`) |
 | Workspace | `PO/PRINTOUT POALL POPS PONS POPLS POT POTS` (procedures as typed, comments included), `TEXT DEFINE COPYDEF`, `ERASE/ER ERALL ERPS ERNS ERPLS ERN ERPL`, `PROCEDURES NAMES PLISTS CONTENTS`, `PROCEDUREP PRIMITIVEP DEFINEDP` (and `?` forms) |
-| Files | `SAVE "name` (everything `POALL` prints), `LOAD "name` (defines its procedures, runs its instructions, then `STARTUP`) |
+| Files | `SAVE "name` (everything `POALL` prints), `LOAD "name` (defines its procedures, runs its instructions, then `STARTUP`); streams `OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER WRITER ALLOPEN EOFP/EOF?` (up to 4 files open; `READLIST READWORD READCHAR READCHARS KEYP` read the `SETREAD` file, `PRINT TYPE SHOW PO` write to the `SETWRITE` file) |
 | Memory | `RECYCLE NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 

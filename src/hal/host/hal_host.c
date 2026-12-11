@@ -152,7 +152,7 @@ bool con_interactive(void) { return isatty(0); }
 
 static FILE *files[HAL_FILES];
 
-int8_t hal_fopen(const char *name, bool write)
+int8_t hal_fopen(const char *name, char mode)
 {
     int8_t h = 0;
     while (h < HAL_FILES && files[h])
@@ -162,7 +162,7 @@ int8_t hal_fopen(const char *name, bool write)
     const char *root = getenv("LOGO_FSROOT");
     char path[512];
     snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
-    files[h] = fopen(path, write ? "w" : "r");
+    files[h] = fopen(path, mode == 'w' ? "w" : mode == 'a' ? "a" : "r");
     return files[h] ? h : -1;
 }
 
@@ -177,6 +177,12 @@ int hal_freadline(int8_t h, char *buf, uint16_t max)
     if (c == EOF && n == 0)
         return -1;
     return n;
+}
+
+int hal_fgetc(int8_t h)
+{
+    int c = fgetc(files[h]);
+    return c == EOF ? -1 : c == '\r' ? '\n' : c;
 }
 
 bool hal_feof(int8_t h)

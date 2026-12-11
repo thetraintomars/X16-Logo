@@ -52,11 +52,13 @@ uint8_t screen_get(void);
  * Text files, up to HAL_FILES open at once, each reading or writing.
  * Names are relative to the program's directory, e.g. "LOGOLIB/MAP.LG"
  * (X16: next to LOGO.PRG, at most HAL_NAME_MAX characters; host: under
- * $LOGO_FSROOT, default "lib"). Opening to write replaces the file. */
+ * $LOGO_FSROOT, default "lib"). Mode 'r' reads, 'w' writes (replacing
+ * the file), 'a' adds to its end. */
 #define HAL_FILES    4
 #define HAL_NAME_MAX 40
-int8_t hal_fopen(const char *name, bool write);  /* handle, or -1        */
+int8_t hal_fopen(const char *name, char mode);   /* handle, or -1        */
 int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline */
+int    hal_fgetc(int8_t h);           /* next character, -1 at the end    */
 bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
 void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */

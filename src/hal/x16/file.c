@@ -50,23 +50,28 @@ static BANKED uint8_t dos_status(void)
     return code;
 }
 
-static BANKED int8_t fopen_b(const char *name, bool write)
+static BANKED int8_t fopen_b(const char *name, char mode)
 {
     int8_t h = 0;
     while (h < HAL_FILES && in_use[h])
         ++h;
     if (h == HAL_FILES)
         return -1;   /* all in use */
-    /* writing: "@:" replaces an existing file, ",S,W" opens it to write */
+    /* writing: "@:" replaces an existing file, ",S,W" opens it to
+       write; appending: ",S,A" */
     char wname[HAL_NAME_MAX + 7];   /* briefly, on the C stack */
-    if (write) {
+    if (mode != 'r') {
         char *p = wname;
-        *p++ = '@';
-        *p++ = ':';
+        if (mode == 'w') {
+            *p++ = '@';
+            *p++ = ':';
+        }
         for (const char *s = name; *s && p < wname + 2 + HAL_NAME_MAX; ++s)
             *p++ = *s;
-        for (const char *s = ",S,W"; *s; ++s)
-            *p++ = *s;
+        *p++ = ',';
+        *p++ = 'S';
+        *p++ = ',';
+        *p++ = mode == 'w' ? 'W' : 'A';
         *p = 0;
         name = wname;
     }
@@ -116,6 +121,23 @@ static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
     return n;
 }
 
+static BANKED int fgetc_b(int8_t h)
+{
+    if (at_eof[h])
+        return -1;
+    cbm_k_chkin((uint8_t)(FIRST_LFN + h));
+    uint8_t c = cbm_k_chrin();
+    uint8_t st = cbm_k_readst();
+    cbm_k_clrch();
+    if (st & ~0x40) {   /* error: no byte */
+        at_eof[h] = true;
+        return -1;
+    }
+    if (st & 0x40)      /* that was the last byte */
+        at_eof[h] = true;
+    return c == '\r' ? '\n' : c;
+}
+
 bool hal_feof(int8_t h) { return at_eof[h]; }
 
 /* CHKOUT makes the drive listen on the file's channel; CIOUT then sends
@@ -141,10 +163,12 @@ static BANKED void fclose_b(int8_t h)
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
-__attribute__((noinline)) int8_t hal_fopen(const char *name, bool write)
+__attribute__((noinline)) int8_t hal_fopen(const char *name, char mode)
 {
-    return FAR(BANK_REPL, fopen_b(name, write));
+    return FAR(BANK_REPL, fopen_b(name, mode));
 }
+
+__attribute__((noinline)) int hal_fgetc(int8_t h) { return FAR(BANK_REPL, fgetc_b(h)); }
 
 __attribute__((noinline)) int hal_freadline(int8_t h, char *buf, uint16_t max)
 {

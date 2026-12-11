@@ -285,6 +285,20 @@ const struct prim prims[] = {
     WSP("erpl", p_erpl, 1, 1, 1),
     WSP("save", p_save, 1, 1, 1),
     REPL(".load", p_dotload, 1, 1, 1),   /* LOAD is lib/LOGOLIB/LOAD.LG */
+
+    /* streams (streams.c, bank 7) */
+    REPL("openread", p_openread, 1, 1, 1),
+    REPL("openwrite", p_openwrite, 1, 1, 1),
+    REPL("openappend", p_openappend, 1, 1, 1),
+    REPL("close", p_close, 1, 1, 1),
+    REPL("closeall", p_closeall, 0, 0, 0),
+    REPL("setread", p_setread, 1, 1, 1),
+    REPL("setwrite", p_setwrite, 1, 1, 1),
+    REPL("reader", p_reader, 0, 0, 0),
+    REPL("writer", p_writer, 0, 0, 0),
+    REPL("allopen", p_allopen, 0, 0, 0),
+    REPL("eofp", p_eofp, 0, 0, 0),
+    REPL("eof?", p_eofp, 0, 0, 0),
     LOOP("buried?", p_buriedp, 1, 1, 1),
     PRIM("recycle", p_recycle, 0, 0, 0),
     PRIM("nodes", p_nodes, 0, 0, 0),

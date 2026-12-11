@@ -3,6 +3,7 @@
 #define PRIMS_H
 
 #include "core/obj.h"
+#include "hal/hal.h"
 
 #define ARGS_MAX 32
 #define REST 255   /* max inputs: unlimited */
@@ -265,6 +266,20 @@ obj p_ern(void);
 obj p_erpl(void);
 obj p_save(void);
 obj p_dotload(void);   /* repl.c */
+/* streams.c (bank 7) */
+extern obj stream_name[HAL_FILES];   /* GC roots, marked in eval.c */
+extern int8_t stream_reader;         /* SETREAD's file, -1: keyboard */
+obj p_openread(void);
+obj p_openwrite(void);
+obj p_openappend(void);
+obj p_close(void);
+obj p_closeall(void);
+obj p_setread(void);
+obj p_setwrite(void);
+obj p_reader(void);
+obj p_writer(void);
+obj p_allopen(void);
+obj p_eofp(void);
 
 obj p_bgtone(void);
 obj p_quiet(void);

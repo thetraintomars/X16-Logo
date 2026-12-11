@@ -136,6 +136,8 @@ void eval_gc_mark(void)
     gc_mark(val);
     gc_mark(err_last);
     gc_mark(rd_head);   /* an instruction read over several lines */
+    for (uint8_t i = 0; i < HAL_FILES; ++i)
+        gc_mark(stream_name[i]);   /* open files' names (streams.c) */
     for (uint8_t i = 0; i < pargc; ++i)
         gc_mark(pargs[i]);
     for (uint8_t i = 0; i < 2 * TMPL_CACHE; ++i)

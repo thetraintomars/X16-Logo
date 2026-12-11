@@ -68,8 +68,12 @@ static bool read_instruction(const char *prompt, obj *out)
     bool more = false;   /* continuing an instruction from the last line */
     inst_lines = 0;
     for (;;) {
-        if (interactive && in_file < 0)
+        if (interactive && in_file < 0) {   /* prompts: on the screen */
+            int8_t w = con_output;
+            con_output = -1;
             con_puts(more ? "~ " : prompt);
+            con_output = w;
+        }
         int n = get_line();
         if (n >= 0) {
             if (inst_lines < 255)
@@ -254,7 +258,7 @@ BANKED_ENTRY obj autoload_impl(obj word)
     for (const char *d = ".LG"; *d; ++d)
         *p++ = *d;
     *p = 0;
-    int8_t h = hal_fopen(name, false);
+    int8_t h = hal_fopen(name, 'r');
     if (h < 0)
         return NIL;
     PROTECT(word);
@@ -269,7 +273,7 @@ BANKED_ENTRY obj autoload_impl(obj word)
 BANKED_ENTRY obj p_dotload(void)
 {
     char *name = file_name_arg(0);
-    int8_t h = hal_fopen(name, false);
+    int8_t h = hal_fopen(name, 'r');
     if (h < 0)
         err_cant_open(name);
     return read_file(h, true, name);
@@ -281,17 +285,37 @@ BANKED_ENTRY obj p_dotload(void)
    word, spaces and all. At the end of input, READLIST outputs the empty
    word, as UCBLogo does. The REPL's line buffer is free while a program
    runs, so they share it. */
+/* READLIST, READWORD, READCHAR(S) and KEYP read the file SETREAD chose
+   (streams.c stream_reader), else what the REPL reads: the keyboard, or
+   the test file. READLIST reads with the REPL's own line reading (a list
+   can span lines), pointed at the file for the time being. */
+static int read_input_line(void)
+{
+    return stream_reader >= 0 ? hal_freadline(stream_reader, line, LINE_MAX - 1)
+                              : get_line();
+}
+
+static int read_input_char(void)
+{
+    return stream_reader >= 0 ? hal_fgetc(stream_reader) : con_getc();
+}
+
 BANKED_ENTRY obj p_readlist(void)
 {
     obj out;
-    if (!read_instruction("", &out))
+    int8_t outer = in_file;
+    if (stream_reader >= 0)
+        in_file = stream_reader;   /* the REPL resets it after an error */
+    bool got = read_instruction("", &out);
+    in_file = outer;
+    if (!got)
         return word_from_text("", 0);
     return out;
 }
 
 BANKED_ENTRY obj p_readword(void)
 {
-    int n = get_line();
+    int n = read_input_line();
     if (n < 0)
         return NIL;   /* end of input: [] */
     if (n > WORD_MAX)
@@ -308,7 +332,7 @@ BANKED_ENTRY obj p_readword(void)
    READCHAR outputs []. */
 BANKED_ENTRY obj p_readchar(void)
 {
-    int c = con_getc();
+    int c = read_input_char();
     if (c < 0)
         return NIL;
     char ch = (char)c;
@@ -323,7 +347,7 @@ BANKED_ENTRY obj p_readchars(void)
         n = WORD_MAX;
     uint8_t k = 0;
     while (k < n) {
-        int c = con_getc();
+        int c = read_input_char();
         if (c < 0)
             break;
         line[k++] = (char)c;   /* the REPL's line is free while running */
@@ -331,7 +355,10 @@ BANKED_ENTRY obj p_readchars(void)
     return k ? intern(line, k) : NIL;
 }
 
-BANKED_ENTRY obj p_keyp(void) { return truth_obj(con_keyp()); }
+BANKED_ENTRY obj p_keyp(void)
+{
+    return truth_obj(stream_reader >= 0 ? !hal_feof(stream_reader) : con_keyp());
+}
 
 /* ---- ERROR -----------------------------------------------------------
    The error just caught, as UCBLogo describes it: [code message
@@ -384,8 +411,11 @@ BANKED_ENTRY void repl_run_impl(void)
                report it. */
             gc_protect_restore(0);
             src_lb = NULL;   /* an error inside TO ... END */
-            con_output = -1;   /* the message goes to the screen */
+            in_file = -1;    /* or inside READLIST from a file */
+            int8_t writer = con_output;   /* the message goes to the */
+            con_output = -1;              /* screen; SETWRITE stays   */
             if (err_catchable && eval_catch_error()) {
+                con_output = writer;   /* nothing to report */
                 err_last = error_list();
                 eval_resume();
             } else {
@@ -395,6 +425,7 @@ BANKED_ENTRY void repl_run_impl(void)
                     con_puts(err_msg);
                     con_putc('\n');
                 }
+                con_output = writer;
             }
         }
         if (logo_quit)

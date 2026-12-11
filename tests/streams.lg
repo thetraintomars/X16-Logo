@@ -1,0 +1,82 @@
+; File streams (UCBLogo 6.2.5): OPENREAD OPENWRITE OPENAPPEND SETREAD
+; SETWRITE READER WRITER ALLOPEN EOFP CLOSE CLOSEALL
+show reader
+show writer
+show eofp
+openwrite "out.txt
+setwrite "out.txt
+print [hello world]
+type "abc
+print 42
+show [x [y] z]
+po [[] [] []]
+setwrite []
+print "screen
+close "out.txt
+openread "out.txt
+setread "out.txt
+show reader
+show readlist
+show eofp
+show readword
+show readlist
+show eofp
+show readlist
+show readword
+show readchar
+show readchars 2
+setread []
+close "out.txt
+; append
+openappend "out.txt
+setwrite "out.txt
+print "appended
+setwrite []
+close "out.txt
+openread "out.txt
+setread "out.txt
+repeat 4 [show readlist]
+setread []
+close "out.txt
+; characters
+openread "out.txt
+setread "out.txt
+show readchar
+show readchars 4
+show readlist
+show keyp
+setread []
+show allopen
+openwrite "two.txt
+openappend "three.txt
+show allopen
+close "two.txt
+show allopen
+closeall
+show allopen
+; SETWRITE survives an error; the message goes to the screen
+openwrite "w.txt
+setwrite "w.txt
+print "before
+catch "error [print 1 / 0]
+print sum 1 "x
+print "after
+setwrite []
+close "w.txt
+openread "w.txt
+setread "w.txt
+show readlist
+show readlist
+show readlist
+setread []
+close "w.txt
+; errors
+openread "nofile.txt
+setread "notopen
+setwrite "notopen
+close "notopen
+openread "out.txt
+openread "out.txt
+closeall
+setread [a]
+openread [a b]

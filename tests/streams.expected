@@ -1,0 +1,37 @@
+[]
+[]
+false
+screen
+out.txt
+[hello world]
+false
+abc42
+[[x [y] z]]
+true
+
+[]
+[]
+[]
+[hello world]
+[abc42]
+[[x [y] z]]
+[appended]
+h
+ello
+[world]
+true
+[out.txt]
+[three.txt two.txt out.txt]
+[three.txt out.txt]
+[]
+sum doesn't like x as input
+[before]
+[after]
+
+I can't open file nofile.txt
+File notopen not open
+File notopen not open
+File notopen not open
+File out.txt already open
+setread doesn't like [a] as input
+openread doesn't like [a b] as input

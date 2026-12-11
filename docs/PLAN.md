@@ -340,8 +340,8 @@ another language (see §11, Forth), and free of GC interactions.
         their source text (Tim's choice), so PO shows them as typed.
       - [x] **7b** `SAVE` / `LOAD`: SAVE writes what POALL prints; LOAD
         defines the procedures, runs the other instructions, then STARTUP.
-      - [ ] **7c** File streams: `OPENREAD OPENWRITE SETREAD SETWRITE CLOSE
-        EOFP`.
+      - [x] **7c** File streams: `OPENREAD OPENWRITE OPENAPPEND SETREAD
+        SETWRITE READER WRITER ALLOPEN EOFP CLOSE CLOSEALL`.
       - [ ] **7e** Friendly errors: infix names, the line after `in proc`,
         `||` for the empty word.
       - [ ] **7d** Full-screen `EDIT` (80x60 text, buffer in banked RAM).
