@@ -5,6 +5,28 @@ int8_t con_output = -1;   /* see hal.h */
 
 void ed_putc(char c);     /* services/edbuf.c */
 
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no Logo core */
+uint16_t con_recall(int8_t *back, uint8_t key, char *buf, uint16_t max, uint16_t len)
+{
+    if (key == CON_KEY_UP) {
+        int n = con_history((uint8_t)(*back + 1), buf, max);
+        if (n < 0)
+            return len;   /* no older line */
+        ++*back;
+        return (uint16_t)n;
+    }
+    if (*back < 0)
+        return len;       /* Down while typing a new line */
+    if (*back == 0) {     /* past the newest: an empty line */
+        *back = -1;
+        buf[0] = 0;
+        return 0;
+    }
+    --*back;
+    return (uint16_t)con_history((uint8_t)*back, buf, max);
+}
+#endif
+
 bool con_redirected(char c)
 {
     if (con_output == -1)

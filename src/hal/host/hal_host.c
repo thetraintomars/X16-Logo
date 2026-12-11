@@ -135,8 +135,11 @@ int con_readline(char *buf, uint16_t max)
     fflush(stdout);
     uint16_t n = 0;
     int c;
+    int8_t back = -1;   /* Up/Down in the input: history (con_recall) */
     while ((c = getchar()) != EOF && c != '\n')
-        if (c != '\r' && n + 1 < max)
+        if (c == CON_KEY_UP || c == CON_KEY_DOWN)
+            n = con_recall(&back, (uint8_t)c, buf, max, n);
+        else if (c != '\r' && n + 1 < max)
             buf[n++] = (char)c;
     buf[n] = 0;
     if (c == EOF && n == 0)

@@ -3,52 +3,60 @@ to sq :n
 output :n * :n ; squares
 end
 edit "sq
- + 1
+ + 1â
 print sq 3
 po "sq
 edit "greet
-print [hi there]
+print [hi there]â
 greet
 edit "sq
 garbage
 po "sq
 (edit)
-op
+opâ
 po "sq
 edit "sq
-
+â
 po "sq
 edit "sq
-ùùù
+ùùùâ
 po "sq
 edit "broken
-print [oopsë]
+print [oopsâë]â
 broken
 edit "neverdone
-print [x
+print [xâ
 show procedurep "neverdone
 edit "sq
-print [ran after]make "w 42
+print [ran after]make "w 42â
 show :w
 make "v [a b]
 pprop "pl "k 7
 edn "v
-ù c
+ù câ
 show :v
 edpl "pl
-0
+0â
 show gprop "pl "k
 edns
-
+â
 edpls
-
+â
 edps
-
+â
 edall
-Ç
+Çâ
 edit "longone
-print [w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29]	print 1
+print [w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29]	print 1â
 longone
 po "longone
+edit "sq
+junk
+edit "sq
+junk
+po "sq
+edit "sq
+ÖÜä ; notedâ
+po "sq
 edit "print
 show (list procedures)

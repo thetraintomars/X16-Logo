@@ -26,6 +26,7 @@
 #include "core/error.h"
 #include "core/eval.h"
 #include "core/heap.h"
+#include "core/history.h"
 #include "core/parse.h"
 #include "core/printer.h"
 #include "core/reader.h"
@@ -77,6 +78,35 @@ static __attribute__((noinline)) int get_line(void)
                         : con_readline(line, LINE_MAX - 1);
 }
 
+/* ---- history (core/history.c) ------------------------------------------
+   Remember a line typed at the prompt for the line editors' Up key:
+   not an empty line, nor the same line again; the newest HISTORY_MAX. */
+void history_add(const char *s, uint16_t n)
+{
+    if (n == 0)
+        return;
+    if (history != NIL) {   /* the same as the last? */
+        uint16_t i = 0;
+        obj c = car(history);
+        bool same = true;
+        for (; c != NIL && same; c = node_c(c)) {
+            uint8_t k = node_extra(c);
+            for (uint8_t j = 0; j < k; ++j, ++i)
+                if (i >= n || node_byte(c, (uint8_t)(2 + j)) != (uint8_t)s[i]) {
+                    same = false;
+                    break;
+                }
+        }
+        if (same && i == n)
+            return;
+    }
+    history = cons(str_new(s, n), history);   /* cons protects its inputs */
+    obj l = history;
+    for (uint8_t k = 1; k < HISTORY_MAX && cdr(l) != NIL; ++k)
+        l = cdr(l);
+    node_set_b(l, NIL);   /* forget the oldest */
+}
+
 static bool read_instruction(const char *prompt, obj *out)
 {
     bool more = false;   /* continuing an instruction from the last line */
@@ -95,6 +125,8 @@ static bool read_instruction(const char *prompt, obj *out)
             inst_len = (uint16_t)n;
             if (src_lb)   /* before the ~ below changes the line */
                 lb_add(src_lb, str_new(line, (uint16_t)n));
+            if (in_file < 0 && *prompt)   /* typed at a prompt (not READLIST) */
+                history_add(line, (uint16_t)n);
         }
         if (n < 0) {   /* end of input */
             if (!more)

@@ -203,7 +203,9 @@ to sum" (UCBLogo reads further and complains about the `+`).
 `EDIT ED EDALL EDPS EDNS EDPLS EDN EDPL` work as UCBLogo's: the text is
 what `PO` prints (a new procedure starts as `to name` / `end`), and on
 leaving it is read back as by `LOAD`. UCBLogo hands the text to an
-external editor; ours is built in (80x60, Esc keeps, STOP cancels). A
+external editor; ours is built in (80x60, F2 saves; F10, Esc or STOP
+quit without saving; F1 F3 F5 F7 reserved for help, find, load,
+format). A
 mistake found reading the text back (an unclosed `[`) puts you back in
 the editor with the message on its status line. `(EDIT)` with no input
 edits the same names again (UCBLogo: the same text). Errors say `in

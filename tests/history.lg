@@ -1,0 +1,45 @@
+; Up (key $91) and Down ($11) at the prompt bring back earlier lines
+print 1
+print 2 + 2
+‘
+‘‘
+‘ * 10
+print "a
+‘‘‘
+show 7
+‘‘print "fresh
+to f
+print "in.f
+end
+‘‘‘‘
+make "x readlist
+typed for readlist
+‘
+second
+show :x
+print 101
+print 102
+print 103
+print 104
+print 105
+print 106
+print 107
+print 108
+print 109
+print 110
+print 111
+print 112
+print 113
+print 114
+print 115
+print 116
+print 117
+print 118
+print 119
+print 120
+print 121
+print 122
+print 123
+print 124
+print 125
+‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘‘

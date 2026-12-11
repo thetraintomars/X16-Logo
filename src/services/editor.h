@@ -7,8 +7,8 @@
 #include <stdint.h>
 
 /* Edit the text in the buffer (edbuf.c) on the editor screen, with msg
-   (or the keys) on the status line; true for Esc (keep), false for
-   STOP (throw away). */
+   (or the keys) on the status line; true for F2 (save), false for F10,
+   Esc or STOP (quit, throwing the changes away). */
 bool ed_run(const char *msg);
 void ed_start(void);                          /* cursor to the start */
 bool ed_room(void);                           /* buffer not nearly full */

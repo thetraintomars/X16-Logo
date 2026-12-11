@@ -40,7 +40,7 @@ void ed_screen(bool on)
         saved_hscroll = VERA.layer1.hscroll;
         saved_vscroll = VERA.layer1.vscroll;
         for (uint8_t y = 0; y < ED_ROWS; ++y)
-            ed_row(y, "", 0, false);
+            ed_row(y, 0, 0, false);   /* n = 0: s is not read */
         /* map 128 x 64 (bits 4-5: width 128, 6-7: height 64), text mode
            as before (low bits) */
         VERA.layer1.config = (uint8_t)((1 << 6) | (2 << 4) | (saved_config & 0x0F));

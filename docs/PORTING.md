@@ -39,6 +39,10 @@ test/profiling hooks).
    notice the user's interrupt key (`hal_stop_key`).
 4. **A console** (`con_*`): ASCII, `\n` for newline, a line reader for
    the prompt and an unechoed character reader for `READCHAR`.
+   `con_putc` starts with `con_redirected` (output to a file or the
+   editor); the line reader handles Up/Down with `con_recall` (history,
+   kept by the core: `con_history`). The editor needs `ed_screen`,
+   `ed_row`, `ed_cursor` (an 80x60 text screen) and keys from `con_getc`.
 5. **Files** (`hal_fopen` and friends): text files by name, a few open
    at once, for reading or writing: the Logo library's autoload
    (`LOGOLIB/NAME.LG`), `LOAD`, `SAVE`. `con_putc` must honour

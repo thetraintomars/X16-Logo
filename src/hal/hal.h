@@ -37,8 +37,22 @@ bool con_keyp(void);              /* would con_getc have a character now? */
    any keys typed. */
 bool hal_stop_key(void);
 /* Read one line of input (without the newline) into buf, NUL-terminated.
-   Returns its length, or -1 at end of input. */
+   Returns its length, or -1 at end of input. Up and Down bring back the
+   lines typed before (con_recall), also in the test builds, which read
+   these key codes from their input. */
 int  con_readline(char *buf, uint16_t max);
+#define CON_KEY_UP   0x91
+#define CON_KEY_DOWN 0x11
+/* Command-line history: the line `back` lines ago (0: the last) into
+   buf, NUL-ended (max must be at least 256; lines are kept up to 255
+   characters); its length, or -1 if there aren't that many. Provided by
+   the core (core/history.c). */
+int  con_history(uint8_t back, char *buf, uint16_t max);
+/* The line editors' Up and Down keys (hal/con.c): move *back (-1: the
+   line being typed) through the history and put that line in buf; Down
+   past the newest leaves an empty line. Returns buf's new length (len if
+   nothing changed). */
+uint16_t con_recall(int8_t *back, uint8_t key, char *buf, uint16_t max, uint16_t len);
 bool con_interactive(void);       /* show prompts? */
 
 /* Screen layout (UCBLogo TEXTSCREEN / SPLITSCREEN / FULLSCREEN): text

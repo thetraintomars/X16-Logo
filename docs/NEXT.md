@@ -232,6 +232,24 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Done 2026-12-11: editor function keys and command-line history**
+(Tim). Editor: **F2** saves and leaves; **F10, Esc, STOP** quit without
+saving (Esc as DOS programs use it); F1 Help, F3 Find, F5 Load, F7
+Format show "not implemented yet" on the status line until the next
+key, other function keys "no use yet". *Later (Tim):* load, find,
+help, and format (as a helper library). History: the REPL keeps the
+last 20 lines typed at a prompt (`core/history.c`, heap T_STR chains,
+not READLIST's or files'); Up/Down in the X16 line editor, and in the
+test builds' and host's line readers (`hal/con.c con_recall`), so
+`tests/history.lg` (raw key bytes) runs everywhere.
+- **Found:** string literals in banked files go to *resident* .rodata
+  (the section pragma only moves named constants): the editor's
+  status texts cost 300 bytes of low RAM until made named arrays. Other
+  banked files have many literals (error messages, "Make \"" ...): for
+  the 7f audit.
+- `con_history` reuses word.c's `str_copy` (lines up to 255
+  characters come back). C stack room 1,666 bytes.
+
 **Done 2026-12-11: 7d the editor** (Tim: Esc keeps, STOP cancels;
 function keys later; memory option (a), refined: the text borrows the
 top 4 evaluator-stack banks rather than heap banks, free unless EDIT runs
@@ -407,8 +425,11 @@ the ROM player can't be called from the interrupt), chords
 ## Open checks (need a person at the emulator / real X16)
 
 - [ ] The editor at the keyboard (`make run`): `edit "anything`, typing,
-      arrows, Home/End, PgUp/PgDn, Backspace/Del, Esc keeps, STOP
-      cancels; the turtle picture and console text come back after.
+      arrows, Home/End, PgUp/PgDn, Backspace/Del, F2 saves, F10/Esc/STOP
+      quit, F1 shows its message; the turtle picture and console text
+      come back after.
+- [ ] History at the prompt (`make run`): Up/Down through earlier lines,
+      edit one and press Return.
 
 - [x] FM by ear (`make run`): `play [t120 o4 l8 c d e f g2]`,
       `instrument 64 play [o5 l4 a]`, and the STOP key during a long

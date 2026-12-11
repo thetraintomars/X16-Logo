@@ -9,7 +9,9 @@
  *   FULLSCREEN   text layer hidden; back to SPLITSCREEN at the next prompt
  *
  * The turtle sprite sits between the layers (z-depth 2), so opaque text
- * covers it. Input is read with GETIN and edited here (con_readline).
+ * covers it. Input is read with GETIN and edited here (con_readline):
+ * typing, Backspace, Left/Right, Home, Up/Down for earlier lines
+ * (hal/con.c con_recall, core/history.c).
  *
  * In the LOGO_TEST_FILE build, input comes from TEST.LG and every output
  * character is also sent through the KERNAL (to a dummy file), so
@@ -257,6 +259,7 @@ int con_readline(char *buf, uint16_t max)
         return -1;
     uint16_t n = 0;
     bool got_line = false;
+    int8_t back = -1;
     cbm_k_chkin(TEST_IN);
     for (;;) {
         uint8_t c = cbm_k_chrin();
@@ -267,6 +270,8 @@ int con_readline(char *buf, uint16_t max)
         }
         if (c == '\n' || c == '\r') {
             got_line = true;
+        } else if (c == CON_KEY_UP || c == CON_KEY_DOWN) {
+            n = con_recall(&back, c, buf, max, n);   /* history */
         } else if (n + 1 < max) {
             buf[n++] = (char)c;
         }
@@ -346,6 +351,7 @@ int con_readline(char *buf, uint16_t max)
     ex = cx;
     ey = cy;
     uint16_t len = 0, pos = 0;
+    int8_t back = -1;   /* Up/Down: which line of the history (con_recall) */
     fit_line(0);
     show_cursor(0, true);
     for (;;) {
@@ -370,6 +376,16 @@ int con_readline(char *buf, uint16_t max)
                 ++pos;
         } else if (k == K_HOME) {
             pos = 0;
+        } else if (k == CON_KEY_UP || k == CON_KEY_DOWN) {
+            uint16_t old = len;
+            len = con_recall(&back, k, buf, max, len);
+            pos = len;
+            fit_line(len);
+            redraw(buf, 0, len);
+            uint8_t x, y;
+            for (uint16_t i = len + 1; i <= old; ++i)   /* the longer line's rest */
+                if (line_cell(i, &x, &y))
+                    put_at(x, y, ' ');
         } else if (k == K_STOP) {
             len = pos = 0;   /* abandon the line */
             break;

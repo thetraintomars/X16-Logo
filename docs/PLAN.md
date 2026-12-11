@@ -345,8 +345,9 @@ another language (see §11, Forth), and free of GC interactions.
       - [x] **7e** Friendly errors: infix names, the line after `in proc`,
         `||` for the empty word, ERROR's line item.
       - [x] **7d** Full-screen `EDIT ED EDALL EDPS EDNS EDPLS EDN EDPL`
-        (80x60 text; Esc keeps, STOP cancels; buffer in the top 4 stack
-        banks). Function keys later (Tim).
+        (80x60 text; F2 saves, F10/Esc/STOP quit; buffer in the top 4
+        stack banks). Later: F1 help, F3 find, F5 load, F7 format.
+      - [x] Command-line history: Up/Down at the prompt (last 20 lines).
       - [ ] **7f** Wrap-up, then the end-of-step audit.
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.

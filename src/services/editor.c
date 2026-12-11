@@ -13,8 +13,12 @@
  *   Backspace    delete left    Del        delete right
  *   arrows       move           Home/End   start/end of the line
  *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
- *   Esc          done: keep the changes (also the end of the input)
- *   STOP         cancel: throw the changes away
+ *   F2           save: keep the changes and leave
+ *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
+ *   STOP         programs; also the end of the input)
+ *   F1 F3 F5 F7  help, find, load, format: not yet (Tim, 2026-12-11), so
+ *                the status line says so until the next key; the other
+ *                function keys say they have no use yet
  *
  * Only what changed is drawn again: the cursor's line after typing in
  * it, the whole screen after anything that moves lines or the view.
@@ -45,6 +49,30 @@
 #define K_ESC    0x1B
 #define K_RIGHT  0x1D
 #define K_LEFT   0x9D
+#define K_F1     0x85
+#define K_F2     0x89
+#define K_F3     0x86
+#define K_F4     0x8A
+#define K_F5     0x87
+#define K_F6     0x8B
+#define K_F7     0x88
+#define K_F8     0x8C
+#define K_F9     0x10
+#define K_F10    0x15
+#define K_F11    0x16
+#define K_F12    0x17
+
+/* The status line's texts. Named arrays, not string literals: the
+   compiler puts literals in resident memory whatever this file's
+   section pragma says, while named constants follow it into bank 11. */
+static const char st_keys[] =
+    " EDIT   F2 Save+Exit   F10/Esc Quit   F1 Help  F3 Find  F5 Load  F7 Format";
+static const char st_f1[] = " F1 Help: not implemented yet";
+static const char st_f3[] = " F3 Find: not implemented yet";
+static const char st_f5[] = " F5 Load: not implemented yet";
+static const char st_f7[] = " F7 Format: not implemented yet";
+static const char st_nouse[] = " That function key has no use yet";
+static const char empty[] = "";
 
 static uint16_t top;        /* text position of the first line shown */
 static uint16_t left;       /* first column shown */
@@ -100,7 +128,7 @@ static void draw_all(void)
 {
     uint16_t p = top, n = length();
     for (uint8_t y = 0; y < TEXT_ROWS; ++y)
-        p = p <= n ? draw_line(y, p) : (ed_row(y, "", 0, false), p);
+        p = p <= n ? draw_line(y, p) : (ed_row(y, empty, 0, false), p);
 }
 
 /* the status line: a message, else the keys and the cursor's line */
@@ -108,10 +136,29 @@ static void draw_status(const char *msg)
 {
     char s[ED_COLS];
     uint8_t k = 0;
-    const char *t = msg ? msg : " EDIT   Esc: done   STOP: cancel";
+    const char *t = msg ? msg : st_keys;
     while (*t && k < ED_COLS)
         s[k++] = *t++;
     ed_row(TEXT_ROWS, s, k, true);
+}
+
+/* The function keys: 0 if k isn't one; else its message for the status
+   line (the saving and quitting keys are handled before this). */
+static const char *fkey_message(int k)
+{
+    switch (k) {
+    case K_F1: return st_f1;
+    case K_F3: return st_f3;
+    case K_F5: return st_f5;
+    case K_F7: return st_f7;
+    case K_F4:
+    case K_F6:
+    case K_F8:
+    case K_F9:
+    case K_F11:
+    case K_F12: return st_nouse;
+    }
+    return 0;
 }
 
 /* keep the cursor on screen: scroll up or down a line at a time, or a
@@ -183,17 +230,28 @@ BANKED_ENTRY bool ed_run(const char *msg)
     place();
     draw_all();
     draw_status(msg);
-    bool accepted = true;
+    bool accepted = true, flash = false;
     for (;;) {
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
         int k = con_getc();
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, false);
         bool keep_goal = false, all = false;
-        if (k < 0 || k == K_ESC)
+        if (flash) {   /* a function key's message lasts one key */
+            flash = false;
+            msg = 0;
+            draw_status(0);
+        }
+        if (k == K_F2)
+            break;   /* save */
+        if (k < 0 || k == K_ESC || k == K_F10 || k == K_STOP) {
+            accepted = false;   /* quit */
             break;
-        if (k == K_STOP) {
-            accepted = false;
-            break;
+        }
+        const char *fk = fkey_message(k);
+        if (fk) {   /* until the next key */
+            draw_status(fk);
+            flash = true;
+            continue;
         }
         switch (k) {
         case K_LEFT:
