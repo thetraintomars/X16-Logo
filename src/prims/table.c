@@ -285,11 +285,11 @@ const struct prim prims[] = {
     WSP("erpls", p_erpls, 0, 0, 0),
     WSP("ern", p_ern, 1, 1, 1),
     WSP("erpl", p_erpl, 1, 1, 1),
-    WSP("save", p_save, 1, 1, 1),
+    WSP("save", p_save, 1, 1, 2),
     WSP("files", p_files, 0, 0, 1),
     WSP("dirs", p_dirs, 0, 0, 1),
     WSP("dir", p_dir, 0, 0, 1),
-    REPL(".load", p_dotload, 1, 1, 1),   /* LOAD is lib/LOGOLIB/LOAD.LG */
+    REPL(".load", p_dotload, 1, 1, 2),   /* LOAD is lib/LOGOLIB/LOAD.LG */
     REPL(".edit", p_dotedit, 1, 1, 1),   /* EDIT, ED, EDALL ...: lib/LOGOLIB */
 
     /* streams (streams.c, bank 10) */
@@ -367,6 +367,15 @@ int32_t arg_int(uint8_t i)
     if (!num_of(pargs[i], &n) || !num_to_int(&n, &v))
         err_bad_input(pargs[i]);
     return v;
+}
+
+bool quiet_arg(uint8_t i)
+{
+    if (pargc <= i || pargs[i] == NIL)
+        return false;
+    if (!is_word(pargs[i]) || word_canon(pargs[i]) != word_canon(intern_cstr("quiet")))
+        err_bad_input(pargs[i]);
+    return true;
 }
 
 char *file_name_arg(uint8_t i)

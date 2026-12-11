@@ -1,10 +1,13 @@
-; LOAD "file: run a file written by SAVE (or by hand), as UCBLogo does:
-; its procedures are defined, its other instructions run, then STARTUP
-; if that variable has a value. .LOAD (src/core/repl.c) reads the file,
-; defines the procedures and outputs the instructions.
-; The input has an odd name so that a file's own MAKE "FILE still sets
+; LOAD "file  (LOAD "file "quiet): run a file written by SAVE or by hand,
+; as UCBLogo does: its procedures are defined (each says "x defined",
+; unless QUIET), its other instructions run, then STARTUP if that
+; variable has a value. .LOAD (src/core/repl.c) reads the file, defines
+; the procedures and outputs the instructions.
+; The inputs have odd names so that a file's own MAKE "FILE still sets
 ; a global variable, not LOAD's input.
-to load :load.file
-run .load :load.file
+to load :load.file [:load.how []] 1
+if not memberp :load.how [[] quiet] ~
+  [(throw "error (se "load [doesn't like] :load.how [as input]))]
+run (.load :load.file :load.how)
 if namep "startup [run :startup]
 end

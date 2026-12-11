@@ -455,6 +455,22 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Done 2026-12-11: LOAD and SAVE list the procedures** (Tim): `x defined`
+/ `x saved` for each, unless `(LOAD "f "quiet)` / `(SAVE "f "quiet)`
+(table.c `quiet_arg`; LOAD.LG checks its input itself for a clean
+message). EDIT stays silent.
+- **Found:** SAVE's error handler (since 7b) passed errors on with a
+  plain longjmp, leaving bank 12 mapped for the REPL (bank 7): any error
+  while saving crashed the X16 into garbage code. Shown by the new
+  `(save "f [loud])` test. Fixed with `err_rejump` (error.c, resident:
+  maps the outer handler's bank first), also used by the file reader;
+  bank.h rule 6.
+- **Code banks are nearly full:** 12 has ~210 bytes free, 7 ~430, 1
+  ~80, 6 ~680. Before adding more workspace or file commands, split
+  listing.c (contents, sorting, ERASE, FILES/DIRS/DIR to another bank,
+  with wrappers for printout's use of contents) or add code bank 13
+  (minimum RAM 240 KB).
+
 **Done 2026-12-11: `DIR FILES DIRS`** (Tim). HAL `hal_dir_open/next/close`:
 X16 reads CMDR-DOS's listing (`$:pattern=D`, the BASIC-program format
 of DOS"$; logical file 11, bank 7). A folder is listed by `CD:path`

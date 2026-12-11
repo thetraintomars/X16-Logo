@@ -1,6 +1,10 @@
 sq defined
 greet defined
+greet saved
+sq saved
 [[] [] []]
+greet defined
+sq defined
 [[greet sq] [v w] [pl]]
 16
 hello there
@@ -16,6 +20,17 @@ started
 after
 true
 I can't open file nofile.lg  in load
-[run .load :load.file]
+[run ( .load :load.file :load.how )]
 x
 save doesn't like [a b] as input
+sq defined
+cube defined
+cube saved
+sq saved
+cube defined
+sq defined
+started
+started
+8
+load doesn't like loud as input
+save doesn't like [loud] as input

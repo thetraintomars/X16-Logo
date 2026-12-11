@@ -207,11 +207,17 @@ obj p_procedures(void) { return car(contents(true, false, false)); }
 /* the infix operators: primitives to UCBLogo (PRIMITIVES lists them,
    PRIMITIVEP "+ is TRUE), though here the parser turns them into SUM
    and friends, so they have no entry in the table */
+static obj *const operators[] = {
+    &w_plus, &w_minus, &w_star, &w_slash, &w_eq, &w_lt, &w_gt, &w_le, &w_ge, &w_ne,
+};
+#define NOPERATORS (sizeof operators / sizeof operators[0])
+
 static bool is_operator(obj w)
 {
-    return w == w_plus || w == w_minus || w == w_star || w == w_slash ||
-           w == w_eq || w == w_lt || w == w_gt || w == w_le || w == w_ge ||
-           w == w_ne;
+    for (uint8_t i = 0; i < NOPERATORS; ++i)
+        if (*operators[i] == w)
+            return true;
+    return false;
 }
 
 /* PRIMITIVES: every primitive's name, sorted, as UCBLogo (its spellings
@@ -226,16 +232,8 @@ obj p_primitives(void)
     for (uint8_t i = 0; i < nprims; ++i)
         if (prims[i].name[0] != '{')
             lb_add(&lb, intern_cstr(prims[i].name));
-    lb_add(&lb, w_plus);
-    lb_add(&lb, w_minus);
-    lb_add(&lb, w_star);
-    lb_add(&lb, w_slash);
-    lb_add(&lb, w_eq);
-    lb_add(&lb, w_lt);
-    lb_add(&lb, w_gt);
-    lb_add(&lb, w_le);
-    lb_add(&lb, w_ge);
-    lb_add(&lb, w_ne);
+    for (uint8_t i = 0; i < NOPERATORS; ++i)
+        lb_add(&lb, *operators[i]);
     UNPROTECT(1);
     return sort_names(lb.head);
 }
@@ -610,12 +608,14 @@ BANKED_ENTRY void edit_fill_impl(obj x)
 
 /* ---- SAVE ------------------------------------------------------------ */
 
-/* SAVE "name: write what POALL prints (unburied procedures as typed,
+/* SAVE "name [QUIET]: write what POALL prints (unburied procedures as typed,
    variables, property lists) to the file, replacing it; LOAD reads it
-   back. An error on the way closes the file and puts the output back
-   on the screen before it is reported. */
+   back, then say "x saved" for each procedure unless QUIET. An error on
+   the way closes the file and puts the output back on the screen
+   before it is reported. */
 obj p_save(void)
 {
+    bool quiet = quiet_arg(1);   /* before the file is open */
     char *name = file_name_arg(0);
     int8_t h = hal_fopen(name, 'w');
     if (h < 0)
@@ -628,15 +628,23 @@ obj p_save(void)
         hal_fclose(h);
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;
-        longjmp(err_jmp, 1);   /* err_throw has mapped the REPL's bank */
+        err_rejump();   /* maps the outer handler's bank: not this one */
     }
     err_bank = mem_bank_get();
+    obj c = contents(true, true, true);
+    PROTECT(c);
     con_output = h;
-    printout(contents(true, true, true), false);
+    printout(c, false);
     con_output = -1;
     hal_fclose(h);
     memcpy(err_jmp, outer, sizeof outer);
     err_bank = outer_bank;
+    if (!quiet)   /* "x saved", as LOAD says "x defined" */
+        for (obj l = car(c); l != NIL; l = cdr(l)) {
+            print_obj(car(l), false, OUT);
+            puts_(BSTR(" saved\n"));
+        }
+    UNPROTECT(1);
     return NOVALUE;
 }
 

@@ -37,6 +37,11 @@ NORETURN void err_throw_at(obj where);   /* where: procref or NIL */
 void err_putc(char c);
 
 NORETURN void err_simple(uint8_t code, const char *msg);
+/* Pass an error on to the outer handler (err_jmp, err_bank, restored by
+   the caller): maps that handler's bank first, which banked code may not
+   do itself (bank.h). For handlers that clean up and rethrow (SAVE,
+   LOAD's reader, EDIT). */
+NORETURN void err_rejump(void);
 NORETURN void err_no_value(obj word);
 NORETURN void err_dont_know(obj word);
 NORETURN void err_cant_open(const char *name);   /* "I can't open file X" */

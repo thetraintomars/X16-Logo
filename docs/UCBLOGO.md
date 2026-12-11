@@ -188,6 +188,9 @@ Differences:
   loading never runs Logo code while reading). So a file's procedures
   are all defined before any of its instructions run (UCBLogo: in file
   order), and errors say `in load` ("I can't open file x.lg  in load").
+- `LOAD` says `x defined` for each procedure and `SAVE` says `x saved`
+  (Tim, 2026-12-11; UCBLogo says nothing); `(LOAD "f "quiet)` and
+  `(SAVE "f "quiet)` say nothing, as UCBLogo.
 
 ### Error messages (2026-12-11)
 

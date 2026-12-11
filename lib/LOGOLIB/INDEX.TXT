@@ -37,7 +37,7 @@ ISEQ from to
 library
 LIBRARY: the names of the library's procedures, without loading them.
 load
-LOAD "file: run a file written by SAVE (or by hand), as UCBLogo does:
+LOAD "file  (LOAD "file "quiet): run a file written by SAVE or by hand,
 map
 MAP template data            (MAP template data1 data2 ...)
 map.se

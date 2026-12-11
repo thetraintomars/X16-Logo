@@ -12,6 +12,10 @@
  *     stack) puts the previous bank back before returning, so the
  *     banked caller's code is mapped in again when control returns.
  *  4. Code in one bank never calls code in another bank directly.
+ *  6. An error handler in banked code that cleans up and passes the
+ *     error on restores err_jmp and err_bank and calls err_rejump
+ *     (error.c), which maps the outer handler's bank first: a plain
+ *     longjmp would run the outer handler with this bank mapped.
  *  5. A function pointer handed to resident code that may switch banks
  *     (print_obj's output function, for one) must point to resident
  *     code: the callee's bank is mapped when it is called, not the

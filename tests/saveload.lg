@@ -36,3 +36,19 @@ show namep "startup
 load "nofile.lg
 print "x
 save [a b]
+; LOAD and SAVE list the procedures; QUIET stops them
+to sq :n
+output :n * :n
+end
+to cube :n
+output :n * sq :n
+end
+save "two.lg
+(save "two.lg "quiet)
+erall
+load "two.lg
+erall
+(load "two.lg "quiet)
+print cube 2
+(load "two.lg "loud)
+(save "two.lg [loud])

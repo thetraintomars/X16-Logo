@@ -80,6 +80,9 @@ uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
 /* input i as a file name (a word of 1..HAL_NAME_MAX characters), in
    txt_b: use it at once (to open the file, or in an error message) */
 char   *file_name_arg(uint8_t i);
+/* LOAD's and SAVE's optional input: true for the word QUIET, false if
+   there is none (or it is []); anything else is an error */
+bool    quiet_arg(uint8_t i);
 obj     arg_list(uint8_t i);
 
 /* Text buffers shared by the bank-3 primitives (host: defined in data.c;

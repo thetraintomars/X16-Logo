@@ -46,6 +46,7 @@ static bool interactive;
    printed) rather than the library */
 static int8_t in_file = -1;
 static bool loading;
+static bool load_verbose;   /* LOAD says "x defined" (not (LOAD "f "QUIET), EDIT) */
 #define IN_EDITOR HAL_FILES   /* in_file: reading the editor's text back */
 
 /* far.c wrappers for EDIT's other banks */
@@ -215,7 +216,7 @@ static void define_procedure(obj toks)
         node_set_extra(c, (uint8_t)(node_extra(c) | WF_BURIED));
     } else {
         proc_set_source(word_proc(name), cons(title, sl.head));
-        if (in_file < 0) {   /* typed: say so (LOAD is silent, as UCBLogo) */
+        if (in_file < 0 || load_verbose) {   /* typed, or LOAD: say so */
             print_obj(name, false, (putc_fn)con_putc);
             con_puts(BSTR(" defined\n"));
         }
@@ -243,10 +244,7 @@ static obj read_file(int8_t h, bool load, const char *name)
         in_file = -1;
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;
-        /* no bank switch: the outer handler is the REPL, in this bank,
-           which err_throw has already mapped (banked code must not
-           write the bank register, see bank.h) */
-        longjmp(err_jmp, 1);
+        err_rejump();   /* maps the outer handler's bank (bank.h) */
     }
     err_bank = mem_bank_get();
     in_file = h;
@@ -313,11 +311,13 @@ BANKED_ENTRY obj autoload_impl(obj word)
     return word_proc(word);
 }
 
-/* .LOAD "name: define the file's procedures (keeping their source) and
-   output its other instructions as one list. LOAD (lib/LOGOLIB/LOAD.LG)
+/* .LOAD "name [QUIET]: define the file's procedures (keeping their
+   source; each says "x defined" unless QUIET) and output its other
+   instructions as one list. LOAD (lib/LOGOLIB/LOAD.LG)
    runs that, then STARTUP. */
 BANKED_ENTRY obj p_dotload(void)
 {
+    load_verbose = !quiet_arg(1);   /* (LOAD "f "QUIET): no "x defined" */
     char *name = file_name_arg(0);
     int8_t h = hal_fopen(name, 'r');
     if (h < 0)
@@ -378,6 +378,7 @@ BANKED_ENTRY obj p_dotedit(void)
             continue;
         }
         err_bank = mem_bank_get();
+        load_verbose = false;   /* the editor's text: nothing to report */
         obj run = read_file(IN_EDITOR, true, "");
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;

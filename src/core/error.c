@@ -61,6 +61,12 @@ void err_procref(obj p)
 
 void err_throw(void) { err_throw_at(eval_current_proc()); }
 
+void err_rejump(void)
+{
+    mem_bank_set(err_bank);
+    longjmp(err_jmp, 1);
+}
+
 obj err_line;
 
 void err_throw_at(obj where)
