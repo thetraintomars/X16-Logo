@@ -366,7 +366,13 @@ another language (see §11, Forth), and free of GC interactions.
         (of 8,188): 1 8,106; 2 7,304; 3 7,388; 4 7,103; 6 6,185; 7 8,150;
         8 6,748; 9 6,817; 10 6,090; 11 6,684; 12 7,787. Banks 1 and 7 are
         full: new code goes elsewhere. Minimum RAM 232 KB.
-- [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
+      - After Step 7 (2026-12-11, Tim): code bank 13 (BANK_GRAPHICS2,
+        empty, for Step 8's FILL and LABEL); minimum RAM 240 KB.
+- [ ] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
+      `FILL` and `LABEL` (bank 13); 8b mouse and joystick (recheck the
+      KERNAL interrupt and llvm-mos registers, NEXT.md); 8c multiple
+      turtles; 8d 640x480 4-colour mode; 8e ROM cartridge; then wrap-up
+      and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
 - [ ] **Step 9 — Games.** Three loop styles, each with a demo program:
       - *Turn-based* (blocking `READCHAR`/`READLIST`): tic-tac-toe with a

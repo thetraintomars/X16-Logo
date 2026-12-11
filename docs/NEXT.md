@@ -455,6 +455,13 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Plans (Tim, 2026-12-11):** code bank 13 added (BANK_GRAPHICS2, for
+Step 8; minimum RAM 240 KB, checked: 232 KB is refused). The real
+hardware run waits until December 28 or after. Step 8 next, starting
+with 8a FILL and LABEL. After Step 8: discuss the backlog (editor F1
+Help / F3 Find / F5 Load, Shift selection, LIBRARY reading folders,
+speed: MAP/FILTER in C, faster lines) together with Forth (PLAN §11).
+
 **Fixed 2026-12-11: an unclosed `(` failed silently** (Tim, in
 drawtriangles.lg: an open parenthesis on a line with a comment). Two
 bugs: (1) an open `(` made the reader continue the instruction onto the

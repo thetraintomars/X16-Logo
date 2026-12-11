@@ -47,7 +47,8 @@
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
-#define CODE_BANKS 12   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL, more graphics (empty yet) */
+#define CODE_BANKS 13   /* banks 1..CODE_BANKS come from LOGO.BNK */
 
 /* BSTR("text"): a string constant in the calling file's code bank.
    String literals land in resident .rodata whatever the file's section
