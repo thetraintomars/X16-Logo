@@ -82,6 +82,16 @@ bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
 void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */
 
+/* Directory listings (DIR, FILES, DIRS), one at a time: hal_dir_open
+   lists folder `path` ("" for the program's folder) with names matching
+   `pattern` (* and ? wildcards, case ignored; "" for all), only folders
+   if dirs_only, false if the folder can't be read; hal_dir_next gives
+   one entry (name NUL-ended, at most max-1 characters; *is_dir true for
+   a folder), false at the end; hal_dir_close ends it. In any order. */
+bool hal_dir_open(const char *path, const char *pattern, bool dirs_only);
+bool hal_dir_next(char *name, uint8_t max, bool *is_dir);
+void hal_dir_close(void);
+
 /* Console output to a file: while con_output is a handle, con_putc (and
    so PRINT, PO, ...) writes there instead of the screen; -1 is the
    screen. SAVE and SETWRITE use it. CON_TO_EDITOR sends it into the

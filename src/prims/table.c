@@ -20,6 +20,7 @@
 #define CTL9(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_CONTROL}
 #define FLT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}
 #define SND(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_SOUND}
+#define B10(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}   /* streams.c */
 #define WSP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_WORKSPACE}
 
 const struct prim prims[] = {
@@ -285,22 +286,25 @@ const struct prim prims[] = {
     WSP("ern", p_ern, 1, 1, 1),
     WSP("erpl", p_erpl, 1, 1, 1),
     WSP("save", p_save, 1, 1, 1),
+    WSP("files", p_files, 0, 0, 1),
+    WSP("dirs", p_dirs, 0, 0, 1),
+    WSP("dir", p_dir, 0, 0, 1),
     REPL(".load", p_dotload, 1, 1, 1),   /* LOAD is lib/LOGOLIB/LOAD.LG */
     REPL(".edit", p_dotedit, 1, 1, 1),   /* EDIT, ED, EDALL ...: lib/LOGOLIB */
 
-    /* streams (streams.c, bank 7) */
-    REPL("openread", p_openread, 1, 1, 1),
-    REPL("openwrite", p_openwrite, 1, 1, 1),
-    REPL("openappend", p_openappend, 1, 1, 1),
-    REPL("close", p_close, 1, 1, 1),
-    REPL("closeall", p_closeall, 0, 0, 0),
-    REPL("setread", p_setread, 1, 1, 1),
-    REPL("setwrite", p_setwrite, 1, 1, 1),
-    REPL("reader", p_reader, 0, 0, 0),
-    REPL("writer", p_writer, 0, 0, 0),
-    REPL("allopen", p_allopen, 0, 0, 0),
-    REPL("eofp", p_eofp, 0, 0, 0),
-    REPL("eof?", p_eofp, 0, 0, 0),
+    /* streams (streams.c, bank 10) */
+    B10("openread", p_openread, 1, 1, 1),
+    B10("openwrite", p_openwrite, 1, 1, 1),
+    B10("openappend", p_openappend, 1, 1, 1),
+    B10("close", p_close, 1, 1, 1),
+    B10("closeall", p_closeall, 0, 0, 0),
+    B10("setread", p_setread, 1, 1, 1),
+    B10("setwrite", p_setwrite, 1, 1, 1),
+    B10("reader", p_reader, 0, 0, 0),
+    B10("writer", p_writer, 0, 0, 0),
+    B10("allopen", p_allopen, 0, 0, 0),
+    B10("eofp", p_eofp, 0, 0, 0),
+    B10("eof?", p_eofp, 0, 0, 0),
     LOOP("buried?", p_buriedp, 1, 1, 1),
     PRIM("recycle", p_recycle, 0, 0, 0),
     PRIM("nodes", p_nodes, 0, 0, 0),

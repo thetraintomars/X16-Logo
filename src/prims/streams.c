@@ -18,12 +18,12 @@
  * only the read primitives follow SETREAD. Error messages always go to
  * the screen.
  *
- * Code bank BANK_REPL (7), with the REPL and the read primitives. The
- * handles are the HAL's (hal.h hal_fopen), shared with LOAD, SAVE and
+ * Code bank 10 (BANK_MATHS: moved there from the REPL's bank 7 when that
+ * filled up; it only calls resident code). The handles are the HAL's (hal.h hal_fopen), shared with LOAD, SAVE and
  * the library, so at most HAL_FILES files are open in all.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
+#pragma clang section text = ".bank10.text" rodata = ".bank10.rodata"
 #endif
 
 #include "core/bank.h"

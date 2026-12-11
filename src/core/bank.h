@@ -40,7 +40,7 @@
 #define BANK_REPL 7     /* REPL, LOAD, the file HAL (later: editor, streams) */
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
-#define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER FORM (floats) */
+#define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define CODE_BANKS 12   /* banks 1..CODE_BANKS come from LOGO.BNK */

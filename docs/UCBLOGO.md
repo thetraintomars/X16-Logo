@@ -236,4 +236,10 @@ set after them. Differences:
   loader (X16 logical files 4-9; our choice, not a KERNAL limit). No `OPENUPDATE`, `DRIBBLE`,
   `ERASEFILE`.
 
+### Disk listings (2026-12-11)
+
+`DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and
+FILES): files or folders, sorted by name, with an optional pattern in
+parentheses because the input is optional, as for `(ARCTAN x y)`.
+
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

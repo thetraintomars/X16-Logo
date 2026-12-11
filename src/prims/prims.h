@@ -267,10 +267,13 @@ obj p_erpls(void);
 obj p_ern(void);
 obj p_erpl(void);
 obj p_save(void);
+obj p_files(void);
+obj p_dirs(void);
+obj p_dir(void);
 obj p_dotload(void);   /* repl.c */
 obj p_dotedit(void);   /* repl.c; EDIT is lib/LOGOLIB/EDIT.LG */
 extern obj ed_last;
-/* streams.c (bank 7) */
+/* streams.c (bank 10) */
 extern obj stream_name[HAL_FILES];   /* GC roots, marked in eval.c */
 extern int8_t stream_reader;         /* SETREAD's file, -1: keyboard */
 obj p_openread(void);

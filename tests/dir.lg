@@ -1,0 +1,15 @@
+; FILES DIRS DIR: the disk's files and folders, sorted; patterns with * ?
+; (case ignored), optionally in a folder. Only LOGOLIB/ is listed here:
+; the top folder holds whatever other tests wrote.
+show (files "LOGOLIB/ARC*)
+show (files "LOGOLIB/arc*.lg)
+show (files "LOGOLIB/E?IT.LG)
+show (files "LOGOLIB/ED*)
+show (files "LOGOLIB/NOTHING*)
+show memberp "LOGOLIB dirs
+show (dirs "LOGO*)
+show (dirs "LOGOLIB/*)
+show filter [equalp first ? "C] (files "LOGOLIB/C*.LG)
+(dir "LOGOLIB/MAP*)
+show (files "nofolder/*)
+show (files [a])

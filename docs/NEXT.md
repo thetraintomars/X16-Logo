@@ -455,6 +455,18 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Done 2026-12-11: `DIR FILES DIRS`** (Tim). HAL `hal_dir_open/next/close`:
+X16 reads CMDR-DOS's listing (`$:pattern=D`, the BASIC-program format
+of DOS"$; logical file 11, bank 7). A folder is listed by `CD:path`
+first and `CD:..` per part after: x16emu's host filesystem ignores
+paths in the listing command (`$//path/:` and `$:path/` both gave
+nothing). If an error stopped a listing halfway (out of space), Logo
+would stay in that folder. Host: opendir + fnmatch with case folded. Sorted in Logo (listing.c), so the order is the same
+everywhere. `tests/dir.lg` lists only LOGOLIB/ (the top folder holds
+what other tests wrote). Bank 7 filled up, so streams.c moved to bank 10
+(it only calls resident code). Bank 12 now has 159 bytes free.
+*Needs a real SD card:* `dir`, `(dir "*.lg)` and a folder listing.
+
 **Done 2026-12-11: `LIBRARY`** (Tim chose an index file over reading the
 folder at run time): `lib/LOGOLIB/INDEX.TXT`, made by
 `tools/make_lib_index.py` from each file's name and first comment line
@@ -511,6 +523,8 @@ read the folder instead (needs directory reading in the HAL).
 - [x] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
       Pause/Break) prints `Stopping...` and returns to the prompt.
       Confirmed by Tim 2026-12-09.
+- [ ] `DIR`, `FILES`, `DIRS` on a real SD card, with a pattern and a
+      folder: does CMDR-DOS on the card list as x16emu's host folder does?
 - [ ] Six files open at once on a real SD card (after Step 7, with the
       editor): `repeat 6 [openwrite word "f repcount]`, write to each,
       read them back; does CMDR-DOS hold them all?

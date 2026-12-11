@@ -10,6 +10,7 @@
  *   PO POALL POPS PONS POPLS POT POTS  printing ("printout")
  *   ERASE ERALL ERPS ERNS ERPLS ERN ERPL
  *   SAVE                               POALL into a file (LOAD: repl.c)
+ *   FILES DIRS DIR [pattern]           what is on the disk
  *
  * As in UCBLogo:
  * - A contents list is [[procedures] [names] [property lists]]; commands
@@ -636,5 +637,67 @@ obj p_save(void)
     hal_fclose(h);
     memcpy(err_jmp, outer, sizeof outer);
     err_bank = outer_bank;
+    return NOVALUE;
+}
+
+/* ---- FILES, DIRS, DIR ---------------------------------------------------
+   The disk's files or folders, sorted by name. The optional input is a
+   pattern with * and ? (case ignored), and may start with a folder:
+   (FILES "LOGOLIB/ARC?IN.LG). Not in UCBLogo (MSWLogo has DIR, FILES). */
+
+/* files (want 1) or folders (2) matching input 0 (if any), sorted. The
+   pattern (in txt_b) is split at its last / into folder and name; an
+   empty folder or pattern is txt_a made "" (the strings must be in
+   memory any bank can read: hal_dir_open reads them from bank 7, so not
+   BSTR). Names come back in txt_a once the listing is open. */
+static obj dir_list(uint8_t want)
+{
+    txt_a[0] = 0;
+    char *path = txt_a, *pat = txt_a;
+    if (pargc) {
+        pat = file_name_arg(0);
+        char *slash = 0;
+        for (char *p = pat; *p; ++p)
+            if (*p == '/')
+                slash = p;
+        if (slash) {
+            *slash = 0;
+            path = pat;
+            pat = slash + 1;
+        }
+    }
+    if (!hal_dir_open(path, pat, want == 2))
+        err_cant_open(*path ? path : pat);
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    bool is_dir;
+    while (hal_dir_next(txt_a, 255, &is_dir))
+        if (is_dir == (want == 2))
+            lb_add(&lb, intern(txt_a, (uint8_t)strlen(txt_a)));
+    hal_dir_close();
+    UNPROTECT(1);
+    return sort_names(lb.head);
+}
+
+obj p_files(void) { return dir_list(1); }
+obj p_dirs(void) { return dir_list(2); }
+
+/* DIR: the folders (ending in /), then the files, one a line */
+obj p_dir(void)
+{
+    obj d = dir_list(2);
+    PROTECT(d);
+    obj f = dir_list(1);
+    PROTECT(f);
+    for (obj l = d; l != NIL; l = cdr(l)) {
+        print_obj(car(l), false, OUT);
+        puts_(BSTR("/\n"));
+    }
+    for (obj l = f; l != NIL; l = cdr(l)) {
+        print_obj(car(l), false, OUT);
+        put('\n');
+    }
+    UNPROTECT(2);
     return NOVALUE;
 }

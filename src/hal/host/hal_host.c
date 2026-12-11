@@ -7,7 +7,10 @@
  * Banks    -> simulated; LOGO_BANKS sets the count (default 256 = 2 MB)
  */
 #include <signal.h>
+#include <dirent.h>
+#include <fnmatch.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -200,6 +203,49 @@ bool hal_feof(int8_t h)
         return true;
     ungetc(c, files[h]);
     return false;
+}
+
+/* directory listings: opendir under $LOGO_FSROOT, names matched with
+   fnmatch, case ignored (FAT and CMDR-DOS ignore case); dot files left
+   out */
+static DIR *dir;
+static char dir_path[512], dir_pattern[64];
+static bool dir_only;
+
+bool hal_dir_open(const char *path, const char *pattern, bool dirs_only)
+{
+    const char *root = getenv("LOGO_FSROOT");
+    snprintf(dir_path, sizeof dir_path, "%s/%s", root ? root : "lib", path);
+    snprintf(dir_pattern, sizeof dir_pattern, "%s", *pattern ? pattern : "*");
+    dir_only = dirs_only;
+    dir = opendir(dir_path);
+    return dir != NULL;
+}
+
+bool hal_dir_next(char *name, uint8_t max, bool *is_dir)
+{
+    struct dirent *e;
+    while (dir && (e = readdir(dir)) != NULL) {
+        if (e->d_name[0] == '.' || fnmatch(dir_pattern, e->d_name, FNM_CASEFOLD) != 0)
+            continue;
+        char full[1024];
+        struct stat st;
+        snprintf(full, sizeof full, "%s/%s", dir_path, e->d_name);
+        bool d = stat(full, &st) == 0 && S_ISDIR(st.st_mode);
+        if (dir_only && !d)
+            continue;
+        snprintf(name, max, "%s", e->d_name);
+        *is_dir = d;
+        return true;
+    }
+    return false;
+}
+
+void hal_dir_close(void)
+{
+    if (dir)
+        closedir(dir);
+    dir = NULL;
 }
 
 bool hal_fputc(int8_t h, char c) { return fputc(c, files[h]) != EOF; }
