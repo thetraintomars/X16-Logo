@@ -19,6 +19,15 @@
  * turtle. Always across the screen, whatever the turtle's heading; the
  * turtle doesn't move; characters off the screen are left out.
  *
+ * .POLYEND colour (FILLED's end; lib/LOGOLIB/FILLED.LG runs the
+ * instructions between .POLYSTART and this): fills the polygon through
+ * the points the turtle visited, then outlines it in the pen colour, as
+ * UCBLogo's FILLED. The fill is by rows, even-odd: on each row, where
+ * the edges cross it, sorted, and the spans between pairs of crossings.
+ * An edge counts from its top row to just above its bottom one, so a
+ * corner where two edges meet counts once; the outline covers the rows
+ * that leaves.
+ *
  * Both need only the turtle's pixel and pen colour (through far.c
  * turtle_pixel) and the
  * HAL's gfx_read, gfx_scan and gfx_span (all in bank 13 on the X16).
@@ -122,5 +131,153 @@ obj p_label(void)
             }
         }
     }
+    return NOVALUE;
+}
+
+/* .POLYSTART: FILLED's start. Records from the turtle's pixel; then
+   move_to (services/turtle.c) notes each move. Here, not in the full
+   turtle bank, as it needs only the pixel. */
+obj p_polystart(void)
+{
+    int16_t x, y;
+    uint8_t pen;
+    turtle_pixel(&x, &y, &pen);
+    poly_pts = NIL;
+    poly_n = 1;
+    poly_over = false;
+    poly_ox = poly_oy = 0;
+    poly_pts = cons(mkfix(y), NIL);   /* the start; one cons at a time, */
+    poly_pts = cons(mkfix(x), poly_pts);   /* each held by the root */
+    poly_on = true;
+    return NOVALUE;
+}
+
+/* the crossings of one row, sorted (txt_b), and the edges that cross
+   the rows being filled (txt_a); both free once FILLED's instructions
+   have run */
+#define MAX_CROSS 128
+static int16_t *const cross = (int16_t *)txt_b;
+#define MAX_ACTIVE 128
+static uint16_t *const active = (uint16_t *)txt_a;
+
+/* The polygon on the evaluator stack: n points (x, y fixnums) from
+   pbase. Edge e runs from point e - 1 (the last point, for edge 0) to
+   point e. */
+static uint16_t pbase, npts;
+
+static int16_t pt(uint16_t i, uint8_t xy)
+{
+    return (int16_t)fixval(sget(pbase + 2 * i + xy));
+}
+
+static uint16_t edge_from(uint16_t e) { return e ? e - 1 : npts - 1; }
+
+/* an edge's top row (its smaller y) */
+static int16_t edge_top(uint16_t e)
+{
+    int16_t ya = pt(edge_from(e), 1), yb = pt(e, 1);
+    return ya < yb ? ya : yb;
+}
+
+/* where edge e crosses row y, or -32768 if it doesn't: from its top row
+   to just above its bottom one, so where two edges meet counts once */
+static int16_t edge_x(uint16_t e, int16_t y)
+{
+    uint16_t a = edge_from(e);
+    int16_t xa = pt(a, 0), ya = pt(a, 1), xb = pt(e, 0), yb = pt(e, 1);
+    if (!((ya <= y && y < yb) || (yb <= y && y < ya)))
+        return -32768;
+    return (int16_t)(xa + (int32_t)(xb - xa) * (y - ya) / (yb - ya));
+}
+
+obj p_polyend(void)
+{
+    int32_t c = arg_int(0);
+    if (c < 0 || c > 255)
+        err_bad_input(pargs[0]);
+    if (!poly_on)
+        return NOVALUE;   /* no .POLYSTART: nothing recorded */
+    poly_on = false;
+    if (poly_over) {
+        poly_pts = NIL;
+        err_simple(7, BSTR("Too many turtle moves for FILLED"));
+    }
+    /* the points onto the evaluator stack, as an array (oldest last;
+       the order round the polygon is all that matters) */
+    uint16_t base = sp, n = poly_n;
+    for (obj p = poly_pts; p != NIL; p = cdr(cdr(p))) {
+        spush(car(p));
+        spush(car(cdr(p)));
+    }
+    poly_pts = NIL;
+    pbase = base;
+    npts = n;
+
+    /* the edges that aren't flat (a flat one crosses no row), sorted by
+       top row (Shell sort, on the evaluator stack after the points) */
+    uint16_t ebase = sp, m = 0;
+    for (uint16_t e = 0; e < n; ++e)
+        if (pt(edge_from(e), 1) != pt(e, 1)) {
+            spush(mkfix(e));
+            ++m;
+        }
+    static const uint16_t gaps[] = {701, 301, 132, 57, 23, 10, 4, 1};
+    for (uint8_t g = 0; g < sizeof gaps / sizeof gaps[0]; ++g) {
+        uint16_t gap = gaps[g];
+        for (uint16_t i = gap; i < m; ++i) {
+            obj v = sget(ebase + i);
+            int16_t key = edge_top((uint16_t)fixval(v));
+            uint16_t j = i;
+            while (j >= gap && edge_top((uint16_t)fixval(sget(ebase + j - gap))) > key) {
+                sset(ebase + j, sget(ebase + j - gap));
+                j -= gap;
+            }
+            sset(ebase + j, v);
+        }
+    }
+
+    /* row by row, top to bottom: take in the edges that start by this
+       row, drop those that have ended, and fill between pairs of
+       crossings, left to right (even-odd) */
+    int16_t h = (int16_t)gfx_height();
+    uint16_t next = 0;    /* the next edge to take in */
+    uint8_t nact = 0;     /* edges in active[] */
+    int16_t y0 = m ? edge_top((uint16_t)fixval(sget(ebase))) : h;
+    if (y0 < 0)
+        y0 = 0;   /* edges above the screen are taken in on row 0 */
+    for (int16_t y = y0; y < h; ++y) {
+        while (next < m) {
+            uint16_t e = (uint16_t)fixval(sget(ebase + next));
+            if (edge_top(e) > y)
+                break;
+            if (nact < MAX_ACTIVE)
+                active[nact++] = e;
+            ++next;
+        }
+        if (!nact && next == m)
+            break;   /* no edges left */
+        uint8_t k = 0;
+        for (uint8_t i = 0; i < nact;) {
+            int16_t x = edge_x(active[i], y);
+            if (x == -32768) {   /* ended (it started by this row) */
+                active[i] = active[--nact];
+                continue;
+            }
+            if (k < MAX_CROSS) {
+                uint8_t j = k++;   /* insert, keeping them sorted */
+                while (j > 0 && cross[j - 1] > x) {
+                    cross[j] = cross[j - 1];
+                    --j;
+                }
+                cross[j] = x;
+            }
+            ++i;
+        }
+        for (uint8_t j = 0; j + 1 < k; j += 2)
+            gfx_span(cross[j], cross[j + 1], y, (uint8_t)c);
+    }
+    if (n > 1)   /* no moves: no outline either (UCBLogo draws none) */
+        turtle_outline(base, n);   /* (points only; the edge list is above them) */
+    sp = base;
     return NOVALUE;
 }

@@ -30,7 +30,9 @@ repeat 36 [repeat 4 [fd 60 rt 90] rt 10]
 `SETPENCOLOR/SETPC PENCOLOR/PC` (0–255, the VERA palette),
 `SHOWTURTLE/ST HIDETURTLE/HT SHOWNP`, `WRAP WINDOW FENCE`, `FILL` (fills
 the area around the turtle in the pen colour, up to any line of another
-colour), `LABEL text` (writes the text at the turtle in the pen colour with
+colour), `FILLED colour [instructions]` (runs the instructions, then fills the shape
+the turtle went round in the colour and outlines it in the pen colour),
+`LABEL text` (writes the text at the turtle in the pen colour with
 the X16's 8×8 font), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text

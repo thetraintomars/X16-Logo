@@ -12,6 +12,7 @@
 #ifndef SERVICES_TURTLE_H
 #define SERVICES_TURTLE_H
 
+#include "core/obj.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -52,6 +53,17 @@ bool  turtle_on_screen(void);           /* is the turtle's pixel on the screen? 
 /* the turtle's pixel and pen colour, false if the pixel is off the
    screen; from any bank (far.c) */
 bool  turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen);
+
+/* FILLED: recording the turtle's points (turtle.c). .POLYSTART
+   (prims/fill.c) starts it; .POLYEND (prims/fill.c) takes poly_pts and turns it off, as does
+   the REPL at the prompt. turtle_outline draws the polygon from n points
+   on the evaluator stack from base; from any bank (far.c). */
+#define POLY_MAX 1000
+extern bool poly_on, poly_over;
+extern uint16_t poly_n;
+extern obj poly_pts;
+extern int16_t poly_ox, poly_oy;
+void  turtle_outline(uint16_t base, uint16_t n);
 uint8_t turtle_mode(void);
 
 /* sin and cos of a fix16 angle in degrees, as fix16 in [-1, 1]; exact

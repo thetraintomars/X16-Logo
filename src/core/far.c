@@ -119,6 +119,12 @@ __attribute__((noinline)) int edit_readline(char *buf, uint16_t max)
     return FAR(BANK_SOUND, ed_readline(buf, max));
 }
 
+void turtle_outline_impl(uint16_t base, uint16_t n);
+__attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)
+{
+    FARV(BANK_TURTLE, turtle_outline_impl(base, n));
+}
+
 bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen);
 __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen)
 {

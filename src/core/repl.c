@@ -36,6 +36,7 @@
 #include "core/memmap.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
+#include "services/turtle.h"
 
 #define LINE_MAX 512   /* one physical line; instructions can span lines */
 
@@ -577,6 +578,8 @@ BANKED_ENTRY void repl_run_impl(void)
             break;
         obj toks;
         con_more_end();   /* MORE pages up to the next prompt */
+        poly_on = false;  /* FILLED stopped by an error or STOP */
+        poly_pts = NIL;
         if (!read_instruction("? ", &toks))
             break;
         if (toks == NIL)

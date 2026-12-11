@@ -28,6 +28,8 @@ edpls
 EDPLS: edit all the property lists.
 edps
 EDPS: edit all the (unburied) procedures.
+filled
+FILLED colour instructions: runs the instructions, noting every place
 filter
 FILTER template data
 find

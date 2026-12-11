@@ -1,0 +1,22 @@
+; FILLED colour instructions: runs the instructions, noting every place
+; the turtle moves to (pen up or down), then fills the polygon through
+; them, from the turtle's start and back to it, in the colour (0-255),
+; and outlines it in the pen colour. As UCBLogo's FILLED, which can't be
+; used inside another FILLED either (UCBLogo's message for that is
+; "Couldn't initialize graphics"). A STOP or OUTPUT in the instructions
+; ends FILLED here (in UCBLogo, the procedure that called it) and
+; nothing is filled. .POLYSTART and .POLYEND: src/services/turtle.c and
+; src/prims/fill.c.
+to filled :filled.colour :filled.instructions
+if not number? :filled.colour ~
+  [(throw "error (se "filled [doesn't like] :filled.colour [as input]))]
+if not (and (:filled.colour = int :filled.colour) (:filled.colour > -1) ~
+            (:filled.colour < 256)) ~
+  [(throw "error (se "filled [doesn't like] :filled.colour [as input]))]
+if name? "filled.inside [(throw "error [FILLED can't be used inside FILLED])]
+localmake "filled.inside "true
+.polystart
+run :filled.instructions
+.polyend :filled.colour
+end
+

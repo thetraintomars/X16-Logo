@@ -299,6 +299,8 @@ obj p_bgtone(void);
 obj p_quiet(void);
 obj p_soundp(void);
 obj p_fill(void);
+obj p_polystart(void);
+obj p_polyend(void);
 obj p_label(void);
 obj p_play(void);
 obj p_instrument(void);

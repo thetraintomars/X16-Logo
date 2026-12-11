@@ -473,6 +473,23 @@ need it; `tests/fill_edges.lg` checks the edges). There are now more than 256
 primitives, so the primitive number (`cur_prim`, `nprims`) is 16 bits.
 Next: `FILLED colour [instructions]`.
 
+**Done 2026-12-11: `FILLED colour [instructions]`** (8a; `tests/filled.lg`).
+A library procedure, lib/LOGOLIB/FILLED.LG, around `.POLYSTART` and
+`.POLYEND` (prims/fill.c, bank 13): while recording, the turtle's
+`move_to` notes each move's pixel (before wrapping) in `poly_pts`, a
+GC root; the REPL stops recording at the prompt. `.POLYEND` fills by
+rows with an active-edge table (edges sorted by top row on the
+evaluator stack; only the edges crossing a row are looked at) and the
+outline is drawn from the turtle bank (`turtle_outline`). Speed: a
+360-step circle filled in 2.1 s (0.7 s of it drawing the circle); the
+first version, which looked at every edge on every row, took 8.5 s.
+Differences from UCBLogo: docs/UCBLOGO.md "FILLED".
+- **Code bank 4 is full** (8,136 of 8,188 bytes): `.POLYSTART` moved to
+  bank 13 to fit. New turtle code (8b mouse, 8c turtles) must go
+  elsewhere, or something must move out of bank 4.
+- **Found:** our `AND` and `OR` don't take instruction lists, which
+  UCBLogo runs lazily (`or [true] [1 / 0]`). For the backlog.
+
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
 the 640x480 4-colour mode needs), **bitmap fills** (needs picture

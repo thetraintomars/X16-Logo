@@ -1,0 +1,28 @@
+; FILLED colour instructions: fill the polygon the turtle visits
+cs filled 5 [repeat 4 [fd 60 rt 90]]
+; a circle, with the pen up: still filled and outlined
+pu setxy -100 0
+filled 3 [repeat 36 [fd 8 rt 10]]
+; a star: even-odd, so the middle stays empty (as UCBLogo)
+setxy 50 -100 pd setpc 4
+filled 6 [repeat 5 [fd 80 rt 144]]
+print pos
+; across the right edge in WRAP mode: one shape, clipped
+setpc 2 pu setxy 140 60 pd
+filled 7 [rt 90 fd 60 rt 90 fd 30 rt 90 fd 60]
+; WINDOW: points off the screen
+window pu setxy -150 -100 pd
+filled 8 [setxy -300 -100 setxy -150 -200]
+wrap
+; no moves: nothing drawn
+pu home filled 9 []
+; errors: the colour, nesting, an error inside (recording stops)
+filled 300 [fd 10]
+filled "x [fd 10]
+filled 2.5 [fd 10]
+filled 2 [filled 3 [fd 10]]
+filled 2 [fd 10 nosuchproc]
+filled
+.polyend 3
+print pos
+ht

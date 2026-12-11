@@ -223,6 +223,8 @@ const struct prim prims[] = {
     TURT("pos", p_pos, 0, 0, 0),
     G2("fill", p_fill, 0, 0, 0),
     G2("label", p_label, 1, 1, 1),
+    G2(".polystart", p_polystart, 0, 0, 0),
+    G2(".polyend", p_polyend, 1, 1, 1),
     TURT("heading", p_heading, 0, 0, 0),
     TURT("clearscreen", p_clearscreen, 0, 0, 0),
     TURT("cs", p_clearscreen, 0, 0, 0),

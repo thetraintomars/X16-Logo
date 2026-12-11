@@ -7,6 +7,8 @@
 #include "services/turtle.h"
 #include "hal/hal.h"
 #include "core/bank.h"
+#include "core/heap.h"
+#include "core/stack.h"
 
 #define ONE    65536L
 #define HALF   32768L
@@ -212,6 +214,30 @@ static fix16 wrap_coord(fix16 v, int16_t p, int16_t size, int8_t dir)
     return v - (fix16)(k * dir) * size * ONE;
 }
 
+/* FILLED (lib/LOGOLIB/FILLED.LG): between .POLYSTART and .POLYEND the
+   turtle notes the pixel of every place it moves to, pen up or down, as
+   UCBLogo does; .POLYEND (prims/fill.c) fills that polygon. The pixels
+   are before wrapping, so a shape that crosses the edge in WRAP mode
+   stays one shape (drawn clipped). The REPL turns recording off at the
+   prompt (an error or STOP inside FILLED leaves it on). */
+bool poly_on;           /* recording */
+bool poly_over;         /* more than POLY_MAX points: .POLYEND says so */
+uint16_t poly_n;        /* points so far */
+obj poly_pts = NIL;     /* x y x y ..., newest first (GC root, eval.c) */
+int16_t poly_ox, poly_oy;   /* pixels WRAP has moved the turtle by since
+                               .POLYSTART, to undo */
+
+void poly_note(int16_t x, int16_t y)
+{
+    if (poly_n >= POLY_MAX) {
+        poly_over = true;
+        return;
+    }
+    ++poly_n;
+    poly_pts = cons(mkfix(y), poly_pts);   /* poly_pts is a root: GC-safe */
+    poly_pts = cons(mkfix(x), poly_pts);
+}
+
 /* Move to (nx, ny), drawing if the pen is down. |nx|, |ny| <= 2 * LIMIT. */
 static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
 {
@@ -233,9 +259,13 @@ static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
             gfx_line(x0, y0, x1, y1, color);
     }
 
+    if (poly_on)
+        poly_note(x1 + poly_ox, y1 + poly_oy);
     if (mode == TURTLE_WRAP) {
         nx = wrap_coord(nx, x1, scr_w, 1);
         ny = wrap_coord(ny, y1, scr_h, -1);
+        poly_ox += x1 - px(nx);   /* the wrap, which FILLED's points undo */
+        poly_oy += y1 - py(ny);
     }
     tx = nx;
     ty = ny;
@@ -317,6 +347,23 @@ bool turtle_on_screen(void) { return on_screen(px(tx), py(ty)); }
 
 /* the turtle's pixel and pen colour (FILL, LABEL: prims/fill.c, through
    far.c); false if the pixel is off the screen */
+/* FILLED's outline: lines in the pen colour through the n points on the
+   evaluator stack from base (x, y fixnums), back to the first, clipped
+   (the points may be off the screen). Here because the line drawing is
+   in this bank. */
+BANKED_ENTRY void turtle_outline_impl(uint16_t base, uint16_t n)
+{
+    show_graphics();
+    int16_t x0 = (int16_t)fixval(sget(base)), y0 = (int16_t)fixval(sget(base + 1));
+    for (uint16_t i = 1; i <= n; ++i) {
+        uint16_t k = i < n ? base + 2 * i : base;   /* then back to the start */
+        int16_t x1 = (int16_t)fixval(sget(k)), y1 = (int16_t)fixval(sget(k + 1));
+        clipped_line(x0, y0, x1, y1);
+        x0 = x1;
+        y0 = y1;
+    }
+}
+
 BANKED_ENTRY bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen)
 {
     *x = px(tx);

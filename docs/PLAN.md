@@ -369,7 +369,7 @@ another language (see §11, Forth), and free of GC interactions.
       - After Step 7 (2026-12-11, Tim): code bank 13 (BANK_GRAPHICS2,
         empty, for Step 8's FILL and LABEL); minimum RAM 240 KB.
 - [ ] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
-      `FILL` and `LABEL` (bank 13; done 2026-12-11), then `FILLED`; 8b mouse and joystick (recheck the
+      `FILL`, `LABEL` and `FILLED` (bank 13; done 2026-12-11); 8b mouse and joystick (recheck the
       KERNAL interrupt and llvm-mos registers, NEXT.md); 8c multiple
       turtles; 8d 640x480 4-colour mode; 8e ROM cartridge; then wrap-up
       and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,

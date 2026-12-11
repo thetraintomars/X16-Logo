@@ -262,6 +262,26 @@ background; the turtle doesn't move. The font is the X16's own 8x8 ISO
 font (letters and Latin-1 from 160 up; other characters are blank), so
 8 pixels per character; text off the screen is clipped.
 
+### FILLED (2026-12-11)
+
+As UCBLogo's manual and source (graphics.c `lfilled`): the points are
+the turtle's start and every place it moves to, pen up or down; the
+polygon is filled even-odd (wxWidgets' default, so a five-pointed
+star's middle stays empty), then outlined in the pen colour. Ours is a
+library procedure (lib/LOGOLIB/FILLED.LG) around the primitives
+`.POLYSTART` and `.POLYEND`, so:
+- a STOP or OUTPUT in the instructions ends FILLED (in UCBLogo, the
+  procedure that called FILLED) and nothing is filled;
+- an error in the instructions says "in filled" and shows FILLED's RUN
+  line, as errors inside UCBLogo's library procedures do (`MAP` says
+  "in map1");
+- FILLED inside FILLED is "FILLED can't be used inside FILLED"
+  (UCBLogo: "Couldn't initialize graphics");
+- the colour is 0-255 (UCBLogo also takes an RGB list);
+- at most 1000 moves ("Too many turtle moves for FILLED").
+In WRAP mode the points are before wrapping, so a shape that crosses an
+edge is one shape, clipped.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

@@ -44,6 +44,7 @@
 #include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
+#include "services/turtle.h"
 
 /* The evaluator is resident and hot, so it uses the fast accessors that
    don't restore the RAM bank. Every public entry point below saves the
@@ -141,6 +142,7 @@ void eval_gc_mark(void)
     gc_mark(err_line);
     gc_mark(ed_last);   /* the last contents EDIT was given (repl.c) */
     gc_mark(history);   /* command-line history (history.c) */
+    gc_mark(poly_pts);  /* FILLED's points (services/turtle.c) */
     for (uint8_t i = 0; i < HAL_FILES; ++i)
         gc_mark(stream_name[i]);   /* open files' names (streams.c) */
     for (uint8_t i = 0; i < pargc; ++i)
