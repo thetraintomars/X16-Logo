@@ -58,5 +58,8 @@ po "sq
 edit "sq
 …†Š ; noted‰
 po "sq
+edit "sq
+ ; at end  ‰
+po "sq
 edit "print
 show (list procedures)

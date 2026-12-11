@@ -43,6 +43,10 @@ to sq :n
 op :n * :n + 1 ; squares ; noted
 end
 
+to sq :n
+  op :n * :n + 1 ; squares ; noted ; at end
+end
+
 print is a primitive  in edit
 [run .edit :ed.what]
 [[broken greet longone sq]]

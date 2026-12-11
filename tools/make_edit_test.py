@@ -12,6 +12,7 @@ F1, F2, F3, F4, F10 = '\x85', '\x89', '\x86', '\x8a', '\x15'
 UP, DOWN, LEFT, RIGHT = '\x91', '\x11', '\x9d', '\x1d'
 HOME, END, BACK, DEL = '\x13', '\x04', '\x14', '\x19'
 PGUP, PGDN, TAB = '\x82', '\x02', '\x09'
+CTRL_A, CTRL_E = '\x01', '\x05'
 
 def keys(*k):
     return ''.join(k) + '\n'   # the line ending is left for the REPL
@@ -64,6 +65,9 @@ t.append('edit "sq\n' + keys('junk', RET, ESC))
 t.append('edit "sq\n' + keys('junk', RET, F10))
 t.append('po "sq\n')
 t.append('edit "sq\n' + keys(F1, F3, F4, DOWN, END, ' ; noted', F2))
+t.append('po "sq\n')
+# Ctrl+A and Ctrl+E: start and end of the line, as Home and End
+t.append('edit "sq\n' + keys(DOWN, CTRL_E, ' ; at end', CTRL_A, '  ', F2))
 t.append('po "sq\n')
 # primitives can't be edited
 t.append('edit "print\n')

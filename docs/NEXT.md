@@ -435,6 +435,9 @@ the ROM player can't be called from the interrupt), chords
 - [x] History at the prompt; the editor's function keys and message
       timeout. Confirmed by Tim 2026-12-11.
 - [ ] Home/End at the prompt (End added 2026-12-11) and in the editor.
+      Tim's Mac: Karabiner turned the PC keyboard's Home/End into
+      Cmd+arrows, so x16emu got nothing; Ctrl+A / Ctrl+E now do the
+      same in both editors (Tim), and Delete works at the prompt.
 
 - [x] FM by ear (`make run`): `play [t120 o4 l8 c d e f g2]`,
       `instrument 64 play [o5 l4 a]`, and the STOP key during a long

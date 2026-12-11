@@ -12,6 +12,8 @@
  *   printable    insert         Return     new line
  *   Backspace    delete left    Del        delete right
  *   arrows       move           Home/End   start/end of the line
+ *                               (also Ctrl+A/Ctrl+E: not every keyboard
+ *                               has Home and End, Tim)
  *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
  *   F2           save: keep the changes and leave
  *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
@@ -40,6 +42,8 @@
 #define MSG_TICKS (3 * HAL_TICKS_PER_SEC)   /* how long a message stays */
 
 #define K_STOP   0x03
+#define K_CTRL_A 0x01   /* start of line, for keyboards without Home */
+#define K_CTRL_E 0x05   /* end of line, for keyboards without End */
 #define K_END    0x04
 #define K_PGDN   0x02
 #define K_PGUP   0x82
@@ -290,9 +294,11 @@ BANKED_ENTRY bool ed_run(const char *msg)
             keep_goal = true;
             break;
         case K_HOME:
+        case K_CTRL_A:
             move_to(line_start(ed_gs));
             break;
         case K_END:
+        case K_CTRL_E:
             move_to(line_end(ed_gs));
             break;
         case K_BACK:
