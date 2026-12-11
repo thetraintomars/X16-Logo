@@ -2,11 +2,12 @@ undefined has no value
 I don't know how to nosuchproc
 not enough inputs to print
 You don't say what to do with 7
-quotient doesn't like 0 as input
+/ doesn't like 0 as input
 first doesn't like [] as input
 sum doesn't like a as input
 bad defined
-quotient doesn't like 0 as input  in bad
+/ doesn't like 0 as input  in bad
+[print 1 / 0]
 5
 noout defined
 hi

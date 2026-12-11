@@ -43,6 +43,7 @@ o3 defined
 You don't say what to do with 10  in o3
 o4 defined
 apply didn't output to print  in o4
+[print apply [[x] output :x * 2] [5]]
 o5 defined
 o5-after
 o6 defined
@@ -68,6 +69,7 @@ too many inputs to [[x] :x]
 not enough inputs to [[x y] :x]
 I don't know how to nosuch
 ?2 has no value  in [print ?2]
+[print ?2]
 apply doesn't like a as input
 apply doesn't like 5 as input
 apply doesn't like [] as input

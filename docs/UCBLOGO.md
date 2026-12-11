@@ -185,6 +185,19 @@ Differences:
   are all defined before any of its instructions run (UCBLogo: in file
   order), and errors say `in load` ("I can't open file x.lg  in load").
 
+### Error messages (2026-12-11)
+
+As UCBLogo (`tests/errmsgs.lg`): a primitive written as an operator is
+named that way (`/ doesn't like 0 as input`), the empty word shows as
+`||`, an error inside a procedure prints the line it happened on under
+the message (`[print :x / 0]`) and `ERROR` outputs that line as its
+fourth item, and "I don't know how to x" found while preparing a body
+says `in` which procedure. Differences: UCBLogo's "I don't know how  to"
+has two spaces (we print one); an instruction split over lines with
+`~` shows as one line (UCBLogo shows the first physical line); a
+call left without an input at the end of a line is "not enough inputs
+to sum" (UCBLogo reads further and complains about the `+`).
+
 ### File streams (2026-12-11)
 
 `OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER

@@ -75,6 +75,7 @@ static bool eval_mode;
 obj pargs[ARGS_MAX];
 uint8_t pargc;
 uint8_t cur_prim;
+uint8_t cur_infix;   /* cur_prim (an operator) was written as one */
 
 uint16_t xp;   /* innermost loop or CATCH frame, 0 if none (eval.h) */
 
@@ -136,6 +137,7 @@ void eval_gc_mark(void)
     gc_mark(val);
     gc_mark(err_last);
     gc_mark(rd_head);   /* an instruction read over several lines */
+    gc_mark(err_line);
     for (uint8_t i = 0; i < HAL_FILES; ++i)
         gc_mark(stream_name[i]);   /* open files' names (streams.c) */
     for (uint8_t i = 0; i < pargc; ++i)
@@ -333,7 +335,7 @@ static void user_call(obj proc)
             /* the (last) input to OUTPUT: nothing else happens in this frame */
             uint8_t i = (uint8_t)(top - K_ARG0);
             obj t = sget((uint16_t)(sp - 2 - i));
-            if (i + 1 == node_extra(t) && is_output_call(t))
+            if (i + 1 == (node_extra(t) & TC_NARGS) && is_output_call(t))
                 tail = 1;
         } else {
             /* last instruction of the body (possibly inside RUN/IF lists) */
@@ -643,7 +645,7 @@ static void machine(void)
             case T_TCALL:
                 spush(e);
                 ca_tree = e;
-                ca_n = node_extra(e);
+                ca_n = node_extra(e) & TC_NARGS;
                 ca_i = 0;
                 goto collect;
             default:
@@ -658,7 +660,7 @@ static void machine(void)
         if (k >= K_ARG0 && k <= K_ARGLAST) {
             ca_i = (uint8_t)(k - K_ARG0);
             ca_tree = sget((uint16_t)(sp - 1 - ca_i));
-            ca_n = node_extra(ca_tree);
+            ca_n = node_extra(ca_tree) & TC_NARGS;
             if (val == NOVALUE)
                 err_didnt_output(node_a(call_arg(ca_tree, ca_n, ca_i)), node_a(ca_tree));
             spush(val);
@@ -710,6 +712,7 @@ static void machine(void)
             obj lp = loop_do(loop_step(val));
             if (lp != NIL) {
                 proc = lp;
+                cur_infix = 0;   /* FOREACH "sum ...: not an operator */
                 goto dispatch;
             }
             break;
@@ -796,9 +799,14 @@ static void machine(void)
         }
         /* all inputs in: apply the call */
         proc = node_a(ca_tree);
-        if (IS_FIX(proc) && ca_n == 2 && fixval(proc) < P__FIRST_GENERAL &&
-            fast_arith((uint8_t)fixval(proc)))
-            continue;
+        if (IS_FIX(proc) && fixval(proc) < P__FIRST_GENERAL) {
+            /* an operator primitive (+ - * / = ...): try the fixnum fast
+               path; else note whether it was written as an operator, so
+               an error can name it that way (error.c) */
+            if (ca_n == 2 && fast_arith((uint8_t)fixval(proc)))
+                continue;
+            cur_infix = node_extra(ca_tree) & TC_INFIX;
+        }
         for (uint8_t i = 0; i < ca_n; ++i)
             pargs[i] = sget((uint16_t)(sp - ca_n + i));
         pargc = ca_n;
@@ -825,6 +833,7 @@ static void machine(void)
                 eval_mode = false;
                 break;
             }
+            cur_infix = 0;   /* not from a call tree written as 1 + 2 */
             proc = control(p->ctl);   /* APPLY, INVOKE, FOREACH: run proc */
             if (proc == NIL)
                 break;

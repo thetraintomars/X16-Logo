@@ -342,8 +342,8 @@ another language (see §11, Forth), and free of GC interactions.
         defines the procedures, runs the other instructions, then STARTUP.
       - [x] **7c** File streams: `OPENREAD OPENWRITE OPENAPPEND SETREAD
         SETWRITE READER WRITER ALLOPEN EOFP CLOSE CLOSEALL`.
-      - [ ] **7e** Friendly errors: infix names, the line after `in proc`,
-        `||` for the empty word.
+      - [x] **7e** Friendly errors: infix names, the line after `in proc`,
+        `||` for the empty word, ERROR's line item.
       - [ ] **7d** Full-screen `EDIT` (80x60 text, buffer in banked RAM).
       - [ ] **7f** Wrap-up, then the end-of-step audit.
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,

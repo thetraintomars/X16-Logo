@@ -68,6 +68,7 @@ extern const uint8_t nprims;
 extern obj pargs[ARGS_MAX];
 extern uint8_t pargc;
 extern uint8_t cur_prim;
+extern uint8_t cur_infix;   /* eval.c: cur_prim was written as an operator */
 
 void prims_init(void);   /* bind primitive names */
 

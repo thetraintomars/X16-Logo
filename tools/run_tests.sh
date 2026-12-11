@@ -49,9 +49,9 @@ check_interrupt() {
     fi
 }
 check_interrupt "procedure" 'to spin\nforever [make "x 1]\nend\nspin\n' \
-    'spin defined\nStopping...  in spin\nafter'
+    'spin defined\nStopping...  in spin\n[forever [make "x 1]]\nafter'
 check_interrupt "catch error" 'to spin\nforever [make "x 1]\nend\ncatch "error [spin]\n' \
-    'spin defined\nStopping...  in spin\nafter'
+    'spin defined\nStopping...  in spin\n[forever [make "x 1]]\nafter'
 check_interrupt "forever []" 'forever []\n' 'Stopping...\nafter'
 
 shopt -s nullglob

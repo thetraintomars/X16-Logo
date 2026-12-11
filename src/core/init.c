@@ -8,7 +8,7 @@
 #include "core/word.h"
 #include "prims/prims.h"
 
-void turtle_start(void);   /* far.c */
+void logo_setup(void);    /* far.c */
 
 bool logo_quit;
 
@@ -26,9 +26,6 @@ int8_t logo_init(void)
         heap_banks = HEAP_BANKS_MAX;
     heap_init(HEAP_BANK0, (uint8_t)heap_banks);
     stack_init(STACK_BANK0);
-    eval_init();
-    words_init();
-    prims_init();
-    turtle_start();
+    logo_setup();   /* the rest, from a code bank (setup.c) */
     return LOGO_INIT_OK;
 }

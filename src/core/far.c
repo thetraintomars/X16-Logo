@@ -105,6 +105,17 @@ bool throw_find_impl(void);
 bool catch_error_impl(void);
 bool catch_wanted_impl(void);
 bool test_get_impl(void);   /* prims/control.c */
+void logo_setup_impl(void);
+__attribute__((noinline)) void logo_setup(void) { FARV(BANK_CONTROL, logo_setup_impl()); }
+
+/* error messages: the rare parts, in bank 9 (unwind.c) */
+obj  err_where_impl(obj where);
+void err_obj_impl(obj o);
+void err_prim_name_impl(void);
+__attribute__((noinline)) obj err_where(obj where) { return FAR(BANK_CONTROL, err_where_impl(where)); }
+__attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
+__attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
+
 void check_redefine_impl(obj name, obj bind);
 __attribute__((noinline)) void check_redefine(obj name, obj bind)
 {

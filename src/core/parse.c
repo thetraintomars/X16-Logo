@@ -31,6 +31,7 @@
 #include "prims/prims.h"
 
 uint16_t defgen;
+obj parse_proc, parse_line;
 
 static obj cur;          /* token cursor */
 
@@ -247,6 +248,7 @@ done:   /* v is finished: give it to the frame on top */
         if (k == PK_NEG) {
             --sp;
             v = mkcall(mkfix(P_MINUS), cons(v, NIL), 1);
+            node_set_extra(v, 1 | TC_INFIX);
             continue;
         }
         if (k == PK_PAREN) {
@@ -261,6 +263,7 @@ done:   /* v is finished: give it to the frame on top */
                another operator at this level */
             uint8_t op = (uint8_t)fixval(sget(sp - 2));
             v = mkcall(mkfix(infix[op].prim), cons(sget(sp - 3), cons(v, NIL)), 2);
+            node_set_extra(v, 2 | TC_INFIX);
             sp -= 3;
             spush(PK_INFIX);
             k = PK_INFIX;
@@ -430,9 +433,13 @@ BANKED_ENTRY obj proc_cache_impl(obj p)
     }
 
     for (obj l = proc_lines(p); l != NIL; l = cdr(l)) {
+        parse_proc = p;   /* errors here are "in p", on this line */
+        parse_line = car(l);
         obj t = treeify_list(car(l));
         if (t == NIL)
             continue;
+        if (is_node(car(t)))   /* the line's first instruction */
+            node_set_extra(car(t), (uint8_t)(node_extra(car(t)) | TC_LINE));
         if (trees.head == NIL)
             trees.head = t;
         else
@@ -442,6 +449,7 @@ BANKED_ENTRY obj proc_cache_impl(obj p)
         trees.tail = t;
     }
 
+    parse_proc = parse_line = NIL;
     obj inner = cons(binds.head, trees.head);
     node_set_c(p, cons(mkfix((int16_t)defgen), inner));
     UNPROTECT(3);

@@ -22,10 +22,12 @@ inner defined
 o+++++
 gx
 boom defined
-quotient doesn't like 0 as input  in boom
+/ doesn't like 0 as input  in boom
+[if :n = 0 [make "z "changed output 1 / 0]]
 gx gy changed
 boom2 defined
 I don't know how to nosuch  in boom2
+[if :n = 0 [local "x make "x "lost output nosuch]]
 gx gy changed
 nest defined
 n654321

@@ -232,6 +232,23 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Done 2026-12-11: 7e friendly error messages** (`tests/errmsgs.lg`,
+as UCBLogo apart from UCBLOGO.md "Error messages").
+- Operators: the parser marks call trees written as operators
+  (`TC_INFIX` in the node's extra byte, above the input count, now read
+  through `TC_NARGS`); the evaluator copies the mark to `cur_infix` for
+  the 11 operator primitives only, on the path that already tests for
+  them, and clears it when APPLY/loops dispatch. error.c names `/`.
+- The line: proc_cache marks each line's first tree (`TC_LINE`);
+  `current_line_impl` (unwind.c) finds the running instruction from
+  the procedure frame's [rem][K_SEQ] entry and counts marks. Shown by
+  the REPL under the message, ERROR's fourth item. Errors while
+  preparing a body (`parse_proc`/`parse_line`, parse.c) report that
+  procedure and line.
+- **Low RAM:** the message-building extras and the post-load start-up
+  (eval_init, words_init, prims_init: `setup.c`) moved to bank 9 behind
+  wrappers; C stack room 1,391 -> 1,744 bytes.
+
 **2026-12-11: up to 6 files open** (was 4; Tim). The KERNAL allows 10
 logical files and drive 8 has 13 data channels; how many CMDR-DOS on a
 real SD card holds open at once is the open check below.
@@ -507,9 +524,9 @@ Reference: UCBLogo 6.2.5, see [UCBLOGO.md](UCBLOGO.md). To decide:
   outputs the array.
 - **Printing depth:** ours prints `...` below 100 levels (UCBLogo: no
   limit); UCBLogo shortens deep values inside error messages.
-- **Error messages:** UCBLogo names infix operators (`/ doesn't like 0`),
-  shows the offending line after `in proc`, and shows the empty word as
-  `||`. Ours: `quotient doesn't like 0`, no line. (Step 7 friendly errors.)
+- ~~**Error messages**~~ *done in 7e (2026-12-11):* operators named as
+  written, the line under `in proc`, `||` for the empty word. Left:
+  UCBLogo's "I don't know how  to" (two spaces, a typo we don't copy).
 - **A `TO` line with bad inputs:** UCBLogo reports it at once and runs the
   body lines as instructions; ours reads the whole definition first and
   then reports the error (safer at the keyboard).

@@ -1,0 +1,48 @@
+; Error messages as UCBLogo 6.2.5 gives them: operators named as written,
+; || for the empty word, the line under "in proc", ERROR's line item.
+print 1 / 0
+print 3 + "a
+print "a * 2
+print 1 - []
+print 2 < "x
+print sum 1 "x
+print first "
+to foo :x
+print :x / 0
+end
+foo 3
+to bar
+print 1
+print sum 2 "y
+end
+bar
+to baz :n
+if :n > 0 [print 10 / (:n - 1)]
+end
+baz 1
+to deep
+quux
+end
+deep
+print item 5 [a b]
+show butfirst "
+print notdefined
+to two
+print 1 print 2 / 0
+end
+two
+catch "error [print 1 / 0]
+show error
+to fiveinstr
+make "a 1 make "b 2 print :a / 0 make "c 3
+end
+fiveinstr
+to inner
+print item 9 [a]
+end
+to outer
+print "start
+inner
+end
+outer
+print first "

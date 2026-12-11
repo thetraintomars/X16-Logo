@@ -90,9 +90,11 @@ false
 5
 tryit defined
 catch didn't output to localmake  in tryit
+[localmake "r catch "error [output 10 / :x]]
 catch didn't output to localmake  in tryit
+[localmake "r catch "error [output 10 / :x]]
 2000
-quotient doesn't like 0 as input
+/ doesn't like 0 as input
 z
 Can't find catch tag for nosuch
 next
@@ -101,6 +103,7 @@ Can't find catch tag for nosuch
 custom err
 Throw "Error
 oops  in caller
+[( throw "error "oops )]
 next2
 notprinted
 next3

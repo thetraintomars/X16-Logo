@@ -20,6 +20,12 @@ extern uint8_t err_code;
 extern bool err_catchable;
 extern uint8_t err_base;
 extern obj err_last;   /* ERROR's next output: the last caught error, or [] */
+/* the procedure line where the last error happened, or NIL: the REPL
+   prints it under the message, ERROR outputs it (a GC root, eval.c) */
+extern obj err_line;
+/* far.c wrappers for the parts in unwind.c (bank 9) */
+obj  err_where(obj where);   /* where to report, setting err_line */
+void err_prim_name(void);    /* the current primitive's name, as written */
 
 /* Build a message piece by piece, then throw. */
 void err_begin(void);

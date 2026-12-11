@@ -363,9 +363,8 @@ BANKED_ENTRY obj p_keyp(void)
 /* ---- ERROR -----------------------------------------------------------
    The error just caught, as UCBLogo describes it: [code message
    procedure line]. The message is one word, spaces and all; the
-   procedure is where the error happened ([] at top level). The line is
-   always [] here: X16 Logo doesn't keep the source text of a running
-   instruction. */
+   procedure is where the error happened ([] at top level), the line the
+   one running in it (error.c err_line), as a list of its words. */
 static obj error_list(void)
 {
     uint8_t n = (uint8_t)strlen(err_msg);
@@ -375,8 +374,12 @@ static obj error_list(void)
     PROTECT(where);
     obj msg = word_from_text(err_msg, err_base);
     PROTECT(msg);
-    obj l = cons(mkfix(err_code), cons(msg, cons(where, cons(NIL, NIL))));
-    UNPROTECT(2);
+    obj l = cons(err_line, NIL);
+    PROTECT(l);
+    l = cons(where, l);
+    l = cons(msg, l);
+    l = cons(mkfix(err_code), l);
+    UNPROTECT(3);
     return l;
 }
 
@@ -424,6 +427,10 @@ BANKED_ENTRY void repl_run_impl(void)
                 if (err_msg[0]) {   /* THROW "TOPLEVEL: nothing */
                     con_puts(err_msg);
                     con_putc('\n');
+                    if (err_line != NIL) {   /* the line, as UCBLogo */
+                        print_obj(err_line, true, (putc_fn)con_putc);
+                        con_putc('\n');
+                    }
                 }
                 con_output = writer;
             }

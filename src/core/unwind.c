@@ -24,6 +24,7 @@
 #include "core/evalint.h"
 #include "core/heap.h"
 #include "core/number.h"
+#include "core/parse.h"
 #include "core/printer.h"
 #include "core/repl.h"
 #include "core/stack.h"
@@ -202,4 +203,76 @@ BANKED_ENTRY bool catch_wanted_impl(void)
         }
     }
     return false;
+}
+
+/* The line of the innermost procedure that is running, for the error
+   message (error.c err_line), or NIL. The procedure's body runs as an
+   instruction list right above its frame ([rem][K_SEQ_*] at fp+1, fp+2,
+   rem the instructions after the current one); the trees that start a
+   line are marked TC_LINE (parse.c proc_cache_impl), so counting marks
+   up to the current instruction gives the line. */
+BANKED_ENTRY obj current_line_impl(void)
+{
+    uint16_t fp = eval_fp;
+    if (fp == NONE || sp < fp + 3)
+        return NIL;
+    obj p = sget(fp - F_PROC);
+    obj k = sget(fp + 2);
+    if (!is_tag(p, T_PROC) || (k != K_SEQ_STMT && k != K_SEQ_RUN))
+        return NIL;
+    obj rem = sget(fp + 1);
+    obj c = node_c(p);   /* (gen . (binds . trees)) */
+    if (c == NIL)
+        return NIL;
+    obj line = NIL;   /* the cell of proc_lines(p) for the line so far */
+    for (obj t = cdr(cdr(c)); t != NIL; t = cdr(t)) {
+        obj x = car(t);
+        if (is_node(x) && (node_extra(x) & TC_LINE))
+            line = line == NIL ? proc_lines(p) : cdr(line);
+        if (cdr(t) == rem)
+            return line == NIL ? NIL : car(line);
+    }
+    return NIL;   /* the body changed (redefined while running) */
+}
+
+/* ---- error messages (error.c, through far.c) --------------------------
+   The parts of building a message that aren't needed often enough to
+   take low RAM. */
+
+/* where an error is reported, and the line to show under it (err_line):
+   the procedure and line being parsed if the error came from preparing
+   a body (an unknown procedure), else `where` and its running line */
+BANKED_ENTRY obj err_where_impl(obj where)
+{
+    err_line = NIL;
+    if (parse_proc != NIL) {
+        where = parse_proc;
+        err_line = parse_line;
+        parse_proc = parse_line = NIL;
+    } else if (where != NIL) {
+        err_line = current_line_impl();
+    }
+    return where;
+}
+
+/* a value in a message: the empty word shows as || (UCBLogo); its text
+   is one chunk of 0 characters (word.c str_new) */
+BANKED_ENTRY void err_obj_impl(obj o)
+{
+    if (is_word(o) && node_extra(node_a(o)) == 0 && node_c(node_a(o)) == NIL)
+        err_str("||");
+    else
+        print_obj(o, true, err_putc);   /* err_putc: resident (bank.h 5) */
+}
+
+/* the operators' names, for a call written as one (eval.c cur_infix),
+   in the order of the first primitives (prims.h) */
+static const char *const op_names[P__FIRST_GENERAL] = {
+    "+", "-", "*", "/", "-", "=", "<>", "<", ">", "<=", ">=",
+};
+
+BANKED_ENTRY void err_prim_name_impl(void)
+{
+    err_str(cur_infix && cur_prim < P__FIRST_GENERAL ? op_names[cur_prim]
+                                                     : prims[cur_prim].name);
 }

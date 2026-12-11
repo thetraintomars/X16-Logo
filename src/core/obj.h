@@ -61,6 +61,13 @@ enum {
     T__COUNT
 };
 
+/* Call tree flags (T_TCALL extra, above the number of inputs, at most
+   31), and the line-start mark on any tree (parse.c proc_cache_impl):
+   both only for error messages (error.c, unwind.c current_line) */
+#define TC_NARGS 0x3F   /* number of inputs                                */
+#define TC_LINE  0x40   /* first instruction of a line of a procedure      */
+#define TC_INFIX 0x80   /* written as an operator: 1 / 0, not quotient 1 0 */
+
 /* Procedure flags (T_PROC extra, above the number of input names) */
 #define PF_RUN   0x80   /* body runs like RUN: its last value is the output */
 #define PF_SLOTS 0x40   /* ? template: inputs ?1..?n, then ? (= ?1)         */

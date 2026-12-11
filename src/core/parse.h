@@ -6,6 +6,10 @@
 #include "core/obj.h"
 
 extern uint16_t defgen;   /* bumped whenever a procedure is (re)defined */
+/* the procedure, and the line, whose body proc_cache is turning into
+   trees (NIL otherwise): an error there is reported "in" it, with that
+   line (error.c err_throw_at) */
+extern obj parse_proc, parse_line;
 
 /* runparse + treeify a list: returns a list of instruction trees */
 obj treeify_list(obj list);

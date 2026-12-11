@@ -3,6 +3,7 @@
 #include "core/error.h"
 #include "core/eval.h"
 #include "core/heap.h"
+#include "core/parse.h"
 #include "core/printer.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
@@ -40,7 +41,7 @@ void err_str(const char *s)
         err_putc(*s++);
 }
 
-void err_obj(obj o) { print_obj(o, true, err_putc); }
+/* err_obj: far.c, err_obj_impl in unwind.c (|| for the empty word) */
 
 void err_procref(obj p)
 {
@@ -54,8 +55,11 @@ void err_procref(obj p)
 
 void err_throw(void) { err_throw_at(eval_current_proc()); }
 
+obj err_line;
+
 void err_throw_at(obj where)
 {
+    where = err_where(where);   /* also sets err_line (unwind.c) */
     err_base = err_len;
     if (where != NIL) {
         err_str("  in ");
@@ -164,7 +168,7 @@ static void err_bad(obj value, uint8_t code)
 {
     err_begin();
     err_code = code;
-    err_str(prims[cur_prim].name);
+    err_prim_name();   /* "sum", or "+" if written so (unwind.c) */
     err_str(" doesn't like ");
     err_obj(value);
     err_str(" as input");

@@ -16,5 +16,6 @@ started
 after
 true
 I can't open file nofile.lg  in load
+[run .load :load.file]
 x
 save doesn't like [a b] as input

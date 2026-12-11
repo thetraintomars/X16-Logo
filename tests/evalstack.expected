@@ -45,17 +45,21 @@ sumfirsts defined
 a b cd [e] f g h i
 36
 bomb defined
-quotient doesn't like 0 as input  in bomb
+/ doesn't like 0 as input  in bomb
+[if :n = 0 [output 1 / 0]]
 300
 noisy defined
 not enough inputs to sum  in noisy
+[if :n = 0 [output sum 1]]
 silent defined
 x
 silent didn't output to sum  in silent
+[output 1 + silent :n - 1]
 10100
 undefinedvar has no value
 5
 Stack overflow  in depth
+[if :n = 0 [output 0]]
 recovered
 1000
 42

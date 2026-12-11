@@ -1,0 +1,37 @@
+/ doesn't like 0 as input
++ doesn't like a as input
+* doesn't like a as input
+- doesn't like [] as input
+< doesn't like x as input
+sum doesn't like x as input
+first doesn't like || as input
+foo defined
+/ doesn't like 0 as input  in foo
+[print :x / 0]
+bar defined
+1
+sum doesn't like y as input  in bar
+[print sum 2 "y]
+baz defined
+/ doesn't like 0 as input  in baz
+[if :n > 0 [print 10 / (:n - 1)]]
+deep defined
+I don't know how to quux  in deep
+[quux]
+item doesn't like 5 as input
+butfirst doesn't like || as input
+I don't know how to notdefined
+two defined
+1
+/ doesn't like 0 as input  in two
+[print 1 print 2 / 0]
+[4 / doesn't like 0 as input [] []]
+fiveinstr defined
+/ doesn't like 0 as input  in fiveinstr
+[make "a 1 make "b 2 print :a / 0 make "c 3]
+inner defined
+outer defined
+start
+item doesn't like 9 as input  in inner
+[print item 9 [a]]
+first doesn't like || as input

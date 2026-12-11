@@ -63,7 +63,7 @@ false
 []
 [h w]
 ascii doesn't like ab as input
-ascii doesn't like  as input
+ascii doesn't like || as input
 ascii doesn't like [a] as input
 char doesn't like 256 as input
 char doesn't like -1 as input
