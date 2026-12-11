@@ -196,8 +196,9 @@ READCHARS` output `[]`, prompts read from the keyboard whatever
 set after them. Differences:
 - `EOFP` reading the keyboard is always false (UCBLogo: whether its
   standard input has ended).
-- Names must be words: `SETREAD [a]` is "setread doesn't like [a] as
-  input" (UCBLogo: "File a not open"; it allows lists for devices).
+- `SETREAD [a]` (a list other than `[]`) says "setread doesn't like [a]
+  as input"; UCBLogo says "File a not open". Both reject lists in
+  `OPENREAD`/`OPENWRITE`. Names may hold spaces (`"|my file.txt|`).
 - At most 4 files open at once, counting `LOAD`/`SAVE` and the library
   loader (X16 logical files 4-7). No `OPENUPDATE`, `DRIBBLE`,
   `ERASEFILE`.
