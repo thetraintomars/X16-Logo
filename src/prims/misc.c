@@ -113,3 +113,15 @@ obj p_recycle(void)
 }
 
 obj p_nodes(void) { return num_from_i32(heap_free()); }
+
+/* MORE: page the screen's output until the next prompt (hal.h
+   con_more_start), on the text screen (split screen's 5 rows make poor
+   pages; a turtle command brings it back): MORE PRINT PRIMITIVES. Ours,
+   like DOS's MORE. */
+obj p_more(void)
+{
+    if (screen_get() != SCREEN_TEXT)
+        screen_set(SCREEN_TEXT);
+    con_more_start();
+    return NOVALUE;
+}

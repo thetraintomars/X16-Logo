@@ -7,8 +7,19 @@
  */
 #include <string.h>
 
+#include "core/bank.h"
 #include "core/repl.h"
 #include "hal/hal.h"
+
+/* The test build's end-of-run reports run once, after the program, and
+   call only resident code: on the X16 they sit in code bank 9 (called
+   through FARV) to keep the test build's low RAM close to the real
+   one's. */
+#if defined(HAL_X16) && defined(LOGO_TEST_FILE)
+#define REPORT_CODE __attribute__((section(".bank9.text"), noinline))
+#else
+#define REPORT_CODE
+#endif
 #if defined(HAL_HOST)
 #include <stdlib.h>
 #endif
@@ -31,7 +42,7 @@
 
 /* "screen XXXXXXXX" after a test run if anything was drawn, so golden
    tests check pictures too (same checksum on the host and the X16) */
-[[maybe_unused]] static void print_sum(const char *what, uint32_t sum)
+[[maybe_unused]] static REPORT_CODE void print_sum(const char *what, uint32_t sum)
 {
     if (!sum)
         return;
@@ -42,7 +53,7 @@
 }
 
 /* ... and "sound XXXXXXXX" if anything was played (snd_checksum) */
-[[maybe_unused]] static void print_screen_sum(void)
+[[maybe_unused]] static REPORT_CODE void print_screen_sum(void)
 {
     print_sum("screen ", gfx_checksum());
     print_sum("sound ", snd_checksum());
@@ -71,7 +82,7 @@ static void cstack_fill(void)
         HWSTACK[i] = CSTACK_FILL;
 }
 
-static void cstack_report(void)
+static REPORT_CODE void cstack_report(void)
 {
     char *p = __heap_start;
     while (p < __stack && *p == (char)CSTACK_FILL)
@@ -92,6 +103,16 @@ static void cstack_report(void)
 [[maybe_unused]] static inline void cstack_report(void) {}
 #endif
 
+#if defined(LOGO_TEST_FILE)
+/* the FAR wrapper for the reports (bank.h rule 2; tools/check_banks.py
+   allows it by name, so it must stay out of line) */
+static __attribute__((noinline)) void test_reports(void)
+{
+    FARV(BANK_CONTROL, cstack_report());
+    FARV(BANK_CONTROL, print_screen_sum());
+}
+#endif
+
 [[maybe_unused]] static int run_logo(void)
 {
     cstack_fill();
@@ -109,8 +130,7 @@ static void cstack_report(void)
     repl_run();
 #if defined(LOGO_TEST_FILE)
     con_puts("@@RAN@@\n");   /* end of the timed part (tools/emu_bench.sh) */
-    cstack_report();          /* @@CSTACK used OF room@@ (emu_logo_test.sh) */
-    print_screen_sum();
+    test_reports();   /* @@CSTACK used OF room@@, screen and sound sums */
 #if defined(HAL_X16)
     /* x16emu: capture one frame into the -gif file if one is being
        recorded (tools/emu_screenshot.sh); harmless otherwise. After

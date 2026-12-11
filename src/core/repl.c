@@ -522,6 +522,7 @@ BANKED_ENTRY void repl_run_impl(void)
             gc_protect_restore(0);
             src_lb = NULL;   /* an error inside TO ... END */
             in_file = -1;    /* or inside READLIST from a file */
+            con_more_end();               /* the message isn't paged */
             int8_t writer = con_output;   /* the message goes to the */
             con_output = -1;              /* screen; SETWRITE stays   */
             if (writer == CON_TO_EDITOR)  /* (not EDIT's filling)     */
@@ -547,6 +548,7 @@ BANKED_ENTRY void repl_run_impl(void)
         if (logo_quit)
             break;
         obj toks;
+        con_more_end();   /* MORE pages up to the next prompt */
         if (!read_instruction("? ", &toks))
             break;
         if (toks == NIL)

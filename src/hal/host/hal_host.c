@@ -38,6 +38,8 @@ static void on_sigint(int sig)
 
 bool hal_stop_key(void)
 {
+    if (con_more_stopped())   /* STOP at MORE's pause */
+        return true;
     if (!stop_requested)
         return false;
     stop_requested = 0;
@@ -109,7 +111,7 @@ void hal_shutdown(void)
 /* ---- console --------------------------------------------------------- */
 void con_putc(char c)
 {
-    if (!con_redirected(c))   /* SAVE, SETWRITE, EDIT: not the screen */
+    if (!con_redirected(c) && con_more_pass(c))   /* not a file; MORE */
         putchar(c);
 }
 

@@ -175,6 +175,8 @@ void con_putc(char c)
 #endif
     if (con_redirected(c))   /* SAVE, SETWRITE, EDIT: not the screen */
         return;
+    if (!con_more_pass(c))   /* MORE: paused, or stopped */
+        return;
     put_char(c);
 #if defined(LOGO_TEST_FILE)
     cbm_k_chkout(TEST_OUT);
@@ -197,6 +199,8 @@ bool kernal_stop(void);   /* stop.s */
 
 bool hal_stop_key(void)
 {
+    if (con_more_stopped())   /* STOP at MORE's pause */
+        return true;
     if (!kernal_stop())
         return false;
     while (cbm_k_getin())   /* drop the Ctrl+C and anything typed */

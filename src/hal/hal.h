@@ -92,6 +92,21 @@ bool hal_dir_open(const char *path, const char *pattern, bool dirs_only);
 bool hal_dir_next(char *name, uint8_t max, bool *is_dir);
 void hal_dir_close(void);
 
+/* MORE: page the screen's output until the next prompt. After
+   CON_MORE_ROWS rows (a newline, or CON_MORE_COLS characters, ends a
+   row) the console prints "-- more --" and waits for a key (con_getc):
+   Space, a page more; Return, a line more; STOP, Esc, Q or the end of
+   the input: drop the rest and stop the program (con_more_stopped makes
+   hal_stop_key say so once). Output to a file or the editor isn't
+   paged. Shared by both platforms (hal/con.c): their con_putc asks
+   con_more_pass first, their hal_stop_key con_more_stopped. */
+#define CON_MORE_COLS 40
+#define CON_MORE_ROWS 29   /* the text screen's 30 rows, less the prompt */
+void con_more_start(void);
+void con_more_end(void);    /* the REPL: at each prompt, after an error */
+bool con_more_pass(char c); /* false: drop c */
+bool con_more_stopped(void);
+
 /* Console output to a file: while con_output is a handle, con_putc (and
    so PRINT, PO, ...) writes there instead of the screen; -1 is the
    screen. SAVE and SETWRITE use it. CON_TO_EDITOR sends it into the

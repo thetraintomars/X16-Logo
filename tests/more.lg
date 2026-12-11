@@ -1,0 +1,16 @@
+; MORE: pages of 29 rows of 40 characters; keys after each line
+more repeat 70 [print repcount]
+  
+print "after
+more repeat 100 [print repcount]
+q
+print "back
+more show primitives
+ 
+repeat 35 [print repcount]
+openwrite "more.txt
+setwrite "more.txt
+more repeat 40 [print repcount]
+setwrite []
+close "more.txt
+print "filed

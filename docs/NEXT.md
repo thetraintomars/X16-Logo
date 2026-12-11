@@ -455,6 +455,29 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Done 2026-12-11: `MORE`** (Tim's idea): `more print primitives` pages
+everything the rest of that line prints. Pager in `hal/con.c` (shared,
+so host and X16 print the same and tests/more.lg runs on both): rows of
+40, 29 a page, `-- more --` then Space (page), Return (line), STOP/Esc/q
+(drop the rest, stop the program via hal_stop_key). On the text screen;
+off at the next prompt or error; files and the editor aren't paged.
+- Low RAM: the test build had fallen under its 256-byte margin; its
+  end-of-run reports (main.c) moved to bank 9 behind `test_reports`
+  (test build 1,266 -> 1,692 bytes of room). C stack room 1,616.
+- *Needs Tim at the keyboard:* `more print primitives`, Space, Return,
+  STOP.
+
+**For the next audit (Tim, 2026-12-11):** make every command fail in
+several ways and check it recovers, especially the ones that go
+through the HAL (files, streams, LOAD/SAVE, DIR/FILES, EDIT, sound,
+the editor screen): bad inputs, missing files and folders, full disk or
+too many files open, errors in the middle of the work (inside SAVE's
+printing, a library file's TO, a folder listing), STOP pressed during
+it. On the X16 in particular: an error with the wrong bank mapped
+crashes there and nowhere else (SAVE's handler, found 2026-12-11).
+After each: the next command works, files are closed, output is on the
+screen, the current folder is unchanged.
+
 **Done 2026-12-11: LOAD and SAVE list the procedures** (Tim): `x defined`
 / `x saved` for each, unless `(LOAD "f "quiet)` / `(SAVE "f "quiet)`
 (table.c `quiet_arg`; LOAD.LG checks its input itself for a clean
@@ -539,6 +562,8 @@ read the folder instead (needs directory reading in the HAL).
 - [x] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
       Pause/Break) prints `Stopping...` and returns to the prompt.
       Confirmed by Tim 2026-12-09.
+- [ ] `MORE` at the keyboard: `more print primitives`, Space, Return,
+      STOP.
 - [ ] `DIR`, `FILES`, `DIRS` on a real SD card, with a pattern and a
       folder: does CMDR-DOS on the card list as x16emu's host folder does?
 - [ ] Six files open at once on a real SD card (after Step 7, with the

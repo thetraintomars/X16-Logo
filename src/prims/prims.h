@@ -243,6 +243,7 @@ obj p_buriedp(void);
 
 obj p_wait(void);
 obj p_tone(void);
+obj p_more(void);   /* misc.c */
 /* listing.c (bank 12) */
 obj p_procedures(void);
 obj p_primitives(void);

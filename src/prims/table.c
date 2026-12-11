@@ -199,6 +199,7 @@ const struct prim prims[] = {
     SND("play", p_play, 1, 1, 1),
     SND("instrument", p_instrument, 1, 1, 1),
     PRIM("bye", p_bye, 0, 0, 0),
+    PRIM("more", p_more, 0, 0, 0),
 
     /* turtle graphics */
     TURT("forward", p_forward, 1, 1, 1),

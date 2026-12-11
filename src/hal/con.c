@@ -64,3 +64,52 @@ void con_puthex8(uint8_t v)
     con_putc(hex[v >> 4]);
     con_putc(hex[v & 15]);
 }
+
+/* ---- MORE (hal.h) ---------------------------------------------------- */
+
+static bool more_on, more_drop, more_stop;
+static uint8_t more_rows, more_col;
+
+void con_more_start(void)
+{
+    more_on = true;
+    more_drop = more_stop = false;
+    more_rows = more_col = 0;
+}
+
+void con_more_end(void) { more_on = more_drop = more_stop = false; }
+
+bool con_more_stopped(void)
+{
+    bool s = more_stop;
+    more_stop = false;
+    return s;
+}
+
+bool con_more_pass(char c)
+{
+    if (!more_on)
+        return true;
+    if (more_drop)
+        return false;
+    if (more_rows >= CON_MORE_ROWS) {   /* a page full: ask */
+        more_on = false;                /* the prompt itself isn't paged */
+        con_puts("-- more --");
+        int k = con_getc();
+        con_putc('\n');
+        more_on = true;
+        if (k == '\r' || k == '\n') {
+            more_rows = CON_MORE_ROWS - 1;   /* one line more */
+        } else if (k < 0 || k == 0x03 || k == 0x1B || k == 'q' || k == 'Q') {
+            more_drop = more_stop = true;    /* stop */
+            return false;
+        } else {
+            more_rows = 0;                   /* a page more */
+        }
+    }
+    if (c == '\n' || ++more_col >= CON_MORE_COLS) {
+        ++more_rows;
+        more_col = 0;
+    }
+    return true;
+}
