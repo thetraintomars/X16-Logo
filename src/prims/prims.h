@@ -62,12 +62,12 @@ enum {
 };
 
 extern const struct prim prims[];
-extern const uint8_t nprims;
+extern const uint16_t nprims;
 
 /* evaluator registers shared with primitives */
 extern obj pargs[ARGS_MAX];
 extern uint8_t pargc;
-extern uint8_t cur_prim;
+extern uint16_t cur_prim;
 extern uint8_t cur_infix;   /* eval.c: cur_prim was written as an operator */
 
 void prims_init(void);   /* bind primitive names */
@@ -83,6 +83,9 @@ char   *file_name_arg(uint8_t i);
 /* LOAD's and SAVE's optional input: true for the word QUIET, false if
    there is none (or it is []); anything else is an error */
 bool    quiet_arg(uint8_t i);
+/* x as PRINT shows it (a list without its brackets) into buf (at least
+   256 bytes), NUL-ended; its length (LABEL) */
+uint8_t print_text(obj x, char *buf);
 obj     arg_list(uint8_t i);
 
 /* Text buffers shared by the bank-3 primitives (host: defined in data.c;
@@ -295,6 +298,8 @@ obj p_eofp(void);
 obj p_bgtone(void);
 obj p_quiet(void);
 obj p_soundp(void);
+obj p_fill(void);
+obj p_label(void);
 obj p_play(void);
 obj p_instrument(void);
 obj p_bye(void);

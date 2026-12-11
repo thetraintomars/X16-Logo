@@ -229,7 +229,7 @@ obj p_primitives(void)
     lbuild lb;
     lb_init(&lb);
     PROTECT(lb.head);
-    for (uint8_t i = 0; i < nprims; ++i)
+    for (uint16_t i = 0; i < nprims; ++i)
         if (prims[i].name[0] != '{')
             lb_add(&lb, intern_cstr(prims[i].name));
     for (uint8_t i = 0; i < NOPERATORS; ++i)
@@ -494,7 +494,7 @@ obj p_pots(void) { printout(contents(true, false, false), true); return NOVALUE;
 static obj primitive_named(obj name)
 {
     uint8_t n = word_text(word_canon(name), txt_a);
-    for (uint8_t i = 0; i < nprims; ++i) {
+    for (uint16_t i = 0; i < nprims; ++i) {
         const char *pn = prims[i].name;
         uint8_t k = 0;
         while (k < n && pn[k] == txt_a[k])

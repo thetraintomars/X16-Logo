@@ -28,7 +28,10 @@ repeat 36 [repeat 4 [fd 60 rt 90] rt 10]
 `FORWARD/FD BACK/BK LEFT/LT RIGHT/RT HOME SETXY SETX SETY SETPOS SETHEADING/SETH`,
 `XCOR YCOR POS HEADING`, `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`,
 `SETPENCOLOR/SETPC PENCOLOR/PC` (0–255, the VERA palette),
-`SHOWTURTLE/ST HIDETURTLE/HT SHOWNP`, `WRAP WINDOW FENCE`, and the screen
+`SHOWTURTLE/ST HIDETURTLE/HT SHOWNP`, `WRAP WINDOW FENCE`, `FILL` (fills
+the area around the turtle in the pen colour, up to any line of another
+colour), `LABEL text` (writes the text at the turtle in the pen colour with
+the X16's 8×8 font), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions

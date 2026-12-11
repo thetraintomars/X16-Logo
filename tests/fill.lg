@@ -1,0 +1,29 @@
+; FILL: flood fill in the pen colour from the turtle's pixel
+; a square, filled inside
+cs setpc 2
+repeat 4 [fd 60 rt 90]
+pu setxy 30 30 setpc 5 fill pd
+; a shape with a hole and a notch: the fill goes round both
+setpc 3 pu setxy -150 -100 pd
+repeat 4 [fd 80 rt 90]
+pu setxy -130 -80 pd repeat 4 [fd 20 rt 90]
+pu setxy -110 -60 pd setxy -110 -30 setxy -90 -30
+pu setxy -140 -90 setpc 6 fill
+; the same colour again: nothing changes
+fill
+; FILL outside every shape fills the background
+pu setxy 140 100 setpc 1 fill
+; at the turtle's pixel off the screen: nothing happens
+window setxy 1000 1000 fill home wrap
+print pos
+; LABEL: text at the turtle in the pen colour
+setpc 7 setxy -150 100 label "Hello
+setxy -150 85 label [Logo on the X16 é]
+setxy 100 -110 label 3.5
+setxy 150 -50 label "clipped_at_the_edge
+setxy -150 70 label []
+; LABEL doesn't move the turtle
+print pos
+label
+label [a] [b]
+ht

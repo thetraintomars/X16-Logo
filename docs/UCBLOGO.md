@@ -248,6 +248,20 @@ set after them. Differences:
   loader (X16 logical files 4-9; our choice, not a KERNAL limit). No `OPENUPDATE`, `DRIBBLE`,
   `ERASEFILE`.
 
+### FILL and LABEL (2026-12-11)
+
+Not compared with UCBLogo (its graphics-free build has no screen); from
+the UCBLogo manual. `FILL` fills the pen colour into the turtle's pixel
+and every pixel of the same colour joined to it across or up and down
+(not diagonally), so a line of any other colour bounds it. Ours does
+nothing if the turtle is off the screen or the pixel already has the pen
+colour. `LABEL text` writes the text as `PRINT` shows it (a list without
+its outer brackets), across the screen whatever the heading, with its
+bottom left corner at the turtle, in the pen colour on a transparent
+background; the turtle doesn't move. The font is the X16's own 8x8 ISO
+font (letters and Latin-1 from 160 up; other characters are blank), so
+8 pixels per character; text off the screen is clipped.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

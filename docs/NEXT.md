@@ -455,6 +455,19 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Done 2026-12-11: `FILL` and `LABEL`** (8a, `src/prims/fill.c`, code
+bank 13; `tests/fill.lg`). FILL is a scanline flood fill: it paints a
+run of the old colour on one row (the HAL's new `gfx_span`, which uses
+VERA's auto-increment) and remembers where each run starts on the rows
+above and below, on the evaluator stack, so no recursion and no buffer.
+LABEL draws with the X16's ISO font, copied from the ROM by
+`tools/make_label_font.py` into `font_iso.inc` (public domain:
+docs/THIRD_PARTY.md). The turtle's pixel and pen colour come through one
+FAR wrapper (`turtle_pixel`); the pixel read (`m0_read`, only FILL uses
+it) moved into bank 13 with them. There are now more than 256
+primitives, so the primitive number (`cur_prim`, `nprims`) is 16 bits.
+Next: `FILLED colour [instructions]`.
+
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
 the 640x480 4-colour mode needs), **bitmap fills** (needs picture

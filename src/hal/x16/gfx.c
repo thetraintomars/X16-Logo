@@ -60,7 +60,27 @@ static TURTLE_BANK void m0_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, 
     }
 }
 
-static uint8_t m0_read(int16_t x, int16_t y)
+#if defined(LOGO_SELFTEST)
+#define GRAPHICS2_BANK
+#else
+#define GRAPHICS2_BANK __attribute__((section(".bank13.text"), noinline))
+#endif
+
+GRAPHICS2_BANK void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
+{
+    if ((uint16_t)y >= GFX_HEIGHT || x1 < 0 || x0 >= GFX_WIDTH)
+        return;
+    if (x0 < 0)
+        x0 = 0;
+    if (x1 >= GFX_WIDTH)
+        x1 = GFX_WIDTH - 1;
+    vera_addr0(pixel_addr((uint16_t)x0, (uint8_t)y), VERA_INC_1);
+    for (int16_t x = x0; x <= x1; ++x)
+        VERA.data0 = color;
+}
+
+/* only FILL (prims/fill.c, bank 13) reads pixels, so this lives there */
+static GRAPHICS2_BANK uint8_t m0_read(int16_t x, int16_t y)
 {
     if ((uint16_t)x >= GFX_WIDTH || (uint16_t)y >= GFX_HEIGHT)
         return 0;

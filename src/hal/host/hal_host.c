@@ -341,6 +341,14 @@ static uint8_t m0_read(int16_t x, int16_t y)
 static const struct gfx_mode mode0 = {GFX_WIDTH, GFX_HEIGHT, m0_clear, m0_plot, m0_line, m0_read};
 const struct gfx_mode *gfx_mode = &mode0;
 
+void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
+{
+    if (y < 0 || y >= GFX_HEIGHT)
+        return;
+    for (int16_t x = x0 < 0 ? 0 : x0; x <= x1 && x < GFX_WIDTH; ++x)
+        fb[y][x] = color;
+}
+
 uint32_t gfx_checksum(void)
 {
     uint16_t s1 = 0, s2 = 0;

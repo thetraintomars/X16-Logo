@@ -314,5 +314,15 @@ void turtle_show(bool s)
 
 bool turtle_shown(void) { return shown; }
 bool turtle_on_screen(void) { return on_screen(px(tx), py(ty)); }
+
+/* the turtle's pixel and pen colour (FILL, LABEL: prims/fill.c, through
+   far.c); false if the pixel is off the screen */
+BANKED_ENTRY bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen)
+{
+    *x = px(tx);
+    *y = py(ty);
+    *pen = color;
+    return on_screen(*x, *y);
+}
 void turtle_setmode(uint8_t m) { mode = m; }
 uint8_t turtle_mode(void) { return mode; }

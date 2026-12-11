@@ -221,7 +221,7 @@ static uint8_t finish(uint8_t ph)
 BANKED_ENTRY uint8_t loop_step_impl(obj v)
 {
     uint8_t ph = (uint8_t)fixval(get(PHASE));
-    cur_prim = (uint8_t)fixval(get(PRIM));   /* for error messages */
+    cur_prim = (uint16_t)fixval(get(PRIM));   /* for error messages */
     uint8_t a;
     switch (ph) {
     case PH_FOR_EXPR:

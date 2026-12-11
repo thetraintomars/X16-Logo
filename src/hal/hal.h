@@ -175,7 +175,8 @@ struct gfx_mode {
     void    (*clear)(uint8_t color);
     void    (*plot)(int16_t x, int16_t y, uint8_t color);
     void    (*line)(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
-    uint8_t (*read)(int16_t x, int16_t y);    /* 0 off screen */
+    uint8_t (*read)(int16_t x, int16_t y);    /* 0 off screen. X16: in code bank
+                                                 13 (FILL), so call it from there */
 };
 extern const struct gfx_mode *gfx_mode;       /* current mode */
 static inline uint16_t gfx_width(void) { return gfx_mode->width; }
@@ -187,6 +188,10 @@ static inline void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint
     gfx_mode->line(x0, y0, x1, y1, color);
 }
 static inline uint8_t gfx_read(int16_t x, int16_t y) { return gfx_mode->read(x, y); }
+/* a horizontal run of pixels x0..x1 (inclusive) on row y, clipped: FILL
+   and LABEL (prims/fill.c). X16: in code bank 13 with them (VERA's
+   auto-increment), so call it from there. */
+void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
 /* Adler-style checksum of every pixel in row order (s1 = sum of pixels,
    s2 = sum of the running s1, both mod 2^16; result s2 << 16 | s1).
    0 for a blank (all colour 0) screen. Used by the tests. */

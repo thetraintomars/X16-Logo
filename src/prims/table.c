@@ -20,6 +20,7 @@
 #define CTL9(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_CONTROL}
 #define FLT(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}
 #define SND(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_SOUND}
+#define G2(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_GRAPHICS2}   /* fill.c */
 #define B10(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_MATHS}   /* streams.c */
 #define WSP(n, f, d, lo, hi) {n, f, d, lo, hi, CTL_NONE, BANK_WORKSPACE}
 
@@ -220,6 +221,8 @@ const struct prim prims[] = {
     TURT("xcor", p_xcor, 0, 0, 0),
     TURT("ycor", p_ycor, 0, 0, 0),
     TURT("pos", p_pos, 0, 0, 0),
+    G2("fill", p_fill, 0, 0, 0),
+    G2("label", p_label, 1, 1, 1),
     TURT("heading", p_heading, 0, 0, 0),
     TURT("clearscreen", p_clearscreen, 0, 0, 0),
     TURT("cs", p_clearscreen, 0, 0, 0),
@@ -311,11 +314,11 @@ const struct prim prims[] = {
     PRIM("nodes", p_nodes, 0, 0, 0),
 };
 
-const uint8_t nprims = sizeof prims / sizeof prims[0];
+const uint16_t nprims = sizeof prims / sizeof prims[0];
 
 void prims_init(void)
 {
-    for (uint8_t i = 0; i < nprims; ++i) {
+    for (uint16_t i = 0; i < nprims; ++i) {
         obj b = word_bind(intern_cstr(prims[i].name));
         node_set_b(b, mkfix(i));
     }
@@ -368,6 +371,23 @@ int32_t arg_int(uint8_t i)
     if (!num_of(pargs[i], &n) || !num_to_int(&n, &v))
         err_bad_input(pargs[i]);
     return v;
+}
+
+static char *pt_buf;
+static uint8_t pt_len;
+static void pt_putc(char c)   /* resident: print_obj calls it (bank.h 5) */
+{
+    if (pt_len < 255)
+        pt_buf[pt_len++] = c;
+}
+
+uint8_t print_text(obj x, char *buf)
+{
+    pt_buf = buf;
+    pt_len = 0;
+    print_obj(x, false, pt_putc);
+    buf[pt_len] = 0;
+    return pt_len;
 }
 
 bool quiet_arg(uint8_t i)

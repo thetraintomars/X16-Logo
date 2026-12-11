@@ -170,7 +170,7 @@ obj template_prepare(obj t, uint8_t n)
     uint8_t dflt;
     procref_arity(proc, &dflt, &min, &max);
     if (IS_FIX(proc))
-        cur_prim = (uint8_t)fixval(proc);
+        cur_prim = (uint16_t)fixval(proc);
     if (n < min)
         err_not_enough(proc);
     if (n > max)

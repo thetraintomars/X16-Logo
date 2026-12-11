@@ -75,7 +75,7 @@ static bool eval_mode;
 
 obj pargs[ARGS_MAX];
 uint8_t pargc;
-uint8_t cur_prim;
+uint16_t cur_prim;   /* the running primitive: more than 256 of them */
 uint8_t cur_infix;   /* cur_prim (an operator) was written as one */
 
 uint16_t xp;   /* innermost loop or CATCH frame, 0 if none (eval.h) */
@@ -828,7 +828,7 @@ static void machine(void)
                     run_defaults(pre, proc);
                 break;
             }
-            cur_prim = (uint8_t)fixval(proc);
+            cur_prim = (uint16_t)fixval(proc);
             const struct prim *p = &prims[cur_prim];
             if (p->ctl == CTL_NONE) {
                 val = prim_call(p);

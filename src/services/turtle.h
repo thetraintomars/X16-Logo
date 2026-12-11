@@ -49,6 +49,9 @@ void  turtle_show(bool shown);
 bool  turtle_shown(void);
 void  turtle_setmode(uint8_t mode);     /* TURTLE_WRAP / WINDOW / FENCE */
 bool  turtle_on_screen(void);           /* is the turtle's pixel on the screen? */
+/* the turtle's pixel and pen colour, false if the pixel is off the
+   screen; from any bank (far.c) */
+bool  turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen);
 uint8_t turtle_mode(void);
 
 /* sin and cos of a fix16 angle in degrees, as fix16 in [-1, 1]; exact
