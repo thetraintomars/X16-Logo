@@ -141,11 +141,13 @@ BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, bool more, ob
     rp = s;
     rend = s + len;
     read_line();
+    *out = rd_head;   /* also when unfinished: at the end of the input the
+                         caller passes it on, and the parser then reports
+                         the missing ) (before, *out was left as it was) */
     if (rd_close)
         return 1;
     if (rd_parens > 0)
         return 2;
-    *out = rd_head;
     return 0;
 }
 

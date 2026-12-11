@@ -1,0 +1,22 @@
+; An unclosed ( or [ (UCBLogo 6.2.5): an END that the unfinished
+; instruction would swallow is an error, not part of it, in a TO body or
+; at top level; at the end of the input, "')' missing"
+print (sum 1 2
+end
+print "next
+to spiral2 :n
+print (sum :n 1 ; oops, never closed
+print "inside
+end
+print procedurep "spiral2
+to ok :n
+print (sum :n
+  1 2)
+end
+ok 3
+to brk
+print [a b
+end
+print "after.brk
+run [print (sum 1 2]
+print "after.run

@@ -455,6 +455,19 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
+**Fixed 2026-12-11: an unclosed `(` failed silently** (Tim, in
+drawtriangles.lg: an open parenthesis on a line with a comment). Two
+bugs: (1) an open `(` made the reader continue the instruction onto the
+next lines, so a procedure's END and everything after it became part of
+it, silently; now an END line inside an unfinished instruction is
+UCBLogo's error "END inside multi-line instruction [in name]" (repl.c,
+also at top level and while LOADing). (2) At the end of the input an
+instruction with only a ( open was passed on, but reader_parse hadn't
+set *out (only for a complete one), so the caller got a stale value:
+"Internal error: bad token" or nothing; now *out is always the
+instruction so far, and the parser reports "')' missing".
+`tests/unclosed.lg` matches UCBLogo but for `RUN [print (sum 1 2]`.
+
 **Done 2026-12-11: `MORE`** (Tim's idea): `more print primitives` pages
 everything the rest of that line prints. Pager in `hal/con.c` (shared,
 so host and X16 print the same and tests/more.lg runs on both): rows of

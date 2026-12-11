@@ -17,7 +17,7 @@ false
 false
 LOGOLIB/TLIBBAD.LG may only define procedures
 after-bad
-']' missing at end of input
+END inside multi-line instruction in tlibsyn
 after-syn
 I don't know how to tlibnone
 false

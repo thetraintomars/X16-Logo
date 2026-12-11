@@ -221,6 +221,15 @@ to fit in 32 KB (and the clipboard, F4/F6/F8 whole lines, in 8 KB),
 and EDIT can't run deep inside a recursion (it borrows the top 5 banks
 of the evaluator stack): "Not enough room to edit here".
 
+### Unclosed brackets (2026-12-11)
+
+As UCBLogo (`tests/unclosed.lg`): an `END` line that an unfinished
+instruction (an open `(`, `[` or `{`) would swallow is an error, "END
+inside multi-line instruction" (with "in name" inside a TO), not part of
+the instruction; at the end of the input an open `(` is "')' missing".
+Difference: `RUN [print (sum 1 2]` says "')' missing" and goes on
+(UCBLogo prints an empty line and stops reading).
+
 ### File streams (2026-12-11)
 
 `OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER

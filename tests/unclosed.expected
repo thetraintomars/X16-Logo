@@ -1,0 +1,10 @@
+END inside multi-line instruction
+next
+END inside multi-line instruction in spiral2
+false
+ok defined
+6
+END inside multi-line instruction in brk
+after.brk
+')' missing
+after.run

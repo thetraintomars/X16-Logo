@@ -63,6 +63,10 @@ int  edit_readline(char *buf, uint16_t max);
    instruction read: how many physical lines, and the last one's length
    (its text is still in `line`), so a one-line TO title can be kept. */
 static lbuild *src_lb;
+/* the procedure whose TO ... END is being read (else NIL), for the
+   message when an END line turns up inside an unfinished instruction:
+   that is a mistake (UCBLogo), not more of the instruction */
+static obj to_name;
 static uint8_t inst_lines;
 static uint16_t inst_len;
 
@@ -120,6 +124,26 @@ static bool read_instruction(const char *prompt, obj *out)
             con_output = w;
         }
         int n = get_line();
+        if (n >= 0 && more) {
+            /* "end" alone on a line while a ( [ or { is still open: the
+               open one was a mistake (in a TO body or not, as UCBLogo) */
+            const char *p = line, *q = line + n;
+            while (p < q && (*p == ' ' || *p == '\t'))
+                ++p;
+            while (q > p && (q[-1] == ' ' || q[-1] == '\t'))
+                --q;
+            if (q - p == 3 && (p[0] | 0x20) == 'e' && (p[1] | 0x20) == 'n' &&
+                (p[2] | 0x20) == 'd') {
+                err_begin();
+                err_code = 10;
+                err_str(BSTR("END inside multi-line instruction"));
+                if (to_name != NIL) {
+                    err_str(BSTR(" in "));
+                    err_obj(to_name);
+                }
+                err_throw_at(NIL);
+            }
+        }
         if (n >= 0) {
             if (inst_lines < 255)
                 ++inst_lines;
@@ -188,6 +212,7 @@ static void define_procedure(obj toks)
 
     if (!library)
         src_lb = &sl;
+    to_name = name;
     for (;;) {
         obj l;
         obj before = sl.tail;   /* the source so far, without this line */
@@ -207,6 +232,7 @@ static void define_procedure(obj toks)
             lb_add(&ll, l);
     }
     src_lb = NULL;
+    to_name = NIL;
     formals = fl.head;
     lines = ll.head;
     proc_define(name, formals, lines);
@@ -374,6 +400,7 @@ BANKED_ENTRY obj p_dotedit(void)
             gc_protect_restore(depth);
             sp = sp0;
             src_lb = NULL;   /* pointed into define_procedure's frame */
+            to_name = NIL;
             msg = err_msg;
             continue;
         }
@@ -521,6 +548,7 @@ BANKED_ENTRY void repl_run_impl(void)
                report it. */
             gc_protect_restore(0);
             src_lb = NULL;   /* an error inside TO ... END */
+            to_name = NIL;
             in_file = -1;    /* or inside READLIST from a file */
             con_more_end();               /* the message isn't paged */
             int8_t writer = con_output;   /* the message goes to the */
