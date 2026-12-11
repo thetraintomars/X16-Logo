@@ -538,6 +538,13 @@ call), C stack room 1,295.
   keyboard joystick's keys also go to Logo's keyboard buffer, so after
   STOP they may appear at the prompt (arrows recalling history). If
   that's a nuisance, empty the buffer when a program stops.
+- Tim confirmed joystick 0 (keyboard) with `make run`. Once STOP
+  (Ctrl+C) didn't stop `forever [show joystick 0 wait 10]`; it worked on
+  the next try (maybe the KVM switch). **If it comes back:** the
+  KERNAL's STOP flag (kbdbuf.s `stkey`) is cleared by the next key put
+  in the buffer, so a key auto-repeating could hide a STOP between our
+  looks; the fix would be to latch STOP in our VSYNC interrupt (one key
+  per frame, so none slips by), with the interrupt installed at start.
 
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
