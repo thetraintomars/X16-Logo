@@ -133,7 +133,7 @@ static bool read_instruction(const char *prompt, obj *out)
                 return false;
             int8_t r = reader_parse(line, 0, true, out);
             if (r == 1)
-                err_simple(7, "']' missing at end of input");
+                err_simple(7, BSTR("']' missing at end of input"));
             return true;   /* an open ( is the parser's to report */
         }
         /* a ~ at the end of a line continues the instruction (UCBLogo) */
@@ -164,13 +164,13 @@ static void define_procedure(obj toks)
 
     obj rest = cdr(toks);
     if (rest == NIL)
-        err_simple(6, "not enough inputs to to");
+        err_simple(6, BSTR("not enough inputs to to"));
     obj name = car(rest);
     if (!is_word(name) || (node_extra(name) & (WF_QUOTE | WF_COLON))) {
         err_begin();
-        err_str("to doesn't like ");
+        err_str(BSTR("to doesn't like "));
         err_obj(name);
-        err_str(" as input");
+        err_str(BSTR(" as input"));
         err_throw();
     }
 
@@ -217,7 +217,7 @@ static void define_procedure(obj toks)
         proc_set_source(word_proc(name), cons(title, sl.head));
         if (in_file < 0) {   /* typed: say so (LOAD is silent, as UCBLogo) */
             print_obj(name, false, (putc_fn)con_putc);
-            con_puts(" defined\n");
+            con_puts(BSTR(" defined\n"));
         }
     }
     UNPROTECT(5);
@@ -265,7 +265,7 @@ static obj read_file(int8_t h, bool load, const char *name)
         } else {
             err_begin();
             err_str(name);
-            err_str(" may only define procedures");
+            err_str(BSTR(" may only define procedures"));
             err_throw();
         }
     }
@@ -346,14 +346,14 @@ BANKED_ENTRY obj p_dotedit(void)
     else
         ed_last = x;
     if (sp >= (uint16_t)(STACK_BANKS - ED_BANKS) * 4096u)
-        err_simple(2, "Not enough room to edit here");
+        err_simple(2, BSTR("Not enough room to edit here"));
     edbuf_open();
     con_output = CON_TO_EDITOR;   /* the REPL puts it back after an error */
     edit_fill(x);
     con_output = -1;
 
     if (!edit_room())
-        err_simple(2, "Too much to edit");
+        err_simple(2, BSTR("Too much to edit"));
     edit_start();
 
     const char *msg = NULL;
@@ -499,9 +499,9 @@ BANKED_ENTRY obj p_error(void)
 
 static void banner(void)
 {
-    con_puts("X16 Logo 0.3 - ");
+    con_puts(BSTR("X16 Logo 0.3 - "));
     con_putu(heap_free());
-    con_puts(" nodes free\n");
+    con_puts(BSTR(" nodes free\n"));
 }
 
 BANKED_ENTRY void repl_run_impl(void)

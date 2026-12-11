@@ -305,7 +305,7 @@ another language (see §11, Forth), and free of GC interactions.
         | tailloop | tail-recursive loop, 5000 calls | 6.22 |
         | deeprec | 10 × recursion 1000 deep | 18.91 |
         | buildlist | `fput` list of 500 by recursion | 1.11 |
-        | applycall / apply | 200-item map by a procedure / `INVOKE` | 0.71 / 1.13 |
+        | applycall / apply | 200-item map by a procedure / `INVOKE` | 1.07 / 1.13 |
         | map | library `MAP` over 500 items | 3.08 |
         | mapapply | `MAP FILTER REDUCE` over 200 items | 2.79 |
         | array / listitem | 500 `SETITEM`+`ITEM` on an array / `ITEM` on a list | 2.00 / 3.71 |
@@ -331,7 +331,9 @@ another language (see §11, Forth), and free of GC interactions.
       - Sizes: `LOGO.PRG` 33,793 bytes; C stack room 1,628 bytes; bank 11
         2,443 of 8,188. Minimum RAM 224 KB.
       - Later: FM in the background, chords, more voices.
-- [ ] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
+- [x] **Step 7 — Editor, SAVE/LOAD, friendly error messages.**
+      Done 2026-12-11; details in [NEXT.md](NEXT.md), differences from
+      UCBLogo in [UCBLOGO.md](UCBLOGO.md).
       Checkpoints (Tim, 2026-12-11: 7a, 7b, 7c, 7e first; 7d, the
       editor, stays queued after them):
       - [x] **7a** Workspace: `PO POALL POPS PONS POPLS POT POTS TEXT DEFINE
@@ -348,7 +350,22 @@ another language (see §11, Forth), and free of GC interactions.
         (80x60 text; F2 saves, F10/Esc/STOP quit; buffer in the top 4
         stack banks). Later: F1 help, F3 find, F5 load, F7 format.
       - [x] Command-line history: Up/Down at the prompt (last 20 lines).
-      - [ ] **7f** Wrap-up, then the end-of-step audit.
+      - [x] Extras asked for along the way (Tim): editor function keys
+        (F2 save, F10/Esc/STOP quit, F4/F6/F8 cut/copy/paste lines;
+        F1/F3/F5/F7 reserved), status messages that time out, Ctrl+A/E,
+        Delete at the prompt, `ARCSIN ARCCOS` in the library.
+      - [x] **7f** Wrap-up and audit (2026-12-11).
+      - Benchmarks at real X16 speed (`tools/emu_bench.sh`, 2026-12-11),
+        all within 2% of Step 5: repeat 0.90, forloop 1.79, whileloop
+        2.38, foreach 1.81, forinproc 5.97, fib 3.64, tailloop 6.25,
+        deeprec 19.03, buildlist 1.11, applycall 1.09, apply 1.19, map
+        3.10, mapapply 2.79, array 2.00, listitem 3.68, squares 1.03,
+        circles 1.19 s. (Step 5's table had applycall 0.71: a recording
+        slip; the Step 5 build measures 1.07.)
+      - Sizes: `LOGO.PRG` 34,284 bytes; C stack room 2,053 bytes. Code banks
+        (of 8,188): 1 8,106; 2 7,304; 3 7,388; 4 7,103; 6 6,185; 7 8,150;
+        8 6,748; 9 6,817; 10 6,090; 11 6,684; 12 7,787. Banks 1 and 7 are
+        full: new code goes elsewhere. Minimum RAM 232 KB.
 - [ ] **Step 8 — Extras.** `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.
 - [ ] **Step 9 — Games.** Three loop styles, each with a demo program:

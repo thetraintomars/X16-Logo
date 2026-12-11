@@ -26,6 +26,7 @@
 #pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
 #endif
 
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/word.h"
@@ -53,7 +54,7 @@ static NORETURN void err_file(obj name, uint8_t code, const char *what)
 {
     err_begin();
     err_code = code;
-    err_str("File ");
+    err_str(BSTR("File "));
     err_obj(name);
     err_str(what);
     err_throw();

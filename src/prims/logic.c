@@ -73,6 +73,8 @@ bool logo_equal(obj a, obj b) { return obj_equal(a, b); }
 obj p_equalp(void) { return truth_obj(obj_equal(pargs[0], pargs[1])); }
 obj p_notequalp(void) { return truth_obj(!obj_equal(pargs[0], pargs[1])); }
 
+/* LESSP and friends: compare the two inputs as numbers, -1 / 0 / 1;
+   non-numbers are an error */
 static int8_t compare_args(void)
 {
     num a, b;
@@ -88,6 +90,7 @@ obj p_greaterp(void) { return truth_obj(compare_args() > 0); }
 obj p_lessequalp(void) { return truth_obj(compare_args() <= 0); }
 obj p_greaterequalp(void) { return truth_obj(compare_args() >= 0); }
 
+/* NUMBERP: a number, or a word that reads as one ("3.5 is) */
 obj p_numberp(void)
 {
     num n;
@@ -97,6 +100,7 @@ obj p_numberp(void)
 obj p_wordp(void) { return truth_obj(is_word(pargs[0]) || num_is_number_obj(pargs[0])); }
 obj p_listp(void) { return truth_obj(is_list(pargs[0])); }
 
+/* EMPTYP: the empty list or the empty word */
 obj p_emptyp(void)
 {
     obj x = pargs[0];
@@ -107,6 +111,8 @@ obj p_emptyp(void)
     return w_false;
 }
 
+/* AND: TRUE if all its inputs (TRUE or FALSE, any number) are TRUE;
+   all are evaluated first, as in UCBLogo with word inputs */
 obj p_and(void)
 {
     bool r = true;
@@ -115,6 +121,7 @@ obj p_and(void)
     return truth_obj(r);
 }
 
+/* OR: TRUE if any input is TRUE (all evaluated first) */
 obj p_or(void)
 {
     bool r = false;

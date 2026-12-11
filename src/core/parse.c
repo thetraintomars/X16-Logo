@@ -118,7 +118,7 @@ expr:   /* start an infix expression (minimum precedence 1) */
 operand:   /* unary minus signs, then one primary */
     for (;;) {
         if (cur == NIL)
-            err_simple(10, "')' missing");
+            err_simple(10, BSTR("')' missing"));
         obj m = car(cur);
         /* "-" with no left operand ("print - 3") is also unary minus */
         if (m != w_uminus && m != w_minus)
@@ -146,7 +146,7 @@ operand:   /* unary minus signs, then one primary */
             goto done;
         }
         if (!is_word(t))
-            err_simple(0, "Internal error: bad token");
+            err_simple(0, BSTR("Internal error: bad token"));
         if (t == w_lparen) {
             /* "(proc a b c)" passes a variable number of inputs, unless
                an infix operator follows the name: "(xcor > 3)" is an
@@ -173,7 +173,7 @@ operand:   /* unary minus signs, then one primary */
             goto expr;
         }
         if (t == w_rparen)
-            err_simple(12, "unexpected ')'");
+            err_simple(12, BSTR("unexpected ')'"));
         uint8_t f = node_extra(t);
         if (f & WF_QUOTE) {
             v = node_new(T_TCONST, node_c(t), NIL, NIL);
@@ -227,7 +227,7 @@ call_next: {   /* the call frame on top: another input, or finish it */
                 goto expr;
             }
             if (cur == NIL)
-                err_simple(10, "')' missing");
+                err_simple(10, BSTR("')' missing"));
             cur = cdr(cur);
             if (n < min)
                 err_not_enough(procref);
@@ -254,7 +254,7 @@ done:   /* v is finished: give it to the frame on top */
         if (k == PK_PAREN) {
             --sp;
             if (cur == NIL || car(cur) != w_rparen)
-                err_simple(10, "')' missing");
+                err_simple(10, BSTR("')' missing"));
             cur = cdr(cur);
             continue;
         }
@@ -326,9 +326,9 @@ BANKED_ENTRY obj treeify_list_impl(obj list)
 static NORETURN void bad_formal(obj x)
 {
     err_begin();
-    err_str("to doesn't like ");
+    err_str(BSTR("to doesn't like "));
     err_obj(x);
-    err_str(" as input");
+    err_str(BSTR(" as input"));
     err_throw();
 }
 

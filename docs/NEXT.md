@@ -232,6 +232,27 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Step 7 is complete (2026-12-11), with its audit:**
+- **String literals out of low RAM:** banked files' string literals were
+  resident (clang's section pragma moves only named constants). New
+  `BSTR("...")` (bank.h) puts one in the file's bank; applied to the 37
+  literals passed straight to err_str/err_simple/con_puts/puts_ (strings
+  read at once, so the bank is mapped). C stack room 1,627 -> 2,053.
+  Not used for strings handed to word_from_text/intern (they can switch
+  banks while reading) or kept for later.
+- Per-function comments in arith.c, data.c, logic.c, error.c (Tim's
+  list for after Step 7).
+- Benchmarks all within 2% of Step 5 (PLAN). Step 5's applycall 0.71 s
+  was a recording slip: the Step 5 build measures 1.07 s.
+- KERNAL interrupt and llvm-mos's callee-saved registers ($0E-$17, in
+  the KERNAL's r6-r11): the KERNAL symbols show no save/restore around
+  its interrupt code, but every test and benchmark runs with the 60 Hz
+  interrupt and none has gone wrong. **Check again in Step 8** when
+  mouse or joystick reading is turned on (the KERNAL's mouse code runs
+  in the interrupt).
+- Banks 1 (82 bytes free) and 7 (38) are full: new code goes to other
+  banks.
+
 **Done 2026-12-11: editor cut/copy/paste, whole lines** (Tim chose this
 over a Shift selection for now; keys may be remapped later). F4 cuts
 the cursor's line, F6 copies it and goes down a line, F8 pastes the
@@ -420,6 +441,10 @@ installed by the first BGTONE). Backlog: FM in the background
 (`BGPLAY`, queue FM notes from the interrupt with our own YM writes —
 the ROM player can't be called from the interrupt), chords
 (`bas_fmchordstring`), more channels/voices, PSG volume/waveform.
+
+**Next (Tim, 2026-12-11):** `PRIMITIVES` (as UCBLogo: the built-in
+names, sorted), and a way to list the library's procedures without
+loading them.
 
 **Step 5 is complete (2026-12-09).** Next, in order:
 1. Step 7 (PLAN §8): editor, SAVE/LOAD, workspace primitives, file

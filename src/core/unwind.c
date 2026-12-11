@@ -136,7 +136,7 @@ static NORETURN void thrown(obj value)
     obj where = eval_current_proc();
     if (value == NOVALUE) {
         err_code = 21;
-        err_str("Throw \"Error");
+        err_str(BSTR("Throw \"Error"));
     } else {
         err_code = 35;
         print_obj(value, false, err_putc);
@@ -173,7 +173,7 @@ BANKED_ENTRY bool throw_find_impl(void)
     if (!logo_quit && tag != canon("toplevel")) {
         /* reported with no "in": UCBLogo has gone to top level */
         err_code = 14;
-        err_str("Can't find catch tag for ");
+        err_str(BSTR("Can't find catch tag for "));
         print_obj(pargs[0], false, err_putc);
     }
     err_throw_at(NIL);   /* TOPLEVEL, SYSTEM: empty, nothing printed */
@@ -260,7 +260,7 @@ BANKED_ENTRY obj err_where_impl(obj where)
 BANKED_ENTRY void err_obj_impl(obj o)
 {
     if (is_word(o) && node_extra(node_a(o)) == 0 && node_c(node_a(o)) == NIL)
-        err_str("||");
+        err_str(BSTR("||"));
     else
         print_obj(o, true, err_putc);   /* err_putc: resident (bank.h 5) */
 }

@@ -8,12 +8,14 @@
 #include "core/number.h"
 #include "prims/prims.h"
 
+/* input i as a number (a numeric word too), else "doesn't like" */
 static void arg_num(uint8_t i, num *n)
 {
     if (!num_of(pargs[i], n))
         err_bad_input(pargs[i]);
 }
 
+/* make n a float (keeping its value) */
 static void to_float(num *n)
 {
     if (!n->isf) {
@@ -22,6 +24,8 @@ static void to_float(num *n)
     }
 }
 
+/* acc += x: exact while both are integers and the sum fits in 32 bits,
+   else in floats */
 static void add(num *acc, num *x)
 {
     if (!acc->isf && !x->isf) {
@@ -35,6 +39,7 @@ static void add(num *acc, num *x)
     acc->f += num_tof(x);
 }
 
+/* acc *= x, exact or float as add() */
 static void mul(num *acc, num *x)
 {
     if (!acc->isf && !x->isf) {
@@ -48,6 +53,7 @@ static void mul(num *acc, num *x)
     acc->f *= num_tof(x);
 }
 
+/* n = -n; -2^31 has no 32-bit negative, so it becomes the float 2^31 */
 static void negate(num *n)
 {
     if (n->isf)
@@ -59,6 +65,7 @@ static void negate(num *n)
         n->i = -n->i;
 }
 
+/* SUM (and +): any number of inputs, 0 with none ((SUM)) */
 obj p_sum(void)
 {
     num acc = {false, 0, 0}, x;
@@ -69,6 +76,7 @@ obj p_sum(void)
     return num_make(&acc);
 }
 
+/* DIFFERENCE (and -): a + (-b), so overflow turns to float as add() */
 obj p_difference(void)
 {
     num a, b;
@@ -79,6 +87,7 @@ obj p_difference(void)
     return num_make(&a);
 }
 
+/* PRODUCT (and *): any number of inputs, 1 with none */
 obj p_product(void)
 {
     num acc = {false, 1, 0}, x;
@@ -89,6 +98,9 @@ obj p_product(void)
     return num_make(&acc);
 }
 
+/* QUOTIENT (and /): exact when the division is (6 / 3 is 2), else a
+   float (7 / 2 is 3.5); one input gives 1 / x. Dividing by 0 is an
+   error (code 4). */
 obj p_quotient(void)
 {
     num a, b;
@@ -110,6 +122,7 @@ obj p_quotient(void)
     return num_make(&r);
 }
 
+/* REMAINDER and MODULO: two integer inputs, the second not 0 */
 static void int_args(int32_t *a, int32_t *b)
 {
     *a = arg_int(0);
@@ -118,6 +131,8 @@ static void int_args(int32_t *a, int32_t *b)
         err_bad_value(pargs[1]);
 }
 
+/* REMAINDER a b: the sign of a, as C's %. b = -1 is 0 by hand (C's
+   INT32_MIN % -1 overflows). */
 obj p_remainder(void)
 {
     int32_t a, b;
@@ -125,6 +140,7 @@ obj p_remainder(void)
     return num_from_i32(b == -1 ? 0 : a % b);   /* sign of dividend */
 }
 
+/* MODULO a b: the sign of b (UCBLogo), so MODULO -7 3 is 2 */
 obj p_modulo(void)
 {
     int32_t a, b;
@@ -135,6 +151,7 @@ obj p_modulo(void)
     return num_from_i32(r);
 }
 
+/* MINUS x (and - written before a number): -x */
 obj p_minus(void)
 {
     num a;
@@ -143,6 +160,7 @@ obj p_minus(void)
     return num_make(&a);
 }
 
+/* ABS x: not in UCBLogo's primitives (a library procedure there) */
 obj p_abs(void)
 {
     num a;
@@ -152,6 +170,8 @@ obj p_abs(void)
     return num_make(&a);
 }
 
+/* f with its fraction dropped, towards 0; floats of 2^31 and more have
+   no fraction to drop */
 static float ftrunc(float f)
 {
     if (f >= 2147483648.0f || f <= -2147483648.0f)
@@ -159,6 +179,8 @@ static float ftrunc(float f)
     return (float)(int32_t)f;
 }
 
+/* a whole-valued float as an integer when it fits in 32 bits (INT 3.7
+   is the integer 3), else kept as a float */
 static obj from_integral_float(float f)
 {
     num r;
@@ -172,6 +194,7 @@ static obj from_integral_float(float f)
     return num_make(&r);
 }
 
+/* INT x: x with its fraction dropped, towards 0 */
 obj p_int(void)
 {
     num a;
@@ -181,6 +204,7 @@ obj p_int(void)
     return from_integral_float(ftrunc(a.f));
 }
 
+/* ROUND x: the nearest integer, halves away from 0 (ROUND -2.5 is -3) */
 obj p_round(void)
 {
     num a;
@@ -191,6 +215,7 @@ obj p_round(void)
     return from_integral_float(f);
 }
 
+/* SQRT x: always a float; negative x is an error */
 obj p_sqrt(void)
 {
     num a;
@@ -202,8 +227,12 @@ obj p_sqrt(void)
     return num_make(&r);
 }
 
+/* RANDOM's generator: xorshift32 (Marsaglia), small and fast on the
+   6502; the same sequence every run (no RERANDOM yet) */
 static uint32_t rng_state = 0x2545F491u;
 
+/* RANDOM n: an integer from 0 to n-1 (x % n: very slightly uneven for
+   large n) */
 obj p_random(void)
 {
     int32_t n = arg_int(0);

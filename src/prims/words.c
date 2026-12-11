@@ -6,6 +6,7 @@
 #pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
 #endif
 
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -172,7 +173,7 @@ obj p_quoted(void)
         return pargs[0];
     uint8_t n = arg_text(0, txt_b);
     if (n == WORD_MAX)
-        err_simple(7, "Word too long");
+        err_simple(7, BSTR("Word too long"));
     txt_a[0] = '"';
     for (uint8_t i = 0; i < n; ++i)
         txt_a[i + 1] = txt_b[i];

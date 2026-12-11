@@ -9,12 +9,13 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
-> **Status:** Steps 1–6 of 9 are done: the interpreter core, turtle
+> **Status:** Steps 1–7 of 9 are done: the interpreter core, turtle
 > graphics, the word, list, array and property-list primitives with the
-> Logo library (checked against UCBLogo 6.2.5), and sound (PSG tones, a
-> background queue, FM tunes). The same tests pass on the X16 (emulator,
-> 512 KB and 2 MB) as in the host build. Next: the editor, SAVE/LOAD and
-> friendlier errors (Step 7). See [docs/PLAN.md](docs/PLAN.md) for the architecture and
+> Logo library (checked against UCBLogo 6.2.5), sound (PSG tones, a
+> background queue, FM tunes), and the workspace: a full-screen editor,
+> SAVE/LOAD, file streams, command-line history and UCBLogo's error
+> messages. The same tests pass on the X16 (emulator, 512 KB and 2 MB) as
+> in the host build. Next: extras (Step 8). See [docs/PLAN.md](docs/PLAN.md) for the architecture and
 > roadmap, and [docs/UCBLOGO.md](docs/UCBLOGO.md) for where X16 Logo
 > differs from UCBLogo.
 

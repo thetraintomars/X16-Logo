@@ -87,7 +87,7 @@ static void read_line(void)
                     uint8_t len = read_word(false);
                     if (!num_parse(wbuf, len, &n) || !num_to_int(&n, &v) || v < FIX_MIN ||
                         v > FIX_MAX)
-                        err_simple(7, "bad array origin");
+                        err_simple(7, BSTR("bad array origin"));
                     origin = (int16_t)v;
                 }
                 item = list_to_array(item, origin);

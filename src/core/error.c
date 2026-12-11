@@ -20,6 +20,8 @@ uint8_t err_base;
 obj err_last = NIL;
 static NORETURN void err_bad(obj value, uint8_t code);
 
+/* one character onto the message being built (err_msg, ERR_MAX
+   characters at most: the rest is dropped) */
 void err_putc(char c)
 {
     if (err_len < ERR_MAX)
@@ -27,6 +29,7 @@ void err_putc(char c)
     err_msg[err_len] = 0;
 }
 
+/* start a message: empty, code 7, catchable by CATCH "ERROR */
 void err_begin(void)
 {
     err_len = 0;
@@ -35,6 +38,7 @@ void err_begin(void)
     err_catchable = true;
 }
 
+/* text onto the message (read at once: may be a BSTR in a bank) */
 void err_str(const char *s)
 {
     while (*s)
@@ -43,6 +47,8 @@ void err_str(const char *s)
 
 /* err_obj: far.c, err_obj_impl in unwind.c (|| for the empty word) */
 
+/* a procedure as messages name it: a primitive by its name, a template
+   with its brackets, a procedure by its word */
 void err_procref(obj p)
 {
     if (IS_FIX(p))
@@ -70,6 +76,8 @@ void err_throw_at(obj where)
     longjmp(err_jmp, 1);
 }
 
+/* an error with a fixed message; code 0 (an internal error) can't be
+   caught */
 void err_simple(uint8_t code, const char *msg)
 {
     err_begin();
@@ -92,6 +100,7 @@ void err_stopped(void)
     err_throw();
 }
 
+/* "x has no value" (11) */
 void err_no_value(obj word)
 {
     err_begin();
@@ -101,6 +110,7 @@ void err_no_value(obj word)
     err_throw();
 }
 
+/* "I can't open file x" (40): LOAD, SAVE, OPENREAD ... */
 void err_cant_open(const char *name)
 {
     err_begin();
@@ -110,6 +120,7 @@ void err_cant_open(const char *name)
     err_throw();
 }
 
+/* "I don't know how to x" (13): no such procedure */
 void err_dont_know(obj word)
 {
     err_begin();
@@ -119,6 +130,7 @@ void err_dont_know(obj word)
     err_throw();
 }
 
+/* "not enough inputs to x" (6) */
 void err_not_enough(obj procref)
 {
     err_begin();
@@ -128,6 +140,7 @@ void err_not_enough(obj procref)
     err_throw();
 }
 
+/* "too many inputs to x" (8) */
 void err_too_many(obj procref)
 {
     err_begin();
@@ -137,6 +150,7 @@ void err_too_many(obj procref)
     err_throw();
 }
 
+/* "x didn't output to y" (5): an input that gave no value */
 void err_didnt_output(obj callee, obj caller)
 {
     err_begin();
@@ -147,6 +161,7 @@ void err_didnt_output(obj callee, obj caller)
     err_throw();
 }
 
+/* "You don't say what to do with x": a value nothing used */
 void err_dont_say(obj value)
 {
     err_begin();
@@ -164,6 +179,8 @@ void err_bad_input(obj value) { err_bad(value, 7); }
    number past the end */
 void err_bad_value(obj value) { err_bad(value, 4); }
 
+/* "p doesn't like x as input", p the running primitive (or operator,
+   written as one: unwind.c err_prim_name_impl) */
 static void err_bad(obj value, uint8_t code)
 {
     err_begin();

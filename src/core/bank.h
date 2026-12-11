@@ -45,6 +45,19 @@
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define CODE_BANKS 12   /* banks 1..CODE_BANKS come from LOGO.BNK */
 
+/* BSTR("text"): a string constant in the calling file's code bank.
+   String literals land in resident .rodata whatever the file's section
+   pragma says (it moves only named constants), so banked code wraps the
+   ones it uses in BSTR to keep them out of low RAM. Only for strings
+   read while that bank is mapped: passed straight to err_str,
+   err_simple, con_puts and the like, never kept and read later from
+   another bank. */
+#if defined(HAL_X16)
+#define BSTR(s) ({ static const char bstr_[] = s; (const char *)bstr_; })
+#else
+#define BSTR(s) (s)
+#endif
+
 /* Entry points called through FAR wrappers must not be inlined into
    their (resident) wrapper. */
 #define BANKED_ENTRY __attribute__((noinline))

@@ -74,7 +74,7 @@ static NORETURN void err_primitive(obj name)
     err_begin();
     err_code = 22;
     err_obj(name);
-    err_str(" is a primitive");
+    err_str(BSTR(" is a primitive"));
     err_throw();
 }
 
@@ -406,7 +406,7 @@ static void put_quoted(obj v)
     if (is_word(v)) {
         put('"');
         if (word_text(v, txt_a) == 0)
-            puts_("||");
+            puts_(BSTR("||"));
         else
             print_obj(v, false, OUT);
     } else {
@@ -417,7 +417,7 @@ static void put_quoted(obj v)
 /* "to name :a [:b 5] [:c] 2", rebuilt from the procedure's tokens */
 static void put_title_rebuilt(obj name, obj p)
 {
-    puts_("to ");
+    puts_(BSTR("to "));
     print_obj(name, false, OUT);
     for (obj fl = text_formals(p); fl != NIL; fl = cdr(fl)) {
         obj f = car(fl);
@@ -426,7 +426,7 @@ static void put_title_rebuilt(obj name, obj p)
             put(':');
             print_obj(f, false, OUT);
         } else if (is_cons(f)) {
-            puts_("[:");
+            puts_(BSTR("[:"));
             print_obj(car(f), false, OUT);
             for (obj d = cdr(f); d != NIL; d = cdr(d)) {
                 put(' ');
@@ -469,7 +469,7 @@ static void po_proc(obj name)
             put('\n');
         }
     }
-    puts_("end\n\n");
+    puts_(BSTR("end\n\n"));
 }
 
 static void po_name(obj name)
@@ -479,7 +479,7 @@ static void po_name(obj name)
     obj b = word_find_bind(name);
     if (b == NIL || node_a(b) == UNBOUND)
         err_no_value(name);
-    puts_("Make \"");
+    puts_(BSTR("Make \""));
     print_obj(name, false, OUT);
     put(' ');
     put_quoted(node_a(b));
@@ -494,7 +494,7 @@ static void po_plist(obj name)
     if (b == NIL)
         return;
     for (obj l = node_c(b); l != NIL && cdr(l) != NIL; l = cdr(cdr(l))) {
-        puts_("Pprop ");
+        puts_(BSTR("Pprop "));
         put_quoted(name);
         put(' ');
         put_quoted(car(l));
@@ -638,9 +638,9 @@ BANKED_ENTRY void edit_fill_impl(obj x)
     for (obj l = procs; l != NIL; l = cdr(l)) {
         obj w = car(l);
         if (is_word(w) && word_proc(w) == NIL) {
-            puts_("to ");
+            puts_(BSTR("to "));
             print_obj(w, false, OUT);
-            puts_("\nend\n\n");
+            puts_(BSTR("\nend\n\n"));
         } else {
             po_proc(w);
         }

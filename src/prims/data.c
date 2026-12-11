@@ -3,6 +3,7 @@
 #pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
 #endif
 
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -11,9 +12,11 @@
 #include "prims/prims.h"
 
 #if !defined(HAL_X16)
+/* the bank-3 primitives' shared text buffers (prims.h) */
 char txt_a[256], txt_b[256];   /* X16: golden RAM, see prims.h */
 #endif
 
+/* a copy of the list l without its last member (BUTLAST) */
 static obj copy_list_but_last(obj l)
 {
     lbuild lb;
@@ -37,6 +40,8 @@ obj first_of(obj x)
     return word_from_text(txt_a, 1);
 }
 
+/* BUTFIRST of one value: a list's rest (shared, not copied), a word
+   without its first character */
 obj butfirst_of(obj x)
 {
     if (is_cons(x))
@@ -50,6 +55,7 @@ obj butfirst_of(obj x)
 obj p_first(void) { return first_of(pargs[0]); }
 obj p_butfirst(void) { return butfirst_of(pargs[0]); }
 
+/* LAST: a list's last member, a word's last character */
 obj p_last(void)
 {
     obj x = pargs[0];
@@ -66,6 +72,8 @@ obj p_last(void)
     return word_from_text(txt_a + n - 1, 1);
 }
 
+/* BUTLAST: a list without its last member (a copy), a word without its
+   last character */
 obj p_butlast(void)
 {
     obj x = pargs[0];
@@ -79,12 +87,14 @@ obj p_butlast(void)
     return word_from_text(txt_a, (uint8_t)(n - 1));
 }
 
+/* FPUT x l: x in front of the list l (one new cell; l is shared) */
 obj p_fput(void)
 {
     arg_list(1);
     return cons(pargs[0], pargs[1]);
 }
 
+/* LPUT x l: a copy of l with x at the end */
 obj p_lput(void)
 {
     lbuild lb;
@@ -97,6 +107,7 @@ obj p_lput(void)
     return lb.head;
 }
 
+/* LIST: its inputs as a list (any number, two by default) */
 obj p_list(void)
 {
     lbuild lb;
@@ -108,6 +119,8 @@ obj p_list(void)
     return lb.head;
 }
 
+/* SENTENCE (SE): its inputs joined as one list; list inputs give their
+   members, word inputs themselves */
 obj p_sentence(void)
 {
     lbuild lb;
@@ -125,6 +138,7 @@ obj p_sentence(void)
     return lb.head;
 }
 
+/* WORD: its inputs (words) joined as one word */
 obj p_word(void)
 {
     char *part = txt_b;
@@ -132,13 +146,14 @@ obj p_word(void)
     for (uint8_t i = 0; i < pargc; ++i) {
         uint8_t n = arg_text(i, part);
         if (len + n > WORD_MAX)
-            err_simple(7, "Word too long");
+            err_simple(7, BSTR("Word too long"));
         for (uint8_t k = 0; k < n; ++k)
             txt_a[len++] = part[k];
     }
     return word_from_text(txt_a, (uint8_t)len);
 }
 
+/* COUNT: members of a list or array, characters of a word */
 obj p_count(void)
 {
     obj x = pargs[0];
