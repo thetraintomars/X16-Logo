@@ -1,0 +1,25 @@
+; FILL: hard shapes (combs, a grid, a zigzag) and fills that start at the
+; screen's edges and corners; tests/fill.lg has the basics
+cs ht setpc 2
+for [x -158 158 4] [pu setxy :x -119 pd setxy :x 119]
+pu setxy -160 0 pd setxy 160 0
+pu setxy -157 50 setpc 5 fill
+print "ok1
+cs setpc 2
+for [y -118 118 3] [pu setxy -159 :y pd setxy 159 :y]
+for [x -150 150 6] [pu setxy :x -119 pd setxy :x 119]
+pu setxy 0 1 setpc 3 fill
+print "ok2
+cs setpc 2
+for [y -118 118 2] [pu setxy -159 :y pd setxy 158 :y pu setxy 159 :y+1 pd setxy -158 :y+1]
+pu home setpc 4 fill
+print "ok3
+cs setpc 4 fill print "ok4
+cs setpc 2 pu setxy -160 0 pd setxy 159 0
+pu setxy -160 50 setpc 3 fill
+setxy 159 -50 setpc 4 fill
+setxy -160 119 setpc 5 fill
+setxy 159 -120 setpc 6 fill
+setxy -160 -120 setpc 7 fill
+print "ok5
+ht

@@ -21,7 +21,7 @@
  *
  * Both need only the turtle's pixel and pen colour (through far.c
  * turtle_pixel) and the
- * HAL's gfx_read and gfx_span (both in bank 13 on the X16).
+ * HAL's gfx_read, gfx_scan and gfx_span (all in bank 13 on the X16).
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank13.text" rodata = ".bank13.rodata"
@@ -51,12 +51,12 @@ static void look(int16_t x0, int16_t x1, int16_t y, uint8_t old)
 {
     if (y < 0 || y >= (int16_t)gfx_height())
         return;
-    bool in = false;
-    for (int16_t x = x0; x <= x1; ++x) {
-        bool same = gfx_read(x, y) == old;
-        if (same && !in)
-            later(x, y);
-        in = same;
+    for (int16_t x = x0; x <= x1;) {
+        x += gfx_scan(x, x1, y, old, true);   /* to the next run's start */
+        if (x > x1)
+            break;
+        later(x, y);
+        x += gfx_scan(x, x1, y, old, false);   /* past the run */
     }
 }
 
@@ -77,11 +77,9 @@ obj p_fill(void)
         x = (int16_t)fixval(spop());
         if (gfx_read(x, y) != old)
             continue;   /* painted since it was remembered */
-        int16_t l = x, r = x;
-        while (l > 0 && gfx_read(l - 1, y) == old)
-            --l;
-        while (r < w - 1 && gfx_read(r + 1, y) == old)
-            ++r;
+        /* widen to the whole run of the old colour on this row */
+        int16_t l = x + 1 - gfx_scan(x, 0, y, old, false);
+        int16_t r = x - 1 + gfx_scan(x, w - 1, y, old, false);
         gfx_span(l, r, y, pen);
         look(l, r, y - 1, old);
         look(l, r, y + 1, old);

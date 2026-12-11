@@ -349,6 +349,19 @@ void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
         fb[y][x] = color;
 }
 
+uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want)
+{
+    int16_t step = end >= x ? 1 : -1;
+    uint16_t n = 0;
+    for (;; x += step) {
+        if ((fb[y][x] == color) == want)
+            return n;
+        ++n;
+        if (x == end)
+            return n;
+    }
+}
+
 uint32_t gfx_checksum(void)
 {
     uint16_t s1 = 0, s2 = 0;

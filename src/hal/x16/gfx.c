@@ -79,6 +79,17 @@ GRAPHICS2_BANK void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
         VERA.data0 = color;
 }
 
+GRAPHICS2_BANK uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want)
+{
+    bool right = end >= x;
+    uint16_t n = (uint16_t)(right ? end - x : x - end) + 1;   /* pixels to look at */
+    vera_addr0(pixel_addr((uint16_t)x, (uint8_t)y), right ? VERA_INC_1 : VERA_DEC_1);
+    uint16_t i = 0;
+    while (i < n && (VERA.data0 == color) != want)   /* each read steps */
+        ++i;
+    return i;
+}
+
 /* only FILL (prims/fill.c, bank 13) reads pixels, so this lives there */
 static GRAPHICS2_BANK uint8_t m0_read(int16_t x, int16_t y)
 {

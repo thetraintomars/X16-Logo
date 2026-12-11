@@ -464,7 +464,12 @@ LABEL draws with the X16's ISO font, copied from the ROM by
 `tools/make_label_font.py` into `font_iso.inc` (public domain:
 docs/THIRD_PARTY.md). The turtle's pixel and pen colour come through one
 FAR wrapper (`turtle_pixel`); the pixel read (`m0_read`, only FILL uses
-it) moved into bank 13 with them. There are now more than 256
+it) moved into bank 13 with them. Speed (real X16 speed, `emu_bench.sh`):
+filling the whole screen took 8.1 s reading pixel by pixel; the HAL's
+`gfx_scan` (one VRAM address, then the data port with auto-increment
+or -decrement) brought it to 1.75 s. 1,560 LABEL characters take 3 s.
+A hand-written `gfx_scan` loop could be faster again (later, if games
+need it; `tests/fill_edges.lg` checks the edges). There are now more than 256
 primitives, so the primitive number (`cur_prim`, `nprims`) is 16 bits.
 Next: `FILLED colour [instructions]`.
 

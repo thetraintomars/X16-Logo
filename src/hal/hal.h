@@ -192,6 +192,14 @@ static inline uint8_t gfx_read(int16_t x, int16_t y) { return gfx_mode->read(x, 
    and LABEL (prims/fill.c). X16: in code bank 13 with them (VERA's
    auto-increment), so call it from there. */
 void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
+/* FILL's row scan: from x towards end (either way, end included), how
+   many pixels come before the first one that is colour (want true) or
+   isn't (want false); all of them (|end - x| + 1) if none. A count, so
+   it means the same whichever way it goes, even when x == end. x, end
+   and y must be on the screen. X16: bank 13, one VRAM address set then
+   the data port read with auto-increment or -decrement, far faster than
+   gfx_read for each pixel. */
+uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want);
 /* Adler-style checksum of every pixel in row order (s1 = sum of pixels,
    s2 = sum of the running s1, both mod 2^16; result s2 << 16 | s1).
    0 for a blank (all colour 0) screen. Used by the tests. */
