@@ -138,8 +138,13 @@ obj p_play(void)
     obj x = pargs[0];
     if (is_list(x)) {
         for (; x != NIL; x = cdr(x)) {
-            if (len)
+            if (len) {
+                if (len >= FM_TEXT_MAX)   /* no room for a space and more */
+                    err_bad_input(pargs[0]);
                 buf[len++] = ' ';
+            }
+            /* len <= FM_TEXT_MAX here, so the word (up to 255 characters
+               and a NUL) fits in fm_text's FM_TEXT_MAX + 256 bytes */
             len = play_add(buf, len, car(x));
             if (len > FM_TEXT_MAX)
                 err_bad_input(pargs[0]);   /* too long */

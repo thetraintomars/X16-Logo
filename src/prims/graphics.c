@@ -104,9 +104,13 @@ obj p_heading(void) { return fix16_obj(turtle_heading()); }
 
 obj p_pos(void)
 {
-    obj y = fix16_obj(turtle_y());
-    PROTECT(y);
-    obj l = cons(fix16_obj(turtle_x()), cons(y, NIL));
+    /* one allocation per statement: C may evaluate a call's arguments in
+       any order, so cons(fix16_obj(x), cons(y, NIL)) could make the inner
+       cons first and lose it to a GC inside fix16_obj (a float node) */
+    obj l = cons(fix16_obj(turtle_y()), NIL);
+    PROTECT(l);
+    obj x = fix16_obj(turtle_x());
+    l = cons(x, l);
     UNPROTECT(1);
     return l;
 }

@@ -43,6 +43,20 @@ def main():
     out = subprocess.run([objdump, "-d", "--no-show-raw-insn", elf],
                          capture_output=True, text=True, check=True).stdout
 
+    # Every bank's code sits at $A000-$BFFF, so an address alone can't
+    # say which bank it is in (objdump even names such addresses after
+    # bank 1's symbols). What can be checked: a jsr lands on a function
+    # start of the caller's own bank, and any jsr/jmp lands inside the
+    # caller's bank's code (below $A000 + its size). A call to another
+    # bank whose address happens to match passes; keep rule 4 of bank.h.
+    hdr = subprocess.run([objdump, "-h", elf], capture_output=True, text=True,
+                         check=True).stdout
+    bank_end = {}
+    for line in hdr.splitlines():
+        m = HDR.match(line)
+        if m and m.group(1).startswith(".bank"):
+            bank_end[m.group(1)] = int(m.group(3), 16) + int(m.group(2), 16)
+
     # first pass: address ranges of each bank's functions
     bank_funcs = {}
     section = None
@@ -80,12 +94,12 @@ def main():
             # as the target lies in this bank's code range
             if target not in bank_funcs.get(section, set()) and m.group(2) == "jsr":
                 problems.append(f"{section} {func}: jsr ${target:04x} (not in {section})")
+            elif target >= bank_end.get(section, 0xA000):
+                problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (past the end of {section})")
         elif func not in ALLOWED:
             problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (resident code calling a bank)")
 
     # end of resident RAM use: highest section end below the bank window
-    hdr = subprocess.run([objdump, "-h", elf], capture_output=True, text=True,
-                         check=True).stdout
     end = 0
     for line in hdr.splitlines():
         m = HDR.match(line)

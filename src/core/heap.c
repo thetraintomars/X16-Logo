@@ -28,6 +28,31 @@ static uint16_t ngc;
 
 #if defined(HAL_HOST)
 struct prof_counts prof;
+
+/* LOGO_GC_STRESS=1 (host only, an audit tool): collect before every
+   allocation, and stop at once if code reads or writes a node that has
+   been freed. A C local holding a handle across an allocation without
+   PROTECT then fails on the first test that reaches it, instead of
+   rarely and silently. Slow: run with a small heap (LOGO_BANKS=8). */
+#include <stdio.h>
+#include <stdlib.h>
+static int gc_stress = -1;   /* -1: not read from the environment yet */
+static bool stress_on(void)
+{
+    if (gc_stress < 0)
+        gc_stress = getenv("LOGO_GC_STRESS") != NULL;
+    return gc_stress;
+}
+static void check_live(obj h, const char *what)
+{
+    if (stress_on() && (HPL(hraw_map(h), P_TAG) & 0x7F) == T_FREE) {
+        fprintf(stderr, "LOGO_GC_STRESS: %s of freed node %u\n", what, h);
+        abort();
+    }
+}
+#define CHECK_LIVE(h, what) check_live(h, what)
+#else
+#define CHECK_LIVE(h, what) ((void)0)
 #endif
 
 /* which of a/b/c (bits 0/1/2) hold handles, per tag */
@@ -80,6 +105,10 @@ static obj nn_roots[3];
 static obj alloc_raw(void)
 {
     PROF(alloc);
+#if defined(HAL_HOST)
+    if (stress_on())
+        gc_collect();
+#endif
     if (nfree <= RESERVE) {
         gc_collect();
         if (nfree <= RESERVE) {
@@ -124,6 +153,7 @@ BANKSAFE uint8_t node_byte(obj h, uint8_t plane)
 {
     PROF(node_rd);
     uint8_t saved = mem_bank_get();
+    CHECK_LIVE(h, "read");
     uint8_t v = HPL(hraw_map(h), plane);
     mem_bank_set(saved);
     return v;
@@ -133,6 +163,7 @@ BANKSAFE void node_set_byte(obj h, uint8_t plane, uint8_t v)
 {
     PROF(node_wr);
     uint8_t saved = mem_bank_get();
+    CHECK_LIVE(h, "write");
     HPL(hraw_map(h), plane) = v;
     mem_bank_set(saved);
 }
@@ -143,6 +174,7 @@ static BANKSAFE obj rd_field(obj h, uint8_t lo)
 {
     PROF(node_rd);
     uint8_t saved = mem_bank_get();
+    CHECK_LIVE(h, "read");
     obj v = hraw_16(hraw_map(h), lo);
     mem_bank_set(saved);
     return v;
@@ -154,6 +186,7 @@ static BANKSAFE void wr_field(obj h, uint8_t lo, obj v)
 {
     PROF(node_wr);
     uint8_t saved = mem_bank_get();
+    CHECK_LIVE(h, "write");
     hraw_set16(hraw_map(h), lo, v);
     mem_bank_set(saved);
 }

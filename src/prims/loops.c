@@ -58,7 +58,7 @@ obj template_prepare(obj t, uint8_t n);   /* template.c, same bank */
 
 obj loop_arg;   /* trees or procref for the evaluator (see LA_*) */
 
-#define FRAME 11
+#define FRAME LOOP_FRAME   /* eval.h: unwind.c walks these frames too */
 /* field i of the frame (0 = phase, 1 = prim, 2.. = f1..; 8 = f0, 9 = f7,
    10 = the previous xp) */
 #define FIELD(i) ((uint16_t)(sp - 1 - (i)))

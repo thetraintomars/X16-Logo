@@ -33,11 +33,11 @@
 /* kind of the loop or CATCH frame whose top entry is x (CTL_*) */
 static uint8_t x_ctl(uint16_t x) { return prims[fixval(sget(x - 1))].ctl; }
 
-/* the frame below x in the chain: a CATCH frame is 5 entries, a loop 11
-   (the same as eval.c's resident copy, used when procedures return) */
+/* the frame below x in the chain (frame sizes: eval.h; the same as
+   eval.c's resident copy, used when procedures return) */
 static uint16_t x_prev(uint16_t x)
 {
-    return stack_dec(sget((uint16_t)(x - (x_ctl(x) == CTL_CATCH ? 4 : 10))));
+    return stack_dec(sget(XP_LINK(x, x_ctl(x))));
 }
 
 static void put_back(uint16_t b, uint16_t v)
@@ -96,8 +96,8 @@ static void throw_to(uint16_t x)
 {
     unwind_to_impl(x);
     eval_rp = stack_dec(sget(x - 2));
-    xp = stack_dec(sget(x - 4));
-    sp = x - 4;
+    xp = stack_dec(sget(XP_LINK(x, CTL_CATCH)));
+    sp = XP_LINK(x, CTL_CATCH);   /* the frame's lowest entry */
 }
 
 static obj canon(const char *s) { return word_canon(intern_cstr(s)); }

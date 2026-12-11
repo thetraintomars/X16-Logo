@@ -218,10 +218,10 @@ static void note_owner(void)
 
 static uint8_t x_ctl(uint16_t x) { return prims[fixval(sget(x - 1))].ctl; }
 
-/* the frame below x in the chain: a CATCH frame is 5 entries, a loop 11 */
+/* the frame below x in the chain (frame sizes: eval.h) */
 static uint16_t x_prev(uint16_t x)
 {
-    return dec(sget((uint16_t)(x - (x_ctl(x) == CTL_CATCH ? 4 : 10))));
+    return dec(sget(XP_LINK(x, x_ctl(x))));
 }
 
 /* A procedure is ending, or a tail call reusing its frame at f: loop and

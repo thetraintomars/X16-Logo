@@ -232,6 +232,46 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Audit after Step 6 (2026-12-11).** Tim's rule from now on: a focused
+audit at the end of every step, and code commented for future
+developers and porters. Fixed:
+- **GC bug in `POS`** (graphics.c): `cons(fix16_obj(x), cons(y, NIL))`
+  — C may evaluate arguments in any order; the host built the inner
+  cons first and lost it to a GC inside fix16_obj (`[96.8525] 96.8525`).
+  Latent on the X16 (its compiler happened to use the safe order).
+  Found with the new **`make gc-stress`** (host: GC before every
+  allocation, abort on any use of a freed node); the whole suite now
+  passes under it except gc.lg's heap-size check.
+- `PLAY`: the space between words could take the length to 256 before
+  the next word was copied (2 bytes past the host's buffer; the X16's
+  was big enough). Bounded exactly now.
+- `tools/check_banks.py`: a jsr or jmp past the end of its own bank's
+  code is now an error (jmp wasn't checked); its comment says what it
+  can't see (calls to another bank at a coinciding address).
+- Loop/CATCH frame sizes were written out in eval.c, unwind.c and
+  loops.c; now `LOOP_FRAME`, `CATCH_FRAME`, `XP_LINK` in eval.h
+  (byte-identical X16 binary).
+- hal.h: sound comments put in order and named correctly; new
+  [PORTING.md](PORTING.md) (layers, what a port provides, X16-only
+  parts, compiler extensions, checking a port); selftest.h header.
+
+Open, for Tim to decide:
+- **Low RAM** (C stack room 1,628 bytes): ~2.3 KB of resident 256/512
+  byte buffers (`line` 512; `txt_a txt_b wbuf tbuf pbuf numbuf obarray`
+  256 each). Moving `txt_a`/`txt_b` to golden RAM and letting PLAY share
+  them would give ~500 bytes more room. Medium value, small job.
+- STOP during PLAY: the ROM player stops on STOP; we then rely on
+  `hal_stop_key` still seeing it. Unverified (open ear check).
+- Future: when VERA FX line drawing comes (backlog), the sound
+  interrupt's DATA0 writes must not run with FX modes on (save/clear
+  FX state in sndirq.s, or pause the queue while drawing).
+- Not audited: whether the KERNAL's own IRQ handler preserves r0-r15
+  (llvm-mos keeps callee-saved registers there); tests are stable.
+- Comments: arith.c, data.c, logic.c, error.c are readable but have
+  few per-function comments; add them when those files are next
+  touched. hal/x16/file.c: CRLF files give an extra empty line
+  (harmless), drive 8 is fixed.
+
 **Step 6 is complete (2026-12-10).** Sizes: LOGO.PRG 33,793 bytes, C
 stack room 1,628 (test build ~1,430), bank 11 2,443 bytes. Benchmarks
 unchanged (nothing new runs unless sound is used: the interrupt is

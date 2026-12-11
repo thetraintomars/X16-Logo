@@ -19,8 +19,14 @@ void eval_resume(void);            /* carry on after eval_catch_error     */
    innermost one's top entry, 0 if none (entry 0 is always K_DONE). The
    entry below the top holds mkfix(primitive index), saying which kind;
    the frame's lowest entry holds the previous xp (stack_enc). Loop
-   frames (prims/loops.c) are 11 entries: xp - 10 is the link. */
+   frames (prims/loops.c) are LOOP_FRAME entries, CATCH frames
+   ([prev_xp][tag][rp][prim][K_CATCH]) CATCH_FRAME; XP_LINK gives the
+   index of a frame's link entry from its top x and kind. */
 extern uint16_t xp;
+#define LOOP_FRAME  11
+#define CATCH_FRAME 5
+#define XP_LINK(x, ctl) \
+    ((uint16_t)((x) - ((ctl) == CTL_CATCH ? CATCH_FRAME - 1 : LOOP_FRAME - 1)))
 
 /* services for primitives */
 void eval_local(obj word);

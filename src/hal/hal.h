@@ -3,10 +3,13 @@
  *
  * Everything the portable interpreter core needs from the machine goes
  * through this interface. Two implementations exist:
- *   src/hal/x16/   real Commander X16 (VERA, PSG, KERNAL, banked RAM)
- *   src/hal/host/  native macOS/Linux build for fast testing
+ *   src/hal/x16/   real Commander X16 (VERA, PSG, YM2151, KERNAL, banked RAM)
+ *   src/hal/host/  native macOS/Linux build for fast testing; also the
+ *                  simplest example of a port
  *
- * Exactly one of HAL_X16 / HAL_HOST is defined by the Makefile.
+ * Exactly one of HAL_X16 / HAL_HOST is defined by the Makefile. A new
+ * port implements every function declared here (docs/PORTING.md lists
+ * what else it must provide, chiefly the banked-RAM window).
  */
 #ifndef HAL_H
 #define HAL_H
@@ -146,12 +149,21 @@ uint32_t snd_checksum(void);
    the queue is full; snd_bg_busy is true until the last note has ended;
    snd_quiet empties the queue and silences the voice. On the host the
    queue plays only while hal_wait_ticks waits, one tick at a time. */
-/* FM (YM2151), through the X16 ROM's audio bank. fm_text is a buffer
-   for PLAY's notes (X16 BASIC FMPLAY notation): FM_TEXT_MAX characters,
-   with room for 255 more past any length up to that (obj_text). fm_play
-   plays len of them on FM_CHANNEL and returns when they have played or
-   the STOP key was pressed; fm_patch loads ROM instrument 0..FM_PATCHES-1;
-   fm_release silences the channel. Host: logged (LOGO_TRACE_SND). */
+#define SND_BG_VOICE 1
+#define SND_VOLUME   63    /* PSG volume used by TONE and BGTONE (0-63) */
+bool snd_bg_add(uint16_t hz, uint16_t ticks);
+bool snd_bg_busy(void);
+void snd_quiet(void);
+
+/* ---- sound (YM2151 FM) ----------------------------------------------
+ * X16: through the ROM's audio bank (src/hal/x16/fm.s). fm_text is the
+ * buffer for PLAY's notes (X16 BASIC FMPLAY notation): FM_TEXT_MAX
+ * characters, with room for 256 more bytes past any length up to that
+ * (a word's text and its NUL, see obj_text). fm_play plays len of them
+ * on FM_CHANNEL and returns when they have played or the STOP key was
+ * pressed; fm_patch_load loads ROM instrument 0..FM_PATCHES-1 into it;
+ * fm_stop releases its note. A port without FM can make these do
+ * nothing. Host: logged (LOGO_TRACE_SND). */
 #define FM_CHANNEL   0
 #define FM_TEXT_MAX  255
 #define FM_PATCHES   163
@@ -159,12 +171,6 @@ char *fm_text(void);
 void fm_play(uint8_t len);
 void fm_patch_load(uint8_t patch);
 void fm_stop(void);
-
-#define SND_BG_VOICE 1
-#define SND_VOLUME   63
-bool snd_bg_add(uint16_t hz, uint16_t ticks);
-bool snd_bg_busy(void);
-void snd_quiet(void);
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

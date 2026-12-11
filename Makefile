@@ -4,6 +4,8 @@
 #   make x16          build/x16/LOGO.PRG + LOGO.BNK (banked code), SELFTEST.PRG
 #   make host         build/host/logo  (./logo --selftest for the smoke test)
 #   make test         host build + tests/
+#   make gc-stress    tests/ with a GC before every allocation (audits; ~2 min;
+#                     gc.lg's "nodes > 30000" fails on the smaller heap)
 #   make run          launch LOGO.PRG in x16emu
 #   make emu-test     run SELFTEST.PRG in x16emu unattended
 #   make emu-logo-test  run tests/*.lg in x16emu and compare with the host results
@@ -55,7 +57,7 @@ X16_LDFLAGS :=
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
-.PHONY: all x16 host test run emu-test emu-logo-test size clean ucb-compare
+.PHONY: all x16 host test gc-stress run emu-test emu-logo-test size clean ucb-compare
 
 all: x16 host
 
@@ -92,6 +94,11 @@ $(HOST_BIN): $(ALL_DEPS)
 
 test: $(HOST_BIN)
 	@tools/run_tests.sh $(HOST_BIN)
+
+# LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
+# without PROTECT shows up as a wrong result or a "freed node" abort.
+gc-stress: $(HOST_BIN)
+	@LOGO_GC_STRESS=1 LOGO_BANKS=36 tools/run_tests.sh $(HOST_BIN)
 
 run: $(X16_PRG) $(X16_BNK)
 	"$(X16EMU)" -fsroot $(X16_DIR) -prg $(X16_PRG) -run -scale 2
