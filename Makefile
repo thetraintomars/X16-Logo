@@ -46,7 +46,9 @@ X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
 ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile \
               assets/sprites/TURTLES.BIN
-LIB_FILES  := $(wildcard lib/LOGOLIB/*.LG)
+LIB_LG     := $(wildcard lib/LOGOLIB/*.LG)
+LIB_INDEX  := lib/LOGOLIB/INDEX.TXT   # LIBRARY's list (tools/make_lib_index.py)
+LIB_FILES  := $(LIB_LG) $(LIB_INDEX)
 # library files only the tests use (tests/autoload.lg)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
@@ -96,12 +98,17 @@ $(HOST_BIN): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
 	$(HOST_CC) $(HOST_CFLAGS) -o $@ $(HOST_SRC)
 
-test: $(HOST_BIN)
+# the library's index: rebuilt when a library file changes (committed,
+# since the host build reads lib/ directly)
+$(LIB_INDEX): $(LIB_LG) tools/make_lib_index.py
+	@python3 tools/make_lib_index.py lib/LOGOLIB > $@
+
+test: $(HOST_BIN) $(LIB_INDEX)
 	@tools/run_tests.sh $(HOST_BIN)
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
 # without PROTECT shows up as a wrong result or a "freed node" abort.
-gc-stress: $(HOST_BIN)
+gc-stress: $(HOST_BIN) $(LIB_INDEX)
 	@LOGO_GC_STRESS=1 LOGO_BANKS=36 tools/run_tests.sh $(HOST_BIN)
 
 run: $(X16_PRG) $(X16_BNK)

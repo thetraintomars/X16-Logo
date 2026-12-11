@@ -1,0 +1,14 @@
+; LIBRARY: the names of the library's procedures, without loading them.
+; Read from LOGOLIB/INDEX.TXT (name and usage line for each; made by
+; tools/make_lib_index.py when the library is built). Not in UCBLogo.
+to library
+local [lib.out lib.reader]
+make "lib.out []
+make "lib.reader reader
+openread "LOGOLIB/INDEX.TXT
+setread "LOGOLIB/INDEX.TXT
+while [not eofp] [make "lib.out lput readword :lib.out ignore readword]
+setread :lib.reader
+close "LOGOLIB/INDEX.TXT
+output :lib.out
+end

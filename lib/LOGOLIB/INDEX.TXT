@@ -1,0 +1,62 @@
+arccos
+ARCCOS v: the angle, in degrees (0 to 180), whose cosine is v (-1 to 1).
+arcsin
+ARCSIN v: the angle, in degrees (-90 to 90), whose sine is v (-1 to 1).
+cascade
+CASCADE endtest template startvalue
+cascade.2
+CASCADE.2 endtest template1 start1 template2 start2
+combine
+COMBINE thing1 thing2
+crossmap
+CROSSMAP template listlist   (CROSSMAP template data1 data2 ...)
+dequeue
+DEQUEUE queuename
+ed
+ED: short for EDIT.
+edall
+EDALL: edit everything (unburied procedures, variables, property lists).
+edit
+EDIT contents (or a name, or a list of names): edit in the full-screen
+edn
+EDN name (or list of names): edit those variables.
+edns
+EDNS: edit all the variables.
+edpl
+EDPL name (or list of names): edit those property lists.
+edpls
+EDPLS: edit all the property lists.
+edps
+EDPS: edit all the (unburied) procedures.
+filter
+FILTER template data
+find
+FIND template data
+iseq
+ISEQ from to
+library
+LIBRARY: the names of the library's procedures, without loading them.
+load
+LOAD "file: run a file written by SAVE (or by hand), as UCBLogo does:
+map
+MAP template data            (MAP template data1 data2 ...)
+map.se
+MAP.SE template data         (MAP.SE template data1 data2 ...)
+pick
+PICK data
+pop
+POP stackname
+push
+PUSH stackname thing
+queue
+QUEUE queuename thing
+reduce
+REDUCE template data
+remdup
+REMDUP data
+remove
+REMOVE thing data
+rseq
+RSEQ from to count
+transfer
+TRANSFER endtest template inbasket

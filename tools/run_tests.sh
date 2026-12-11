@@ -30,7 +30,7 @@ check_smoke 64
 FSROOT=$(mktemp -d)
 trap 'rm -rf "$FSROOT"' EXIT
 mkdir -p "$FSROOT/LOGOLIB"
-cp lib/LOGOLIB/*.LG tests/LOGOLIB/*.LG "$FSROOT/LOGOLIB/" 2>/dev/null
+cp lib/LOGOLIB/*.LG lib/LOGOLIB/INDEX.TXT tests/LOGOLIB/*.LG "$FSROOT/LOGOLIB/" 2>/dev/null
 export LOGO_FSROOT="$FSROOT"
 # AddressSanitizer: also catch use of a function's stack after it has
 # returned (a pointer to a local kept past a longjmp did this once)

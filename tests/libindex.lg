@@ -1,0 +1,8 @@
+; LIBRARY: the library's procedures from LOGOLIB/INDEX.TXT, none loaded
+show memberp "map library
+show memberp "arcsin library
+show memberp "lib.collect library
+show procedurep "map
+show reader
+show allopen
+show first library

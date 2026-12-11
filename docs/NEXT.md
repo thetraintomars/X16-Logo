@@ -455,8 +455,14 @@ moved to a new `src/prims/define.c` in bank 6.
   run. Lesson: every function a FAR wrapper calls, and every wrapper,
   must be noinline (BANKED_ENTRY), or LTO may move code across banks.
 
-**Next (Tim, 2026-12-11):** a way to list the library's procedures
-without loading them.
+**Done 2026-12-11: `LIBRARY`** (Tim chose an index file over reading the
+folder at run time): `lib/LOGOLIB/INDEX.TXT`, made by
+`tools/make_lib_index.py` from each file's name and first comment line
+(helpers LIB.* left out), rebuilt by make when a library file changes
+and committed; `LIBRARY.LG` reads the names with READWORD and puts the
+reader back. The usage lines are there for a later HELP / F1.
+`tests/libindex.lg`. Later, if users add their own library files:
+read the folder instead (needs directory reading in the HAL).
 
 **Step 5 is complete (2026-12-09).** Next, in order:
 1. Step 7 (PLAN §8): editor, SAVE/LOAD, workspace primitives, file
