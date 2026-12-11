@@ -1,6 +1,8 @@
 /* con.c — platform-independent console helpers built on con_putc(). */
 #include "hal/hal.h"
 
+int8_t con_output = -1;   /* see hal.h */
+
 void con_puts(const char *s)
 {
     while (*s)

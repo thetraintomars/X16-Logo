@@ -1,21 +1,43 @@
-/* file.c — reading text files through the KERNAL (one at a time), for
-   the Logo library (LOGOLIB/NAME.LG next to LOGO.PRG). Uses logical
-   file 4; the test build's TEST.LG input uses 2 and 3, and both select
-   their channel per line (CHKIN ... CLRCHN), so they don't interfere. */
+/* file.c — text files through the KERNAL and CMDR-DOS (SD card, or the
+   host filesystem in x16emu): the Logo library (LOGOLIB/NAME.LG), LOAD,
+   SAVE and, later, OPENREAD/OPENWRITE.
+
+   Up to HAL_FILES files are open at once. Handle h uses logical file
+   and secondary address FIRST_LFN + h (4-7) on drive 8; the test build's
+   TEST.LG input and output use 2 and 3, and the drive's command channel
+   is 15. Every read or write selects its channel (CHKIN/CHKOUT ... CLRCHN),
+   so open files never get in each other's way.
+
+   Lines are read up to '\n' or '\r' (either ends a line); written lines
+   end with '\n', so files can be edited on a PC.
+
+   Low RAM: opening, reading and closing run from code bank 7 (BANKED,
+   with the REPL that reads files most), behind small resident wrappers
+   at the end of this file; hal_fputc and hal_feof stay resident, as
+   console output (con_putc) can be sent to a file from any bank. */
 #include <cbm.h>
 
+#include "core/bank.h"
 #include "hal/hal.h"
 
-#define FILE_LFN 4
-#define CMD_LFN 15
+#if defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
+#define BANKED
+#else
+#define BANKED __attribute__((section(".bank7.text"), noinline))
+#endif
 
-static bool file_eof;
+#define FIRST_LFN 4
+#define CMD_LFN   15
+#define DRIVE     8
+
+static bool in_use[HAL_FILES];
+static bool at_eof[HAL_FILES];
 
 /* the drive's status code (00 = OK, 62 = file not found, ...) */
-static uint8_t dos_status(void)
+static BANKED uint8_t dos_status(void)
 {
     cbm_k_setnam("");
-    cbm_k_setlfs(CMD_LFN, 8, 15);
+    cbm_k_setlfs(CMD_LFN, DRIVE, 15);
     if (cbm_k_open())
         return 99;
     cbm_k_chkin(CMD_LFN);
@@ -28,32 +50,52 @@ static uint8_t dos_status(void)
     return code;
 }
 
-bool hal_file_open(const char *name)
+static BANKED int8_t fopen_b(const char *name, bool write)
 {
-    cbm_k_setnam(name);
-    cbm_k_setlfs(FILE_LFN, 8, 4);
-    if (cbm_k_open())
-        return false;
-    if (dos_status() >= 20) {   /* 00-19 are OK messages */
-        cbm_k_close(FILE_LFN);
-        return false;
+    int8_t h = 0;
+    while (h < HAL_FILES && in_use[h])
+        ++h;
+    if (h == HAL_FILES)
+        return -1;   /* all in use */
+    /* writing: "@:" replaces an existing file, ",S,W" opens it to write */
+    char wname[HAL_NAME_MAX + 7];   /* briefly, on the C stack */
+    if (write) {
+        char *p = wname;
+        *p++ = '@';
+        *p++ = ':';
+        for (const char *s = name; *s && p < wname + 2 + HAL_NAME_MAX; ++s)
+            *p++ = *s;
+        for (const char *s = ",S,W"; *s; ++s)
+            *p++ = *s;
+        *p = 0;
+        name = wname;
     }
-    file_eof = false;
-    return true;
+    uint8_t lfn = (uint8_t)(FIRST_LFN + h);
+    cbm_k_setnam(name);
+    cbm_k_setlfs(lfn, DRIVE, lfn);
+    if (cbm_k_open())
+        return -1;
+    if (dos_status() >= 20) {   /* 00-19 are OK messages */
+        cbm_k_close(lfn);
+        return -1;
+    }
+    in_use[h] = true;
+    at_eof[h] = false;
+    return h;
 }
 
-int hal_file_readline(char *buf, uint16_t max)
+static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
 {
-    if (file_eof)
+    if (at_eof[h])
         return -1;
     uint16_t n = 0;
     bool got_line = false;
-    cbm_k_chkin(FILE_LFN);
+    cbm_k_chkin((uint8_t)(FIRST_LFN + h));
     for (;;) {
         uint8_t c = cbm_k_chrin();
         uint8_t st = cbm_k_readst();
         if (st & ~0x40) {             /* error: no byte */
-            file_eof = true;
+            at_eof[h] = true;
             break;
         }
         if (c == '\n' || c == '\r')
@@ -61,7 +103,7 @@ int hal_file_readline(char *buf, uint16_t max)
         else if (n + 1 < max)
             buf[n++] = (char)c;
         if (st & 0x40) {              /* that was the last byte */
-            file_eof = true;
+            at_eof[h] = true;
             break;
         }
         if (got_line)
@@ -69,9 +111,44 @@ int hal_file_readline(char *buf, uint16_t max)
     }
     cbm_k_clrch();
     buf[n] = 0;
-    if (file_eof && n == 0 && !got_line)
+    if (at_eof[h] && n == 0 && !got_line)
         return -1;
     return n;
 }
 
-void hal_file_close(void) { cbm_k_close(FILE_LFN); }
+bool hal_feof(int8_t h) { return at_eof[h]; }
+
+/* CHKOUT makes the drive listen on the file's channel; CIOUT then sends
+   the byte, as CHROUT would, but without passing through CHROUT itself,
+   which x16emu -echo copies to the test log (the file's contents would
+   show up as console output in the emulator tests). */
+bool hal_fputc(int8_t h, char c)
+{
+    cbm_k_chkout((uint8_t)(FIRST_LFN + h));
+    cbm_k_ciout((uint8_t)c);
+    uint8_t st = cbm_k_readst();
+    cbm_k_clrch();
+    return st == 0;
+}
+
+static BANKED void fclose_b(int8_t h)
+{
+    if (h < 0 || h >= HAL_FILES || !in_use[h])
+        return;
+    cbm_k_close((uint8_t)(FIRST_LFN + h));
+    in_use[h] = false;
+}
+
+/* ---- resident entry points (bank.h rule 2) --------------------------- */
+
+__attribute__((noinline)) int8_t hal_fopen(const char *name, bool write)
+{
+    return FAR(BANK_REPL, fopen_b(name, write));
+}
+
+__attribute__((noinline)) int hal_freadline(int8_t h, char *buf, uint16_t max)
+{
+    return FAR(BANK_REPL, freadline_b(h, buf, max));
+}
+
+__attribute__((noinline)) void hal_fclose(int8_t h) { FARV(BANK_REPL, fclose_b(h)); }

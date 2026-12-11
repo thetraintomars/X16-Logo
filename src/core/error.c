@@ -97,6 +97,15 @@ void err_no_value(obj word)
     err_throw();
 }
 
+void err_cant_open(const char *name)
+{
+    err_begin();
+    err_code = 40;
+    err_str("I can't open file ");
+    err_str(name);
+    err_throw();
+}
+
 void err_dont_know(obj word)
 {
     err_begin();

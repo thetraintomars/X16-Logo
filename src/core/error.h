@@ -33,6 +33,7 @@ void err_putc(char c);
 NORETURN void err_simple(uint8_t code, const char *msg);
 NORETURN void err_no_value(obj word);
 NORETURN void err_dont_know(obj word);
+NORETURN void err_cant_open(const char *name);   /* "I can't open file X" */
 NORETURN void err_not_enough(obj procref);
 NORETURN void err_too_many(obj procref);
 NORETURN void err_didnt_output(obj callee, obj caller);

@@ -1,0 +1,38 @@
+; SAVE and LOAD (UCBLogo 6.2.5): SAVE writes what POALL prints, LOAD
+; defines the procedures, runs the other instructions, then STARTUP.
+to sq :n
+output :n * :n ; squares
+end
+to greet :who
+print sentence [hello] :who
+end
+make "v [a b]
+make "w "word
+pprop "pl "k 7
+save "saved.lg
+erall
+show contents
+load "saved.lg
+show contents
+print sq 4
+greet "there
+po "sq
+show :v
+show gprop "pl "k
+; a file with instructions and a STARTUP
+erall
+to mkfile
+make "startup [print "started]
+print "making
+end
+mkfile
+erase "mkfile
+save "boot.lg
+erall
+load "boot.lg
+print "after
+show namep "startup
+; errors
+load "nofile.lg
+print "x
+save [a b]

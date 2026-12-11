@@ -48,13 +48,23 @@ enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
 void    screen_set(uint8_t mode);
 uint8_t screen_get(void);
 
-/* ---- files (read only, one at a time) ---------------------------------
- * Names are relative to the program's directory, upper case, e.g.
- * "LOGOLIB/MAP.LG" (X16: next to LOGO.PRG; host: under $LOGO_FSROOT,
- * default "lib"). */
-bool hal_file_open(const char *name);           /* false if it isn't there */
-int  hal_file_readline(char *buf, uint16_t max); /* like con_readline       */
-void hal_file_close(void);
+/* ---- files ------------------------------------------------------------
+ * Text files, up to HAL_FILES open at once, each reading or writing.
+ * Names are relative to the program's directory, e.g. "LOGOLIB/MAP.LG"
+ * (X16: next to LOGO.PRG, at most HAL_NAME_MAX characters; host: under
+ * $LOGO_FSROOT, default "lib"). Opening to write replaces the file. */
+#define HAL_FILES    4
+#define HAL_NAME_MAX 40
+int8_t hal_fopen(const char *name, bool write);  /* handle, or -1        */
+int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline */
+bool   hal_feof(int8_t h);            /* nothing more to read             */
+bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
+void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */
+
+/* Console output to a file: while con_output is a handle, con_putc (and
+   so PRINT, PO, ...) writes there instead of the screen; -1 is the
+   screen. SAVE and SETWRITE use it. (hal/con.c) */
+extern int8_t con_output;
 
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60

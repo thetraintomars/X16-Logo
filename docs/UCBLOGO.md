@@ -177,5 +177,12 @@ Differences:
   in its library (`ABS`, `FOR`, ... see listing.c) brings our primitive
   back; UCBLogo then says "I don't know how to abs".
 - No `FULLTEXT`.
+- `SAVE` writes the same file as UCBLogo (checked byte for byte).
+  `LOAD` is a library procedure (`lib/LOGOLIB/LOAD.LG`) over the
+  primitive `.LOAD`, which defines a file's procedures as it reads and
+  hands back its other instructions, run once the file is closed (so
+  loading never runs Logo code while reading). So a file's procedures
+  are all defined before any of its instructions run (UCBLogo: in file
+  order), and errors say `in load` ("I can't open file x.lg  in load").
 
 Other differences found by `ucb_compare.sh` are listed in NEXT.md.

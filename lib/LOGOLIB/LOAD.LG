@@ -1,0 +1,10 @@
+; LOAD "file: run a file written by SAVE (or by hand), as UCBLogo does:
+; its procedures are defined, its other instructions run, then STARTUP
+; if that variable has a value. .LOAD (src/core/repl.c) reads the file,
+; defines the procedures and outputs the instructions.
+; The input has an odd name so that a file's own MAKE "FILE still sets
+; a global variable, not LOAD's input.
+to load :load.file
+run .load :load.file
+if namep "startup [run :startup]
+end

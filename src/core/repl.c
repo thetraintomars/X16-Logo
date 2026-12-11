@@ -8,8 +8,9 @@
  * Prompts and the banner appear only when the console is interactive, so
  * piped test input produces clean output.
  *
- * Also the library loader (autoload_impl): the same line reading and
- * TO ... END handling, with input from a file.
+ * Also reading files with the same line reading and TO ... END handling:
+ * the library (autoload_impl, "I don't know how to X") and LOAD
+ * (p_dotload, .LOAD).
  *
  * Runs from code bank BANK_REPL; reader_parse and proc_define are in
  * BANK_FRONT and reached through their resident wrappers (far.c).
@@ -36,7 +37,11 @@
 
 static char line[LINE_MAX];
 static bool interactive;
-static bool from_file;   /* reading a library file (autoload_impl) */
+/* the file being read (read_file), -1 for the console; and whether it
+   is a LOAD (procedures keep their source, aren't buried, nothing is
+   printed) rather than the library */
+static int8_t in_file = -1;
+static bool loading;
 
 /* Source capture for PO and SAVE (parse.h, proc_source): while src_lb is
    set, read_instruction adds the text of every physical line it reads,
@@ -54,8 +59,8 @@ static uint16_t inst_len;
    700 bytes) is inlined here in this bank instead of in low RAM. */
 static __attribute__((noinline)) int get_line(void)
 {
-    return from_file ? hal_file_readline(line, LINE_MAX - 1)
-                     : con_readline(line, LINE_MAX - 1);
+    return in_file >= 0 ? hal_freadline(in_file, line, LINE_MAX - 1)
+                        : con_readline(line, LINE_MAX - 1);
 }
 
 static bool read_instruction(const char *prompt, obj *out)
@@ -63,7 +68,7 @@ static bool read_instruction(const char *prompt, obj *out)
     bool more = false;   /* continuing an instruction from the last line */
     inst_lines = 0;
     for (;;) {
-        if (interactive && !from_file)
+        if (interactive && in_file < 0)
             con_puts(more ? "~ " : prompt);
         int n = get_line();
         if (n >= 0) {
@@ -101,8 +106,9 @@ static void define_procedure(obj toks)
 
     /* the title as typed, if the TO instruction was one physical line
        (otherwise PO rebuilds it); library files keep no source */
+    bool library = in_file >= 0 && !loading;
     obj title = NIL;
-    if (!from_file && inst_lines == 1)
+    if (!library && inst_lines == 1)
         title = str_new(line, inst_len);
     PROTECT(title);
 
@@ -129,7 +135,7 @@ static void define_procedure(obj toks)
     for (obj f = cdr(rest); f != NIL; f = cdr(f))
         lb_add(&fl, car(f));
 
-    if (!from_file)
+    if (!library)
         src_lb = &sl;
     for (;;) {
         obj l;
@@ -153,28 +159,79 @@ static void define_procedure(obj toks)
     formals = fl.head;
     lines = ll.head;
     proc_define(name, formals, lines);
-    if (from_file) {
+    if (library) {
         /* library procedures are buried: kept out of listings */
         obj c = word_canon(name);
         node_set_extra(c, (uint8_t)(node_extra(c) | WF_BURIED));
     } else {
         proc_set_source(word_proc(name), cons(title, sl.head));
-        print_obj(name, false, (putc_fn)con_putc);
-        con_puts(" defined\n");
+        if (in_file < 0) {   /* typed: say so (LOAD is silent, as UCBLogo) */
+            print_obj(name, false, (putc_fn)con_putc);
+            con_puts(" defined\n");
+        }
     }
     UNPROTECT(5);
 }
 
-/* ---- the library ----------------------------------------------------- */
+/* ---- reading files: the library and LOAD ---------------------------- */
+
+/* Read the open file h to its end. TO ... END defines procedures; any
+   other instruction is an error in a library file (so loading one never
+   runs Logo code: it happens in the middle of parsing a line) and is
+   collected for LOAD, which runs them all once the file is read. Errors
+   close the file and pass on. name is for messages. */
+static obj read_file(int8_t h, bool load, const char *name)
+{
+    lbuild run;
+    lb_init(&run);
+    PROTECT(run.head);
+    jmp_buf outer;
+    uint8_t outer_bank = err_bank;
+    memcpy(outer, err_jmp, sizeof outer);
+    if (setjmp(err_jmp)) {
+        hal_fclose(h);
+        in_file = -1;
+        memcpy(err_jmp, outer, sizeof outer);
+        err_bank = outer_bank;
+        /* no bank switch: the outer handler is the REPL, in this bank,
+           which err_throw has already mapped (banked code must not
+           write the bank register, see bank.h) */
+        longjmp(err_jmp, 1);
+    }
+    err_bank = mem_bank_get();
+    in_file = h;
+    loading = load;
+    obj toks = NIL;
+    PROTECT(toks);
+    while (read_instruction("", &toks)) {
+        if (toks == NIL)
+            continue;
+        obj first = car(toks);
+        if (is_word(first) && word_canon(first) == w_to) {
+            define_procedure(toks);
+        } else if (load) {
+            for (obj t = toks; t != NIL; t = cdr(t))
+                lb_add(&run, car(t));   /* one list: RUN runs them in turn */
+        } else {
+            err_begin();
+            err_str(name);
+            err_str(" may only define procedures");
+            err_throw();
+        }
+    }
+    in_file = -1;
+    hal_fclose(h);
+    memcpy(err_jmp, outer, sizeof outer);
+    err_bank = outer_bank;
+    UNPROTECT(2);
+    return run.head;
+}
 
 /* "I don't know how to X": look for LOGOLIB/X.LG (as UCBLogo does), load
-   it and output X's procedure, or NIL. A library file may only define
-   procedures (TO ... END), so loading never runs Logo code: this is
-   called from the parser in the middle of reading a line. The names are
-   buried and the file is closed even if it has an error. */
+   it and output X's procedure, or NIL. Its procedures are buried. */
 BANKED_ENTRY obj autoload_impl(obj word)
 {
-    if (from_file || !is_word(word))
+    if (in_file >= 0 || !is_word(word))
         return NIL;   /* no loads inside loads */
     /* the file name: LOGOLIB/ + the name in upper case + .LG, for names
        of letters, digits and dots only */
@@ -182,12 +239,12 @@ BANKED_ENTRY obj autoload_impl(obj word)
     char *p = name;
     for (const char *d = "LOGOLIB/"; *d; ++d)
         *p++ = *d;
-    char w[WORD_MAX + 1];
-    uint8_t n = word_text(word, w);
+    uint8_t n = word_text(word, txt_a);   /* a shared buffer, not 256
+                                             bytes of C stack */
     if (n == 0 || n > 12)
         return NIL;
     for (uint8_t i = 0; i < n; ++i) {
-        char c = w[i];
+        char c = txt_a[i];
         if (c >= 'a' && c <= 'z')
             c = (char)(c - 32);
         if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.'))
@@ -197,45 +254,25 @@ BANKED_ENTRY obj autoload_impl(obj word)
     for (const char *d = ".LG"; *d; ++d)
         *p++ = *d;
     *p = 0;
-    if (!hal_file_open(name))
+    int8_t h = hal_fopen(name, false);
+    if (h < 0)
         return NIL;
-
-    /* errors inside the file: close it, then pass the error on */
-    jmp_buf outer;
-    uint8_t outer_bank = err_bank;
-    memcpy(outer, err_jmp, sizeof outer);
     PROTECT(word);
-    if (setjmp(err_jmp)) {
-        hal_file_close();
-        from_file = false;
-        memcpy(err_jmp, outer, sizeof outer);
-        err_bank = outer_bank;
-        /* no bank switch: the outer handler is the REPL, in this bank,
-           which err_throw has already mapped (banked code must not
-           write the bank register, see bank.h) */
-        longjmp(err_jmp, 1);
-    }
-    err_bank = mem_bank_get();
-    from_file = true;
-    obj toks;
-    while (read_instruction("", &toks)) {
-        if (toks == NIL)
-            continue;
-        obj first = car(toks);
-        if (!is_word(first) || word_canon(first) != w_to) {
-            err_begin();
-            err_str(name);
-            err_str(" may only define procedures");
-            err_throw();
-        }
-        define_procedure(toks);
-    }
-    from_file = false;
-    hal_file_close();
-    memcpy(err_jmp, outer, sizeof outer);
-    err_bank = outer_bank;
+    read_file(h, false, name);
     UNPROTECT(1);
     return word_proc(word);
+}
+
+/* .LOAD "name: define the file's procedures (keeping their source) and
+   output its other instructions as one list. LOAD (lib/LOGOLIB/LOAD.LG)
+   runs that, then STARTUP. */
+BANKED_ENTRY obj p_dotload(void)
+{
+    char *name = file_name_arg(0);
+    int8_t h = hal_fopen(name, false);
+    if (h < 0)
+        err_cant_open(name);
+    return read_file(h, true, name);
 }
 
 /* ---- READLIST / READWORD ----------------------------------------------
@@ -347,6 +384,7 @@ BANKED_ENTRY void repl_run_impl(void)
                report it. */
             gc_protect_restore(0);
             src_lb = NULL;   /* an error inside TO ... END */
+            con_output = -1;   /* the message goes to the screen */
             if (err_catchable && eval_catch_error()) {
                 err_last = error_list();
                 eval_resume();

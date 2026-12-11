@@ -77,11 +77,11 @@ bool    num_parse_impl(const char *s, uint8_t len, num *out);
 uint8_t num_format_impl(const num *n, char *buf);
 __attribute__((noinline)) bool num_parse(const char *s, uint8_t len, num *out)
 {
-    return FAR(BANK_REPL, num_parse_impl(s, len, out));
+    return FAR(BANK_CONTROL, num_parse_impl(s, len, out));
 }
 __attribute__((noinline)) uint8_t num_format(const num *n, char *buf)
 {
-    return FAR(BANK_REPL, num_format_impl(n, buf));
+    return FAR(BANK_CONTROL, num_format_impl(n, buf));
 }
 
 void print_obj_impl(obj o, bool brackets, putc_fn put);

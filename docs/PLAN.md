@@ -338,7 +338,8 @@ another language (see §11, Forth), and free of GC interactions.
         COPYDEF ERASE ERALL ERPS ERNS ERPLS ERN ERPL PROCEDURES NAMES
         PLISTS CONTENTS PROCEDUREP PRIMITIVEP DEFINEDP`; procedures keep
         their source text (Tim's choice), so PO shows them as typed.
-      - [ ] **7b** `SAVE` / `LOAD` (LOAD runs a file's instructions).
+      - [x] **7b** `SAVE` / `LOAD`: SAVE writes what POALL prints; LOAD
+        defines the procedures, runs the other instructions, then STARTUP.
       - [ ] **7c** File streams: `OPENREAD OPENWRITE SETREAD SETWRITE CLOSE
         EOFP`.
       - [ ] **7e** Friendly errors: infix names, the line after `in proc`,

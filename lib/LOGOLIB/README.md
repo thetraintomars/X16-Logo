@@ -9,7 +9,8 @@ LOGO.PRG; the build copies it there.
 
 Contents: `MAP MAP.SE FILTER FIND REDUCE CROSSMAP CASCADE CASCADE.2
 TRANSFER REMOVE REMDUP COMBINE PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE`,
-and helpers `LIB.COLLECT` and `LIB.WORD`. They follow the UCBLogo
+`LOAD` (over the primitive `.LOAD`), and helpers `LIB.COLLECT` and
+`LIB.WORD`. They follow the UCBLogo
 manual's descriptions; `tests/library.lg` checks them against UCBLogo.
 Variables inside library procedures have dotted names (`map.out`) so a
 template's own variables aren't hidden by them.

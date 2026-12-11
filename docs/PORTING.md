@@ -39,8 +39,10 @@ test/profiling hooks).
    notice the user's interrupt key (`hal_stop_key`).
 4. **A console** (`con_*`): ASCII, `\n` for newline, a line reader for
    the prompt and an unechoed character reader for `READCHAR`.
-5. **Files** (`hal_file_*`): read-only, one at a time, for the Logo
-   library's autoload (`LOGOLIB/NAME.LG`).
+5. **Files** (`hal_fopen` and friends): text files by name, a few open
+   at once, for reading or writing: the Logo library's autoload
+   (`LOGOLIB/NAME.LG`), `LOAD`, `SAVE`. `con_putc` must honour
+   `con_output` (send output to a file while it is set).
 
 ## X16-only machinery you can ignore
 

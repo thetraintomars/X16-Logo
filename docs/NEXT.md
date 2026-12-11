@@ -232,6 +232,26 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Done 2026-12-11: 7b `SAVE` and `LOAD`.** SAVE (listing.c) sends
+POALL into the file (`con_output`, below); the file matches UCBLogo's
+byte for byte (`tests/saveload.lg`). LOAD is `lib/LOGOLIB/LOAD.LG`:
+`run .load :load.file`, then STARTUP; `.LOAD` (repl.c) reads the file
+with the library loader's code (`read_file`): TO defines (keeping the
+source, silently), other instructions are collected and returned.
+Differences in UCBLOGO.md "Workspace".
+- **File HAL redone for 7c:** handles, up to 4 files open, reading or
+  writing (`hal_fopen/freadline/feof/fputc/fclose`; X16 logical files
+  4-7, "@:NAME,S,W" to write). `con_output` sends console output
+  (PRINT, PO, ...) to a file: SAVE now, SETWRITE in 7c; the REPL puts it
+  back on the screen before reporting an error.
+- **Low RAM:** the file routines run from bank 7 behind resident
+  wrappers (only hal_fputc/hal_feof resident); numtext.c (3 KB) moved
+  from bank 7 to bank 9 to make room; the autoloader's 256-byte name
+  buffer on the C stack became txt_a (deepest test C stack 1,042 ->
+  922 bytes). C stack room 1,405 (test build 1,251); banks 7 5.1 KB, 9 5.5 KB, 12 7.2 KB.
+- Test harness: x16emu -echo copies every CHROUT to the log, file
+  writes included, so hal_fputc sends bytes with CIOUT after CHKOUT.
+
 **Done 2026-12-11: 7a workspace primitives** (`src/prims/listing.c`,
 new code bank 12 = BANK_WORKSPACE; `tests/workspace.lg` matches UCBLogo
 apart from the differences in UCBLOGO.md "Workspace").

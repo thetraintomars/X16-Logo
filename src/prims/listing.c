@@ -7,6 +7,7 @@
  *   TEXT DEFINE COPYDEF                procedures as data
  *   PO POALL POPS PONS POPLS POT POTS  printing ("printout")
  *   ERASE ERALL ERPS ERNS ERPLS ERN ERPL
+ *   SAVE                               POALL into a file (LOAD: repl.c)
  *
  * As in UCBLogo:
  * - A contents list is [[procedures] [names] [property lists]]; commands
@@ -24,6 +25,9 @@
 #if defined(HAL_X16)
 #pragma clang section text = ".bank12.text" rodata = ".bank12.rodata"
 #endif
+
+#include <setjmp.h>
+#include <string.h>
 
 #include "core/bank.h"
 #include "core/error.h"
@@ -616,5 +620,37 @@ obj p_erpl(void)
     c = cons(NIL, c);
     erase(cons(NIL, c));
     UNPROTECT(1);
+    return NOVALUE;
+}
+
+/* ---- SAVE ------------------------------------------------------------ */
+
+/* SAVE "name: write what POALL prints (unburied procedures as typed,
+   variables, property lists) to the file, replacing it; LOAD reads it
+   back. An error on the way closes the file and puts the output back
+   on the screen before it is reported. */
+obj p_save(void)
+{
+    char *name = file_name_arg(0);
+    int8_t h = hal_fopen(name, true);
+    if (h < 0)
+        err_cant_open(name);
+    jmp_buf outer;
+    uint8_t outer_bank = err_bank;
+    memcpy(outer, err_jmp, sizeof outer);
+    if (setjmp(err_jmp)) {
+        con_output = -1;
+        hal_fclose(h);
+        memcpy(err_jmp, outer, sizeof outer);
+        err_bank = outer_bank;
+        longjmp(err_jmp, 1);   /* err_throw has mapped the REPL's bank */
+    }
+    err_bank = mem_bank_get();
+    con_output = h;
+    printout(contents(true, true, true), false);
+    con_output = -1;
+    hal_fclose(h);
+    memcpy(err_jmp, outer, sizeof outer);
+    err_bank = outer_bank;
     return NOVALUE;
 }

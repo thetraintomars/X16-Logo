@@ -283,6 +283,8 @@ const struct prim prims[] = {
     WSP("erpls", p_erpls, 0, 0, 0),
     WSP("ern", p_ern, 1, 1, 1),
     WSP("erpl", p_erpl, 1, 1, 1),
+    WSP("save", p_save, 1, 1, 1),
+    REPL(".load", p_dotload, 1, 1, 1),   /* LOAD is lib/LOGOLIB/LOAD.LG */
     LOOP("buried?", p_buriedp, 1, 1, 1),
     PRIM("recycle", p_recycle, 0, 0, 0),
     PRIM("nodes", p_nodes, 0, 0, 0),
@@ -345,6 +347,17 @@ int32_t arg_int(uint8_t i)
     if (!num_of(pargs[i], &n) || !num_to_int(&n, &v))
         err_bad_input(pargs[i]);
     return v;
+}
+
+char *file_name_arg(uint8_t i)
+{
+    obj x = pargs[i];
+    if (!is_word(x))
+        err_bad_input(x);
+    uint8_t n = word_text(x, txt_b);
+    if (n == 0 || n > HAL_NAME_MAX)
+        err_bad_input(x);
+    return txt_b;
 }
 
 uint8_t arg_text(uint8_t i, char *buf)

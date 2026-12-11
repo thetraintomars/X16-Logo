@@ -1,0 +1,20 @@
+sq defined
+greet defined
+[[] [] []]
+[[greet sq] [v w] [pl]]
+16
+hello there
+to sq :n
+output :n * :n ; squares
+end
+
+[a b]
+7
+mkfile defined
+making
+started
+after
+true
+I can't open file nofile.lg  in load
+x
+save doesn't like [a b] as input

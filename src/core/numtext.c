@@ -1,12 +1,12 @@
 /*
- * numtext.c — numbers to and from text. Runs from code bank BANK_REPL:
+ * numtext.c — numbers to and from text. Runs from code bank BANK_CONTROL:
  * they are large (about 3 KB) and only needed when reading or printing
  * numbers, not for arithmetic, so they live outside low RAM. num_parse
  * and num_format in far.c are the resident entry points. The buffers
  * passed in are in low RAM (callers' buffers or the C stack).
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
+#pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"
 #endif
 
 #include <string.h>

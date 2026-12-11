@@ -104,7 +104,13 @@ void hal_shutdown(void)
 }
 
 /* ---- console --------------------------------------------------------- */
-void con_putc(char c) { putchar(c); }
+void con_putc(char c)
+{
+    if (con_output >= 0)   /* SAVE, SETWRITE: to a file instead */
+        hal_fputc(con_output, c);
+    else
+        putchar(c);
+}
 
 int con_getc(void)
 {
@@ -144,22 +150,27 @@ bool con_interactive(void) { return isatty(0); }
 
 /* ---- files ----------------------------------------------------------- */
 
-static FILE *lib_file;
+static FILE *files[HAL_FILES];
 
-bool hal_file_open(const char *name)
+int8_t hal_fopen(const char *name, bool write)
 {
+    int8_t h = 0;
+    while (h < HAL_FILES && files[h])
+        ++h;
+    if (h == HAL_FILES)
+        return -1;
     const char *root = getenv("LOGO_FSROOT");
     char path[512];
     snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
-    lib_file = fopen(path, "r");
-    return lib_file != NULL;
+    files[h] = fopen(path, write ? "w" : "r");
+    return files[h] ? h : -1;
 }
 
-int hal_file_readline(char *buf, uint16_t max)
+int hal_freadline(int8_t h, char *buf, uint16_t max)
 {
     uint16_t n = 0;
     int c;
-    while ((c = fgetc(lib_file)) != EOF && c != '\n')
+    while ((c = fgetc(files[h])) != EOF && c != '\n')
         if (c != '\r' && n + 1 < max)
             buf[n++] = (char)c;
     buf[n] = 0;
@@ -168,10 +179,23 @@ int hal_file_readline(char *buf, uint16_t max)
     return n;
 }
 
-void hal_file_close(void)
+bool hal_feof(int8_t h)
 {
-    fclose(lib_file);
-    lib_file = NULL;
+    int c = fgetc(files[h]);
+    if (c == EOF)
+        return true;
+    ungetc(c, files[h]);
+    return false;
+}
+
+bool hal_fputc(int8_t h, char c) { return fputc(c, files[h]) != EOF; }
+
+void hal_fclose(int8_t h)
+{
+    if (h < 0 || h >= HAL_FILES || !files[h])
+        return;
+    fclose(files[h]);
+    files[h] = NULL;
 }
 
 /* ---- timing ---------------------------------------------------------- */
