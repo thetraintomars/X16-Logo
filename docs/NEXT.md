@@ -562,8 +562,8 @@ read the folder instead (needs directory reading in the HAL).
 - [x] STOP key (`make run`): `forever [make "x 1]`, then Ctrl+C (or
       Pause/Break) prints `Stopping...` and returns to the prompt.
       Confirmed by Tim 2026-12-09.
-- [ ] `MORE` at the keyboard: `more print primitives`, Space, Return,
-      STOP.
+- [x] `MORE` at the keyboard: `more print primitives`, Space, Return,
+      STOP. Confirmed by Tim 2026-12-11.
 - [ ] `DIR`, `FILES`, `DIRS` on a real SD card, with a pattern and a
       folder: does CMDR-DOS on the card list as x16emu's host folder does?
 - [ ] Six files open at once on a real SD card (after Step 7, with the
