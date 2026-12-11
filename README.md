@@ -71,7 +71,8 @@ end
 **The Logo library** is loaded the first time a program uses one of its
 procedures (from `LOGOLIB/` next to `LOGO.PRG`; it costs nothing until
 then): `MAP MAP.SE FILTER FIND REDUCE CROSSMAP CASCADE CASCADE.2 TRANSFER
-REMOVE REMDUP COMBINE PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE`.
+REMOVE REMDUP COMBINE PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, and (ours)
+`ARCSIN ARCCOS` (degrees, like `SIN` and `COS`).
 
 [examples/](examples/) has Graham Hutton's minimax tic-tac-toe (from
 *Programming in Haskell*, written independently in Logo), plain and with

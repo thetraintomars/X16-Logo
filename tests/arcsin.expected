@@ -1,0 +1,15 @@
+-1 -90 180
+-0.5 -30 120
+0 0 90
+0.5 30 60
+0.70710678 45 45
+0.9999 89.1896 0.810359
+1 90 0
+0.3
+-0.8
+30
+arcsin doesn't like 1.5 as input
+arccos doesn't like -2 as input
+arcsin doesn't like x as input
+[35 arcsin doesn't like 7 as input [] []]
+[]

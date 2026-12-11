@@ -1,0 +1,12 @@
+; ARCSIN v: the angle, in degrees (-90 to 90), whose sine is v (-1 to 1).
+; The angle of the point (sqrt(1 - v^2), v), from the two-input ARCTAN:
+; no division, so v = 1 and -1 are exact; (1 - v)(1 + v) rather than
+; 1 - v*v keeps the precision of single floats near 1 and -1.
+; Not in UCBLogo; RADARCTAN gives radians the same way.
+to arcsin :arcsin.v
+if not number? :arcsin.v ~
+  [(throw "error (se "arcsin [doesn't like] :arcsin.v [as input]))]
+if or (:arcsin.v < -1) (:arcsin.v > 1) ~
+  [(throw "error (se "arcsin [doesn't like] :arcsin.v [as input]))]
+output (arctan sqrt (1 - :arcsin.v) * (1 + :arcsin.v) :arcsin.v)
+end

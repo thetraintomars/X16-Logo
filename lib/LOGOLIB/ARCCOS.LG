@@ -1,0 +1,10 @@
+; ARCCOS v: the angle, in degrees (0 to 180), whose cosine is v (-1 to 1).
+; The angle of the point (v, sqrt(1 - v^2)); see ARCSIN.LG.
+; Not in UCBLogo.
+to arccos :arccos.v
+if not number? :arccos.v ~
+  [(throw "error (se "arccos [doesn't like] :arccos.v [as input]))]
+if or (:arccos.v < -1) (:arccos.v > 1) ~
+  [(throw "error (se "arccos [doesn't like] :arccos.v [as input]))]
+output (arctan :arccos.v sqrt (1 - :arccos.v) * (1 + :arccos.v))
+end

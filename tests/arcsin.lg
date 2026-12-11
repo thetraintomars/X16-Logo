@@ -1,0 +1,12 @@
+; ARCSIN and ARCCOS (library): degrees, exact at the ends of -1..1
+foreach [-1 -0.5 0 0.5 0.70710678 0.9999 1] [print (se ? arcsin ? arccos ?)]
+print sin arcsin 0.3
+print cos arccos -0.8
+rt arcsin 0.5
+print heading
+print arcsin 1.5
+print arccos -2
+print arcsin "x
+catch "error [ignore arcsin 7]
+show error
+show procedures
