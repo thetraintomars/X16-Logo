@@ -200,7 +200,7 @@ void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
    the data port read with auto-increment or -decrement, far faster than
    gfx_read for each pixel. */
 uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want);
-/* The mouse (MOUSEPOS BUTTONP BUTTON CLICKPOS: prims/mouse.c). The first
+/* The mouse (MOUSEPOS BUTTONP BUTTON CLICKPOS: prims/input.c). The first
    call turns it on; until then nothing is shown. x, y: the pointer's
    pixel on the graphics screen (0..width-1, 0..height-1); buttons: held
    now (bit 0 left, 1 right, 2 middle); click: the button of the last
@@ -218,6 +218,15 @@ struct hal_mouse {
     int16_t cx, cy;
 };
 void mouse_get(struct hal_mouse *m, bool take_click);
+
+/* Joystick n (JOYSTICK: prims/input.c): 0 is the keyboard (the X16
+   KERNAL's mapping), 1-4 SNES-style controllers. False if none is
+   connected; else *held has a bit set for each button held:
+   bit 0 right, 1 left, 2 down, 3 up, 4 start, 5 select, 6 Y, 7 B,
+   8 R, 9 L, 10 X, 11 A (the KERNAL's order, made active-high).
+   X16: the KERNAL's JOYSTICK_GET (its interrupt reads the controllers);
+   code bank 13. Host: LOGO_JOY="n held" for one connected joystick. */
+bool joy_get(uint8_t n, uint16_t *held);
 
 /* Adler-style checksum of every pixel in row order (s1 = sum of pixels,
    s2 = sum of the running s1, both mod 2^16; result s2 << 16 | s1).

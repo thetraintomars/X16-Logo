@@ -1,0 +1,13 @@
+; joysticks: none connected in the tests (the keyboard's, 0, counts as
+; connected only once a key is used), so [] and false
+show joystick 0
+show joystick 1
+print joystickp 1
+print joystick? 4
+print memberp "left joystick 1
+; inputs
+joystick 5
+joystick -1
+joystick "a
+joystickp []
+show (joystick)

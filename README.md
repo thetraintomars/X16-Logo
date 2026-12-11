@@ -34,7 +34,10 @@ colour), `FILLED colour [instructions]` (runs the instructions, then fills the s
 the turtle went round in the colour and outlines it in the pen colour),
 `LABEL text` (writes the text at the turtle in the pen colour with
 the X16's 8×8 font), the mouse (`MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`,
-`BUTTON`; the pointer appears when one is first used), and the screen
+`BUTTON`; the pointer appears when one is first used), joysticks
+(`JOYSTICK n` outputs the buttons held, e.g. `[up a]`; `JOYSTICKP n`; 0 is
+the keyboard, 1–4 controllers; `make run RUN_FLAGS=-joy1` puts a game
+controller on 1 in the emulator), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions

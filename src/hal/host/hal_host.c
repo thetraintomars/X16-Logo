@@ -384,6 +384,16 @@ void mouse_get(struct hal_mouse *m, bool take_click)
         ms.click = 0;
 }
 
+bool joy_get(uint8_t n, uint16_t *held)
+{
+    const char *e = getenv("LOGO_JOY");   /* "n held": one joystick */
+    int jn, h;
+    if (!e || sscanf(e, "%d %d", &jn, &h) != 2 || jn != n)
+        return false;
+    *held = (uint16_t)(h & 0xFFF);
+    return true;
+}
+
 uint32_t gfx_checksum(void)
 {
     uint16_t s1 = 0, s2 = 0;

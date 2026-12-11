@@ -292,6 +292,16 @@ the pointer only appears once a mouse primitive is used; before any
 press, CLICKPOS is where the pointer started. Not yet: `BUTTONACT`
 (Step 9's event handlers).
 
+### Joysticks (2026-12-11)
+
+Ours; UCBLogo has none. `JOYSTICK n` (0-4) outputs the buttons held as
+a list in the order `[up down left right a b x y l r select start]`
+(empty if none, or nothing connected); `JOYSTICKP n` / `JOYSTICK? n`
+whether one is connected. 0 is the X16 KERNAL's keyboard joystick
+(arrows; X or left Ctrl A; Z or left Alt B; S X; A Y; D L; C R; Return
+Start; left Shift Select), which counts as connected once a key is
+used; 1-4 are the SNES-style controller ports.
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

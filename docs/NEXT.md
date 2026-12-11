@@ -490,8 +490,8 @@ Differences from UCBLogo: docs/UCBLOGO.md "FILLED".
 - **Found:** our `AND` and `OR` don't take instruction lists, which
   UCBLogo runs lazily (`or [true] [1 / 0]`). For the backlog.
 
-**Done 2026-12-11: the mouse** (8b; `src/prims/mouse.c`,
-`src/hal/x16/mouse.c`, both bank 13; `tests/mouse.lg`). `MOUSEPOS
+**Done 2026-12-11: the mouse** (8b; `src/prims/input.c`,
+`src/hal/x16/input.c`, both bank 13; `tests/mouse.lg`). `MOUSEPOS
 CLICKPOS BUTTONP BUTTON? BUTTON`. The first one used installs our
 interrupt (the sound queue's, sndirq.s) and calls the KERNAL's
 mouse_config(1, 40, 30); the interrupt's new `mouse_tick` calls the
@@ -518,6 +518,26 @@ centre, where the X16's starts). Resident cost 127 bytes.
   the pointer hides in the editor and comes back; BYE hides it.
   Example: `forever [if buttonp [setpos mousepos]]` draws with the
   mouse.
+
+Tim confirmed the mouse on the trackpad (moving, left button, drawing
+with `forever [if buttonp [setpos mousepos]]`).
+
+**Done 2026-12-11: joysticks** (8b; `src/prims/input.c`,
+`src/hal/x16/input.c`, bank 13; `tests/joystick.lg`). `JOYSTICK n`
+(buttons held, as a list of words), `JOYSTICKP n` / `JOYSTICK? n`.
+Ours (UCBLogo has none); 0 is the KERNAL's keyboard joystick, 1-4 the
+controller ports; the KERNAL reads them in its interrupt (only $9F01
+port pins and its own variables: nothing of ours). `make run
+RUN_FLAGS=-joy1` puts a game controller (Tim: the Xbox controller) on
+joystick 1 in x16emu. The tests see none connected (as the host).
+Bank 13 is nearly full (7,691 of 8,188); resident 98 bytes (the KERNAL
+call), C stack room 1,295.
+- **To try:** `forever [show joystick 1 wait 10]` with the controller;
+  then 0 with the keyboard keys. Which physical button shows which
+  name (the emulator maps by position, SNES layout). **Watch for:** the
+  keyboard joystick's keys also go to Logo's keyboard buffer, so after
+  STOP they may appear at the prompt (arrows recalling history). If
+  that's a nuisance, empty the buffer when a program stops.
 
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
