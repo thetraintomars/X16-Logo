@@ -282,6 +282,16 @@ library procedure (lib/LOGOLIB/FILLED.LG) around the primitives
 In WRAP mode the points are before wrapping, so a shape that crosses an
 edge is one shape, clipped.
 
+### The mouse (2026-12-11)
+
+`MOUSEPOS CLICKPOS BUTTONP BUTTON? BUTTON` as UCBLogo's help: turtle
+coordinates; BUTTON outputs the button of the last press since the last
+BUTTON (1 left, 2 right, 3 middle) or 0. Ours: the whole screen is the
+graphics window (UCBLogo keeps the last position inside its window);
+the pointer only appears once a mouse primitive is used; before any
+press, CLICKPOS is where the pointer started. Not yet: `BUTTONACT`
+(Step 9's event handlers).
+
 ### Disk listings (2026-12-11)
 
 `DIR FILES DIRS` are ours (UCBLogo has none; MSWLogo has DIR and

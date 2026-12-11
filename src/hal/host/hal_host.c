@@ -362,6 +362,28 @@ uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want)
     }
 }
 
+void mouse_get(struct hal_mouse *m, bool take_click)
+{
+    static bool started;
+    static struct hal_mouse ms = {GFX_WIDTH / 2 - 1, GFX_HEIGHT / 2 - 1, 0, 0, 0, 0};
+    if (!started) {   /* where the X16's pointer starts, unless LOGO_MOUSE */
+        started = true;
+        const char *e = getenv("LOGO_MOUSE");
+        int x, y, b = 0;
+        if (e && sscanf(e, "%d %d %d", &x, &y, &b) >= 2) {
+            ms.x = (int16_t)x;
+            ms.y = (int16_t)y;
+            ms.buttons = (uint8_t)(b & 7);
+        }
+        ms.cx = ms.x;
+        ms.cy = ms.y;
+        ms.click = ms.buttons & 1 ? 1 : ms.buttons & 2 ? 2 : ms.buttons & 4 ? 3 : 0;
+    }
+    *m = ms;
+    if (take_click)
+        ms.click = 0;
+}
+
 uint32_t gfx_checksum(void)
 {
     uint16_t s1 = 0, s2 = 0;

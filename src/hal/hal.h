@@ -200,6 +200,25 @@ void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
    the data port read with auto-increment or -decrement, far faster than
    gfx_read for each pixel. */
 uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want);
+/* The mouse (MOUSEPOS BUTTONP BUTTON CLICKPOS: prims/mouse.c). The first
+   call turns it on; until then nothing is shown. x, y: the pointer's
+   pixel on the graphics screen (0..width-1, 0..height-1); buttons: held
+   now (bit 0 left, 1 right, 2 middle); click: the button of the last
+   press (1 left, 2 right, 3 middle; 0 none), taken (set back to 0) if
+   take_click; cx, cy: where that press was (where the pointer started,
+   before any). Presses are noticed between calls, however far apart.
+   X16: the KERNAL's pointer (sprite 0, image at VRAM $13000), sampled
+   60 times a second by our interrupt (sndirq.s); code bank 13.
+   Host: a mouse that doesn't move, from LOGO_MOUSE="x y buttons"
+   (default the centre, as the X16's pointer starts; buttons also make
+   one click there). */
+struct hal_mouse {
+    int16_t x, y;
+    uint8_t buttons, click;
+    int16_t cx, cy;
+};
+void mouse_get(struct hal_mouse *m, bool take_click);
+
 /* Adler-style checksum of every pixel in row order (s1 = sum of pixels,
    s2 = sum of the running s1, both mod 2^16; result s2 << 16 | s1).
    0 for a blank (all colour 0) screen. Used by the tests. */

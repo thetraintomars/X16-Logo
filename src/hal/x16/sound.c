@@ -3,6 +3,8 @@
  * primitives) or through FARV, so it lives there (sndbank.c); the
  * background queue's interrupt is sndirq.s.
  */
+#include <cx16.h>
+
 #include "core/bank.h"
 #include "hal/hal.h"
 #include "sound.h"
@@ -16,9 +18,18 @@ uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
 uint32_t snd_checksum(void) { return 0; }
 #endif
 
+__attribute__((noinline)) void mouse_start(void)
+{
+    FARV(BANK_SOUND, mouse_start_x16());
+}
+
 /* noinline: a FAR wrapper (bank.h rule 2), so it stays out of main */
 __attribute__((noinline)) void snd_shutdown_x16(void)
 {
+    if (ms_on) {   /* hide the pointer, before the interrupt goes */
+        ms_on = 0;
+        cx16_k_mouse_config(0, 0, 0);
+    }
     if (snd_irq_on)
         snd_irq_remove();
     FARV(BANK_SOUND, snd_all_off());

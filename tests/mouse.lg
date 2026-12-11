@@ -1,0 +1,15 @@
+; the mouse: no one moves it in the tests, so it is where the X16's
+; pointer starts (pixel 159, 119: turtle coordinates [-1 1]), no buttons
+show mousepos
+show clickpos
+print buttonp
+print button?
+print button
+; inputs
+mousepos 1
+show (button 1)
+; the turtle (now sprite 1, beside the pointer) still works
+cs fd 50 rt 90 fd 20
+show pos
+show mousepos
+ht

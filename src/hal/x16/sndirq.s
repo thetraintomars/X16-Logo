@@ -16,6 +16,10 @@
 ;  - the queue and the handler's variables are in "golden RAM" $0400-
 ;    $045A (free on the X16; listed in src/core/memmap.h).
 ;
+; The same handler samples the mouse (MOUSEPOS, BUTTON, CLICKPOS), once
+; mouse_start (sndbank.c) has turned ms_on on, so presses between the
+; Logo program's looks aren't lost: see mouse_tick.
+;
 ; The queue (written by sound.c) is a ring of 16 notes in separate byte
 ; arrays: PSG frequency word (lo/hi), PSG register 2 (speakers + volume;
 ; 0 for a rest) and length in ticks (lo/hi, >= 1). C adds at bgq_tail,
@@ -27,7 +31,7 @@
 ; The handler may interrupt the main program in the middle of a VERA
 ; access, so it saves VERA's CTRL and data port 0's address, uses port
 ; 0, and puts both back. It uses only A and X, which the KERNAL saved
-; before jumping through CINV.
+; before jumping through CINV (mouse_tick also uses Y, and saves it).
 
 VERA_ADDR_L = $9F20
 VERA_ADDR_M = $9F21
@@ -58,6 +62,19 @@ save_ctrl = $0457               ; VERA state while the handler runs
 save_l    = $0458
 save_m    = $0459
 save_h    = $045A
+
+; the mouse (golden RAM; src/core/memmap.h, sound.h)
+        .globl ms_on, ms_x, ms_y, ms_b, ms_click, ms_cx, ms_cy
+ms_on     = $0470               ; 1: sample the mouse each VSYNC
+ms_x      = $0471               ; [2] position in pixels
+ms_y      = $0473               ; [2]
+ms_b      = $0475               ; buttons held
+ms_prev   = $0476               ; buttons held at the last VSYNC
+ms_click  = $0477               ; last press: 1 left, 2 right, 3 middle
+ms_cx     = $0478               ; [2] where it was
+ms_cy     = $047A               ; [2]
+MOUSE_GET = $FF6B               ; KERNAL: X = zero-page address for x, y
+R0        = $02                 ; KERNAL r0-r1, where MOUSE_GET puts them
 
 ; ---- resident -------------------------------------------------------
 
@@ -100,6 +117,8 @@ snd_irq_install:
         stz bg_ticks
         stz bg_ticks+1
         stz bg_busy
+        stz ms_prev
+        stz ms_click
         lda CINV
         sta old_vec
         lda CINV+1
@@ -139,13 +158,72 @@ vera_restore:
         sta VERA_CTRL           ; the caller's ADDRSEL/DCSEL back
         rts
 
-; One interrupt: on VSYNC, count down the note playing; when it ends,
-; start the next queued note, or silence voice 1 if the queue is empty.
+; Sample the mouse: position and buttons into ms_x/ms_y/ms_b, and a
+; new press (a button down now that wasn't last time) into ms_click with
+; its position. MOUSE_GET writes x and y to zero page r0-r1 ($02-$05),
+; which the interrupted program may be using, so they are saved on the
+; stack and put back. (The KERNAL's own interrupt code does the same
+; around its MOUSE_GET. It sets the interrupt flag and maps RAM bank 0
+; while it runs, then puts our bank back.) Uses A and X; saves Y.
+mouse_tick:
+        phy
+        ldy #3
+1:      lda R0,y                ; save r0-r1
+        pha
+        dey
+        bpl 1b
+        ldx #R0
+        jsr MOUSE_GET           ; A = buttons (X = wheel, unused)
+        and #7                  ; left, right, middle
+        sta ms_b
+        lda R0                  ; position
+        sta ms_x
+        lda R0+1
+        sta ms_x+1
+        lda R0+2
+        sta ms_y
+        lda R0+3
+        sta ms_y+1
+        ldy #0
+2:      pla                     ; r0-r1 back
+        sta R0,y
+        iny
+        cpy #4
+        bne 2b
+        lda ms_prev             ; pressed since last time?
+        eor #$FF
+        and ms_b
+        beq 5f
+        ldx #1                  ; which: left (bit 0) first, then right,
+3:      lsr                     ; then middle
+        bcs 4f
+        inx
+        bra 3b
+4:      stx ms_click
+        lda ms_x                ; and where
+        sta ms_cx
+        lda ms_x+1
+        sta ms_cx+1
+        lda ms_y
+        sta ms_cy
+        lda ms_y+1
+        sta ms_cy+1
+5:      lda ms_b
+        sta ms_prev
+        ply
+        rts
+
+; One interrupt: on VSYNC, sample the mouse if it's on, count down the
+; note playing; when it ends, start the next queued note, or silence
+; voice 1 if the queue is empty.
 bg_tick:
         lda VERA_ISR
         and #1                  ; VSYNC?
         beq done                ; another interrupt: nothing to count
-        lda bg_ticks
+        lda ms_on
+        beq 1f
+        jsr mouse_tick
+1:      lda bg_ticks
         ora bg_ticks+1
         beq next                ; nothing playing: try the queue
         lda bg_ticks            ; bg_ticks -= 1

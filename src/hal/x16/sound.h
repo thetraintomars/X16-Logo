@@ -20,6 +20,15 @@ void snd_irq_remove(void);       /* resident */
 
 void snd_all_off(void);          /* code bank 11 */
 
+/* the mouse, sampled by the same interrupt once mouse_start (sndbank.c)
+   has turned it on (golden RAM, sndirq.s): position in pixels, buttons
+   held (bit 0 left, 1 right, 2 middle), and the last press: which
+   button (1 left, 2 right, 3 middle; BUTTON clears it) and where */
+extern volatile uint8_t ms_on, ms_b, ms_click;
+extern volatile uint16_t ms_x, ms_y, ms_cx, ms_cy;
+void mouse_start_x16(void);      /* code bank 11 */
+void mouse_start(void);          /* resident: FARV to it */
+
 #if defined(LOGO_TEST_FILE)
 extern uint16_t snd_sum1, snd_sum2;
 void snd_sum_regs(uint8_t voice, uint8_t first, uint8_t n);   /* checksum */

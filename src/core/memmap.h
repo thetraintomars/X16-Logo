@@ -6,6 +6,7 @@
    $0400-$045A  background sound queue and its interrupt's variables
                 (src/hal/x16/sndirq.s)
    $0460-$046A  registers saved around ROM audio calls (fm.s)
+   $0470-$047B  the mouse as the interrupt last saw it (sndirq.s)
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;

@@ -7,6 +7,8 @@
 #pragma clang section text = ".bank11.text" rodata = ".bank11.rodata"
 #endif
 
+#include <cx16.h>
+
 #include "core/memmap.h"
 #include "hal/hal.h"
 #include "sound.h"
@@ -75,6 +77,29 @@ bool snd_bg_add(uint16_t hz, uint16_t ticks)
     bgq_th[t] = (uint8_t)(ticks >> 8);
     bgq_tail = next;   /* last: the entry is complete */
     return true;
+}
+
+/* The mouse's start (the first mouse primitive; mouse.c through
+   mouse_start in sound.c): the interrupt in (it samples the mouse), the
+   KERNAL's pointer shown for the 320x240 screen (40x30 cells of 8 pixels;
+   it starts in the middle), and one sample now so the first look has
+   one. noinline: reached through FARV (bank.h). */
+__attribute__((noinline)) void mouse_start_x16(void)
+{
+    if (!snd_irq_on) {
+        snd_irq_install();
+        snd_irq_on = true;
+    }
+    cx16_k_mouse_config(1, 40, 30);
+    mouse_pos_t p;
+    uint8_t b = cx16_k_mouse_get(&p) & 7;
+    __asm__ volatile("sei");
+    ms_x = ms_cx = (uint16_t)p.x;
+    ms_y = ms_cy = (uint16_t)p.y;
+    ms_b = b;
+    ms_click = 0;
+    ms_on = 1;
+    __asm__ volatile("cli");
 }
 
 bool snd_bg_busy(void) { return snd_irq_on && (bgq_head != bgq_tail || bg_busy); }

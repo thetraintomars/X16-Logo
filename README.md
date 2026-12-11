@@ -33,7 +33,8 @@ the area around the turtle in the pen colour, up to any line of another
 colour), `FILLED colour [instructions]` (runs the instructions, then fills the shape
 the turtle went round in the colour and outlines it in the pen colour),
 `LABEL text` (writes the text at the turtle in the pen colour with
-the X16's 8×8 font), and the screen
+the X16's 8×8 font), the mouse (`MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`,
+`BUTTON`; the pointer appears when one is first used), and the screen
 layouts `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`. Logo starts with the
 text screen; the first turtle command splits it (graphics above, five text
 lines below). The screen is 320×240 with the origin in the middle; positions

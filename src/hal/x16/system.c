@@ -2,6 +2,7 @@
 #include <cbm.h>
 #include <cx16.h>
 
+#include "sound.h"
 #include "hal/hal.h"
 #include "vera.h"
 
@@ -18,6 +19,7 @@ void con_test_open(void);
 void hal_init(void)
 {
     saved_bank = RAM_BANK;
+    ms_on = 0;   /* golden RAM isn't cleared: the mouse is off until used */
 
     /* KERNAL screen mode $80: 320x240 @ 256-colour bitmap on layer 0
        (VRAM $00000) with a 40x30 text layer on top (layer 1). */

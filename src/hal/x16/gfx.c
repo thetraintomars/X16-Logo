@@ -118,7 +118,7 @@ uint32_t gfx_checksum(void)
 
 /* ---- turtle sprite --------------------------------------------------- */
 
-#define TURTLE_SPRITE 0
+#define TURTLE_SPRITE 1   /* sprite 0 is the KERNAL's mouse pointer */
 
 /* 16x16 arrow pointing up; '#' = body colour, '+' = outline, '.' = clear */
 static const char turtle_img[16][17] = {

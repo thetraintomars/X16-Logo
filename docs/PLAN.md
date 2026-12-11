@@ -152,7 +152,8 @@ another language (see §11, Forth), and free of GC interactions.
 - Lines via the **VERA FX line helper**; software Bresenham fallback for
   `PENREVERSE` (XOR needs read-modify-write).
 - **Turtle = hardware sprite**, 32–36 pre-rendered headings in free VRAM
-  (`$13000–$1AFFF`). No erase/redraw. Multiple turtles possible later (128 sprites).
+  (`$18400–$195FF`, sprite 1: sprite 0 and `$13000` are the KERNAL's mouse
+  pointer). No erase/redraw. Multiple turtles possible later (128 sprites).
 - Turtle state in 16.16 fixed point with a sine table.
 - `FILL` (scanline flood fill, stack in banked RAM), `LABEL` (ROM charset),
   `WRAP`/`WINDOW`/`FENCE`, `SETPC`/`SETBG` with 256-colour palette.
@@ -369,8 +370,8 @@ another language (see §11, Forth), and free of GC interactions.
       - After Step 7 (2026-12-11, Tim): code bank 13 (BANK_GRAPHICS2,
         empty, for Step 8's FILL and LABEL); minimum RAM 240 KB.
 - [ ] **Step 8 — Extras.** Checkpoints (proposed 2026-12-11): 8a
-      `FILL`, `LABEL` and `FILLED` (bank 13; done 2026-12-11); 8b mouse and joystick (recheck the
-      KERNAL interrupt and llvm-mos registers, NEXT.md); 8c multiple
+      `FILL`, `LABEL` and `FILLED` (bank 13; done 2026-12-11); 8b mouse
+      (done 2026-12-11) and joystick (to discuss: Tim's Mac); 8c multiple
       turtles; 8d 640x480 4-colour mode; 8e ROM cartridge; then wrap-up
       and audit (with Tim's "make every command fail" checks). `FILL`, `LABEL`, multiple turtles, mouse/joystick,
       640×480 4-colour graphics mode, ROM cartridge build.

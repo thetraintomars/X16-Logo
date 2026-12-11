@@ -490,6 +490,35 @@ Differences from UCBLogo: docs/UCBLOGO.md "FILLED".
 - **Found:** our `AND` and `OR` don't take instruction lists, which
   UCBLogo runs lazily (`or [true] [1 / 0]`). For the backlog.
 
+**Done 2026-12-11: the mouse** (8b; `src/prims/mouse.c`,
+`src/hal/x16/mouse.c`, both bank 13; `tests/mouse.lg`). `MOUSEPOS
+CLICKPOS BUTTONP BUTTON? BUTTON`. The first one used installs our
+interrupt (the sound queue's, sndirq.s) and calls the KERNAL's
+mouse_config(1, 40, 30); the interrupt's new `mouse_tick` calls the
+KERNAL's mouse_get every VSYNC and keeps the position, the buttons and
+the last press (and where) in golden RAM $0470, so clicks between the
+program's looks aren't lost. The pointer is the KERNAL's sprite 0 with
+its image at VRAM $13000, so the turtle moved to sprite 1 and its
+images to $18400. The editor turns sprites off, so the pointer hides
+there. Host: a still mouse from LOGO_MOUSE="x y buttons" (default the
+centre, where the X16's starts). Resident cost 127 bytes.
+- **KERNAL interrupt vs llvm-mos's registers, rechecked (x16-rom r49
+  source):** the KERNAL's interrupt mouse code (mouse_scan,
+  mouse_update_position, sprite_set_position) uses only r0-r1 ($02-
+  $05), pushed and popped around it; our callee-saved $0E-$17 (r6-r11)
+  aren't touched. mouse_tick saves r0-r1 around its own mouse_get too.
+- **Found:** golden RAM isn't cleared at start-up, so `ms_on` began as
+  garbage and the mouse was never started (MOUSEPOS gave [1755 5435]);
+  hal_init clears it now.
+- **To try with a real mouse** (Tim is on a trackpad 2026-12-17..28;
+  checked in x16emu only at the start position): moving gives MOUSEPOS
+  in turtle coordinates; a left click makes BUTTON 1 once, then 0;
+  right click 2; middle 3; BUTTONP true while held; CLICKPOS where the
+  click was; a quick click inside a long drawing still shows in BUTTON;
+  the pointer hides in the editor and comes back; BYE hides it.
+  Example: `forever [if buttonp [setpos mousepos]]` draws with the
+  mouse.
+
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
 the 640x480 4-colour mode needs), **bitmap fills** (needs picture
