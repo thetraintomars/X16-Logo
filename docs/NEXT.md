@@ -558,6 +558,35 @@ Still to test by hand: the Xbox/Switch controllers (`make run
 RUN_FLAGS=-joy1`, which button shows which name), the real-mouse list
 above (after Dec 28).
 
+**To return to soon (Tim, 2026-12-11): drawing without the turtle.**
+Tim asked whether there is a line primitive independent of the turtle
+(Bresenham x1 y1 to x2 y2) and whether FILL is independent of it.
+- *As built:* the HAL has turtle-free `gfx_line(x0, y0, x1, y1, colour)`
+  (Bresenham, clipped; `src/hal/hal.h`, `src/hal/x16/gfx.c` `m0_line`)
+  and `gfx_plot`, `gfx_read`, `gfx_span`, `gfx_scan`. Logo has no
+  command for them: lines come only from turtle moves
+  (`PU SETXY x1 y1 PD SETXY x2 y2`, through `turtle.c` wrapped_line /
+  clipped_line, which apply the pen and WRAP/WINDOW/FENCE).
+- *FILL:* the algorithm in `src/prims/fill.c` (row-at-a-time flood,
+  pending pixels on the evaluator stack) needs only a seed pixel and
+  a colour; the command `p_fill` takes both from the turtle (its pixel
+  via `turtle_pixel`, the pen colour), as UCBLogo. `FILLED` and `LABEL`
+  also use the turtle.
+- *Proposed (not yet agreed):* `LINE x1 y1 x2 y2` (optional colour,
+  else the pen colour), `SETPIXEL x y colour`, `PIXEL x y` (outputs
+  the colour), `FILLAT x y colour` — thin wrappers over the HAL; split
+  p_fill into a seed+colour routine the turtle FILL and FILLAT share.
+  None of these are in UCBLogo (note in UCBLOGO.md if added).
+- *To decide with Tim:* screen pixels (0-319 / 0-239, y down; carries
+  straight to 640x480 and suits Step 9 games and tiles) or turtle
+  coordinates (origin centre, y up; consistent with SETXY). Possibly
+  both (e.g. a mode, or `.`-prefixed pixel versions). Whether they
+  obey WRAP/WINDOW/FENCE (suggest: no, just clip).
+- *Where:* banks 4 and 13 are nearly full: this goes in the new bank 14
+  with 8c, or as an extra checkpoint after it. Tests: host golden tests
+  with screen checksums (same Bresenham walk on host and X16), and the
+  usual make-every-command-fail error checks.
+
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
 the 640x480 4-colour mode needs), **bitmap fills** (needs picture
