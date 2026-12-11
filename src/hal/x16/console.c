@@ -204,6 +204,17 @@ bool hal_stop_key(void)
 }
 
 #if !defined(LOGO_TEST_FILE)
+int con_getc_wait(uint16_t ticks)
+{
+    int c;
+    while ((c = con_poll()) < 0) {
+        if (!ticks--)
+            return CON_TIMEOUT;
+        waitvsync();
+    }
+    return c;
+}
+
 int con_getc(void)
 {
     int c;
@@ -223,6 +234,13 @@ static bool test_eof;
 
 /* READCHAR reads the test file a character at a time, as UCBLogo reads
    its input stream: what follows on the line is read as instructions */
+/* the next character of TEST.LG comes at once: no waiting */
+int con_getc_wait(uint16_t ticks)
+{
+    (void)ticks;
+    return con_getc();
+}
+
 int con_getc(void)
 {
     if (test_eof)

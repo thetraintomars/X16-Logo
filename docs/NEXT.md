@@ -247,6 +247,9 @@ test builds' and host's line readers (`hal/con.c con_recall`), so
   status texts cost 300 bytes of low RAM until made named arrays. Other
   banked files have many literals (error messages, "Make \"" ...): for
   the 7f audit.
+- Status-line messages go after 3 seconds (Tim): `con_getc_wait`
+  (hal.h) polls the keyboard a frame at a time; builds reading a file
+  just read on, so only the keyboard check below can show the timeout.
 - `con_history` reuses word.c's `str_copy` (lines up to 255
   characters come back). C stack room 1,666 bytes.
 
@@ -426,7 +429,8 @@ the ROM player can't be called from the interrupt), chords
 
 - [ ] The editor at the keyboard (`make run`): `edit "anything`, typing,
       arrows, Home/End, PgUp/PgDn, Backspace/Del, F2 saves, F10/Esc/STOP
-      quit, F1 shows its message; the turtle picture and console text
+      quit, F1 shows its message, which goes after 3 seconds (also a
+      mistake's message after F2); the turtle picture and console text
       come back after.
 - [ ] History at the prompt (`make run`): Up/Down through earlier lines,
       edit one and press Return.

@@ -20,6 +20,10 @@
  *                the status line says so until the next key; the other
  *                function keys say they have no use yet
  *
+ * A message on the status line (a function key's, or a mistake found
+ * reading the text back) goes after MSG_TICKS (3 seconds), and
+ * the key list comes back (Tim).
+ *
  * Only what changed is drawn again: the cursor's line after typing in
  * it, the whole screen after anything that moves lines or the view.
  */
@@ -33,6 +37,7 @@
 #include "services/editor.h"
 
 #define TEXT_ROWS (ED_ROWS - 1)   /* the last row is the status line */
+#define MSG_TICKS (3 * HAL_TICKS_PER_SEC)   /* how long a message stays */
 
 #define K_STOP   0x03
 #define K_END    0x04
@@ -233,8 +238,14 @@ BANKED_ENTRY bool ed_run(const char *msg)
     bool accepted = true, flash = false;
     for (;;) {
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
-        int k = con_getc();
+        int k = msg || flash ? con_getc_wait(MSG_TICKS) : con_getc();
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, false);
+        if (k == CON_TIMEOUT) {   /* the message has been up long enough */
+            msg = 0;
+            flash = false;
+            draw_status(0);
+            continue;
+        }
         bool keep_goal = false, all = false;
         if (flash) {   /* a function key's message lasts one key */
             flash = false;

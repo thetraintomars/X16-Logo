@@ -31,6 +31,11 @@ void con_puthex8(uint8_t v);
    for one. Return is '\n'. -1 at end of input. */
 int  con_getc(void);
 int  con_poll(void);              /* non-blocking; returns -1 if no key   */
+/* con_getc, but giving up after `ticks` 60ths of a second: CON_TIMEOUT
+   if no key came. Builds that read their input from a file (the host,
+   the X16 test build) just read the next character. */
+#define CON_TIMEOUT (-2)
+int  con_getc_wait(uint16_t ticks);
 bool con_keyp(void);              /* would con_getc have a character now? */
 /* Has the user asked to stop the running program (STOP key: Ctrl+C or
    Pause/Break on the X16; Ctrl+C on the host)? Clears the request and
