@@ -546,6 +546,18 @@ call), C stack room 1,295.
   looks; the fix would be to latch STOP in our VSYNC interrupt (one key
   per frame, so none slips by), with the interrupt installed at start.
 
+**Resume here (2026-12-11, Tim's weekly budget at 95%):** 8a and 8b are
+done and pushed. Next, 8c multiple turtles. Before it: room. Bank 13
+has ~500 bytes free, bank 4 (turtle) 52; resident C stack room 1,295
+(the build fails below 1,024). Plan: add code bank 14 (minimum RAM 240
+-> 248 KB) for the new graphics code, and/or move code out of bank 4.
+Then decide the commands with Tim (UCBLogo has none; MSWLogo has
+SETTURTLE n / TURTLE; per-turtle position, heading, pen, colour,
+shown; a sprite each, 1 upwards, as sprite 0 is the mouse pointer).
+Still to test by hand: the Xbox/Switch controllers (`make run
+RUN_FLAGS=-joy1`, which button shows which name), the real-mouse list
+above (after Dec 28).
+
 **Later (Tim, 2026-12-11):** 8a's FILL is solid only (UCBLogo). Look
 again at **pattern fills** (an 8x8 tile of colours; also the dithering
 the 640x480 4-colour mode needs), **bitmap fills** (needs picture
