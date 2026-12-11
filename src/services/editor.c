@@ -15,6 +15,13 @@
  *                               (also Ctrl+A/Ctrl+E: not every keyboard
  *                               has Home and End, Tim)
  *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
+ *   F4           cut the cursor's line into the clipboard; again at
+ *                once: add the next line too (several lines at a time)
+ *   F6           copy the line and go down one; again at once: add
+ *                the next line too
+ *   F8           paste the clipboard's lines above the cursor's line
+ *                (whole lines, nano-style; a selection with Shift may
+ *                come later, Tim 2026-12-11)
  *   F2           save: keep the changes and leave
  *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
  *   STOP         programs; also the end of the input)
@@ -75,7 +82,9 @@
    compiler puts literals in resident memory whatever this file's
    section pragma says, while named constants follow it into bank 11. */
 static const char st_keys[] =
-    " EDIT   F2 Save+Exit   F10/Esc Quit   F1 Help  F3 Find  F5 Load  F7 Format";
+    " F2 Save  F10 Quit  F4 Cut  F6 Copy  F8 Paste  F1 Help  F3 Find  F5 Load  F7 Fmt";
+static const char st_clipfull[] = " The clipboard is full (8 KB)";
+static const char st_noroom[] = " No room to paste";
 static const char st_f1[] = " F1 Help: not implemented yet";
 static const char st_f3[] = " F3 Find: not implemented yet";
 static const char st_f5[] = " F5 Load: not implemented yet";
@@ -160,13 +169,71 @@ static const char *fkey_message(int k)
     case K_F3: return st_f3;
     case K_F5: return st_f5;
     case K_F7: return st_f7;
-    case K_F4:
-    case K_F6:
-    case K_F8:
     case K_F9:
     case K_F11:
     case K_F12: return st_nouse;
     }
+    return 0;
+}
+
+/* ---- the clipboard (edbuf.h ED_CLIP): whole lines --------------------- */
+
+static uint16_t clip_len;     /* bytes in the clipboard */
+static bool clip_adding;      /* the last key cut or copied: add to it */
+
+/* the cursor's line, with its newline (one added if it is the last line
+   and has none), to the clipboard; false if it is full */
+static bool clip_line(void)
+{
+    uint16_t ls = line_start(ed_gs), le = line_end(ls), n = length();
+    if (!clip_adding)
+        clip_len = 0;
+    if (clip_len + (le - ls) + 1 > ED_CLIP_SIZE)
+        return false;
+    for (uint16_t p = ls; p < le; ++p)
+        eb_set((uint16_t)(ED_CLIP + clip_len++), ch(p));
+    eb_set((uint16_t)(ED_CLIP + clip_len++), '\n');
+    (void)n;
+    return true;
+}
+
+/* F4: cut the line (and its newline) */
+static const char *cut_line(void)
+{
+    uint16_t ls = line_start(ed_gs), le = line_end(ls);
+    if (ls == length())
+        return 0;   /* past the last line: nothing to cut */
+    if (!clip_line())
+        return st_clipfull;
+    move_to(ls);
+    ed_ge = (uint16_t)(ed_ge + (le - ls) + (le < length() ? 1 : 0));
+    if (ed_ge > ED_SIZE)
+        ed_ge = ED_SIZE;
+    return 0;
+}
+
+/* F6: copy the line, then go down one */
+static const char *copy_line(void)
+{
+    if (line_start(ed_gs) == length())
+        return 0;
+    if (!clip_line())
+        return st_clipfull;
+    uint16_t le = line_end(ed_gs);
+    move_to(le < length() ? (uint16_t)(le + 1) : le);
+    return 0;
+}
+
+/* F8: the clipboard's lines above the cursor's line */
+static const char *paste_lines(void)
+{
+    if (ed_ge - ed_gs <= clip_len)
+        return st_noroom;
+    uint16_t at = line_start(ed_gs), back = (uint16_t)(ed_gs - at);
+    move_to(at);
+    for (uint16_t i = 0; i < clip_len; ++i)
+        eb_set(ed_gs++, eb_get((uint16_t)(ED_CLIP + i)));
+    move_to((uint16_t)(ed_gs + back));   /* back where the cursor was */
     return 0;
 }
 
@@ -268,7 +335,21 @@ BANKED_ENTRY bool ed_run(const char *msg)
             flash = true;
             continue;
         }
+        bool adding = false;   /* this key cut or copied */
         switch (k) {
+        case K_F4:
+        case K_F6:
+        case K_F8: {
+            const char *m = k == K_F4 ? cut_line() : k == K_F6 ? copy_line() : paste_lines();
+            adding = k != K_F8;
+            all = true;
+            if (m) {
+                draw_status(m);
+                flash = true;
+                adding = false;
+            }
+            break;
+        }
         case K_LEFT:
             if (ed_gs > 0)
                 back1();
@@ -332,6 +413,7 @@ BANKED_ENTRY bool ed_run(const char *msg)
                 eb_set(ed_gs++, (uint8_t)k);
             break;
         }
+        clip_adding = adding;
         if (!keep_goal)
             goal = (uint16_t)(ed_gs - line_start(ed_gs));
         if (place() || all) {
@@ -339,7 +421,7 @@ BANKED_ENTRY bool ed_run(const char *msg)
         } else {
             draw_line(cur_row, line_start(ed_gs));
         }
-        if (msg && k != K_UP && k != K_DOWN) {   /* the message goes */
+        if (msg && !flash && k != K_UP && k != K_DOWN) {   /* the message goes */
             msg = 0;                              /* once you edit    */
             draw_status(0);
         }
@@ -375,6 +457,8 @@ BANKED_ENTRY void ed_start(void)
 {
     move_to(0);
     goal = 0;
+    clip_len = 0;   /* the bank may have been used since the last EDIT */
+    clip_adding = false;
 }
 
 /* room for more text: false when the buffer is (nearly) full */

@@ -6,9 +6,10 @@
  * or in a shallow program, so those banks are free while it runs (EDIT
  * checks; edbuf_open). Nothing is kept there between EDITs.
  *
- * The text is a gap buffer of ED_SIZE bytes: the characters before the
- * cursor at [0, ed_gs), those after it at [ed_ge, ED_SIZE), free space
- * between. Typing writes at ed_gs; moving the cursor moves characters
+ * The text is a gap buffer of ED_SIZE bytes (4 banks): the characters
+ * before the cursor at [0, ed_gs), those after it at [ed_ge, ED_SIZE),
+ * free space between. The 5th bank, from ED_CLIP, is the clipboard (F4
+ * cut, F6 copy, F8 paste: editor.c). Typing writes at ed_gs; moving the cursor moves characters
  * across the gap one at a time.
  *
  * These are resident because they switch RAM banks to reach the text

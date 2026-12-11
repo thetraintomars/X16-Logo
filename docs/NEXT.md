@@ -232,6 +232,17 @@ checked, calls logged (LOGO_TRACE_SND); `tests/fm.lg`. Checked by WAV
 A5 880 Hz, and an FM C3 sounding together with a BGTONE (the queue's
 interrupt runs fine during the ROM player). Resident cost 32 bytes.
 
+**Done 2026-12-11: editor cut/copy/paste, whole lines** (Tim chose this
+over a Shift selection for now; keys may be remapped later). F4 cuts
+the cursor's line, F6 copies it and goes down a line, F8 pastes the
+clipboard above the cursor's line; F4 or F6 again at once adds the next
+line, so several lines move together (nano-style), any other key starts
+a new clipboard. The clipboard is a 5th borrowed stack bank (8 KB;
+edbuf.h ED_CLIP), emptied at each EDIT. Ctrl+X/C/V can't be used: on
+the X16 Ctrl+C is STOP, Ctrl+V is F11's code, Ctrl+X Shift+Tab; and
+Shift+arrows give the same codes as arrows (a selection would read the
+KERNAL's modifier state). Bank 11 6.7 KB; C stack room 1,620 bytes.
+
 **Done 2026-12-11: editor function keys and command-line history**
 (Tim). Editor: **F2** saves and leaves; **F10, Esc, STOP** quit without
 saving (Esc as DOS programs use it); F1 Help, F3 Find, F5 Load, F7
@@ -434,6 +445,8 @@ the ROM player can't be called from the interrupt), chords
       come back after.
 - [x] History at the prompt; the editor's function keys and message
       timeout. Confirmed by Tim 2026-12-11.
+- [ ] Editor cut/copy/paste (`make run`): F4 a line, F4 again for the
+      next, move, F8; F6 twice and F8.
 - [x] Home/End at the prompt and in the editor, Ctrl+A/Ctrl+E, Delete
       at the prompt. Confirmed by Tim 2026-12-11, once his Karabiner
       Home/End rule left x16emu out (docs/external/).

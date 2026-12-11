@@ -210,8 +210,9 @@ mistake found reading the text back (an unclosed `[`) puts you back in
 the editor with the message on its status line. `(EDIT)` with no input
 edits the same names again (UCBLogo: the same text). Errors say `in
 edit` (the commands are library procedures, as `LOAD`). The text has
-to fit in 32 KB, and EDIT can't run deep inside a recursion (it borrows
-the top of the evaluator stack): "Not enough room to edit here".
+to fit in 32 KB (and the clipboard, F4/F6/F8 whole lines, in 8 KB),
+and EDIT can't run deep inside a recursion (it borrows the top 5 banks
+of the evaluator stack): "Not enough room to edit here".
 
 ### File streams (2026-12-11)
 

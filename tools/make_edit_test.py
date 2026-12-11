@@ -9,6 +9,8 @@ import sys
 
 ESC, STOP, RET = '\x1b', '\x03', '\r'
 F1, F2, F3, F4, F10 = '\x85', '\x89', '\x86', '\x8a', '\x15'
+F6, F8 = '\x8b', '\x8c'
+CUT, COPY, PASTE = F4, F6, F8
 UP, DOWN, LEFT, RIGHT = '\x91', '\x11', '\x9d', '\x1d'
 HOME, END, BACK, DEL = '\x13', '\x04', '\x14', '\x19'
 PGUP, PGDN, TAB = '\x82', '\x02', '\x09'
@@ -64,11 +66,24 @@ t.append('longone\npo "longone\n')
 t.append('edit "sq\n' + keys('junk', RET, ESC))
 t.append('edit "sq\n' + keys('junk', RET, F10))
 t.append('po "sq\n')
-t.append('edit "sq\n' + keys(F1, F3, F4, DOWN, END, ' ; noted', F2))
+t.append('edit "sq\n' + keys(F1, F3, '\x10', DOWN, END, ' ; noted', F2))   # F9: no use
 t.append('po "sq\n')
 # Ctrl+A and Ctrl+E: start and end of the line, as Home and End
 t.append('edit "sq\n' + keys(DOWN, CTRL_E, ' ; at end', CTRL_A, '  ', F2))
 t.append('po "sq\n')
+# F4 cuts the cursor's line (again at once: the next line too), F6
+# copies it and goes down, F8 pastes the lines above the cursor's line
+t.append('to three\nprint 1\nprint 2\nprint 3\nend\n')
+t.append('edit "three\n' + keys(DOWN, CUT, DOWN, PASTE, F2))       # 1 after 2
+t.append('three\n')
+t.append('edit "three\n' + keys(DOWN, CUT, CUT, DOWN, PASTE, F2))  # 2 lines moved
+t.append('three\n')
+t.append('edit "three\n' + keys(DOWN, COPY, COPY, PASTE, F2))      # 2 lines doubled
+t.append('three\n')
+# a cut after another key replaces the clipboard (adding would paste
+# four "print 3" lines here, not two)
+t.append('edit "three\n' + keys(DOWN, CUT, DOWN, CUT, PASTE, PASTE, F2))
+t.append('three\npo "three\n')
 # primitives can't be edited
 t.append('edit "print\n')
 t.append('show (list procedures)\n')

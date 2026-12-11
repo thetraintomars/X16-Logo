@@ -56,10 +56,28 @@ edit "sq
 junk
 po "sq
 edit "sq
-…†Š ; noted‰
+…† ; noted‰
 po "sq
 edit "sq
  ; at end  ‰
 po "sq
+to three
+print 1
+print 2
+print 3
+end
+edit "three
+ŠŒ‰
+three
+edit "three
+ŠŠŒ‰
+three
+edit "three
+‹‹Œ‰
+three
+edit "three
+ŠŠŒŒ‰
+three
+po "three
 edit "print
 show (list procedures)
