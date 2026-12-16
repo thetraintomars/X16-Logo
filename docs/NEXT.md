@@ -55,8 +55,9 @@ set them (replacing the proposal above where they differ):
 4. Cloak, until the ship fires.
 5. Gravity push.
 6. Random hyperspace jump.
-Still open: TOWARDS (standard only, or turtle numbers and DISTANCE);
-duel 2 before or after the orbits showcase; the city builder below.
+Then (2026-12-17): TOWARDS as UCBLogo plus turtle numbers (TOWARDS 2);
+DISTANCE not decided. The orbits showcase comes before duel 2. The
+city builder will be a longer discussion.
 
 *City builder* (proposed earlier the same day; also awaiting answers):
 setting (modern, retro-future, island), map 64x64 or 128x128, option B
