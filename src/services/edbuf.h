@@ -1,13 +1,19 @@
-/* edbuf.h — the editor's text in banked RAM (edbuf.c). */
+/* edbuf.h — the editor's text in banked RAM (edbuf.c).
+ *
+ * Scales with stack_banks (stack.c):
+ *   ed_banks == 5 (128 KB+): 32 KB text + 8 KB clipboard
+ *   ed_banks == 2 (96 KB):   12 KB text + 4 KB clipboard
+ */
 #ifndef EDBUF_H
 #define EDBUF_H
 
 #include <stdint.h>
 
-#define ED_BANKS 5                        /* the top banks of the stack */
-#define ED_SIZE  ((uint16_t)(4 * 8192u - 1))  /* bytes of text: 4 banks */
-#define ED_CLIP  ((uint16_t)(4 * 8192u))      /* the clipboard: the 5th */
-#define ED_CLIP_SIZE 8192u                    /* bytes of clipboard */
+extern uint8_t  ed_banks;
+#define ED_BANKS     ed_banks
+#define ED_SIZE      ((uint16_t)(ed_banks == 5 ? 4u * 8192u - 1u : 12287u))
+#define ED_CLIP      ((uint16_t)(ed_banks == 5 ? 4u * 8192u : 12288u))
+#define ED_CLIP_SIZE ((uint16_t)(ed_banks == 5 ? 8192u : 4096u))
 
 extern uint16_t ed_gs, ed_ge;   /* gap start (the cursor), gap end */
 

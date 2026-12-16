@@ -3,16 +3,22 @@
 #include "core/stack.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "services/edbuf.h"
 
 #define BANKSAFE __attribute__((noinline))
 
 ZEROPAGE uint16_t sp;          /* used by core/raw_x16.s */
 ZEROPAGE uint8_t stack_bank0;
+ZEROPAGE uint8_t stack_max_hi; /* high byte of STACK_MAX, used by raw_x16.s */
+uint8_t stack_banks;
 
-void stack_init(uint8_t first_bank)
+void stack_init(uint8_t first_bank, uint8_t nbanks)
 {
     stack_bank0 = first_bank;
+    stack_banks = nbanks;
+    stack_max_hi = (uint8_t)((nbanks << 4) - 1);
     sp = 0;
+    ed_banks = nbanks >= 6 ? 5 : 2;
 }
 
 void stack_overflow(void) { err_simple(2, "Stack overflow"); }

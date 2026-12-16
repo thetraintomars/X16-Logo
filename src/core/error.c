@@ -9,7 +9,7 @@
 #include "prims/prims.h"
 
 jmp_buf err_jmp;
-uint8_t err_bank;
+uint16_t err_bank;
 
 #define ERR_MAX 120
 char err_msg[ERR_MAX + 1];
@@ -64,14 +64,22 @@ void err_throw(void) { err_throw_at(eval_current_proc()); }
 
 void err_rejump(void)
 {
-    mem_bank_set(err_bank);
+    BANK_RESTORE_STATE(err_bank);
     longjmp(err_jmp, 1);
 }
 
 obj err_line;
 
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+extern uint8_t hal_dir_depth; /* x16/dir.c: unwind CD:.. if an error interrupts DIR */
+#endif
+
 void err_throw_at(obj where)
 {
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+    if (hal_dir_depth)
+        hal_dir_close();
+#endif
     where = err_where(where);   /* also sets err_line (unwind.c) */
     err_base = err_len;
     if (where != NIL) {
@@ -79,7 +87,7 @@ void err_throw_at(obj where)
         err_procref(where);
     }
     /* the handler is in banked code (the REPL): map it in first */
-    mem_bank_set(err_bank);
+    BANK_RESTORE_STATE(err_bank);
     longjmp(err_jmp, 1);
 }
 

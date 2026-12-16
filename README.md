@@ -222,16 +222,19 @@ the X16 build (per function and per source line) from an emulator trace.
 `tools/emu_screenshot.sh prog.lg out.png` saves the X16 screen after a
 program runs (shapes are exact; the emulator's GIF output may change colours).
 
-To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
-(banked code) to the same directory on the SD card, then
-`LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
-library. At least 256 KB of banked RAM is needed;
-512 KB or more gives the full 256 KB heap. Or use a cartridge (below).
+To run on real hardware, copy `build/x16/LOGO.PRG` **and** the `BANKS/`
+folder (pinned IRQ bank + demand-paged code banks) to the same directory
+on the SD card, then `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB`
+folder too, for the library. At least **96 KB** of banked RAM is needed;
+512 KB or more gives the full 256 KB heap and expands the demand-paged
+code cache into spare banks above the heap so code banks never evict. Or
+use a cartridge (below).
 
 ### Running from a cartridge
 
-`make cart` puts X16 Logo in cartridge ROM: the program, its banked code
-and the whole library, 192 KB in ROM banks 32–43. With the cartridge in,
+`make cart` puts X16 Logo in cartridge ROM: the program, its pinned and
+demand-paged banked code and the whole library, 240 KB in ROM banks
+32–46. With the cartridge in,
 the X16 starts Logo when it is switched on, with no SD card needed (hold
 **Shift** while it starts to go to BASIC instead). Two files hold the
 same ROM image:
@@ -244,13 +247,16 @@ same ROM image:
   marked as ROM: `x16emu -cart build/x16/LOGO.CRT`. `make run-cart` does
   this with an empty folder as the SD card.
 
-Logo still runs from RAM: at start-up the cartridge copies the program
-into memory, which takes a fraction of a second. Library files
+Logo runs from RAM using a demand-paged LRU code bank cache (3 slots /
+24 KB minimum, expanding automatically into spare banks above the heap on
+512 KB+ machines): at start-up the cartridge copies only `LOGO.PRG` and
+the 8 KB pinned IRQ/state bank into RAM, and copies code banks from
+cartridge ROM on demand. Library files
 (`LOGOLIB/...`) are read from the cartridge when they aren't on the SD
 card. A copy on the SD card comes first, so a changed library file there
 replaces the cartridge's. `LOAD`, `SAVE` and the other file commands
 use the SD card as usual. `FILES` and `DIR` list only the SD card. The
-cartridge needs the same 256 KB of banked RAM or more.
+cartridge needs the same 96 KB of banked RAM or more.
 
 ### Host build environment variables
 
