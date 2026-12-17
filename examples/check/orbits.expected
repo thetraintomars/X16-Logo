@@ -1,0 +1,12 @@
+start a 40 e 0 Ap 20 Pe 20 r 40
+roundtrip 0 0
+raised a 57 e 0.294 Ap 53 Pe 20 r 40
+mission 2
+at.apo a 57 e 0.294 Ap 53 Pe 20 r 73
+circular a 72 e 0.015 Ap 53 Pe 51 r 73
+mission 3
+transferred a 97 e 0.025 Ap 79 Pe 74 r 94
+mission 4
+later a 97 e 0.025 Ap 79 Pe 74 r 99
+Escape trajectory: you've left the planet behind! R to try again.
+out true

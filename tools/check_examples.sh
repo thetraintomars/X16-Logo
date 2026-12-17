@@ -59,4 +59,12 @@ else
     echo "FAIL  duel differs from examples/check/duel.expected"
     fail=1
 fi
+# orbits.lg: exact orbits (a round trip, no drift), the missions' burns
+if diff -q <(cat examples/orbits.lg examples/check/orbits.lg | "$BIN" 2>&1 | grep -v ' defined$') \
+        examples/check/orbits.expected >/dev/null; then
+    echo "ok    orbits mechanics and missions"
+else
+    echo "FAIL  orbits differs from examples/check/orbits.expected"
+    fail=1
+fi
 exit $fail

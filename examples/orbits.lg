@@ -1,0 +1,336 @@
+; orbits.lg -- fly a spacecraft round a planet, the way real ones fly
+; ==================================================================
+;
+; A showcase for X16 Logo: orbital mechanics, the kind mission planners
+; (and players of space-flight games) use. Load it and type ORBITS:
+;
+;     load "examples/orbits.lg
+;     orbits
+;
+;   W or up arrow      burn prograde (speed up along your path)
+;   S or down arrow    burn retrograde (slow down)
+;   A or left arrow    burn radial in (towards the planet)
+;   D or right arrow   burn radial out
+;   T                  time warp: 1x or 4x
+;   R                  start again       Q  quit
+;
+; Three missions, one after another:
+;   1. raise your apoapsis (the orbit's high point) to the green ring;
+;   2. circularise there: at apoapsis, burn prograde until the low
+;      point (periapsis) comes up to the ring too;
+;   3. a Hohmann transfer to the outer ring: two burns, half an orbit
+;      apart, the cheapest way between two circular orbits.
+;
+; The big idea, compared with the gravity in duel.lg:
+;
+;   duel.lg STEPS its ships forward: every few frames it adds a little
+;   gravity to the velocity. That is easy, but each step is a little
+;   wrong, and the errors pile up: its orbits slowly creep outwards.
+;
+;   Here we never step. With one planet, an orbit is an exact ellipse
+;   (Kepler, 1609), described by a few numbers, its ELEMENTS: its size,
+;   its shape, which way it points, and where the ship was at a known
+;   time. From them we work out where the ship is at ANY time, exactly,
+;   by solving Kepler's equation. Nothing piles up: an orbit stays the
+;   same orbit for ever, even with 6-digit numbers.
+;
+;   A burn changes the ship's velocity at one point. We turn the new
+;   position and velocity back into elements: a new ellipse. Watching
+;   how each burn reshapes it is the whole game.
+;
+; Distances are in turtle steps, time in seconds. The planet's centre is
+; :CY steps above the screen's centre, so orbits clear the text strip.
+; "Altitude" is height above the planet's surface, as space-flight games
+; show it.
+
+
+; ---- 1. The planet and its gravity ---------------------------------------
+
+make "pi 3.14159265
+make "radius 20          ; the planet's radius
+make "cy 20              ; its centre is 20 steps up the screen
+make "mu 64000           ; how strong its gravity is (G times its mass):
+                         ; a circular orbit 40 steps out goes 40 steps a second
+
+; ---- 2. Elements, and where the ship is at time t ---------------------------
+;
+; The orbit is kept in these variables (the elements):
+;   :A    semi-major axis: half the ellipse's long diameter
+;   :E    eccentricity: 0 a circle, nearly 1 a long thin ellipse
+;   :W    which way periapsis (the low point) points, in radians
+;   :DIR  1 if the ship goes round anticlockwise, -1 if clockwise
+;   :M0   the ship's "mean anomaly" at time :T0 (see below)
+;
+; Kepler's second law: a ship sweeps out equal areas of its ellipse in
+; equal times, so it goes faster near periapsis. The MEAN ANOMALY is
+; the trick that makes this easy: an angle that grows at a steady rate,
+; n = sqrt(mu / a^3) radians a second, as if the orbit were a circle.
+; Kepler's equation turns it into the ECCENTRIC ANOMALY En, an angle
+; from which position and velocity follow directly:
+;
+;     M = En - e sin En         (Kepler's equation)
+;
+; We can't solve it for En with algebra, but Newton's method gets there
+; in a few steps: guess, see how wrong M comes out, correct.
+
+to kepler :m :e
+; the eccentric anomaly for mean anomaly :m
+make "m :m - 2 * :pi * round :m / (2 * :pi)    ; into -pi .. pi
+localmake "en ifelse :e > 0.8 [:pi] [:m]       ; a good first guess
+repeat 6 [
+  make "en :en - (:en - :e * (radsin :en) - :m) / (1 - :e * radcos :en)
+]
+output :en
+end
+
+to state.at :t
+; the ship's position and velocity at time :t, as [x y vx vy], relative
+; to the planet's centre. First in the orbit's own frame (x towards
+; periapsis), then turned by :W to face the right way.
+localmake "n sqrt :mu / (:a * :a * :a)        ; mean motion
+localmake "en kepler :m0 + :n * (:t - :t0) :e
+localmake "c radcos :en
+localmake "s radsin :en
+localmake "q sqrt 1 - :e * :e
+localmake "r :a * (1 - :e * :c)
+localmake "px :a * (:c - :e)                  ; position
+localmake "py :a * :q * :s * :dir
+localmake "k (sqrt :mu * :a) / :r             ; velocity
+localmake "vx (- :k) * :s
+localmake "vy :k * :q * :c * :dir
+localmake "cw radcos :w
+localmake "sw radsin :w
+output (list :px * :cw - :py * :sw  :px * :sw + :py * :cw
+             :vx * :cw - :vy * :sw  :vx * :sw + :vy * :cw)
+end
+
+
+; ---- 3. A burn: from position and velocity back to elements -------------------
+;
+; Given where the ship is (x, y) and how it moves (vx, vy):
+;   - its energy gives the size: 1/a = 2/r - v^2/mu (the "vis-viva"
+;     equation); if that is 0 or less, it is going fast enough to leave
+;     for ever: an escape trajectory;
+;   - the eccentricity VECTOR points at periapsis, and its length is e;
+;   - which side of the ellipse the ship is on gives En, and so M.
+
+to set.orbit :x :y :vx :vy
+localmake "r sqrt :x * :x + :y * :y
+localmake "v2 :vx * :vx + :vy * :vy
+localmake "inv (2 / :r) - :v2 / :mu
+if :inv <= 0 [escape stop]
+make "a 1 / :inv
+make "dir ifelse (:x * :vy - :y * :vx) < 0 [-1] [1]
+localmake "rv :x * :vx + :y * :vy             ; r . v
+localmake "ex ((:v2 - :mu / :r) * :x - :rv * :vx) / :mu
+localmake "ey ((:v2 - :mu / :r) * :y - :rv * :vy) / :mu
+make "e sqrt :ex * :ex + :ey * :ey
+if :e >= 0.999 [escape stop]
+ifelse :e < 0.00001 [
+  ; a perfect circle has no periapsis: measure from where the ship is
+  make "e 0
+  make "w (radarctan :x :y)
+  make "m0 0
+] [
+  make "w (radarctan :ex :ey)
+  localmake "en (radarctan (1 - :r / :a) / :e  :rv / (:e * sqrt :mu * :a))
+  make "m0 :en - :e * radsin :en
+]
+make "t0 :simt
+make "redraw "true
+end
+
+to burn :pro :rad
+; change the velocity by half a step a second (hold the key for more):
+; :pro along the ship's path
+; (1 prograde, -1 retrograde), :rad along the line from the planet
+; (1 out, -1 in)
+if :out [stop]
+localmake "s state.at :simt
+localmake "x item 1 :s
+localmake "y item 2 :s
+localmake "vx item 3 :s
+localmake "vy item 4 :s
+localmake "v sqrt :vx * :vx + :vy * :vy
+localmake "r sqrt :x * :x + :y * :y
+localmake "dv 0.5
+set.orbit :x :y (:vx + :dv * (:pro * :vx / :v + :rad * :x / :r)) ~
+                (:vy + :dv * (:pro * :vy / :v + :rad * :y / :r))
+bgtone 150 2
+end
+
+to escape
+make "out "true
+say [Escape trajectory: you've left the planet behind! R to try again.]
+end
+
+
+; ---- 4. Drawing ---------------------------------------------------------------
+
+to dot :x :y :colour
+; a dot at (x, y) from the planet's centre, if it's on the screen
+localmake "px round 160 + :x
+localmake "py round 120 - (:y + :cy)
+if and (and :px >= 0 :px < 320) (and :py >= 0 :py < 200) [(setpixel :px :py :colour)]
+end
+
+to ring :r :colour
+; a dotted circle round the planet
+repeat 72 [dot :r * radcos repcount * :pi / 36  :r * radsin repcount * :pi / 36  :colour]
+end
+
+to draw.planet
+; turtle 2, hidden, is our pen for the planet and the labels
+tell 2 ht pu setpos list 0 :cy + :radius seth 90 pd setpc 6
+repeat 36 [fd :radius * :pi / 18 rt 10]
+pu setpos list 0 :cy fill                     ; blue, filled in
+end
+
+to draw.orbit
+; the predicted orbit, dotted in grey, and labels at the high and low
+; points. Periapsis is where En = 0, apoapsis where En = pi.
+localmake "cw radcos :w
+localmake "sw radsin :w
+localmake "q sqrt 1 - :e * :e
+repeat 90 [
+  localmake "en repcount * :pi / 45
+  localmake "px :a * ((radcos :en) - :e)
+  localmake "py :a * :q * radsin :en
+  dot :px * :cw - :py * :sw  :px * :sw + :py * :cw  12
+]
+if :e > 0.02 [
+  mark "Pe :a * (1 - :e) :cw :sw
+  mark "Ap (- :a * (1 + :e)) :cw :sw
+]
+end
+
+to mark :name :d :cw :sw
+; a label at distance :d along the periapsis direction
+tell 2 pu setpos list :d * :cw (:d * :sw) + :cy
+setpc 7 label :name
+end
+
+to redraw
+; everything again (after a burn): the planet, the missions' rings,
+; the orbit
+clean
+draw.planet
+if :mission < 4 [ring :radius + item :mission [50 50 75] 5]
+draw.orbit
+make "redraw "false
+end
+
+
+; ---- 5. The missions --------------------------------------------------------------
+
+to apo
+; apoapsis and periapsis altitudes (above the surface)
+output (:a * (1 + :e)) - :radius
+end
+
+to peri
+output (:a * (1 - :e)) - :radius
+end
+
+to near? :x :target
+output (abs :x - :target) < 4
+end
+
+to check.mission
+if and :mission = 1 apo >= 48 [next.mission]
+if and :mission = 2 and near? apo 50 near? peri 50 [next.mission]
+if and :mission = 3 and near? apo 75 near? peri 75 [next.mission]
+end
+
+to next.mission
+make "mission :mission + 1
+bgtone 523 6 bgtone 659 6 bgtone 784 12
+make "redraw "true
+end
+
+to say :message
+cleartext
+print :message
+end
+
+to status
+; the mission, and the orbit's numbers
+cleartext
+; (each line fits the strip's 40 columns)
+print item :mission [[1: raise Ap to the green ring (50)]
+                     [2: at Ap, burn prograde: Pe to 50]
+                     [3: Hohmann: Pe burn, then Ap, to 75]
+                     [All done! Fly freely, or R]]
+(print [Ap] round apo [Pe] round peri [period] (round 10 * 2 * :pi * sqrt :a * :a * :a / :mu) / 10 [s warp] word :warp "x)
+print [W/S pro/retro A/D radial T R Q]
+end
+
+
+; ---- 6. The flight: events ---------------------------------------------------------
+;
+; TICK runs every 10 frames (6 times a second). It works out where the
+; ship is NOW, exactly, puts it there, and gives it that moment's
+; velocity: between ticks the X16 moves the sprite along by itself, so
+; the motion looks smooth while Logo does very little. :SIMT is the
+; flight's own clock: real time, times the warp.
+
+to tick
+localmake "now timer
+make "simt :simt + (:now - :last) * :warp
+make "last :now
+if :out [stop]
+localmake "s state.at :simt
+if (sqrt (item 1 :s) * (item 1 :s) + (item 2 :s) * (item 2 :s)) < :radius [crash stop]
+tell 1
+setpos list item 1 :s (item 2 :s) + :cy
+setvelocity list (item 3 :s) * :warp (item 4 :s) * :warp
+seth towards list xcor + item 3 :s ycor + item 4 :s
+if :redraw [redraw status]
+check.mission
+if :now - :said > 0.5 [status make "said :now]
+end
+
+to crash
+make "out "true
+tell 1 setspeed 0 ht
+bgtone 80 30
+say [Crashed into the planet! R to try again.]
+end
+
+to key.pressed :key
+localmake "k ascii :key
+if or :k = 145 memberp :key [w W] [burn 1 0]
+if or :k = 17 memberp :key [s S] [burn -1 0]
+if or :k = 157 memberp :key [a A] [burn 0 -1]
+if or :k = 29 memberp :key [d D] [burn 0 1]
+if memberp :key [t T] [make "warp 5 - :warp make "redraw "true]
+if memberp :key [r R] [new.flight]
+if memberp :key [q Q] [make "quit "true]
+end
+
+to new.flight
+; a circular orbit 20 steps up, anticlockwise
+cs ht window                                  ; off screen is fine
+tell 1 setsh "triangle pu st
+make "simt 0
+make "last timer
+make "said 0
+make "warp 1
+make "out "false
+make "mission 1
+set.orbit 40 0 0 (sqrt :mu / 40)
+end
+
+to orbits
+new.flight
+redraw
+status
+make "quit "false
+clearwhens
+when [every 10] [tick]
+when [key] [key.pressed readchar]
+until [:quit] [wait 1]
+clearwhens
+tell 1 setspeed 0
+wrap
+end

@@ -1,0 +1,44 @@
+; Check orbits.lg's mechanics on the host: elements and state vectors
+; turn into each other exactly, an orbit keeps its shape over many laps
+; (no drift, unlike stepping), and the missions' burns work.
+to report :label
+localmake "s state.at :simt
+(print :label "a round :a "e (round 1000 * :e) / 1000 "Ap round apo "Pe round peri ~
+       "r round sqrt (item 1 :s) * (item 1 :s) + (item 2 :s) * (item 2 :s))
+end
+new.flight
+report "start
+; round trip: state -> elements -> state, at a few times
+make "simt 1.7 localmake "s state.at :simt
+set.orbit item 1 :s item 2 :s item 3 :s item 4 :s
+localmake "t state.at :simt
+print (list "roundtrip (round 1000 * ((item 1 :s) - (item 1 :t))) (round 1000 * ((item 4 :s) - (item 4 :t))))
+; mission 1: prograde burns until apoapsis reaches 50
+repeat 200 [if apo < 49 [burn 1 0]]
+check.mission
+report "raised
+print (list "mission :mission)
+; coast to apoapsis: half an orbit later
+localmake "n sqrt :mu / (:a * :a * :a)
+make "simt :simt + :pi / :n
+report "at.apo
+; mission 2: circularise
+repeat 200 [if peri < 49 [burn 1 0]]
+check.mission
+report "circular
+print (list "mission :mission)
+; mission 3, a Hohmann transfer to 75: prograde now (we're on a circle),
+; then half an orbit later, at the new apoapsis, prograde again
+repeat 200 [if apo < 74 [burn 1 0]]
+localmake "n sqrt :mu / (:a * :a * :a)
+make "simt :simt + :pi / :n
+repeat 200 [if peri < 74 [burn 1 0]]
+check.mission
+report "transferred
+print (list "mission :mission)
+; many laps later the orbit is the same orbit
+make "simt :simt + 1000
+report "later
+; an escape: lots of prograde
+repeat 200 [burn 1 0]
+print (list "out :out)

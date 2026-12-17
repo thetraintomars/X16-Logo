@@ -31,6 +31,18 @@ Teaching examples (Step 9: heavily commented, to read top to bottom):
   [touching a b]`. `check/duel.lg` checks the orbits and a hit
   (`check/duel.expected`).
 
+Showcases (documented, but for reading once you know the basics):
+
+- `orbits.lg` — fly a spacecraft round a planet: `ORBITS`. Burn
+  prograde, retrograde or radially (W S A D or the arrows), time warp
+  (T). Three missions: raise your apoapsis, circularise, and a Hohmann
+  transfer. The orbit is computed EXACTLY from its Keplerian elements,
+  solving Kepler's equation by Newton's method, so it never drifts (the
+  duel's step-by-step gravity creeps outwards); a burn turns position
+  and velocity back into a new ellipse. 32-bit floats are plenty that
+  way. `check/orbits.lg`: an exact round trip, no drift after 1000
+  seconds, and all three missions flown by script.
+
 Other examples:
 
 - `tictactoe.lg` — unbeatable tic-tac-toe by minimax, after chapter 11 of
