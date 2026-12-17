@@ -22,6 +22,7 @@
 #include <cx16.h>
 #include <string.h>
 
+#include "core/bank.h"
 #include "hal/hal.h"
 #include "services/motion.h"
 #include "services/tiles.h"
@@ -62,7 +63,7 @@ static void put_at(uint8_t x, uint8_t y, uint8_t ch)
 }
 
 /* fill rows [from, to) with spaces in the given attribute */
-static void clear_rows(uint8_t from, uint8_t to, uint8_t attr)
+static __attribute__((noinline)) void clear_rows(uint8_t from, uint8_t to, uint8_t attr)
 {
     for (uint8_t y = from; y < to; ++y) {
         vera_addr0(cell(0, y), VERA_INC_1);
@@ -133,13 +134,22 @@ static void put_char(char c)
 
 uint8_t screen_get(void) { return mode; }
 
-void screen_set(uint8_t m)
+/* Changing the layout is rare, so its code is in bank 15 (BANK_HIRES,
+   with screen.c), behind the resident wrapper screen_set: resident RAM
+   is the C stack's. */
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
+#define BANK15 __attribute__((section(".bank15.text"), noinline))
+#else
+#define BANK15 __attribute__((noinline))
+#endif
+
+static BANK15 void screen_set_b(uint8_t m)
 {
     if (m == SCREEN_FULL) {
         /* the strip's text invisible (colours 0: kept for its return);
            the layer stays on for the tiles above it (Step 9e) */
         if (mode != SCREEN_SPLIT)
-            screen_set(SCREEN_SPLIT);
+            screen_set_b(SCREEN_SPLIT);
         mode = m;
         recolor_rows(top, ROWS, 0x00);
         return;
@@ -151,6 +161,10 @@ void screen_set(uint8_t m)
         return;
     }
     if (m == SCREEN_TEXT) {
+        /* the rows above the strip held only tiles (SPLIT cleared
+           them): clear them, or the tiles' glyphs would show as text */
+        if (mode != SCREEN_TEXT)
+            clear_rows(0, top, ATTR_CLEAR);
         mode = m;
         top = 0;
         recolor_rows(0, ROWS, ATTR_TEXT);
@@ -171,9 +185,15 @@ void screen_set(uint8_t m)
     tiles_redraw();   /* the graphics part is back: its tiles (tiles.c) */
 }
 
+__attribute__((noinline)) void screen_set(uint8_t m) { FARV(BANK_HIRES, screen_set_b(m)); }
+
 /* the 640x480 mode starts or ends (screen.c): the text screen's size
    changes; its text is cleared, MORE's page follows, the layout (TEXT,
-   SPLIT, FULL) stays */
+   SPLIT, FULL) stays. In code bank 15 with its only caller (screen.c
+   gfx_set_mode): it runs rarely, and resident RAM is the C stack's. */
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
+__attribute__((section(".bank15.text")))
+#endif
 void con_resize(bool hires)
 {
     COLS = hires ? 80 : 40;
@@ -186,7 +206,7 @@ void con_resize(bool hires)
     if (mode != SCREEN_TEXT)   /* FULLSCREEN too: its strip comes back */
         top = (uint8_t)(ROWS - SPLIT_ROWS);
     if (mode == SCREEN_SPLIT)
-        screen_set(SCREEN_SPLIT);   /* the strip at the new bottom */
+        screen_set_b(SCREEN_SPLIT);   /* the strip at the new bottom (same bank) */
     else if (mode == SCREEN_TEXT)
         recolor_rows(0, ROWS, ATTR_TEXT);
     else
@@ -483,7 +503,7 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
         uint8_t k;
         while (!(k = cbm_k_getin())) {
             x16_frame();   /* moving turtles' trails go on being drawn */
-            if (con_wake && ev_any && when_poll(true)) {
+            if (con_wake && ev_any && when_poll(WHEN_PROMPT)) {
                 /* a WHEN handler fired: keep the text, start a new line
                    for the handler's output (repl.c runs it, then calls
                    again) */
@@ -534,6 +554,7 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
                     put_at(x, y, ' ');
         } else if (k == K_STOP) {
             len = pos = 0;   /* abandon the line */
+            when_stop_all();   /* and stop WHEN handlers, moving turtles */
             break;
         } else if ((k >= 0x20 && k < 0x7F) || k >= 0xA0) {
             if (len + 1 < max) {

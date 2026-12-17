@@ -8,11 +8,12 @@
 ;     duel2
 ;
 ; Each player picks a ship; each ship has a torpedo and one SPECIAL,
-; paid for from an energy battery that recharges (the number by its
-; name). First to 5 points wins.
+; paid for from an energy battery that recharges (the bar along the
+; top of the screen in the ship's colour). First to 5 points wins.
 ;
 ;   Player 1: arrows turn and thrust, X fires, Z special (or pad 1)
 ;   Player 2: J L turn, I thrusts, K fires, U special  (or pad 2)
+;   Q quits.
 ;
 ;   1 Seeker    a missile that steers itself towards the enemy
 ;   2 Warden    a shield: two seconds when nothing can hurt it
@@ -32,7 +33,9 @@
 ;   - one procedure, STRUCK, deciding what each collision means, from
 ;     a table of who owns which projectile;
 ;   - PUTSH shapes for the shield and the mines;
-;   - more state (energy, shields, cloaks) in arrays indexed by ship.
+;   - more state (energy, shields, cloaks) in arrays indexed by ship;
+;   - TILES as a display that FULLSCREEN doesn't hide: each battery is
+;     a bar of tiles, redrawn only where it changed.
 ;
 ; Physics as in duel.lg: gravity added step by step, with a measured
 ; time step. Ships thrust all the time, which would mean working out a
@@ -71,6 +74,7 @@ make "alive {true true}                 ; NOT "shown": a cloaked ship is
 make "score {0 0}
 make "pulled {0 0}                      ; gravity's clocks (duel.lg)
 make "born {0 0 0 0 0 0}                ; when projectiles 3-8 launched
+make "bars {0 0}                        ; how many tiles each bar shows
 end
 
 
@@ -168,6 +172,7 @@ if memberp "b :held [special :ship]     ; Z on the keyboard joystick
 end
 
 to key.pressed :key
+if memberp :key [q Q] [make "quit "true make "round.over "true]
 if memberp :key [j J] [turn 2 -15]
 if memberp :key [l L] [turn 2 15]
 if memberp :key [i I] [thrust 2]
@@ -275,9 +280,10 @@ bgtone 90 8
 end
 
 to jump :ship
-; anywhere at all (WRAP keeps it on screen); it keeps its velocity
+; anywhere at all (WRAP keeps it on screen); it keeps its velocity.
+; Pen up for the jump itself, or SETPOS would draw a line across the sky.
 tell :ship
-setpos list (random 300) - 150 (random 180) - 70
+pu setpos list (random 300) - 150 (random 180) - 70 pd
 bgtone 2000 3
 end
 
@@ -394,6 +400,8 @@ end
 
 to new.round
 cs ht pu
+cleartiles
+setitem 1 :bars 0 setitem 2 :bars 0
 draw.sun
 tell [1 2 3 4 5 6 7 8] setspeed 0 ht
 foreach [1 2] [
@@ -421,18 +429,32 @@ repeat 36 [fd 1.75 rt 10]
 pu home fill
 end
 
+to show.energy
+; each battery as a bar of up to 10 tiles in the top row, ship 1's
+; from the left, ship 2's from the right (column 30), in its colour.
+; Only the cells that changed are set: a bar moves a cell at a time.
+foreach [1 2] [
+  localmake "full int (item ? :energy) / 10
+  localmake "was item ? :bars
+  localmake "x ifelse ? = 1 [-1] [29]
+  for (list "c :was + 1 :full 1) [(settile (list :x + :c 0) 1 item ? :colours 0)]
+  for (list "c :full + 1 :was 1) [settile (list :x + :c 0) 0]
+  setitem ? :bars :full
+]
+end
+
 to say.score
 cleartext
 (print "P1 item item 1 :kind :names word "E: item 1 :energy [Score] item 1 :score)
 (print "P2 item item 2 :kind :names word "E: item 2 :energy [Score] item 2 :score)
-print [P1 arrows X Z   P2 J L I K U]
+print [P1 arrows X Z   P2 J L I K U   Q quits]
 end
 
 to set.handlers
 ; 14 handlers (of the 16 there's room for)
 clearwhens
 when [every 5] [tick]
-when [every 30] [say.score]
+when [every 30] [show.energy]
 when [key] [key.pressed readchar]
 when [touching 1 2] [struck 1 2 struck 2 1]
 when [touching 2 3] [struck 2 3]        ; ship 1's torpedo
@@ -443,21 +465,51 @@ foreach [5 6 7 8] [                     ; the specials can hit either ship
 ]
 end
 
+; The example games share some procedure names (TICK, FINISH, ...), and
+; LOAD replaces a procedure of the same name: the game loaded last
+; wins. So this file notes that it was loaded last, and DUEL2 checks.
+make "game "duel2
+
 to duel2
+if not equalp :game "duel2 [
+  print [Another game was loaded after this one. Load it again:]
+  print [load "examples/duel2.lg]
+  stop
+]
 wrap
 new.tables
 make.shapes
+; tile 1: one cell of a battery bar (a gap on the right and below)
+deftile 1 [XXXXXX.. XXXXXX.. XXXXXX.. XXXXXX.. XXXXXX.. XXXXXX.. ........ ........]
 choose
 make "game.over "false
+make "quit "false
 until [:game.over] [
   new.round
+  wait 60                               ; a second to read the score
+  fullscreen                            ; then the whole sky
+  show.energy
   set.handlers
   until [:round.over] [wait 1]
   clearwhens
+  splitscreen
   say.score
-  wait 120
+  if :quit [make "game.over "true]
   if or (item 1 :score) >= 5 (item 2 :score) >= 5 [make "game.over "true]
+  if not :game.over [wait 120]
 ]
-ifelse (item 1 :score) >= 5 [print [Player 1 wins!]] [print [Player 2 wins!]]
-print [Type DUEL2 to play again.]
+if not :quit [
+  ifelse (item 1 :score) >= 5 [print [Player 1 wins!]] [print [Player 2 wins!]]
+]
+finish
+end
+
+to finish
+; leave things as we found them: once the players have seen the end
+; (at once, after Q),
+; stop and hide every turtle, clear the sky and the bars, and go back
+; to the text screen with turtle 1 told
+if not :quit [print [Press a key.] ignore readchar]
+tell [1 2 3 4 5 6 7 8] setspeed 0 ht
+tell 1 cleartiles cs ts
 end

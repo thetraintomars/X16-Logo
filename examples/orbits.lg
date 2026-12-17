@@ -268,7 +268,8 @@ end
 
 ; ---- 6. The flight: events ---------------------------------------------------------
 ;
-; TICK runs every 10 frames (6 times a second). It works out where the
+; TICK runs every 15 frames (4 times a second): it takes about 13 frames
+; on the X16, and the keys need their turn too. It works out where the
 ; ship is NOW, exactly, puts it there, and gives it that moment's
 ; velocity: between ticks the X16 moves the sprite along by itself, so
 ; the motion looks smooth while Logo does very little. :SIMT is the
@@ -321,16 +322,29 @@ make "mission 1
 set.orbit 40 0 0 (sqrt :mu / 40)
 end
 
+; The example games share some procedure names (TICK, FINISH, ...), and
+; LOAD replaces a procedure of the same name: the game loaded last
+; wins. So this file notes that it was loaded last, and ORBITS checks.
+make "game "orbits
+
 to orbits
+if not equalp :game "orbits [
+  print [Another game was loaded after this one. Load it again:]
+  print [load "examples/orbits.lg]
+  stop
+]
+cleartiles                              ; anything another game left
 new.flight
 redraw
 status
 make "quit "false
 clearwhens
-when [every 10] [tick]
+when [every 15] [tick]
 when [key] [key.pressed readchar]
 until [:quit] [wait 1]
 clearwhens
-tell 1 setspeed 0
-wrap
+; leave things as we found them: the ship stopped and hidden, the
+; sky clear, WRAP back, and the text screen
+tell 1 setspeed 0 ht
+wrap cs ts
 end

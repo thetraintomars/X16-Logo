@@ -26,9 +26,13 @@
  * Running (eval.c): between instructions, in each frame of WAIT, and
  * at the prompt (repl.c), the lowest-numbered fired handler runs as a
  * call of a procedure of no inputs (when_proc[h]; its name, for errors,
- * is the list [WHEN condition]), one at a time. STOP ends it. Only
- * WHEN ... [] and CLEARWHENS remove handlers (Tim: a live system; an
- * error in a handler stops the program and the handler stays).
+ * is the list [WHEN condition]), one at a time, taking turns: after
+ * handler h runs, the search starts at h + 1, so a handler that is
+ * always due (EVERY 4 whose instructions take 5 frames) can't starve
+ * the others. STOP ends it. WHEN ... [] and CLEARWHENS remove handlers,
+ * and so does the STOP key (when_stop_all: Tim, 2026-12-17), which also
+ * stops every turtle moving by itself; an error in a handler stops the
+ * program and the handler stays (Tim: a live system).
  *
  * The table of handlers is in bank 5 (motion.h EV_*), next to the
  * motion table, for the interrupt; the procedures are here, resident
@@ -227,8 +231,15 @@ obj p_whens(void)
 
 /* ev_any is set: do the Logo side's checks (KEY unless at the prompt,
    OVER), and say whether any handler has fired */
-BANKED_ENTRY bool when_poll_impl(bool at_prompt)
+static void stop_all(void);
+
+BANKED_ENTRY bool when_poll_impl(uint8_t how)
 {
+    if (how == WHEN_STOP) {
+        stop_all();
+        return false;
+    }
+    bool at_prompt = how == WHEN_PROMPT;
     if (!ev_any)
         return false;
     ev_any = 0;
@@ -264,14 +275,34 @@ BANKED_ENTRY bool when_poll_impl(bool at_prompt)
     return any;
 }
 
-/* the next handler to run: the lowest-numbered one fired (its firing
-   taken), or NIL */
+/* the next handler to run: the first fired one from when_next on,
+   round the table (its firing taken), or NIL */
+static uint8_t when_next
+#if defined(HAL_X16)
+    __attribute__((section(".bank17.data")))   /* not resident RAM */
+#endif
+    ;
+
 BANKED_ENTRY obj when_take_impl(void)
 {
-    for (uint8_t h = 0; h < WHEN_MAX; ++h)
+    uint8_t h = when_next;
+    for (uint8_t k = 0; k < WHEN_MAX; ++k, h = (uint8_t)((h + 1) % WHEN_MAX))
         if (when_proc[h] != NIL && mt_get(EV_FIRE, h)) {
             mt_set(EV_FIRE, h, 0);
+            when_next = (uint8_t)((h + 1) % WHEN_MAX);
             return when_proc[h];
         }
     return NIL;
+}
+
+/* The STOP key (error.c err_stopped; Ctrl+C at the prompt, console.c),
+   as when_poll(WHEN_STOP): no handlers, and no turtle moving by itself.
+   Each stops where it is: with MF_MOVING clear, its position is read
+   back from the table when next used, as when FENCE stops one at an
+   edge (turtle.c motion_pull). */
+static void stop_all(void)
+{
+    p_clearwhens();
+    for (uint8_t i = 0; i < MT_N; ++i)
+        mt_flags(i, MF_MOVING, 0);
 }

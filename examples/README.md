@@ -3,13 +3,19 @@
 Logo programs that show what X16 Logo can do, each checked against
 UCBLogo 6.2.5.
 
-Teaching examples (Step 9: heavily commented, to read top to bottom):
+Teaching examples (Step 9: heavily commented, to read top to bottom).
+In every game Q quits; at the end of a game, a key press tidies up
+(tiles and drawing cleared, back to the text screen). The games share
+some procedure names (`TICK`, `FINISH`, ...) and LOAD replaces a
+procedure of the same name, so only the game loaded last can be played:
+each game checks, and asks to be loaded again if another came after it.
 
 - `noughts.lg` — noughts and crosses against the computer: `NOUGHTS`,
   or `(NOUGHTS "computer)` to let it start. Click a square or press 1-9.
   Shows arrays, lists of lists with FILTER and FOREACH, a perfect
-  rule-based strategy (Newell and Simon's rules, instant where minimax
-  takes minutes), tiles for the board, the turtle for the pieces, and
+  rule-based strategy (Newell and Simon's rules: about a second and a
+  half a move on the X16, where minimax takes minutes; the board's
+  lines are read as words like `X-O`), tiles for the board, the turtle for the pieces, and
   event-driven play with `WHEN [click]` and `WHEN [key]`.
   `check/noughts.lg` plays every possible game against it: it never
   loses (`tools/check_examples.sh`).
@@ -28,7 +34,8 @@ Teaching examples (Step 9: heavily commented, to read top to bottom):
   vectors as `[x y]` lists, Newton's gravity in five lines with a
   MEASURED time step (`TIMER`), game pads (`JOYSTICK`: buttons held)
   and keys (`WHEN [key]`: keys pressed), and hits with `WHEN
-  [touching a b]`. `check/duel.lg` checks the orbits and a hit
+  [touching a b]`, and `FULLSCREEN` while a round is played (the score
+  shows between rounds). `check/duel.lg` checks the orbits and a hit
   (`check/duel.expected`).
 
 Showcases (documented, but for reading once you know the basics):
@@ -51,8 +58,9 @@ Showcases (documented, but for reading once you know the basics):
   Gale (a gravity push), Rift (a hyperspace jump, sun included).
   Player 1: arrows, X fire, Z special; player 2: J L I K, U special (or
   pads, button B for the special). Shows SETSPEED steering with SETH
-  TOWARDS, DISTANCE, PUTSH shapes, and one STRUCK procedure deciding
-  every collision from a table of owners. `check/duel2.lg` triggers each
+  TOWARDS, DISTANCE, PUTSH shapes, one STRUCK procedure deciding
+  every collision from a table of owners, and the batteries as bars of
+  tiles along the top (tiles show in FULLSCREEN). `check/duel2.lg` triggers each
   special by script (`check/duel2.expected`).
 
 Other examples:

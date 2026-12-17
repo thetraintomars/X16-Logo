@@ -56,7 +56,8 @@ when [every 10] [print sum 1]
 wait 10
 print whens
 clearwhens
-; one at a time: a handler that waits holds the others back
+; one at a time: a handler that waits holds the others back; then they
+; take turns (a fired handler runs before one that has just run)
 make "log []
 when [every 5] [make "log lput "fast :log]
 when [every 12] [make "log lput "slow :log wait 20 make "log lput "done :log]

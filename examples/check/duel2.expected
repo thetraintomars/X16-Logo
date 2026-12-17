@@ -1,102 +1,30 @@
 P1 Seeker E:100 Score 0
 P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:63 Score 0
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:66 Score 0
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:69 Score 0
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:72 Score 0
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:75 Score 1
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:78 Score 1
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:81 Score 1
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 seeker over true score {1 0}
-P1 Seeker E:84 Score 1
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
 P1 Seeker E:100 Score 1
 P2 Warden E:100 Score 0
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 shielded over false score {1 0}
-P1 Seeker E:100 Score 1
-P2 Warden E:53 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:100 Score 1
-P2 Warden E:56 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:100 Score 1
-P2 Warden E:59 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:100 Score 1
-P2 Warden E:62 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:100 Score 1
-P2 Warden E:65 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Seeker E:100 Score 1
-P2 Warden E:68 Score 0
-P1 arrows X Z P2 J L I K U
 unshielded over true score {2 0}
-P1 Seeker E:100 Score 2
-P2 Warden E:71 Score 0
-P1 arrows X Z P2 J L I K U
 P1 Mason E:100 Score 2
 P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:73 Score 2
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:76 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:79 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:82 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:85 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 mine over true score {3 0}
-P1 Mason E:88 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
 P1 Mason E:100 Score 3
 P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:73 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
-P1 Mason E:76 Score 3
-P2 Seeker E:100 Score 0
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 own.mine over true score {3 1}
 P1 Seeker E:100 Score 3
 P2 Phantom E:100 Score 1
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 cloaked true false false
-P1 Seeker E:100 Score 3
-P2 Phantom E:54 Score 1
-P1 arrows X Z P2 J L I K U
 fired false true
 P1 Gale E:100 Score 3
 P2 Seeker E:100 Score 1
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 pushed true
 P1 Rift E:100 Score 3
 P2 Seeker E:100 Score 1
-P1 arrows X Z P2 J L I K U
+P1 arrows X Z P2 J L I K U Q quits
 jumped true energy 60

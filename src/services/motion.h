@@ -122,8 +122,14 @@ extern obj when_proc[WHEN_MAX];   /* the handlers' procedures (when.c; GC roots)
 /* bank 17 (when.c), through far.c: ev_any is set: do the Logo side's
    checks (not KEY at the prompt) and say whether a handler fired; and
    take the next fired handler's procedure (NIL if none) */
-bool when_poll(bool at_prompt);
+bool when_poll(uint8_t how);   /* WHEN_RUN, WHEN_PROMPT or WHEN_STOP */
 obj when_take(void);
+#define WHEN_RUN    0
+#define WHEN_PROMPT 1
+/* the STOP key: no handlers, nothing moving. Through when_poll, which
+   enters bank 17 already: a far wrapper of its own costs resident RAM */
+#define WHEN_STOP   2
+#define when_stop_all() ((void)when_poll(WHEN_STOP))
 /* a sprite placed (hal spr_set): its pixel for TOUCHING (resident) */
 void spr_note(uint8_t n, int16_t x, int16_t y, bool visible);
 

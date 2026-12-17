@@ -134,7 +134,11 @@ BANKED_ENTRY void catch_start_impl(void)
    (thrown): this is the caller's frame, so current_line_impl shows the
    caller's line, as UCBLogo does; 0 for the innermost procedure's (no
    frame is at 0) */
-static uint16_t line_fp;
+static uint16_t line_fp
+#if defined(HAL_X16)
+    __attribute__((section(".bank9.data")))   /* not resident RAM */
+#endif
+    ;
 
 /* THROW "ERROR: code 21, or 35 with the value as the message (printed
    as TYPE would), reported where the throwing procedure was called, so

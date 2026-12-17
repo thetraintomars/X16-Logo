@@ -1,8 +1,8 @@
-Length 4 Score 1 -- arrow keys or W A S D to steer
+Length 4 Score 1 -- arrows or W A S D, Q quits
 after.meal1 23 12 4 1
-Length 5 Score 2 -- arrow keys or W A S D to steer
+Length 5 Score 2 -- arrows or W A S D, Q quits
 after.meal2 23 9 5 2
-Length 6 Score 3 -- arrow keys or W A S D to steer
+Length 6 Score 3 -- arrows or W A S D, Q quits
 after.meal3 10 9 6 3 7
 3 2 0
 Crash! Length 6 Score 3

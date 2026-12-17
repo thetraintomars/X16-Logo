@@ -15,6 +15,7 @@
 ;                               X fires -- or a game pad in port 1
 ;   Player 2 (dots in orange):  J and L turn, I thrusts, K fires
 ;                               -- or a game pad in port 2
+;   Q quits.
 ;
 ; What this program shows, in the order it appears below:
 ;
@@ -31,6 +32,8 @@
 ;      WHEN [key] (each key PRESSED).
 ;   5. Collisions with WHEN [touching a b], and a TICK that runs a few
 ;      times a second with WHEN [every n].
+;   6. FULLSCREEN while a round is played, so the text strip hides no
+;      part of the sky; SPLITSCREEN to show the score between rounds.
 ;
 ; A note on speed: Logo on the X16 runs a few hundred instructions a
 ; second. The ships' movement is done for us 60 times a second (the
@@ -147,11 +150,12 @@ if memberp "a :held [fire :ship]
 end
 
 to key.pressed :key
-; player 2's letter keys
+; player 2's letter keys, and Q to quit
 if memberp :key [j J] [turn 2 -15]
 if memberp :key [l L] [turn 2 15]
 if memberp :key [i I] [thrust 2]
 if memberp :key [k K] [fire 2]
+if memberp :key [q Q] [make "quit "true make "round.over "true]
 end
 
 to turn :ship :degrees
@@ -234,6 +238,7 @@ end
 to new.round
 ; ships at the top and bottom of an orbit, going round clockwise
 cs ht pu
+cleartiles                              ; anything another game left
 draw.sun
 tell [1 2 3 4] setspeed 0 ht
 foreach [1 2] [
@@ -265,14 +270,28 @@ to say.score
 cleartext
 (print [Player 1:] item 1 :score [ Player 2:] item 2 :score)
 print [P1: arrows + X   P2: J L I + K   (or game pads)]
+print [Q quits.]
 end
 
+; The example games share some procedure names (TICK, FINISH, ...), and
+; LOAD replaces a procedure of the same name: the game loaded last
+; wins. So this file notes that it was loaded last, and DUEL checks.
+make "game "duel
+
 to duel
+if not equalp :game "duel [
+  print [Another game was loaded after this one. Load it again:]
+  print [load "examples/duel.lg]
+  stop
+]
 wrap                                      ; off one edge, on at the other
 new.scores
 make "game.over "false
+make "quit "false
 until [:game.over] [
   new.round
+  wait 60                                 ; a second to read the score
+  fullscreen                              ; then the whole sky
   ; handlers last, as always: they can run between any two instructions
   clearwhens
   when [every 4] [tick]
@@ -282,10 +301,24 @@ until [:game.over] [
   when [touching 1 2] [explode 1 explode 2]
   until [:round.over] [wait 1]
   clearwhens
+  splitscreen
   say.score
-  wait 120                                ; two seconds to see what happened
+  if :quit [make "game.over "true]
   if or (item 1 :score) >= 5 (item 2 :score) >= 5 [make "game.over "true]
+  if not :game.over [wait 120]            ; two seconds to see what happened
 ]
-ifelse (item 1 :score) >= 5 [print [Player 1 wins!]] [print [Player 2 wins!]]
-print [Type DUEL to play again.]
+if not :quit [
+  ifelse (item 1 :score) >= 5 [print [Player 1 wins!]] [print [Player 2 wins!]]
+]
+finish
+end
+
+to finish
+; leave things as we found them: once the players have seen the end
+; (at once, after Q),
+; stop and hide the ships and torpedoes, clear the sky, and go back to
+; the text screen with turtle 1 told
+if not :quit [print [Press a key.] ignore readchar]
+tell [1 2 3 4] setspeed 0 ht
+tell 1 cs ts
 end

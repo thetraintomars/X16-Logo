@@ -61,8 +61,11 @@ command splits it (graphics above, five text lines below).
   1]` (any other turtle), `[over 1 4]` (turtle 1 over colour 4), `[edge
   1]` (a FENCE stopped it), `[every 30]` (frames), `[click]`, `[key]`.
   They run between instructions, during `WAIT`, and at the prompt too
-  (except `[key]`), one at a time; `STOP` ends one. `WHEN [condition]
-  []` removes one, `CLEARWHENS` all, `WHENS` lists them. `TIMER` gives
+  (except `[key]`), one at a time, taking turns (a handler that is
+  always due can't hold up the others); `STOP` ends one. `WHEN
+  [condition] []` removes one, `CLEARWHENS` all, `WHENS` lists them.
+  The **STOP** key (Ctrl+C) removes them all too, and stops every
+  turtle that moves by itself. `TIMER` gives
   the seconds since start or `RESETTIMER`/`RESETT`.
 - **Tiles:** up to 32 tiles of your own, 8×8 pixels, placed in a 40×25
   grid over the drawing: `DEFTILE 1 [..XXXX.. .X....X. ...]` (eight rows
@@ -188,7 +191,14 @@ options:
 make run RUN_FLAGS=-joy1                  # a game controller as joystick 1
 make run RUN_FLAGS="-joy1 -joy2"          # two controllers, joysticks 1 and 2
 make run RUN_FLAGS="-joy1 -sound none"    # options can be combined
+make run RUN_FLAGS=-capture               # the emulator keeps the mouse
 ```
+
+**The mouse:** without `-capture`, the X16's pointer follows the host
+mouse only while the host pointer is inside the window, and the two
+move at different rates, so with a trackpad the X16 pointer may not
+reach every part of the screen. `-capture` gives the emulator the mouse
+(and keyboard) until you release it (x16emu's README gives the key).
 
 `-joy1` to `-joy4` connect up to four controllers, one per port.
 `JOYSTICK 0` is the keyboard joystick and is always there (arrows, Z = B,

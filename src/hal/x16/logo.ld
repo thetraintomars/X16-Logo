@@ -35,7 +35,8 @@ SECTIONS {
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.*) }
         .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.*) }
         .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.*) }
-        .bank9 { *(.bank9.text .bank9.text.* .bank9.rodata .bank9.rodata.*) }
+        /* bank 9 also holds a little data (.bank9.data: core/unwind.c) */
+        .bank9 { *(.bank9.text .bank9.text.* .bank9.rodata .bank9.rodata.* .bank9.data .bank9.data.*) }
         .bank10 { *(.bank10.text .bank10.text.* .bank10.rodata .bank10.rodata.*) }
         .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.*) }
         .bank12 { *(.bank12.text .bank12.text.* .bank12.rodata .bank12.rodata.*) }

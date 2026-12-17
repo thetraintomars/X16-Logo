@@ -103,8 +103,8 @@ __attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, 
 }
 void tiles_redraw_impl(void);
 __attribute__((noinline)) void tiles_redraw(void) { FARV(BANK_WHEN, tiles_redraw_impl()); }
-bool when_poll_impl(bool at_prompt);
-__attribute__((noinline)) bool when_poll(bool at_prompt) { return FAR(BANK_WHEN, when_poll_impl(at_prompt)); }
+bool when_poll_impl(uint8_t how);
+__attribute__((noinline)) bool when_poll(uint8_t how) { return FAR(BANK_WHEN, when_poll_impl(how)); }
 obj when_take_impl(void);
 __attribute__((noinline)) obj when_take(void) { return FAR(BANK_WHEN, when_take_impl()); }
 void turtle_motion_push_impl(bool force);

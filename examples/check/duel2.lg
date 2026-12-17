@@ -21,8 +21,12 @@ special 1 wait 240 result "seeker
 round.with 1 2
 ask 2 [setpos ask 1 [list xcor + 30 ycor] setvelocity ask 1 [velocity]]
 special 2 aim 1 fire 1 wait 30 result "shielded
-; ... and once the shield is down, the same shot hits
-wait 150 aim 1 fire 1 wait 30 result "unshielded
+; ... and once the shield is down, the same shot hits (ship 2 put back
+; alongside first: after 2.5 seconds' drift the shot would depend on
+; exactly how the ships had moved)
+wait 150
+ask 2 [setpos ask 1 [list xcor + 30 ycor] setvelocity ask 1 [velocity]]
+aim 1 fire 1 wait 30 result "unshielded
 ; 3. Mason: a mine creeps after ship 2 (slowly, 18 steps a second: it's
 ; a trap for a ship that comes near). Here ship 2 hangs 25 steps behind
 ; ship 1, falling slowly towards the sun; ship 1 flies on, so only the

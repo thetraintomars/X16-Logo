@@ -13,7 +13,7 @@ a
 not enough inputs to sum  in WHEN [every 10]
 [print sum 1]
 [[every 10] [print sum 1]]
-fast fast slow done fast fast slow done
+fast fast slow done fast slow done
 Too many WHENs (16)
 16
 when doesn't like [touching] as input

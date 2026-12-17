@@ -182,7 +182,7 @@ static __attribute__((noinline)) obj when_due(void)
         when_skip = false;
         return NIL;
     }
-    if (in_when() || !when_poll(false))
+    if (in_when() || !when_poll(WHEN_RUN))
         return NIL;
     return when_take();
 }

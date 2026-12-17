@@ -8,6 +8,7 @@
 ;
 ; Steer with the arrow keys (or W A S D). Eat the food to grow; every
 ; third meal the worm speeds up. Don't hit the wall or yourself!
+; Q quits.
 ;
 ; What this program shows, in the order it appears below:
 ;
@@ -148,6 +149,7 @@ if or :k = 145 memberp :key [w W] [turn 0 -1]
 if or :k = 17 memberp :key [s S] [turn 0 1]
 if or :k = 157 memberp :key [a A] [turn -1 0]
 if or :k = 29 memberp :key [d D] [turn 1 0]
+if memberp :key [q Q] [make "quit "true make "done "true]
 end
 
 to turn :x :y
@@ -195,7 +197,17 @@ end
 ; the playing: one moves the worm every :DELAY frames, one steers it
 ; when a key is pressed. When the worm crashes, :DONE becomes TRUE.
 
+; The example games share some procedure names (TICK, FINISH, ...), and
+; LOAD replaces a procedure of the same name: the game loaded last
+; wins. So this file notes that it was loaded last, and WORM checks.
+make "game "worm
+
 to worm
+if not equalp :game "worm [
+  print [Another game was loaded after this one. Load it again:]
+  print [load "examples/worm.lg]
+  stop
+]
 cs ht
 setup.tiles
 build.walls
@@ -209,6 +221,7 @@ add.head 20 12 (settile [20 12] :head 13 0)
 make "score 0
 make "delay 8                             ; 8 frames: 7 steps a second
 make "done "false
+make "quit "false
 place.food
 say.score
 ; handlers last: one can run between any two instructions once set
@@ -217,6 +230,15 @@ when (list "every :delay) [step]
 when [key] [steer readchar]
 until [:done] [wait 1]
 clearwhens
+finish
+end
+
+to finish
+; leave the screen as we found it: once the player has seen the end
+; (at once, after Q), clear the garden's tiles and the drawing, and go back to the text
+; screen
+if not :quit [print [Press a key.] ignore readchar]
+cleartiles cs ts
 end
 
 to crash
@@ -228,5 +250,5 @@ end
 
 to say.score
 cleartext
-(print [Length] worm.length [Score] :score [-- arrow keys or W A S D to steer])
+(print [Length] worm.length [Score] :score [-- arrows or W A S D, Q quits])
 end

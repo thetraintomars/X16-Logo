@@ -6,6 +6,33 @@ pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next:
 
 ## Resume here
 
+**Done 2026-12-17: playtesting fixes (Tim's report).**
+- *WHEN handlers take turns* (when.c `when_take`: round robin from the
+  last one run). Lowest-numbered-first let a handler that is always due
+  starve the rest: orbits' TICK takes ~13 frames but ran every 10, so
+  `[key]` never ran (no controls, no Q); duel's takes 4.1 of 4.
+- *STOP clears handlers* (Tim's decision): Ctrl+C, in a program or at
+  the prompt, removes every WHEN handler and stops self-moving turtles
+  where they are (`when_poll(WHEN_STOP)`). An error in a handler still
+  leaves them (the live-system rule). Before, DUEL's `[every 4]` kept
+  firing at the prompt, so Ctrl+C looked stuck.
+- *TEXTSCREEN* clears the rows above the strip: tile glyphs on the text
+  layer showed as white characters (the "strange screen" after a game).
+- *THROW "ERROR* shows the caller's line (UCBLogo); RUNRESULT added.
+- *Games:* Q quits all of them; at the end a key press tidies up
+  (CLEARTILES CS TS). Noughts ~1.5 s a move (was 6-8 s: lines read as
+  words, forks counted on the lines through the square). Duel and
+  duel2 play in FULLSCREEN; duel2's batteries are tile bars. Orbits
+  ticks every 15 frames. Rift's jump no longer draws a line. Duel and
+  orbits clear leftover tiles at the start. The games share procedure
+  names (TICK, KEY.PRESSED...), so each file sets `"game` when loaded
+  and its main procedure refuses to run if another game was loaded
+  since (orbits' TICK had run inside DUEL: blue planet, orbit lines).
+- *Resident RAM:* screen_set moved to bank 15 behind a wrapper and
+  con_resize with it; C stack 1,822 bytes (was 1,589). Bank 8 has ~30
+  bytes, bank 15 ~160: new code goes elsewhere.
+- *Mouse in the emulator:* `make run RUN_FLAGS=-capture` (README).
+
 **Open proposals, 2026-12-16 (awaiting Tim's answers; pick up later).**
 
 *TOWARDS.* UCBLogo's `TOWARDS [x y]` outputs the heading from the

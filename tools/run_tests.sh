@@ -39,8 +39,8 @@ export ASAN_OPTIONS="${ASAN_OPTIONS:-detect_stack_use_after_return=1}"
 # The STOP key (Ctrl+C, SIGINT on the host) stops a running program, even
 # inside CATCH "ERROR and FOREVER [], and the next lines still run.
 check_interrupt() {
-    local name="$1" prog="$2" want="$3" out
-    out=$("$BIN" < <(printf '%b' "$prog"; sleep 2; printf 'print "after\n') 2>&1 &
+    local name="$1" prog="$2" want="$3" then="${4:-print \"after\n}" out
+    out=$("$BIN" < <(printf '%b' "$prog"; sleep 2; printf '%b' "$then") 2>&1 &
           pid=$!; sleep 1; kill -INT "$pid"; wait "$pid")
     if [ "$out" = "$(printf '%b' "$want")" ]; then
         echo "ok    interrupt: $name"
@@ -56,6 +56,9 @@ check_interrupt "procedure" 'to spin\nforever [make "x 1]\nend\nspin\n' \
 check_interrupt "catch error" 'to spin\nforever [make "x 1]\nend\ncatch "error [spin]\n' \
     'spin defined\nStopping...  in spin\n[forever [make "x 1]]\nafter'
 check_interrupt "forever []" 'forever []\n' 'Stopping...\nafter'
+# STOP also ends every WHEN handler and stops moving turtles
+check_interrupt "clears whens" 'when [every 2] [make "n 1]\nsetspeed 50\nforever [make "x 1]\n' \
+    'Stopping...\n[] 0' 'print (list whens speed)\n'
 
 shopt -s nullglob
 for t in tests/*.lg; do

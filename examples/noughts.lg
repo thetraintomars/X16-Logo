@@ -10,14 +10,14 @@
 ; Click a square with the mouse, or press 1 to 9 (the squares are
 ; numbered like a phone's keys turned to read along: 1 2 3 on top,
 ; 4 5 6 in the middle, 7 8 9 at the bottom). The computer never loses:
-; the best you can do is draw. Can you?
+; the best you can do is draw. Can you? Q quits.
 ;
 ; What this program shows, in the order it appears below:
 ;
 ;   1. Keeping a game's state in an ARRAY, and naming its parts with
 ;      small procedures (MARK, FREE?) so the rest reads like English.
-;   2. Lists of lists: the eight winning LINES, and FILTER, COUNT and
-;      FOREACH to ask questions about them.
+;   2. Lists of lists: the eight winning LINES, each read as a word
+;      such as X-O, and FOREACH and MEMBERP to ask questions about them.
 ;   3. A playing strategy written as a list of rules, tried in order.
 ;   4. TILES (DEFTILE, SETTILE) for the board's grid, and the turtle
 ;      for drawing the pieces.
@@ -75,36 +75,53 @@ end
 
 make "lines [[1 2 3] [4 5 6] [7 8 9] [1 4 7] [2 5 8] [3 6 9] [1 5 9] [3 5 7]]
 
-to count.in :line :who
-; how many of a line's squares hold :who (X, O, or - for empty)
-output count filter [equalp mark ? :who] :line
+to line.word :line
+; what a line holds, as one word: [1 5 9] with X in 1 and O in 9 is
+; X-O. A word like this is quick to make and quick to compare.
+output (word mark first :line mark item 2 :line mark last :line)
+end
+
+; A THREAT for X is a line holding two X's and a gap, in any order:
+; XX-, X-X or -XX. THREAT.WORDS makes that list for either player.
+
+to threat.words :who
+output (list (word :who :who "-) (word :who "- :who) (word "- :who :who))
 end
 
 to winner
 ; X or O if someone has three in a line, else the empty list.
 ; OUTPUT inside FOREACH's template leaves WINNER at once.
 foreach :lines [
-  if (count.in ? "X) = 3 [output "X]
-  if (count.in ? "O) = 3 [output "O]
+  localmake "w line.word ?
+  if equalp :w "XXX [output "X]
+  if equalp :w "OOO [output "O]
 ]
 output []
 end
 
 to winning.square :who
-; a free square that would give :who three in a line, or [] if none.
-; A line with two of :who's marks and one empty square is a threat.
+; a free square that would give :who three in a line, or [] if none:
+; the gap in one of :who's threats
+localmake "threat threat.words :who
 foreach :lines [
-  if and (count.in ? :who) = 2 (count.in ? "-) = 1 [
-    output first filter [free? ?] ?
-  ]
+  if memberp line.word ? :threat [output first filter [free? ?] ?]
 ]
 output []
 end
 
-to threats :who
-; how many threats :who has: lines with two of theirs and a gap
-output count filter [and (count.in ? :who) = 2 (count.in ? "-) = 1] :lines
+to threats :who :some.lines
+; how many of these lines are threats for :who
+localmake "threat threat.words :who
+localmake "n 0
+foreach :some.lines [if memberp line.word ? :threat [make "n :n + 1]]
+output :n
 end
+
+; THROUGH: for each square, the lines that pass through it (the centre
+; is on four, a corner on three, a side on two). Worked out once, here,
+; as the file loads: square 1's are [[1 2 3] [1 4 7] [1 5 9]].
+make "through array 9
+for [s 1 9] [setitem :s :through filter [memberp :s ?] :lines]
 
 
 ; ---- 3. The computer's strategy -------------------------------------
@@ -130,9 +147,11 @@ end
 
 to makes.fork? :square :who
 ; would playing :square give :who two threats? Try it on the board,
-; count, and take it back.
+; count, and take it back. Only the lines through :square need
+; counting: by rules 1 and 2, nobody has a threat yet, so any threat
+; now is one this move made.
 setitem :square :board :who
-localmake "n threats :who
+localmake "n threats :who item :square :through
 setitem :square :board "-
 output :n > 1
 end
@@ -251,9 +270,20 @@ end
 ; fires makes the player's move, then the computer answers at once.
 ; When the game is over, :DONE becomes TRUE and the waiting stops.
 
+; The example games share some procedure names (TICK, FINISH, ...), and
+; LOAD replaces a procedure of the same name: the game loaded last
+; wins. So this file notes that it was loaded last, and NOUGHTS checks.
+make "game "noughts
+
 to noughts [:first "you]
+if not equalp :game "noughts [
+  print [Another game was loaded after this one. Load it again:]
+  print [load "examples/noughts.lg]
+  stop
+]
 new.board
 make "done "false
+make "quit "false
 make "you "X
 make "me "O
 cs ht pu
@@ -271,6 +301,15 @@ when [click] [click.at clickpos]
 when [key] [key.pressed readchar]       ; once for each key waiting
 until [:done] [wait 1]                  ; handlers do the work meanwhile
 clearwhens
+finish
+end
+
+to finish
+; leave the screen as we found it: once the player has seen the end
+; (at once, after Q), clear the board's tiles and the drawing, and go back to the text
+; screen
+if not :quit [print [Press a key.] ignore readchar]
+cleartiles cs ts
 end
 
 to click.at :pos
@@ -284,8 +323,9 @@ if and (and :col >= 0 :col < 3) (and :row >= 0 :row < 3) [
 end
 
 to key.pressed :key
-; keys 1 to 9 choose a square; anything else is ignored
+; keys 1 to 9 choose a square, Q quits; anything else is ignored
 if memberp :key [1 2 3 4 5 6 7 8 9] [player.move :key]
+if memberp :key [q Q] [make "quit "true make "done "true]
 end
 
 to player.move :square
@@ -299,6 +339,7 @@ computer.turn
 end
 
 to computer.turn
+say [Thinking...]
 localmake "square choose.move :me :you
 setitem :square :board :me
 draw.piece :square :me
