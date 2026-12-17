@@ -203,7 +203,9 @@ int con_readline(char *buf, uint16_t max)
     int c;
     int8_t back = -1;   /* Up/Down in the input: history (con_recall) */
     while ((c = getchar()) != EOF && c != '\n')
-        if (c == CON_KEY_UP || c == CON_KEY_DOWN)
+        if (c == 0x03)   /* the STOP key as a byte in the input (tests) */
+            return CON_STOP;
+        else if (c == CON_KEY_UP || c == CON_KEY_DOWN)
             n = con_recall(&back, (uint8_t)c, buf, max, n);
         else if (c != '\r' && n + 1 < max)
             buf[n++] = (char)c;

@@ -140,6 +140,14 @@ static bool read_instruction(const char *prompt, obj *out)
                 eval_call(h);
             continue;
         }
+        if (n == CON_STOP) {
+            /* the STOP key: at an empty prompt, just a new prompt; in
+               the middle of an instruction (a [ still open, a TO body)
+               or of READLIST, give it up and stop */
+            if (!more && *prompt == '?' && sp == 0)
+                continue;
+            err_stopped();
+        }
         if (n >= 0 && more) {
             /* "end" alone on a line while a ( [ or { is still open: the
                open one was a mistake (in a TO body or not, as UCBLogo) */

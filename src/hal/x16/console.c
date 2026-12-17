@@ -400,6 +400,10 @@ int con_readline(char *buf, uint16_t max)
             test_eof = true;
             break;
         }
+        if (c == 0x03) {              /* the STOP key, as a byte */
+            cbm_k_clrch();
+            return CON_STOP;
+        }
         if (c == '\n' || c == '\r') {
             got_line = true;
         } else if (c == CON_KEY_UP || c == CON_KEY_DOWN) {
@@ -496,6 +500,7 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
     uint16_t len = con_resume, pos = len;   /* a line WHEN interrupted: its text */
     con_resume = 0;
     int8_t back = -1;   /* Up/Down: which line of the history (con_recall) */
+    bool stopped = false;
     fit_line(len);
     redraw(buf, 0, len);
     show_cursor(pos, true);
@@ -555,6 +560,7 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
         } else if (k == K_STOP) {
             len = pos = 0;   /* abandon the line */
             when_stop_all();   /* and stop WHEN handlers, moving turtles */
+            stopped = true;
             break;
         } else if ((k >= 0x20 && k < 0x7F) || k >= 0xA0) {
             if (len + 1 < max) {
@@ -574,7 +580,7 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
     cx = (uint8_t)(end % COLS);
     newline();
     buf[len] = 0;
-    return len;
+    return stopped ? CON_STOP : len;
 }
 
 bool con_interactive(void) { return true; }

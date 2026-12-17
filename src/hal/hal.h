@@ -40,6 +40,8 @@ int  con_poll(void);              /* non-blocking; returns -1 if no key   */
    The caller runs the handlers, prompts again and calls con_readline
    again, which starts from that text (con_resume, then 0). */
 #define CON_EVENT (-3)
+/* con_readline: the STOP key (Ctrl+C) abandoned the line */
+#define CON_STOP (-4)
 extern uint16_t con_resume;
 /* set by the REPL while it reads a line at the top level (nothing
    running): only then may con_readline return CON_EVENT */

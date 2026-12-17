@@ -1,0 +1,11 @@
+; The STOP key (Ctrl+C) in the middle of an instruction gives it up:
+; a [ left open, a TO body, READLIST. At an empty prompt, nothing.
+print [1 2 3
+print "after.bracket
+to half :x
+output :x / 2
+print procedurep "half
+print (list 1 [2
+3])
+make "got readlist
+print namep "got
