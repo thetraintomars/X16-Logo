@@ -103,7 +103,7 @@ Can't find catch tag for nosuch
 custom err
 Throw "Error
 oops  in caller
-[( throw "error "oops )]
+[complain]
 next2
 notprinted
 next3

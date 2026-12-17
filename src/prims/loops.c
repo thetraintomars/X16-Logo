@@ -88,6 +88,7 @@ enum {
     PH_EACH,           /* FOREACH: template call done (or starting)    */
     PH_ASK,            /* ASK: the list has run                         */
     PH_TURTLE_EACH,    /* EACH: one turtle has run the list (or starting) */
+    PH_RESULT,         /* RUNRESULT: the list has run                   */
 };
 
 static obj get(uint8_t i) { return sget(FIELD(i)); }
@@ -266,6 +267,12 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         finish(ph);
         loop_arg = v;
         return LA_DONE;
+    case PH_RESULT:
+        /* [] for no value, else [value] (v is still the evaluator's
+           val, so safe from the GC) */
+        finish(ph);
+        loop_arg = v == NOVALUE ? NIL : cons(v, NIL);
+        return LA_DONE;
     case PH_TURTLE_EACH: {
         obj rest = get(F3);
         if (rest == NIL) {
@@ -387,12 +394,16 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         /* ASK turtles list: run the list with those turtles told, in
            step (each instruction for each, as prim_call runs turtle
            primitives); it may output. EACH list: each told turtle in
-           turn runs the whole list. Both put the told turtles back. */
+           turn runs the whole list. Both put the told turtles back.
+           RUNRESULT list (table.c CTRLV): ASK with the turtles told
+           already, its value then put in a list (PH_RESULT). */
         put(F1, turtles_who());
-        if (pargc == 2) {
-            turtles_set(pargs[0], false);
-            put(F7, as_list(pargs[1]));
-            put(PHASE, mkfix(PH_ASK));
+        bool result = prims[cur_prim].bank;
+        if (pargc == 2 || result) {
+            if (!result)
+                turtles_set(pargs[0], false);
+            put(F7, as_list(pargs[pargc - 1]));
+            put(PHASE, mkfix(result ? PH_RESULT : PH_ASK));
             loop_arg = trees(F2, F7);
             return LA_EXPR;
         }

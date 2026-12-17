@@ -15,8 +15,9 @@ without loading them, from `INDEX.TXT`: each file's name and first comment
 line, made by `tools/make_lib_index.py` when the library changes; give
 every new file a usage line first), `LOAD` (over the primitive
 `.LOAD`), `EDIT ED EDALL EDPS EDNS EDPLS EDN
-EDPL` (over `.EDIT`), and helpers `LIB.COLLECT` and
-`LIB.WORD`. They follow the UCBLogo
+EDPL` (over `.EDIT`), and helpers `LIB.COLLECT` (with
+`LIB.PROBE`, so a template that gives no value is reported as "print
+didn't output to map") and `LIB.WORD`. They follow the UCBLogo
 manual's descriptions; `tests/library.lg` checks them against UCBLogo.
 Variables inside library procedures have dotted names (`map.out`) so a
 template's own variables aren't hidden by them.

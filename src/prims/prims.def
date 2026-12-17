@@ -4,7 +4,7 @@
      table.c  the resident table prims[] (no names),
      names.h  the layout of the names in bank BANK_NAMES (offsets),
      names.c  the names themselves, in bank BANK_NAMES.
-   The macros (table.c) are MATH PRIM CTRL TURT TRT DAT2 LOOP REPL CTL9
+   The macros (table.c) are MATH PRIM CTRL TURT TRT DAT2 LOOP REPL TST
    FLT SND G2 B10 WSP B14 INP MOT W17, all (name, function or CTL_*, default, min,
    max). TRT is a turtle primitive run once per told turtle (TELL);
    TURT one that acts once whoever is told (CLEAN, WRAP, the screens);
@@ -166,7 +166,7 @@ CTRL("iftrue", CTL_IF, 1, 1, 1)
 CTRL("ift", CTL_IF, 1, 1, 1)
 CTRL("iffalse", CTL_IF, 1, 1, 1)
 CTRL("iff", CTL_IF, 1, 1, 1)
-CTL9("test", p_test, 1, 1, 1)
+TST("test", p_test, 1, 1, 1)
 CTRL("stop", CTL_STOP, 0, 0, 0)
 CTRL("output", CTL_OUTPUT, 1, 1, 1)
 CTRL("op", CTL_OUTPUT, 1, 1, 1)
@@ -180,6 +180,9 @@ CTRL("do.while", CTL_WHILE, 2, 2, 2)
 CTRL("do.until", CTL_WHILE, 2, 2, 2)
 CTRL("ask", CTL_ASK, 2, 2, 2)   /* several turtles (8c): loops.c */
 CTRL("each", CTL_ASK, 1, 1, 1)
+/* RUN, but outputs [] if the list gave no value, else [value]: run as
+   ASK runs its list (loops.c), so the evaluator needs nothing new */
+CTRLV("runresult", CTL_ASK, 1, 1, 1)
 CTRL("catch", CTL_CATCH, 2, 2, 2)
 CTRL("throw", CTL_CATCH, 1, 1, 2)
 PRIM("repcount", p_repcount, 0, 0, 0)

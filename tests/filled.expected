@@ -3,7 +3,7 @@ filled doesn't like 300 as input
 filled doesn't like x as input
 filled doesn't like 2.5 as input
 FILLED can't be used inside FILLED  in filled
-[if name? "filled.inside [(throw "error [FILLED can't be used inside FILLED] )]]
+[run :filled.instructions]
 I don't know how to nosuchproc  in filled
 [run :filled.instructions]
 not enough inputs to filled

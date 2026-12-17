@@ -18,3 +18,13 @@ zero
 positive
 findfirst defined
 3
+hi
+[]
+[3]
+[]
+[[a b]]
+You don't say what to do with [3]
+rr.nest defined
+[[[[]]]]
+[a1]
+[b2]

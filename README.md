@@ -112,7 +112,7 @@ end
 | Property lists | `PPROP GPROP REMPROP PLIST PLISTP PLISTS` |
 | Variables | `MAKE THING :name LOCAL LOCALMAKE NAME NAMEP IGNORE` |
 | Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP BURIED`; `PREPARSE name` (or a list, e.g. `preparse procedures`) parses procedures now rather than on their first call, so a game doesn't pause mid-play |
-| Control | `RUN IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF WAIT BYE` (`WAIT` in 60ths of a second) |
+| Control | `RUN RUNRESULT IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF WAIT BYE` (`WAIT` in 60ths of a second) |
 | Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` |
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?`; `CLEARTEXT/CT` clears the text, `CURSOR` and `SETCURSOR [column row]` read and move the text cursor (from the top left of the text: the whole screen, or the strip under the graphics) |
@@ -179,7 +179,9 @@ make size       # section sizes of the X16 build
 
 ### Running in the emulator
 
-`make run` starts x16emu with `-scale 2`. `RUN_FLAGS` passes more x16emu
+`make run` starts x16emu with `-scale 2`, with `build/x16` as the SD
+card, and copies `examples/` there first, so `LOAD "examples/duel.lg`
+works (then `DUEL`). `RUN_FLAGS` passes more x16emu
 options:
 
 ```sh

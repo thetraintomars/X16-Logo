@@ -1,8 +1,9 @@
 /*
  * control.c — control primitives that aren't evaluator states: TEST,
- * and the TEST state read by IFTRUE / IFFALSE. Code bank BANK_CONTROL
- * (with core/unwind.c); IFTRUE and IFFALSE themselves run in the
- * evaluator, as IF does (eval.c), and reach test_get through far.c.
+ * and the TEST state read by IFTRUE / IFFALSE. Code bank BANK_TEST
+ * (10; it was in bank 9, which filled up); IFTRUE and IFFALSE
+ * themselves run in the evaluator, as IF does (eval.c), and reach
+ * test_get through far.c.
  *
  * TEST's value is kept in a variable whose name (" test", with a
  * space) a program won't use by accident, made local to the procedure
@@ -11,7 +12,7 @@
  * it returns; at top level it simply stays.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"
+#pragma clang section text = ".bank10.text" rodata = ".bank10.rodata"
 #endif
 
 #include "core/bank.h"

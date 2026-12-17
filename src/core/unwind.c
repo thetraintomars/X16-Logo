@@ -130,6 +130,12 @@ BANKED_ENTRY void catch_start_impl(void)
     catch_trees = eval_list_trees(l);
 }
 
+/* THROW "ERROR reports the error in the throwing procedure's caller
+   (thrown): this is the caller's frame, so current_line_impl shows the
+   caller's line, as UCBLogo does; 0 for the innermost procedure's (no
+   frame is at 0) */
+static uint16_t line_fp;
+
 /* THROW "ERROR: code 21, or 35 with the value as the message (printed
    as TYPE would), reported where the throwing procedure was called, so
    a procedure can give errors as a primitive does (UCBLogo). */
@@ -143,11 +149,13 @@ static NORETURN void thrown(obj value)
     } else {
         err_code = 35;
         print_obj(value, false, err_putc);
-        where = NIL;   /* its caller */
+        where = NIL;   /* its caller, and the caller's line */
         if (eval_fp != NONE) {
             uint16_t f = stack_dec(sget(eval_fp - F_PREV_FP));
-            if (f != NONE)
+            if (f != NONE) {
                 where = sget(f - F_PROC);
+                line_fp = f;
+            }
         }
     }
     err_throw_at(where);
@@ -216,7 +224,8 @@ BANKED_ENTRY bool catch_wanted_impl(void)
    up to the current instruction gives the line. */
 BANKED_ENTRY obj current_line_impl(void)
 {
-    uint16_t fp = eval_fp;
+    uint16_t fp = line_fp ? line_fp : eval_fp;
+    line_fp = 0;
     if (fp == NONE || sp < fp + 3)
         return NIL;
     obj p = sget(fp - F_PROC);

@@ -117,8 +117,12 @@ gc-stress: $(HOST_BIN) $(LIB_INDEX)
 # extra emulator options, e.g. make run RUN_FLAGS="-joy1 -joy2" (game
 # controllers as joysticks 1 and 2). For a Switch controller, also set
 # SDL_GAMECONTROLLER_USE_BUTTON_LABELS=0 (README, Running in the emulator).
+# The emulator's SD card is $(X16_DIR); examples/ is copied there so
+# LOAD "examples/duel.lg works as the examples' own comments say. Files
+# of the same name are replaced; others there are left alone.
 RUN_FLAGS ?=
 run: $(X16_PRG) $(X16_BNK)
+	@mkdir -p $(X16_DIR)/examples && cp -R examples/. $(X16_DIR)/examples/
 	"$(X16EMU)" -fsroot $(X16_DIR) -prg $(X16_PRG) -run -scale 2 $(RUN_FLAGS)
 
 # The cartridge (Step 8e; README "Running from a cartridge"): LOGO.PRG,

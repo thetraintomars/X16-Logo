@@ -92,4 +92,20 @@ show cascade 20 [fput # ?] []
 make "k 100
 show map [? + :k] [1 2]
 print buriedp "map
+; a template that gives no value: the error names it and MAP, where MAP
+; was called (UCBLogo: "apply didn't output to combine  in map1")
+map "print [a b]
+map [print ?] [a]
+map.se "print [a]
+(map [type ?] [a] [b])
+map "print []
+to map.inside
+print "before
+map "print [x]
+print "not.reached
+end
+map.inside
+; LIB.PROBE runs the first member: # and ?REST are still right
+show map [list # ?rest] [a b c]
+show (map [(list # ?rest ?1 ?2)] [a b] [1 2])
 print "done

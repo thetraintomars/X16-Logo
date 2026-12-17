@@ -4,8 +4,11 @@
 ;   map.se [list ? ?] [a b]                  -> [a a b b]
 
 to map.se :map.se.template [:map.se.lists] 2
+localmake "map.se.all lib.collect :map.se.template :map.se.lists
+if wordp :map.se.all ~
+  [(throw "error (se (list :map.se.template) [didn't output to map.se]))]
 localmake "map.se.out []
-foreach lib.collect :map.se.template :map.se.lists [
+foreach :map.se.all [
   ifelse listp ? [foreach reverse ? [make "map.se.out fput ? :map.se.out]] ~
                  [make "map.se.out fput ? :map.se.out]]
 output :map.se.out

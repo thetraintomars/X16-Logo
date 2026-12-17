@@ -30,8 +30,8 @@ setsh doesn't like [1] as input
 [0 0 0 0 0 0 0 0 0 0 0 0 5 5 0 0]
 true
 atari.shape doesn't like [1 2 3] as input  in atari.shape
-[( throw "error ( se "atari.shape [doesn't like] ( list :atari.x ) [as input] ) )]
+[if not ( and list? :atari.numbers ( ( count :atari.numbers ) = 16 ) ) [atari.shape.bad :atari.numbers]]
 atari.shape doesn't like 256 as input  in atari.shape.row
-[( throw "error ( se "atari.shape [doesn't like] ( list :atari.x ) [as input] ) )]
+[if not atari.shape.byte? :atari.byte [atari.shape.bad :atari.byte]]
 atari.shape doesn't like 300 as input  in atari.shape
-[( throw "error ( se "atari.shape [doesn't like] ( list :atari.x ) [as input] ) )]
+[if not atari.shape.byte? :atari.colour [atari.shape.bad :atari.colour]]

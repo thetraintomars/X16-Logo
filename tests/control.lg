@@ -31,3 +31,15 @@ repeat count :l [if (item repcount :l) > 10 [output repcount]]
 output 0
 end
 print findfirst [3 7 12 5 40]
+; RUNRESULT: [] for no value, else [value]
+show runresult [print "hi]
+show runresult [sum 1 2]
+show runresult []
+show runresult [[a b]]
+runresult [3]
+to rr.nest :n
+if :n = 0 [output []]
+output runresult [rr.nest :n - 1]
+end
+show rr.nest 3
+foreach [a b] [show runresult [invoke [word ? #] ?]]

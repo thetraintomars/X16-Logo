@@ -16,11 +16,14 @@
 #define MATH(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_ARITH},
 #define PRIM(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_PRIMS},
 #define CTRL(n, c, d, lo, hi) {PN_OFFSET, 0, d, lo, hi, c, 0},
+/* CTRLV: a variant of its control primitive, marked by bank 1
+   (RUNRESULT is ASK's: prims/loops.c) */
+#define CTRLV(n, c, d, lo, hi) {PN_OFFSET, 0, d, lo, hi, c, 1},
 #define TURT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE},
 #define DAT2(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_DATA2},
 #define LOOP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_LOOPS},
 #define REPL(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_REPL},
-#define CTL9(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_CONTROL},
+#define TST(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TEST},
 #define FLT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_MATHS},
 #define SND(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_SOUND},
 #define G2(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_GRAPHICS2},   /* fill.c */

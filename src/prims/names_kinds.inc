@@ -6,11 +6,12 @@
 #define MATH(n, f, d, lo, hi) PN_ITEM(n)
 #define PRIM(n, f, d, lo, hi) PN_ITEM(n)
 #define CTRL(n, c, d, lo, hi) PN_ITEM(n)
+#define CTRLV(n, c, d, lo, hi) PN_ITEM(n)
 #define TURT(n, f, d, lo, hi) PN_ITEM(n)
 #define DAT2(n, f, d, lo, hi) PN_ITEM(n)
 #define LOOP(n, f, d, lo, hi) PN_ITEM(n)
 #define REPL(n, f, d, lo, hi) PN_ITEM(n)
-#define CTL9(n, f, d, lo, hi) PN_ITEM(n)
+#define TST(n, f, d, lo, hi)  PN_ITEM(n)
 #define FLT(n, f, d, lo, hi)  PN_ITEM(n)
 #define SND(n, f, d, lo, hi)  PN_ITEM(n)
 #define G2(n, f, d, lo, hi)   PN_ITEM(n)
@@ -26,11 +27,12 @@
 #undef MATH
 #undef PRIM
 #undef CTRL
+#undef CTRLV
 #undef TURT
 #undef DAT2
 #undef LOOP
 #undef REPL
-#undef CTL9
+#undef TST
 #undef FLT
 #undef SND
 #undef G2

@@ -46,6 +46,7 @@
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
 #define BANK_DEFINE 9   /* defining procedures (core/procdef.c) */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
+#define BANK_TEST 10    /* TEST, IFTRUE/IFFALSE's check (prims/control.c) */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_VSYNC 11   /* the 60 Hz dispatcher and its tasks (x16/vsync.s) */
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */

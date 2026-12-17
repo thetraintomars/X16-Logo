@@ -9,6 +9,8 @@
 
 to map :map.template [:map.lists] 2
 localmake "map.out lib.collect :map.template :map.lists
+if wordp :map.out ~
+  [(throw "error (se (list :map.template) [didn't output to map]))]
 if wordp first :map.lists [output lib.word :map.out]
 output reverse :map.out
 end
