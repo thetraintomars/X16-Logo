@@ -375,6 +375,23 @@ void turtle_setheading(fix16 deg)
     place_sprite();
 }
 
+/* TOWARDS, DISTANCE (far.c turtle_pos_of): turtle n's position (n 0:
+   the first told turtle). Turtle n is made current for a moment, so a
+   moving one's position comes from the motion table (motion_pull). */
+BANKED_ENTRY void turtle_pos_of_impl(uint8_t n, fix16 *x, fix16 *y)
+{
+    uint8_t was = turtle_num;
+    if (!n)
+        n = told[0];
+    if (n != was)
+        turtle_select(n);
+    motion_pull();
+    *x = tx;
+    *y = ty;
+    if (n != was)
+        turtle_select(was);
+}
+
 fix16 turtle_x(void)
 {
     motion_pull();

@@ -263,6 +263,8 @@ obj p_contents(void);
 obj p_procedurep(void);
 obj p_setspeed(void);
 obj p_timer(void);
+obj p_towards(void);
+obj p_distance(void);
 obj p_when(void);
 obj p_whens(void);
 obj p_clearwhens(void);

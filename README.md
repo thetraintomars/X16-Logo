@@ -31,6 +31,7 @@ command splits it (graphics above, five text lines below).
 
 - **Moving and the pen:** `FORWARD/FD BACK/BK LEFT/LT RIGHT/RT HOME SETXY
   SETX SETY SETPOS SETHEADING/SETH`, `XCOR YCOR POS HEADING`,
+  `TOWARDS` and `DISTANCE` (to a point `[x y]` or to a turtle number),
   `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`, `SETPENCOLOR/SETPC
   PENCOLOR/PC` (0–255, the VERA palette), `SHOWTURTLE/ST HIDETURTLE/HT
   SHOWNP`, `WRAP WINDOW FENCE`.

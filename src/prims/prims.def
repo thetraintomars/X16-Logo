@@ -229,6 +229,8 @@ INP("joystick", p_joystick, 1, 1, 1)
 INP("joystickp", p_joystickp, 1, 1, 1)
 INP("joystick?", p_joystickp, 1, 1, 1)
 TRT("heading", p_heading, 0, 0, 0)
+W17("towards", p_towards, 1, 1, 1)   /* the first told turtle (prims/aim.c) */
+W17("distance", p_distance, 1, 1, 1)
 TRT("clearscreen", p_clearscreen, 0, 0, 0)
 TRT("cs", p_clearscreen, 0, 0, 0)
 TURT("clean", p_clean, 0, 0, 0)

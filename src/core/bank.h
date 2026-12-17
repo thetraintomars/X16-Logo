@@ -60,7 +60,8 @@
 #define BANK_LINES 16   /* the turtle's clipped and wrapped lines, FILLED's outline,
                            motion trails (services/lines.c) */
 #define BANK_WHEN 17    /* Step 9: WHEN handlers, events (services/when.c) */
-#define BANK_DIR 17     /* directory listings (x16/dir.c), from bank 7 in Step 9d */
+#define BANK_DIR 8      /* directory listings (x16/dir.c): from bank 7 to 17 in Step
+                           9d, to 8 in 9f (17 filled with game primitives) */
 #define CODE_BANKS 17   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0

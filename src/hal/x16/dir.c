@@ -1,8 +1,7 @@
 /* dir.c — directory listings (DIR, FILES, DIRS) through CMDR-DOS (SD
    card, or the host filesystem in x16emu); split from file.c, as the
-   two don't fit one code bank. Code bank 17 (BANK_DIR; it was in bank 7
-   until Step 9d needed bank 7 for the line editor), behind resident
-   wrappers at the end. Strings passed in must be in low RAM. The
+   two don't fit one code bank. Code bank 8 (BANK_DIR; it has moved as
+   banks filled: see core/bank.h), behind resident wrappers at the end. Strings passed in must be in low RAM. The
    cartridge's library isn't listed (file.c). */
 #include <cbm.h>
 
@@ -12,8 +11,8 @@
 #if defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #define BANKED
 #else
-#define BANKED __attribute__((section(".bank17.text"), noinline))
-#pragma clang section rodata = ".bank17.rodata"
+#define BANKED __attribute__((section(".bank8.text"), noinline))
+#pragma clang section rodata = ".bank8.rodata"
 #endif
 
 #include "dos.h"

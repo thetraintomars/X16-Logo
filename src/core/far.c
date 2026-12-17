@@ -209,6 +209,16 @@ __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)
     FARV(BANK_LINES, turtle_outline_impl(base, n));
 }
 
+float atan2_impl(float y, float x);
+__attribute__((noinline)) float maths_atan2(float y, float x) { return FAR(BANK_MATHS, atan2_impl(y, x)); }
+
+/* TOWARDS, DISTANCE (prims/aim.c): turtle n's position (turtle.c) */
+void turtle_pos_of_impl(uint8_t n, fix16 *x, fix16 *y);
+__attribute__((noinline)) void turtle_pos_of(uint8_t n, fix16 *x, fix16 *y)
+{
+    FARV(BANK_TURTLE, turtle_pos_of_impl(n, x, y));
+}
+
 bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen);
 __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen)
 {

@@ -20,6 +20,7 @@
 #pragma clang section text = ".bank10.text" rodata = ".bank10.rodata"
 #endif
 
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/number.h"
 #include "core/word.h"
@@ -145,21 +146,24 @@ static float atan_r(float t)
 /* ARCTAN x, or (ARCTAN x y): the angle of the point (x, y) from the x
    axis, -180 to 180 (UCBLogo); the result in degrees or, scaled by
    `unit`, radians */
+/* the angle of the point (x, y) from the x axis, -pi to pi radians (0
+   for the origin); also TOWARDS's (prims/aim.c, through far.c) */
+BANKED_ENTRY float atan2_impl(float y, float x)
+{
+    if (x == 0)
+        return y > 0 ? PI / 2 : y < 0 ? -PI / 2 : 0;
+    float a = atan_r(y / x);
+    if (x < 0)
+        a += y >= 0 ? PI : -PI;
+    return a;
+}
+
 static obj arctan(float unit)
 {
     float x = arg_float(0);
     if (pargc == 1)
         return out(atan_r(x) * unit);
-    float y = arg_float(1);
-    float a;
-    if (x == 0)
-        a = y > 0 ? PI / 2 : y < 0 ? -PI / 2 : 0;
-    else {
-        a = atan_r(y / x);
-        if (x < 0)
-            a += y >= 0 ? PI : -PI;
-    }
-    return out(a * unit);
+    return out(atan2_impl(arg_float(1), x) * unit);
 }
 
 obj p_arctan(void) { return arctan(DEG); }

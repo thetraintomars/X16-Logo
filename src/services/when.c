@@ -64,14 +64,32 @@ static void get_ev(uint8_t h, struct ev *e) { mt_xfer(h, EV_KIND, 9, (uint8_t *)
 /* is x the word w (case ignored)? */
 static bool is_w(obj x, const char *w) { return is_word(x) && word_canon(x) == word_canon(intern_cstr(w)); }
 
-/* a turtle number 1..TURTLES as an index 0..31; else the condition is bad */
-static uint8_t turtle_of(obj x, obj cond)
+/* The conditions, as a table: each one's word, kind, and inputs (up to
+   two): T a turtle (1-TURTLES, kept as its index 0-31), C a colour
+   (0-255), N frames (1-65535), I a tile (1-TILES). TOUCHING comes
+   twice, with two turtles or one. A table, not a chain of IFs: in C on
+   the 6502 every branch's argument checks were costly (Step 9e). */
+static const struct {
+    char word[9];
+    uint8_t kind;
+    char in[3];
+} conds[] = {
+    {"touching", EVK_TOUCH2, "TT"}, {"touching", EVK_TOUCH1, "T"},
+    {"edge", EVK_EDGE, "T"},        {"over", EVK_OVER, "TC"},
+    {"every", EVK_EVERY, "N"},      {"click", EVK_CLICK, ""},
+    {"key", EVK_KEY, ""},           {"ontile", EVK_ONTILE, "TI"},
+};
+
+/* input x as its kind t wants it; else the condition c is bad */
+static uint16_t input(obj x, char t, obj c)
 {
     num n;
     int32_t v;
-    if (!num_of(x, &n) || !num_to_int(&n, &v) || v < 1 || v > MT_N)
-        err_bad_input(cond);
-    return (uint8_t)(v - 1);
+    int32_t lo = t == 'C' ? 0 : 1;
+    int32_t hi = t == 'T' ? MT_N : t == 'C' ? 255 : t == 'I' ? TILES : 65535;
+    if (!num_of(x, &n) || !num_to_int(&n, &v) || v < lo || v > hi)
+        err_bad_input(c);
+    return (uint16_t)(t == 'T' ? v - 1 : v);
 }
 
 /* the condition list as a table entry (kind, a, b, n); errors name it */
@@ -84,47 +102,25 @@ static void parse(obj c, struct ev *e)
     uint8_t args = 0;
     for (obj l = r; l != NIL; l = cdr(l))
         ++args;
-    if (is_w(w, BSTR("touching")) && (args == 1 || args == 2)) {
-        e->kind = args == 2 ? EVK_TOUCH2 : EVK_TOUCH1;
-        e->a = turtle_of(car(r), c);
-        if (args == 2) {
-            e->b = turtle_of(car(cdr(r)), c);
-            if (e->b == e->a)
-                err_bad_input(c);
+    for (uint8_t k = 0; k < sizeof conds / sizeof conds[0]; ++k) {
+        if (__builtin_strlen(conds[k].in) != args || !is_w(w, conds[k].word))
+            continue;
+        e->kind = conds[k].kind;
+        for (uint8_t i = 0; i < args; ++i, r = cdr(r)) {
+            char t = conds[k].in[i];
+            uint16_t v = input(car(r), t, c);
+            if (t == 'N')
+                e->n = v;
+            else if (i == 0)
+                e->a = (uint8_t)v;
+            else
+                e->b = (uint8_t)v;
         }
-    } else if (is_w(w, BSTR("edge")) && args == 1) {
-        e->kind = EVK_EDGE;
-        e->a = turtle_of(car(r), c);
-    } else if (is_w(w, BSTR("over")) && args == 2) {
-        e->kind = EVK_OVER;
-        e->a = turtle_of(car(r), c);
-        num n;
-        int32_t v;
-        if (!num_of(car(cdr(r)), &n) || !num_to_int(&n, &v) || v < 0 || v > 255)
-            err_bad_input(c);
-        e->b = (uint8_t)v;
-    } else if (is_w(w, BSTR("every")) && args == 1) {
-        e->kind = EVK_EVERY;
-        num n;
-        int32_t v;
-        if (!num_of(car(r), &n) || !num_to_int(&n, &v) || v < 1 || v > 65535)
-            err_bad_input(c);
-        e->n = (uint16_t)v;
-    } else if (is_w(w, BSTR("click")) && !args) {
-        e->kind = EVK_CLICK;
-    } else if (is_w(w, BSTR("key")) && !args) {
-        e->kind = EVK_KEY;
-    } else if (is_w(w, BSTR("ontile")) && args == 2) {
-        e->kind = EVK_ONTILE;   /* turtle a's centre in a cell with tile n */
-        e->a = turtle_of(car(r), c);
-        num n;
-        int32_t v;
-        if (!num_of(car(cdr(r)), &n) || !num_to_int(&n, &v) || v < 1 || v > TILES)
-            err_bad_input(c);
-        e->b = (uint8_t)v;
-    } else {
-        err_bad_input(c);
+        if (e->kind == EVK_TOUCH2 && e->a == e->b)
+            err_bad_input(c);   /* a turtle can't touch itself */
+        return;
     }
+    err_bad_input(c);
 }
 
 /* ev_on / ev_logo: which checkers have work (motion.h) */

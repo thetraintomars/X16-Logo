@@ -503,3 +503,11 @@ in place of the bitmap is planned as an advanced option).
   TEXTSCREEN and after the 640x480 mode, where they aren't shown (SETTILE
   there stores them for LORES). FULLSCREEN now keeps the text layer on,
   with the strip's text invisible, so tiles stay visible.
+
+### TOWARDS and DISTANCE (2026-12-17)
+
+`TOWARDS [x y]` as UCBLogo (the heading to a point, 0 for the turtle's
+own place; probed: same results, to our 6 significant digits). Extras
+(Tim): `TOWARDS n` to turtle n, moving or not; `DISTANCE [x y]` and
+`DISTANCE n` (LCSI's Logos have DISTANCE; UCBLogo doesn't). Both answer
+for the first told turtle, as POS does.

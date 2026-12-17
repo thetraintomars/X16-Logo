@@ -1,0 +1,35 @@
+; TOWARDS and DISTANCE (Step 9): to a point (UCBLogo's TOWARDS) or to a
+; turtle (ours, Tim 2026-12-17), from the first told turtle
+print towards [10 10]
+fd 10 print towards [0 0]
+print towards [0 10]
+print (towards [3 4])
+print towards [-10 10]
+print towards [-10 -10]
+print towards [0 -5]
+rt 33 print towards [5 5]
+print distance [3 14]
+print distance [0 0]
+; turtles, still and moving
+tell 2 st pu setxy 40 10 tell 1
+print towards 2
+print distance 2
+print towards 1
+tell 2 setvelocity [0 60] tell 1
+wait 30
+print towards 2
+print distance 2
+ask 2 [setspeed 0]
+; the first told turtle answers
+tell [2 1]
+print towards [40 0]
+tell 1
+; errors
+print towards "a
+print towards 0
+print towards 33
+print towards [1]
+print towards [a b]
+print distance [1 2 3]
+print distance 1.5
+print "alive

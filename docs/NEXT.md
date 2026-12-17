@@ -55,8 +55,8 @@ set them (replacing the proposal above where they differ):
 4. Cloak, until the ship fires.
 5. Gravity push.
 6. Random hyperspace jump.
-Then (2026-12-17): TOWARDS as UCBLogo plus turtle numbers (TOWARDS 2);
-DISTANCE not decided. The orbits showcase comes before duel 2. The
+Then (2026-12-17): TOWARDS as UCBLogo plus turtle numbers (TOWARDS 2),
+and DISTANCE too (docs/Unwritten-next.txt): built the same day. The orbits showcase comes before duel 2. The
 city builder will be a longer discussion.
 
 *City builder* (proposed earlier the same day; also awaiting answers):
@@ -1317,9 +1317,8 @@ long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
 
-- **TOWARDS [x y]** (UCBLogo: the heading from the turtle to a point)
-  is missing; found writing examples/check/duel.lg (2026-12-16), which
-  uses 90 - (ARCTAN dx dy) instead. Small, standard: add it.
+- *Done 2026-12-17:* TOWARDS (with turtle numbers) and DISTANCE
+  (prims/aim.c, bank 17). examples/check/duel.lg could now use them.
 
 Speed (keep the 20% bar for risky changes, tests first):
 - `MAP`/`FILTER` in C (like FOREACH): ~2x faster than the Logo library.

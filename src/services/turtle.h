@@ -54,6 +54,9 @@ extern uint8_t told[TURTLES], told_n;    /* TELL's turtles, in order */
 extern bool told_list;                   /* TELL was given a list (WHO) */
 extern uint8_t turtle_each_i;            /* turtle_each: index in told */
 void turtle_select(uint8_t n);           /* from any bank (far.c) */
+/* turtle n's position (n 0: the first told turtle), moving or not;
+   from any bank (far.c) */
+void turtle_pos_of(uint8_t n, fix16 *x, fix16 *y);
 /* tell turtles x (a number or list; errors name the running primitive),
    show: as TELL; and the told turtles as WHO gives them. From any bank
    (far.c), for ASK and EACH (loops.c). */
