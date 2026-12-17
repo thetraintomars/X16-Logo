@@ -43,6 +43,18 @@ Showcases (documented, but for reading once you know the basics):
   way. `check/orbits.lg`: an exact round trip, no drift after 1000
   seconds, and all three missions flown by script.
 
+- `duel2.lg` — the duel grown up: `DUEL2`. Each player picks one of six
+  ships, each with a torpedo and a special paid from a recharging
+  battery: Seeker (a missile that steers itself), Warden (a two-second
+  shield), Mason (mines that creep after the enemy, and will catch
+  their own layer), Phantom (cloaked and untouchable until it fires),
+  Gale (a gravity push), Rift (a hyperspace jump, sun included).
+  Player 1: arrows, X fire, Z special; player 2: J L I K, U special (or
+  pads, button B for the special). Shows SETSPEED steering with SETH
+  TOWARDS, DISTANCE, PUTSH shapes, and one STRUCK procedure deciding
+  every collision from a table of owners. `check/duel2.lg` triggers each
+  special by script (`check/duel2.expected`).
+
 Other examples:
 
 - `tictactoe.lg` — unbeatable tic-tac-toe by minimax, after chapter 11 of

@@ -67,4 +67,12 @@ else
     echo "FAIL  orbits differs from examples/check/orbits.expected"
     fail=1
 fi
+# duel2.lg: each ship's special, triggered by script
+if diff -q <(cat examples/duel2.lg examples/check/duel2.lg | "$BIN" 2>&1 | grep -v ' defined$') \
+        examples/check/duel2.expected >/dev/null; then
+    echo "ok    duel2 specials"
+else
+    echo "FAIL  duel2 differs from examples/check/duel2.expected"
+    fail=1
+fi
 exit $fail

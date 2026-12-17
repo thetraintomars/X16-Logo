@@ -1,0 +1,463 @@
+; duel2.lg -- the gravity duel, with six ships and their specials
+; ===============================================================
+;
+; A showcase for X16 Logo, for two players: duel.lg (read it first)
+; grown up. Load it and type DUEL2:
+;
+;     load "examples/duel2.lg
+;     duel2
+;
+; Each player picks a ship; each ship has a torpedo and one SPECIAL,
+; paid for from an energy battery that recharges (the number by its
+; name). First to 5 points wins.
+;
+;   Player 1: arrows turn and thrust, X fires, Z special (or pad 1)
+;   Player 2: J L turn, I thrusts, K fires, U special  (or pad 2)
+;
+;   1 Seeker    a missile that steers itself towards the enemy
+;   2 Warden    a shield: two seconds when nothing can hurt it
+;   3 Mason     lays mines that creep after the enemy... and will
+;               blow up their own layer just as happily
+;   4 Phantom   cloaks: invisible, and untouchable, until it fires;
+;               the cloak drains the battery while it lasts
+;   5 Gale      a gravity push that shoves the enemy away, harder
+;               the closer it is
+;   6 Rift      a hyperspace jump to anywhere at all, the sun included
+;
+; What's new since duel.lg, as Logo:
+;   - SETSPEED for things that steer: a missile or mine moves along its
+;     heading, so pointing it with SETH TOWARDS 2 is all the steering;
+;   - DISTANCE for ranges (the gravity push), and turtle numbers in
+;     TOWARDS and DISTANCE;
+;   - one procedure, STRUCK, deciding what each collision means, from
+;     a table of who owns which projectile;
+;   - PUTSH shapes for the shield and the mines;
+;   - more state (energy, shields, cloaks) in arrays indexed by ship.
+;
+; Physics as in duel.lg: gravity added step by step, with a measured
+; time step. Ships thrust all the time, which would mean working out a
+; new exact orbit many times a second (orbits.lg's way), so here the
+; simple way is the right one.
+
+
+; ---- 1. Turtles and tables ----------------------------------------------------
+;
+; 1, 2: the ships.  3, 4: their torpedoes.  5, 6: ship 1's special
+; projectiles (a missile, or two mines).  7, 8: ship 2's.
+
+make "names [Seeker Warden Mason Phantom Gale Rift]
+make "costs [40 50 30 40 50 40]         ; energy for each special
+make "colours [14 8]                    ; ship 1 light blue, ship 2 orange
+make "torpedo [3 4]
+make "gm 40 * 40 * 80                   ; the sun's gravity, as in duel.lg
+
+to owner :t
+; which ship a projectile (turtle 3-8) belongs to
+output item :t - 2 [1 2 1 1 2 2]
+end
+
+to projectiles :ship
+; the special projectiles' turtles of a ship
+output item :ship [[5 6] [7 8]]
+end
+
+to new.tables
+make "kind {1 1}                        ; which ship each player flies
+make "energy {100 100}
+make "shield.until {0 0}                ; TIMER when its shield ends
+make "cloaked {false false}
+make "alive {true true}                 ; NOT "shown": a cloaked ship is
+                                        ; hidden, and very much alive
+make "score {0 0}
+make "pulled {0 0}                      ; gravity's clocks (duel.lg)
+make "born {0 0 0 0 0 0}                ; when projectiles 3-8 launched
+end
+
+
+; ---- 2. Vectors and gravity (from duel.lg) -----------------------------------------
+
+to plus :a :b
+output list (first :a) + (first :b) (last :a) + (last :b)
+end
+
+to times :k :v
+output list :k * first :v :k * last :v
+end
+
+to ahead :steps
+output list :steps * sin heading :steps * cos heading
+end
+
+to gravity :ship
+if not item :ship :alive [stop]
+tell :ship
+localmake "dt timer - item :ship :pulled
+setitem :ship :pulled timer
+localmake "p pos
+localmake "r2 (first :p) * (first :p) + (last :p) * (last :p)
+if :r2 < 100 [destroy :ship stop]        ; into the sun
+localmake "k :gm * :dt / (:r2 * sqrt :r2)
+setvelocity plus velocity times (- :k) :p
+end
+
+
+; ---- 3. Shapes ------------------------------------------------------------------
+;
+; PUTSH n rows: 16 rows of 16 colours (0 transparent). The shield is a
+; ring round the ship; a mine a small spiky ball.
+
+to make.shapes
+localmake "o 0
+localmake "c 3
+localmake "y 7
+putsh 1 (list
+  (list :o :o :o :o :o :c :c :c :c :c :c :o :o :o :o :o)
+  (list :o :o :o :c :c :o :o :o :o :o :o :c :c :o :o :o)
+  (list :o :o :c :o :o :o :o :o :o :o :o :o :o :c :o :o)
+  (list :o :c :o :o :o :o :o :y :y :o :o :o :o :o :c :o)
+  (list :o :c :o :o :o :o :y :y :y :y :o :o :o :o :c :o)
+  (list :c :o :o :o :o :y :y :y :y :y :y :o :o :o :o :c)
+  (list :c :o :o :o :o :y :y :y :y :y :y :o :o :o :o :c)
+  (list :c :o :o :o :y :y :y :y :y :y :y :y :o :o :o :c)
+  (list :c :o :o :o :y :y :y :y :y :y :y :y :o :o :o :c)
+  (list :c :o :o :o :o :y :y :y :y :y :y :o :o :o :o :c)
+  (list :c :o :o :o :o :y :y :y :y :y :y :o :o :o :o :c)
+  (list :o :c :o :o :o :o :y :y :y :y :o :o :o :o :c :o)
+  (list :o :c :o :o :o :o :o :y :y :o :o :o :o :o :c :o)
+  (list :o :o :c :o :o :o :o :o :o :o :o :o :o :c :o :o)
+  (list :o :o :o :c :c :o :o :o :o :o :o :c :c :o :o :o)
+  (list :o :o :o :o :o :c :c :c :c :c :c :o :o :o :o :o))
+make "c 2
+putsh 2 (list
+  (list :o :o :o :o :o :o :o :o :o :o :o :o :o :o :o :o)
+  (list :o :o :o :o :o :o :o :c :c :o :o :o :o :o :o :o)
+  (list :o :o :o :o :o :o :o :c :c :o :o :o :o :o :o :o)
+  (list :o :o :o :c :o :o :o :c :c :o :o :o :c :o :o :o)
+  (list :o :o :o :o :c :o :c :c :c :c :o :c :o :o :o :o)
+  (list :o :o :o :o :o :c :c :c :c :c :c :o :o :o :o :o)
+  (list :o :c :c :c :c :c :c :y :y :c :c :c :c :c :c :o)
+  (list :o :c :c :c :c :c :y :y :y :y :c :c :c :c :c :o)
+  (list :o :o :o :o :c :c :c :y :y :c :c :c :o :o :o :o)
+  (list :o :o :o :o :o :c :c :c :c :c :c :o :o :o :o :o)
+  (list :o :o :o :o :c :o :c :c :c :c :o :c :o :o :o :o)
+  (list :o :o :o :c :o :o :o :c :c :o :o :o :c :o :o :o)
+  (list :o :o :o :o :o :o :o :c :c :o :o :o :o :o :o :o)
+  (list :o :o :o :o :o :o :o :c :c :o :o :o :o :o :o :o)
+  (list :o :o :o :o :o :o :o :o :o :o :o :o :o :o :o :o)
+  (list :o :o :o :o :o :o :o :o :o :o :o :o :o :o :o :o))
+end
+
+
+; ---- 4. Controls (from duel.lg, plus the special) -------------------------------------
+
+to pad.of :ship
+if joystickp :ship [output :ship]
+if :ship = 1 [output 0]                 ; the keyboard joystick
+output []
+end
+
+to controls :ship
+localmake "port pad.of :ship
+if emptyp :port [stop]
+localmake "held joystick :port
+if memberp "left :held [turn :ship -15]
+if memberp "right :held [turn :ship 15]
+if memberp "up :held [thrust :ship]
+if memberp "a :held [fire :ship]
+if memberp "b :held [special :ship]     ; Z on the keyboard joystick
+end
+
+to key.pressed :key
+if memberp :key [j J] [turn 2 -15]
+if memberp :key [l L] [turn 2 15]
+if memberp :key [i I] [thrust 2]
+if memberp :key [k K] [fire 2]
+if memberp :key [u U] [special 2]
+end
+
+to turn :ship :degrees
+tell :ship rt :degrees
+end
+
+to thrust :ship
+tell :ship
+setvelocity plus velocity ahead 6
+end
+
+to flying? :t
+output ask :t [shownp]
+end
+
+to launch :t :ship :speed
+; projectile :t leaves ship :ship, :speed steps a second faster, ahead
+tell :ship
+localmake "where pos
+localmake "aim heading
+localmake "v plus velocity ahead :speed
+tell :t
+setsh "triangle pu setpos :where seth :aim st
+setvelocity :v
+setitem :t - 2 :born timer
+end
+
+to fire :ship
+localmake "t item :ship :torpedo
+if flying? :t [stop]
+if item :ship :cloaked [uncloak :ship]  ; firing shows a Phantom
+launch :t :ship 90
+bgtone 1200 2
+end
+
+
+; ---- 5. The specials -----------------------------------------------------------------
+;
+; SPECIAL pays from the battery, then does what the ship does.
+
+to special :ship
+localmake "k item :ship :kind
+if (item :ship :energy) < item :k :costs [stop]
+if and :k = 4 item :ship :cloaked [stop]   ; cloaked already
+setitem :ship :energy (item :ship :energy) - item :k :costs
+if :k = 1 [seeker :ship]
+if :k = 2 [shield :ship]
+if :k = 3 [mine :ship]
+if :k = 4 [cloak :ship]
+if :k = 5 [gale.push :ship]
+if :k = 6 [jump :ship]
+end
+
+to seeker :ship
+; a missile: SETSPEED moves it along its heading, so steering is just
+; pointing it at the enemy (in STEER.PROJECTILES)
+localmake "t first projectiles :ship
+if flying? :t [stop]
+launch :t :ship 0
+tell :t setspeed 70
+bgtone 600 6
+end
+
+to shield :ship
+setitem :ship :shield.until timer + 2
+tell :ship setsh 1                      ; the shield's shape
+bgtone 300 10
+end
+
+to mine :ship
+; the first free mine of two; it creeps (STEER.PROJECTILES)
+localmake "free filter [not flying? ?] projectiles :ship
+if emptyp :free [stop]
+localmake "t first :free
+launch :t :ship -30                     ; dropped behind
+tell :t setsh 2 setspeed 18
+end
+
+to cloak :ship
+setitem :ship :cloaked "true
+tell :ship ht pu
+end
+
+to uncloak :ship
+setitem :ship :cloaked "false
+tell :ship st pd
+end
+
+to gale.push :ship
+; shove the enemy away along the line between them: harder the
+; closer it is (DISTANCE), never too hard
+localmake "e other :ship
+tell :e
+localmake "d max 10 distance :ship
+localmake "kick min 60 4000 / :d
+localmake "away towards :ship               ; heading from enemy to us...
+tell :e
+setvelocity plus velocity list (- :kick) * sin :away (- :kick) * cos :away
+bgtone 90 8
+end
+
+to jump :ship
+; anywhere at all (WRAP keeps it on screen); it keeps its velocity
+tell :ship
+setpos list (random 300) - 150 (random 180) - 70
+bgtone 2000 3
+end
+
+to other :ship
+output 3 - :ship
+end
+
+to max :a :b
+output ifelse :a > :b [:a] [:b]
+end
+
+to min :a :b
+output ifelse :a < :b [:a] [:b]
+end
+
+
+; ---- 6. Collisions: one procedure decides ----------------------------------------------
+;
+; Every hit comes to STRUCK: a ship, and what struck it (a projectile's
+; turtle, or the other ship). The rules, in order:
+;   1. torpedoes and missiles never hit their own ship;
+;   2. mines do hit their own ship, once armed (a second after they're
+;      laid: they start out right on top of it);
+;   3. whatever struck is spent;
+;   4. a shielded ship is untouched;
+;   5. otherwise the ship is destroyed, and the other player scores.
+
+to struck :ship :by
+if not item :ship :alive [stop]         ; gone already this round
+if :by > 2 [
+  if (owner :by) = :ship [
+    if not and (item :ship :kind) = 3 memberp :by projectiles :ship [stop]   ; 1
+    if (timer - item :by - 2 :born) < 1 [stop]                               ; 2
+  ]
+  ask :by [setspeed 0 ht]                                                    ; 3
+]
+if timer < item :ship :shield.until [bgtone 400 3 stop]                      ; 4
+destroy :ship                                                                ; 5
+end
+
+to destroy :ship
+if not item :ship :alive [stop]
+setitem :ship :alive "false
+tell :ship setspeed 0 ht
+setitem other :ship :score 1 + item other :ship :score
+bgtone 80 15
+make "round.over "true
+end
+
+
+; ---- 7. The tick -----------------------------------------------------------------------
+;
+; Every 5 frames (12 times a second, if Logo keeps up): controls,
+; gravity for one ship (taking turns), the battery, shields and cloaks,
+; steering the specials (taking turns too), and old projectiles retired.
+
+make "turn.ship 1
+
+to tick
+controls 1
+controls 2
+gravity :turn.ship
+upkeep :turn.ship
+steer.projectiles :turn.ship
+make "turn.ship other :turn.ship
+end
+
+to upkeep :ship
+; the battery recharges (a cloak drains it instead); a shield ends
+ifelse item :ship :cloaked [
+  setitem :ship :energy (item :ship :energy) - 2
+  if (item :ship :energy) <= 0 [setitem :ship :energy 0 uncloak :ship]
+] [
+  if (item :ship :energy) < 100 [setitem :ship :energy (item :ship :energy) + 1]
+]
+if and (item :ship :shield.until) > 0 timer > item :ship :shield.until [
+  setitem :ship :shield.until 0
+  tell :ship setsh "triangle
+]
+end
+
+to steer.projectiles :ship
+; the ship's torpedo (1.5 s) and specials (missile 4 s, mines 10 s)
+localmake "t item :ship :torpedo
+if and flying? :t (timer - item :t - 2 :born) > 1.5 [ask :t [setspeed 0 ht]]
+foreach projectiles :ship [
+  if flying? ? [
+    localmake "life ifelse (item :ship :kind) = 3 [10] [4]
+    ifelse (timer - item ? - 2 :born) > :life [ask ? [setspeed 0 ht]] [
+      localmake "enemy other :ship
+      ask ? [seth towards :enemy]       ; SETSPEED: the heading steers
+    ]
+  ]
+]
+end
+
+
+; ---- 8. Choosing ships, rounds, the game -------------------------------------------------
+
+to choose
+cleartext
+print [Ships: 1 Seeker 2 Warden 3 Mason 4 Phantom 5 Gale 6 Rift]
+setitem 1 :kind ask.ship [Player 1, choose 1-6:]
+setitem 2 :kind ask.ship [Player 2, choose 1-6:]
+end
+
+to ask.ship :prompt
+; (not PICK: that name is the Logo library's)
+print :prompt
+localmake "k readchar
+if memberp :k [1 2 3 4 5 6] [output :k]
+output ask.ship :prompt
+end
+
+to new.round
+cs ht pu
+draw.sun
+tell [1 2 3 4 5 6 7 8] setspeed 0 ht
+foreach [1 2] [
+  tell ?
+  setsh "triangle
+  pu setpos ifelse ? = 1 [[0 80]] [[0 -80]]
+  seth ifelse ? = 1 [90] [270]
+  setpc item ? :colours pd
+  settrail [dots 6]
+  setvelocity ifelse ? = 1 [[40 0]] [[-40 0]]
+  st
+  setitem ? :shield.until 0
+  setitem ? :cloaked "false
+  setitem ? :energy 100                 ; a full battery each round
+  setitem ? :alive "true
+  setitem ? :pulled timer
+]
+make "round.over "false
+say.score
+end
+
+to draw.sun
+tell 1 pu setpos [0 10] seth 90 pd setpc 7
+repeat 36 [fd 1.75 rt 10]
+pu home fill
+end
+
+to say.score
+cleartext
+(print "P1 item item 1 :kind :names word "E: item 1 :energy [Score] item 1 :score)
+(print "P2 item item 2 :kind :names word "E: item 2 :energy [Score] item 2 :score)
+print [P1 arrows X Z   P2 J L I K U]
+end
+
+to set.handlers
+; 14 handlers (of the 16 there's room for)
+clearwhens
+when [every 5] [tick]
+when [every 30] [say.score]
+when [key] [key.pressed readchar]
+when [touching 1 2] [struck 1 2 struck 2 1]
+when [touching 2 3] [struck 2 3]        ; ship 1's torpedo
+when [touching 1 4] [struck 1 4]        ; ship 2's torpedo
+foreach [5 6 7 8] [                     ; the specials can hit either ship
+  when (list "touching 1 ?) (list "struck 1 ?)
+  when (list "touching 2 ?) (list "struck 2 ?)
+]
+end
+
+to duel2
+wrap
+new.tables
+make.shapes
+choose
+make "game.over "false
+until [:game.over] [
+  new.round
+  set.handlers
+  until [:round.over] [wait 1]
+  clearwhens
+  say.score
+  wait 120
+  if or (item 1 :score) >= 5 (item 2 :score) >= 5 [make "game.over "true]
+]
+ifelse (item 1 :score) >= 5 [print [Player 1 wins!]] [print [Player 2 wins!]]
+print [Type DUEL2 to play again.]
+end

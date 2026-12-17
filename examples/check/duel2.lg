@@ -1,0 +1,56 @@
+; Check duel2.lg's specials on the host: each player's ship chosen by
+; script, specials and shots triggered by calling SPECIAL and FIRE, and
+; the outcome printed. Turtle positions move only in WAIT here.
+to round.with :k1 :k2
+setitem 1 :kind :k1 setitem 2 :kind :k2
+new.round set.handlers
+when [key] []          ; on the host the "keys" would be this script's text
+end
+to aim :ship
+; point a ship at the other one
+tell :ship seth towards other :ship
+end
+to result :label
+(print :label "over :round.over "score :score)
+end
+wrap new.tables make.shapes
+; 1. Seeker: the missile steers itself into ship 2
+round.with 1 1
+special 1 wait 240 result "seeker
+; 2. Warden: ship 2's shield stops a torpedo fired at close range
+round.with 1 2
+ask 2 [setpos ask 1 [list xcor + 30 ycor] setvelocity ask 1 [velocity]]
+special 2 aim 1 fire 1 wait 30 result "shielded
+; ... and once the shield is down, the same shot hits
+wait 150 aim 1 fire 1 wait 30 result "unshielded
+; 3. Mason: a mine creeps after ship 2 (slowly, 18 steps a second: it's
+; a trap for a ship that comes near). Here ship 2 hangs 25 steps behind
+; ship 1, falling slowly towards the sun; ship 1 flies on, so only the
+; mine can reach it: ship 1 scores.
+round.with 3 1
+ask 2 [setpos ask 1 [list xcor - 25 ycor] setvelocity [0 0]]
+special 1 wait 180 result "mine
+; ... and can catch its own layer: ship 1 waits on top of its armed mine
+round.with 3 1
+special 1 wait 70
+ask 5 [setspeed 0] ask 1 [setpos ask 5 [pos] setvelocity [0 0]] wait 5
+result "own.mine
+; 4. Phantom: cloaked, a torpedo passes straight through; firing uncloaks
+round.with 1 4
+ask 2 [setpos ask 1 [list xcor + 30 ycor] setvelocity ask 1 [velocity]]
+special 2 aim 1 fire 1 wait 30
+(print "cloaked item 2 :cloaked ask 2 [shownp] :round.over)
+fire 2 (print "fired item 2 :cloaked ask 2 [shownp])
+; 5. Gale: ship 2 is pushed away
+round.with 5 1
+ask 2 [setpos ask 1 [list xcor + 40 ycor] setvelocity ask 1 [velocity]]
+make "before ask 2 [velocity]
+special 1
+make "after ask 2 [velocity]
+print (list "pushed (round distance list (first :after) - first :before (last :after) - last :before) > 5)
+; 6. Rift: a jump somewhere else (and the battery pays)
+round.with 6 1
+make "was ask 1 [pos]
+special 1
+print (list "jumped not equalp :was ask 1 [pos] "energy item 1 :energy)
+clearwhens
