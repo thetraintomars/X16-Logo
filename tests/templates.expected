@@ -41,6 +41,7 @@ o2 defined
 pos
 o3 defined
 You don't say what to do with 10  in o3
+[apply [[x] [output :x * 2]] [5]]
 o4 defined
 apply didn't output to print  in o4
 [print apply [[x] output :x * 2] [5]]

@@ -234,9 +234,13 @@ call_next: {   /* the call frame on top: another input, or finish it */
             if (n > max)
                 err_too_many(procref);
         } else if (n < dflt) {
-            if (cur == NIL || car(cur) == w_rparen)
-                err_not_enough(procref);
-            goto expr;
+            if (cur == NIL || car(cur) == w_rparen) {
+                /* CONTINUE / CO may end a line without its input */
+                if (cur != NIL || (procref != mkfix(P_CONTINUE) && procref != mkfix(P_CO)))
+                    err_not_enough(procref);
+            } else {
+                goto expr;
+            }
         }
         v = mkcall(procref, sget(sp - 4), n);
         sp -= 5;

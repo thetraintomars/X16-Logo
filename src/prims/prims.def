@@ -35,6 +35,19 @@ DAT2("{", p_arraylit, 1, 1, 1)
    with the name as its input, so "I don't know how to" comes when the
    call is reached, as in UCBLogo (parse.c) */
 PRIM("{unknown", p_unknown, 1, 1, 1)
+/* CONTINUE value / (CONTINUE): ends a PAUSE (core/debug.c); with nothing
+   after it on the line it needs no input, as in UCBLogo (parse.c) */
+CTRLK("continue", CTL_PAUSE, 1, 0, 1, 1)
+CTRLK("co", CTL_PAUSE, 1, 0, 1, 1)
+CTRL("pause", CTL_PAUSE, 0, 0, 0)
+G2("trace", p_trace, 1, 1, 1)   /* prims/trace.c (bank 13: room) */
+G2("untrace", p_untrace, 1, 1, 1)
+G2("step", p_step, 1, 1, 1)
+G2("unstep", p_unstep, 1, 1, 1)
+G2("tracedp", p_tracedp, 1, 1, 1)
+G2("traced?", p_tracedp, 1, 1, 1)
+G2("steppedp", p_steppedp, 1, 1, 1)
+G2("stepped?", p_steppedp, 1, 1, 1)
 
 /* arithmetic */
 MATH("remainder", p_remainder, 2, 2, 2)

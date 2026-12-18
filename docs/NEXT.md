@@ -139,6 +139,30 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   BACKSLASHEDP, BACKSLASHED?: library names can't hold "?", so they are
   table entries) and RAWASCII as primitives; BURY/UNBURY take contents
   lists. tests/libgroup1.lg. Next: group 2 (Tim to choose).
+- *Group 2, debugging* (Tim: "debugging first"): TRACE UNTRACE STEP
+  UNSTEP TRACEDP STEPPEDP (prims/trace.c, bank 13), TRACED STEPPED
+  (library), PAUSE CONTINUE/CO (CTL_PAUSE, the last control code;
+  core/pause.c, bank 17). Reports in core/debug.c (bank 19), one far
+  entry dbg_hook; the evaluator calls it only while dbg_on (set by
+  TRACE/STEP), at a call (after start_seq: report and STEP's first
+  line), each body line (K_SEQ_*), each return, and before a tail call
+  (a traced procedure gets its own frame). PAUSE pushes [prev pause_at]
+  [proc][rp][K_PAUSE] and a K_DONE, so the machine returns to the REPL,
+  which runs lines above it (never a nested machine call); at each
+  prompt pause_at = sp ? sp - 1 : 0. Errors in a pause unwind to its
+  frame (eval_reset); find_catch stops at pause_at. The parser lets
+  CONTINUE/CO (P_CONTINUE, P_CO) end a line without their input.
+  Resident cost 289 bytes (C stack room 2,355 -> 2,066 in the test
+  build): the main loop +184, wrappers, 11 table entries. .bank7.data
+  added to logo.ld (the pause prompt's buffer). tests/debug.lg.
+  Found on the way: print_obj's output function must be resident (a
+  bank-19 put crashed it on the X16 only); "You don't say" in a
+  procedure now shows the line (dont_say puts the K_SEQ_STMT back), and
+  .IMPLIEDSHOW works at a PAUSE prompt. emu_logo_test.sh: EMU_TAIL=n
+  shows more of a failed run's log.
+- *Unexplained, once:* one 2 MB `make emu-logo-test` run had a test end
+  with no @@END@@ (log ending at BASIC's READY.); three runs since, all
+  71 pass. Watch for it.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

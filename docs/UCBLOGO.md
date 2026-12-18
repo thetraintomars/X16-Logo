@@ -686,3 +686,25 @@ errors (tests/casecond.lg):
 - `BURY` and `UNBURY` take a contents list `[procs names plists]`. The
   buried flag belongs to the name, so burying variable `x` buries a
   procedure or property list named `x` too (UCBLogo keeps them apart).
+
+### TRACE, STEP, PAUSE (2026-12-18)
+
+As in UCBLogo, with the same report formats (tests/debug.lg), except:
+- Traced and stepped are flags on a name (as BURY's here): tracing
+  procedure `x` also traces variable `x` and property list `x`.
+- STEP of a variable (UCBLogo reports it being shadowed by a local)
+  does nothing here.
+- TRACED and STEPPED (library) list only what CONTENTS lists: buried
+  names (library procedures) are left out.
+- An error typed at a PAUSE prompt names the paused procedure and its
+  line ("/ doesn't like 0 as input  in p" then "[pause]"); UCBLogo names
+  neither.
+- STOP or OUTPUT typed at a PAUSE prompt stops the paused procedure (or
+  outputs from it); a CATCH in the paused procedure doesn't catch what
+  is typed at the prompt, as in UCBLogo.
+- Ctrl+C at a PAUSE prompt (in something typed there) stops that and
+  stays in the pause; THROW "TOPLEVEL leaves every pause.
+- Not done: ERRACT (UCBLogo runs it on an error, typically [PAUSE]).
+
+A fix found on the way: "You don't say what to do with ..." in a
+procedure now shows the line under it, as UCBLogo does.

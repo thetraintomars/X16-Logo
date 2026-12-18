@@ -25,6 +25,13 @@ void eval_resume(void);            /* carry on after eval_catch_error     */
    ([prev_xp][tag][rp][prim][K_CATCH]) CATCH_FRAME; XP_LINK gives the
    index of a frame's link entry from its top x and kind. */
 extern uint16_t xp;
+/* TRACE / STEP used: the evaluator calls core/debug.c's hooks */
+extern uint8_t dbg_on;
+/* the innermost PAUSE's frame (its K_PAUSE entry), or 0 */
+extern uint16_t pause_at;
+/* core/debug.c's hooks, through far.c: called only while dbg_on */
+enum { DBG_ENTER, DBG_LEAVE, DBG_KEEP, DBG_LINE, DBG_ASSIGN };
+obj dbg_hook(uint8_t op, obj x);
 #define LOOP_FRAME  12
 #define CATCH_FRAME 5
 #define XP_LINK(x, ctl) \

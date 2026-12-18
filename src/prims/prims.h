@@ -16,9 +16,10 @@ enum {
     CTL_WHILE,  /* WHILE UNTIL DO.WHILE DO.UNTIL (told apart by name, loops.c) */
     CTL_CATCH,  /* CATCH and THROW (told apart by their default inputs) */
     CTL_ASK,    /* ASK and EACH (told apart by their number of inputs) */
-    CTL_WAIT    /* WAIT: a loop of frames in the machine, so WHEN handlers
+    CTL_WAIT,   /* WAIT: a loop of frames in the machine, so WHEN handlers
                    run between them (Step 9d) */
-    /* room for 1 more: ctl is 4 bits */
+    CTL_PAUSE   /* PAUSE, and CONTINUE (bank byte 1): core/debug.c */
+    /* no room for more: ctl is 4 bits */
 };
 
 /* Loops (prims/loops.c, bank 8, through resident wrappers in far.c):
@@ -96,7 +97,8 @@ enum {
     P_EQUALP, P_NOTEQUALP, P_LESSP, P_GREATERP, P_LESSEQUALP, P_GREATEREQUALP,
     P__FIRST_GENERAL,
     P_ARRAYLIT = P__FIRST_GENERAL,  /* "{": a fresh copy of an array literal */
-    P_UNKNOWN                       /* "{unknown": "I don't know how to" */
+    P_UNKNOWN,                      /* "{unknown": "I don't know how to" */
+    P_CONTINUE, P_CO                /* may end a line without its input */
 };
 obj p_unknown(void);
 
@@ -199,6 +201,12 @@ obj p_beforep(void);
 obj p_substringp(void);
 obj p_ascii(void);
 obj p_vbarredp(void);
+obj p_trace(void);
+obj p_untrace(void);
+obj p_step(void);
+obj p_unstep(void);
+obj p_tracedp(void);
+obj p_steppedp(void);
 obj p_char(void);
 obj p_uppercase(void);
 obj p_lowercase(void);

@@ -33,7 +33,8 @@ SECTIONS {
            out of low RAM) */
         .bank5 { KEEP(*(.bank5.images)) *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.*) }
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.*) }
-        .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.*) }
+        /* bank 7 also holds a little data (.bank7.data: core/repl.c) */
+        .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.* .bank7.data .bank7.data.*) }
         .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.*) }
         /* bank 9 also holds a little data (.bank9.data: core/unwind.c) */
         .bank9 { *(.bank9.text .bank9.text.* .bank9.rodata .bank9.rodata.* .bank9.data .bank9.data.*) }

@@ -253,6 +253,15 @@ obj  err_where_impl(obj where);
 void err_obj_impl(obj o);
 void err_prim_name_impl(void);
 __attribute__((noinline)) obj err_where(obj where) { return FAR(BANK_CONTROL, err_where_impl(where)); }
+obj current_line_impl(void);
+__attribute__((noinline)) obj current_line(void) { return FAR(BANK_CONTROL, current_line_impl()); }
+
+/* TRACE and STEP's hooks (core/debug.c, bank 19); PAUSE and CONTINUE
+   (core/pause.c, bank 17) */
+obj dbg_hook_impl(uint8_t op, obj x);
+obj pause_op_impl(uint8_t op);
+__attribute__((noinline)) obj dbg_hook(uint8_t op, obj x) { return FAR(BANK_EVALSLOW, dbg_hook_impl(op, x)); }
+__attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_WHEN, pause_op_impl(op)); }
 __attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
 

@@ -79,6 +79,8 @@ obj pargs[ARGS_MAX];
 uint8_t pargc;
 uint16_t cur_prim;   /* the running primitive: more than 256 of them */
 uint8_t cur_infix;   /* cur_prim (an operator) was written as one */
+uint8_t dbg_on;      /* TRACE or STEP used: call debug.c's hooks */
+uint16_t pause_at;   /* the innermost PAUSE's frame, or 0 (debug.c) */
 
 uint16_t xp;   /* innermost loop or CATCH frame, 0 if none (eval.h) */
 
@@ -394,7 +396,7 @@ static void user_call(obj proc)
        ? or lambda template (PF_RUN) always gets its own frame, so OUTPUT
        inside it can find the procedure that ran it (CTL_OUTPUT). */
     uint8_t tail = 0;
-    if (fp != NONE && !(node_extra(proc) & PF_RUN)) {
+    if (fp != NONE && !(node_extra(proc) & PF_RUN) && !(dbg_on && dbg_hook(DBG_KEEP, proc) != NIL)) {
         obj top = sget(sp - 1);
         if (top >= K_ARG0 && top <= K_ARGLAST) {
             /* the (last) input to OUTPUT: nothing else happens in this frame */
@@ -452,10 +454,12 @@ static void user_call(obj proc)
     uint8_t i = 0;
     for (obj b = binds; b != NIL; b = cdr(b))
         node_set_a(car(b), pargs[i++]);
-    pargc = 0;
     UNPROTECT(1);
     /* templates (PF_RUN) pass their last value out, like RUN */
     start_seq(cdr(cache), (node_extra(proc) & PF_RUN) ? K_SEQ_RUN : K_SEQ_STMT);
+    if (dbg_on)   /* TRACE: "( name inputs )"; STEP: the first line */
+        dbg_hook(DBG_ENTER, expr);
+    pargc = 0;
 }
 
 /* Just after user_call of a PF_VAR procedure with missing optional
@@ -536,6 +540,14 @@ static obj control(uint8_t ctl)
         }
         return NIL;
     }
+
+    case CTL_PAUSE:
+        /* PAUSE: the machine returns to the REPL; CONTINUE: back to the
+           PAUSE, with its value (core/debug.c) */
+        val = pause_op(prims[cur_prim].bank ? PAUSE_CONTINUE : PAUSE_START);
+        pargc = 0;
+        eval_mode = false;
+        return NIL;
 
     case CTL_WAIT: {
         /* WAIT ticks: [start][ticks][K_WAIT], then the machine waits a
@@ -849,6 +861,8 @@ static void machine(void)
                 ++sp;   /* frame intact for eval_reset */
                 err_dont_say(val);
             }
+            if (dbg_on)
+                dbg_hook(DBG_LEAVE, val);   /* TRACE: "name outputs ..." */
             pop_frame(nk);
             continue;
         }
@@ -888,6 +902,8 @@ static void machine(void)
                 ++sp;
                 expr = car(rem);
                 eval_mode = true;
+                if (dbg_on)
+                    dbg_hook(DBG_LINE, expr);   /* STEP: a line of a body */
             } else {
                 --sp;
             }
@@ -1115,8 +1131,13 @@ BANKSAFE void eval_line(obj tokens)
 BANKSAFE void eval_reset(void)
 {
     uint8_t saved = mem_bank_get();
-    unwind_to(0);
-    eval_init();
+    if (pause_at && err_msg[0]) {   /* an error in a pause: stay in it */
+        pause_op(PAUSE_RESET);      /* (THROW "TOPLEVEL: no message) */
+    } else {
+        unwind_to(0);
+        eval_init();
+        pause_at = 0;
+    }
     mem_bank_set(saved);
 }
 

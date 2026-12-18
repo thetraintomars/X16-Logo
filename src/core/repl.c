@@ -619,7 +619,29 @@ BANKED_ENTRY void repl_run_impl(void)
         con_more_end();   /* MORE pages up to the next prompt */
         poly_on = false;  /* FILLED stopped by an error or STOP */
         poly_pts = NIL;
-        if (!read_instruction(BSTR("? "), &toks))
+        /* in a PAUSE (core/debug.c) the stack holds its frame, and the
+           prompt is the paused procedure's name: "fact? " */
+        const char *prompt = BSTR("? ");
+        static char pprompt[24]
+#if defined(HAL_X16)
+            __attribute__((section(".bank7.data")))   /* not resident RAM */
+#endif
+            ;
+        pause_at = sp ? sp - 1 : 0;
+        if (pause_at) {
+            obj p = sget(pause_at - 2);
+            if (p != NIL) {
+                uint8_t n = word_text(node_a(p), txt_a);
+                if (n > sizeof pprompt - 3)
+                    n = sizeof pprompt - 3;
+                memcpy(pprompt, txt_a, n);
+                pprompt[n] = '?';
+                pprompt[n + 1] = ' ';
+                pprompt[n + 2] = 0;
+                prompt = pprompt;
+            }
+        }
+        if (!read_instruction(prompt, &toks))
             break;
         if (toks == NIL)
             continue;

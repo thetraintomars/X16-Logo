@@ -55,9 +55,12 @@ BANKED_ENTRY void dont_say_impl(obj v)
 {
     /* sp == 2: the evaluator is at the line typed at the prompt
        (eval_line's [K_DONE][rest] at 0 and 1, its K_SEQ_STMT taken
-       off); a procedure, RUN or loop would have frames above */
-    if (sp != 2 || !implied)
+       off), or at a PAUSE's prompt the same above its frame; a
+       procedure, RUN or loop would have frames above */
+    if (sp != (pause_at ? pause_at + 3 : 2) || !implied) {
+        ++sp;   /* the K_SEQ_STMT back on, so the error shows the line */
         err_dont_say(v);
+    }
     print_obj(v, true, con_putc);
     con_putc('\n');
 }
@@ -75,6 +78,8 @@ static obj var_bind(uint8_t i)
 obj p_make(void)
 {
     node_set_a(var_bind(0), pargs[1]);
+    if (dbg_on)
+        dbg_hook(DBG_ASSIGN, mkfix(2));   /* TRACE: "Make "v 2" */
     return NOVALUE;
 }
 

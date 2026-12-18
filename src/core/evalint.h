@@ -22,6 +22,10 @@
 #define K_CATCH    FIXC(8)   /* a CATCH's instruction list has finished */
 #define K_WHEN     FIXC(9)   /* a WHEN handler has returned (services/when.c) */
 #define K_WAIT     FIXC(10)  /* WAIT: [start][ticks] below (2 fixnums each), a frame a step */
+/* PAUSE: [prev pause_at][proc or NIL][rp][K_PAUSE], the machine then
+   returns to the REPL, which runs lines above it (core/debug.c); never
+   popped by the machine (CONTINUE takes it away) */
+#define K_PAUSE    FIXC(11)
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
 #define K_ARG0     FIXC(16)
@@ -53,5 +57,8 @@ void catch_start(void);           /* CATCH on pargs: push its frame      */
 bool test_get(void);              /* IFTRUE/IFFALSE: run the list?       */
 extern obj catch_trees;           /* ... and the list to run             */
 obj repeat_next_slow(obj i, obj count); /* REPEAT counts beyond fixnums (evalslow.c) */
+/* PAUSE and CONTINUE (core/pause.c, through far.c) */
+enum { PAUSE_START, PAUSE_CONTINUE, PAUSE_RESET };
+obj pause_op(uint8_t op);
 
 #endif

@@ -1,0 +1,6 @@
+; STEPPED: a contents list of the stepped procedures, variables and
+; property lists (those CONTENTS lists: buried ones are left out).
+
+to stepped
+output map [filter "steppedp ?] contents
+end

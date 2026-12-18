@@ -68,6 +68,7 @@ a2 defined
 You don't say what to do with 3  in a2
 a3 defined
 You don't say what to do with 7  in a3
+[run [3 + 4]]
 a4 defined
 a4-done
 a5 defined

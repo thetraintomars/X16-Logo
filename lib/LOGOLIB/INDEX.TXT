@@ -84,8 +84,12 @@ setbg
 SETBG colour
 setpen
 SETPEN list
+stepped
+STEPPED: a contents list of the stepped procedures, variables and
 timeit
 TIMEIT instructions, (TIMEIT instructions times)
+traced
+TRACED: a contents list of the traced procedures, variables and
 transfer
 TRANSFER endtest template inbasket
 unburyall

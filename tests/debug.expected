@@ -1,0 +1,104 @@
+fact defined
+hi defined
+( fact 3 )
+ ( fact 2 )
+  ( fact 1 )
+   ( fact 0 )
+   fact outputs 1
+  fact outputs 1
+ fact outputs 2
+fact outputs 6
+6
+( hi "there )
+there
+hi stops
+[[fact hi] [] []]
+true
+Make "v 2
+Pprop "pl "b 2
+2
+[[hi] [v] [pl]]
+w defined
+l defined
+loop defined
+Make "v 0
+( w "hi )
+w outputs "hi!
+hi!
+( l [1 2] 3 )
+Make "v [1 2]  in l
+[make "v :a]
+l outputs [[1 2] 3]
+[[1 2] 3]
+( loop 2 )
+ ( loop 1 )
+  ( loop 0 )
+  loop stops
+ loop stops
+loop stops
+two defined
+[print :x]5
+[print :x * 2]10
+[[two] [] []]
+1
+2
+p defined
+Pausing...
+7
+3
+after
+q defined
+Pausing...
+42
+Pausing...
+1
+pz defined
+Pausing...
+1
+/ doesn't like 0 as input  in pz
+[pause]
+2
+top
+a has no value
+pv defined
+Pausing...
+8
+inner defined
+outer defined
+Pausing...
+1
+Pausing...
+nested
+inner 1 done
+Pausing...
+resume defined
+q defined
+Pausing...
+q got fromproc
+c defined
+Pausing...
+/ doesn't like 0 as input  in c
+[catch "error [pause print "afterpause]]
+afterpause
+cdone
+stopper defined
+Pausing...
+top
+f defined
+( f 2 5 6 7 )
+ ( f 1 )
+  ( f 0 )
+caught
+[]
+sq defined
+( sq 1 )
+sq outputs 1
+( sq 2 )
+sq outputs 4
+[1 4]
+[[hi l loop w] [v] [pl]]
+false
+inner 2 done
+outerdone
+Can't find catch tag for pause
+end

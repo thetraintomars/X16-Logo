@@ -1,0 +1,145 @@
+; TRACE UNTRACE TRACED TRACEDP STEP UNSTEP STEPPED STEPPEDP PAUSE CONTINUE
+to fact :n
+if :n = 0 [output 1]
+output :n * fact :n - 1
+end
+to hi :w
+print :w
+end
+trace "fact
+print fact 3
+trace [hi]
+hi "there
+show traced
+show tracedp "fact
+make "v 1
+trace [[] [v]]
+make "v 2
+pprop "pl "a 1
+trace [[] [] [pl]]
+pprop "pl "b 2
+untrace "fact
+print fact 2
+show traced
+to w :x
+output word :x "!
+end
+to l :a :b
+make "v :a
+output list :a :b
+end
+to loop :n
+if :n = 0 [stop]
+loop :n - 1
+end
+make "v 0
+trace [[w l loop] [v]]
+show w "hi
+show l [1 2] 3
+loop 2
+to two :x
+print :x
+print :x * 2
+end
+step "two
+two 5
+
+
+show stepped
+unstep "two
+two 1
+to p :x
+localmake "y 3
+pause
+print "after
+end
+p 7
+show :x
+show :y
+co
+to q
+output pause
+end
+print q
+continue 42
+; a pause at top level, errors in a pause stay in it, THROW "TOPLEVEL ends it
+pause
+print 1
+co
+to pz
+localmake "a 1
+pause
+print "back
+end
+pz
+print :a
+print 1/0
+print :a + 1
+throw "toplevel
+print "top
+show :a
+; .IMPLIEDSHOW in a pause
+.impliedshow "true
+to pv
+localmake "b 4
+pause
+end
+pv
+:b * 2
+co
+.impliedshow "false
+to inner :i
+pause
+print (se "inner :i "done)
+end
+to outer
+repeat 2 [inner repcount]
+print "outerdone
+end
+outer
+print :i
+pause
+print "nested
+co
+co
+to resume
+continue "fromproc
+end
+to q
+print (se "q "got pause)
+end
+q
+resume
+to c
+catch "error [pause print "afterpause]
+print "cdone
+end
+c
+print 1/0
+co
+to stopper
+pause
+print "notreached
+end
+stopper
+stop
+print "top
+to f :n [:m 2] [:r]
+if :n = 0 [throw "out]
+output f :n - 1
+end
+trace "f
+catch "out [ignore (f 2 5 6 7)]
+print "caught
+show map "f []
+to sq :x
+output :x * :x
+end
+trace "sq
+show map "sq [1 2]
+untrace [f sq]
+show traced
+show tracedp [[] [] [f]]
+co
+co
+print "end

@@ -57,7 +57,7 @@ for t in ${TESTS:-tests/*.lg}; do
     read -r soft room hw <<<"$(tr '\r' '\n' <"$log" | sed -n 's/^@@CSTACK \([0-9]*\) OF \([0-9]*\) HW \([0-9]*\)@@$/\1 \2 \3/p')"
     if ! grep -q "@@END@@" "$log"; then
         echo "FAIL  $t (no @@END@@ after ${secs}s)"
-        tr '\r' '\n' <"$log" | tail -5 | sed 's/^/      /'
+        tr '\r' '\n' <"$log" | tail -${EMU_TAIL:-5} | sed 's/^/      /'
         fail=$((fail + 1))
     elif [ -n "$cstk" ] && { [ "$hw" -gt "$HW_MAX" ] || [ $((room - soft)) -lt "$C_SPARE" ]; }; then
         echo "FAIL  $t (stack too deep$cstk: limits 6502 $HW_MAX, C spare $C_SPARE)"

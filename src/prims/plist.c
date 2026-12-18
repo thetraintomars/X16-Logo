@@ -13,6 +13,7 @@
 #endif
 
 #include "core/error.h"
+#include "core/eval.h"
 #include "core/heap.h"
 #include "core/printer.h"
 #include "core/word.h"
@@ -56,6 +57,8 @@ obj p_pprop(void)
     else
         node_set_c(b, cons(pargs[1], cons(pargs[2], node_c(b))));
     UNPROTECT(1);
+    if (dbg_on)
+        dbg_hook(DBG_ASSIGN, mkfix(3));   /* TRACE: "Pprop "p "a 1" */
     return NOVALUE;
 }
 

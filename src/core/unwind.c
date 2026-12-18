@@ -88,7 +88,9 @@ BANKED_ENTRY void unwind_to_impl(uint16_t limit)
    by identity: numbers that are fixnums), or 0 */
 static uint16_t find_catch(obj tag)
 {
-    for (uint16_t x = xp; x; x = x_prev(x))
+    /* in a PAUSE, not the paused procedure's: a mistake typed at the
+       pause's prompt stays there (UCBLogo) */
+    for (uint16_t x = xp; x > pause_at; x = x_prev(x))
         if (x_ctl(x) == CTL_CATCH && sget(x - 3) == tag)
             return x;
     return 0;
