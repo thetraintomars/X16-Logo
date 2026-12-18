@@ -1,10 +1,10 @@
 /*
  * bits.c — BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT, and RERANDOM.
- * Code bank 7 (BANK_REPL: room; bank 2 with the other arithmetic had
+ * Code bank 14 (BANK_TURTLES: room; bank 2 with the other arithmetic had
  * none).
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
+#pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"
 #endif
 
 #include "core/error.h"

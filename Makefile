@@ -147,8 +147,10 @@ run-cart: $(X16_DIR)/LOGO.CRT
 emu-test: $(X16_TEST)
 	@X16EMU="$(X16EMU)" tools/emu_smoke.sh $(X16_TEST)
 
-# Golden tests on the emulator use a separate build that reads TEST.LG
-emu-logo-test:
+# Golden tests on the emulator use a separate build that reads TEST.LG.
+# The release build is made first: it has code the test build leaves
+# out (the line editor, in bank 7), so a bank can be full only there.
+emu-logo-test: $(X16_PRG)
 	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
 		$(BUILD)/x16test/LOGO.PRG
 	@mkdir -p $(BUILD)/x16test/LOGOLIB && rm -f $(BUILD)/x16test/LOGOLIB/*.LG \

@@ -117,6 +117,12 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   become flaky): mt_inwait is now on for the whole WAIT, not only
   inside each frame's hal_wait_ticks, and off while a WHEN handler
   started inside WAIT runs (when.lg otherwise counts 86, not 85).
+- *Release build was broken since b561264* (bits.c in bank 7): the
+  release LOGO.PRG also puts the line editor in bank 7 (console.c
+  LINE_EDIT), which the test build leaves out, so bank 7 overflowed by
+  402 bytes, then 1,446 with colors.c, and only `make` showed it. bits.c
+  and colors.c moved to bank 14; `make emu-logo-test` now builds the
+  release LOGO.PRG first.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

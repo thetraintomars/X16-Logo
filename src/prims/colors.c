@@ -1,6 +1,7 @@
 /*
  * colors.c — SETBACKGROUND BACKGROUND SETPALETTE PALETTE (UCBLogo).
- * Code bank 7 (BANK_REPL: room).
+ * Code bank 14 (BANK_TURTLES: room; bank 7 is full in the release
+ * build, which adds the line editor there).
  *
  * The background is palette entry 0: SETBACKGROUND copies the chosen
  * colour (a colour number, or [r g b] in percent) into entry 0, so the
@@ -11,7 +12,7 @@
  * Colours are VERA's 12-bit 0xRGB; UCBLogo's lists are percents.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank7.text" rodata = ".bank7.rodata"
+#pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"
 #endif
 
 #include "core/error.h"
