@@ -38,3 +38,11 @@ make "deep [1] repeat 13 [make "deep (list :deep)]
 show sort list :deep :deep
 make "deep [1] repeat 10 [make "deep (list :deep)]
 show count sort list :deep :deep
+; words: compared where they're stored, 4 letters to a piece, case
+; ignored; equal words (in any case) keep their order
+show sort [abcdefgi abcdefgh abcdefghi abcd abcde abc abcdefg ab Abcd ABCD abcD]
+show sort [prefixCherry prefixapple prefixApple prefixbanana prefixcherry]
+show sort (list "|| "b "|| "a)
+; a word made of digits is a number, however it was made
+show sort (list word 1 0 "x word 2 "e 3 word "0 ". word 1 "e2)
+show sort [[b A] [B a] [a] [] [b a c]]

@@ -6,6 +6,23 @@ pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next:
 
 ## Resume here
 
+**Done 2026-12-18: SORT's words faster; SORT really stable** (Tim:
+do 1-3 of the ways to speed up words, then measure).
+- Each member's rank (number, word, list, array) worked out once, into
+  its cell's extra byte (cleared at the end), not at every comparison:
+  for a word that meant copying its text to see if it was a number.
+- Words compared through their canonical (lower-case) forms where
+  they're stored, 4 characters to a node, stopping at the first
+  difference; the same canonical word (same word, or differing only in
+  case) is equal at once.
+- Bug fixed: SORT wasn't stable when a pass had an odd number of runs
+  (the leftover, latest, run merged in front of earlier ones: sort
+  [abcd Abcd ABCD abcD] put abcd last). A marker cell in the queue ends
+  each pass; a leftover run goes to the back unmerged.
+- X16, ms (was): 200 two-letter words 517 (1533), 200 words sharing a
+  6-letter prefix 583 (2633), 200 numbers 467 (450). tests/sort.lg:
+  word cases and stability. Bank 18: 4.4 KB used. No resident change.
+
 **Done 2026-12-18: MAP MAP.SE FILTER FIND REDUCE in C** (Tim: 2x is a
 good improvement; keep the Logo versions as examples).
 - prims/hof.c (bank 18): FOREACH's variants (prims.def CTRLK, the

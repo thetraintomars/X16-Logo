@@ -23,3 +23,8 @@ sort doesn't like [[a b] print 1] as input
 I don't know how to nosuchproc
 sort doesn't like [[1]] as input
 2
+[ab abc abcd Abcd ABCD abcD abcde abcdefg abcdefgh abcdefghi abcdefgi]
+[prefixapple prefixApple prefixbanana prefixCherry prefixcherry]
+[  a b]
+[0. 3 10 1e2 2e x]
+[[] [a] [b A] [B a] [b a c]]
