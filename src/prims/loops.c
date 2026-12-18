@@ -410,15 +410,15 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         put(F2, lb.head);
         UNPROTECT(1);
         put(F1, pargs[n]);
-        obj hash = word_bind(intern("#", 1));
+        obj hash = word_bind(intern(BSTR("#"), 1));
         put(F4, hash);
         put(F5, node_a(hash));
-        eval_local(intern("#", 1));   /* see FOR */
+        eval_local(intern(BSTR("#"), 1));   /* see FOR */
         node_set_a(hash, get(F5));
-        obj rest = word_bind(intern("?rest", 5));
+        obj rest = word_bind(intern(BSTR("?rest"), 5));
         put(F0, rest);
         put(F7, node_a(rest));
-        eval_local(intern("?rest", 5));
+        eval_local(intern(BSTR("?rest"), 5));
         node_set_a(rest, get(F7));
         put(F3, mkfix(0));
         put(F6, mkfix((int16_t)(n | flags << 8)));

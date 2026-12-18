@@ -48,7 +48,7 @@ void eval_restore_frame(uint16_t f, uint8_t k);
 void unwind_to(uint16_t limit);   /* every frame above stack index limit */
 bool throw_find(void);            /* THROW on pargs: true if caught      */
 bool catch_error(void);           /* to the innermost CATCH "ERROR       */
-bool catch_wanted(void);          /* OUTPUT: a wanted CATCH in the way   */
+bool catch_wanted(void);          /* OUTPUT/STOP: a wanted CATCH in the way (or a RUNRESULT: error) */
 void catch_start(void);           /* CATCH on pargs: push its frame      */
 bool test_get(void);              /* IFTRUE/IFFALSE: run the list?       */
 extern obj catch_trees;           /* ... and the list to run             */

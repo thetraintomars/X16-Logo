@@ -174,18 +174,18 @@ BANKED_ENTRY bool throw_find_impl(void)
     obj tag = pargs[0];
     if (is_word(tag))
         tag = word_canon(tag);
-    if (tag == canon("error"))
+    if (tag == canon(BSTR("error")))
         thrown(pargc == 2 ? pargs[1] : NOVALUE);
     uint16_t x = find_catch(tag);
     if (x) {
         throw_to(x);
         return true;
     }
-    if (tag == canon("system"))
+    if (tag == canon(BSTR("system")))
         logo_quit = true;
     err_begin();
     err_catchable = false;   /* CATCH "ERROR doesn't catch these */
-    if (!logo_quit && tag != canon("toplevel")) {
+    if (!logo_quit && tag != canon(BSTR("toplevel"))) {
         /* reported with no "in": UCBLogo has gone to top level */
         err_code = 14;
         err_str(BSTR("Can't find catch tag for "));
@@ -197,19 +197,29 @@ BANKED_ENTRY bool throw_find_impl(void)
 /* After an error: unwind to the innermost CATCH "ERROR, if any. */
 BANKED_ENTRY bool catch_error_impl(void)
 {
-    uint16_t x = find_catch(canon("error"));
+    uint16_t x = find_catch(canon(BSTR("error")));
     if (x)
         throw_to(x);
     return x != 0;
 }
 
-/* OUTPUT inside a CATCH in the current procedure: a CATCH whose value is
-   wanted (an input is being collected just below its frame) ends there,
-   without a value (UCBLogo: "catch didn't output to ..."). True if so. */
+/* OUTPUT or STOP (cur_prim) leaving loop and CATCH frames in the current
+   procedure, innermost first. A RUNRESULT (CTL_ASK, bank byte 1) is an
+   error, as in UCBLogo. For OUTPUT, a CATCH whose value is wanted (an
+   input is being collected just below its frame) ends there, without a
+   value (UCBLogo: "catch didn't output to ..."). True if so. */
 BANKED_ENTRY bool catch_wanted_impl(void)
 {
+    bool out = prims[cur_prim].ctl == CTL_OUTPUT;
     for (uint16_t x = xp; x > eval_fp; x = x_prev(x)) {
-        if (x_ctl(x) != CTL_CATCH)
+        uint8_t ctl = x_ctl(x);
+        if (ctl == CTL_ASK && prims[fixval(sget(x - 1))].bank) {
+            err_begin();
+            err_code = 38;
+            err_str(BSTR("Can't use OUTPUT or STOP inside RUNRESULT"));
+            err_throw();
+        }
+        if (ctl != CTL_CATCH || !out)
             continue;
         obj below = sget(x - 5);
         if (below >= K_ARG0 && below <= K_ARGLAST) {

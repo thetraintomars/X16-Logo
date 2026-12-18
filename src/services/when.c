@@ -24,7 +24,7 @@
  * CLICK and KEY each time); it runs once per firing.
  *
  * Running (eval.c): between instructions, in each frame of WAIT, and
- * at the prompt (repl.c), the lowest-numbered fired handler runs as a
+ * at the prompt (repl.c), a fired handler runs as a
  * call of a procedure of no inputs (when_proc[h]; its name, for errors,
  * is the list [WHEN condition]), one at a time, taking turns: after
  * handler h runs, the search starts at h + 1, so a handler that is
@@ -295,7 +295,7 @@ BANKED_ENTRY obj when_take_impl(void)
     return NIL;
 }
 
-/* The STOP key (error.c err_stopped; Ctrl+C at the prompt, console.c),
+/* The STOP key (error.c err_stopped; at an empty prompt, repl.c),
    as when_poll(WHEN_STOP): no handlers, and no turtle moving by itself.
    Each stops where it is: with MF_MOVING clear, its position is read
    back from the table when next used, as when FENCE stops one at an

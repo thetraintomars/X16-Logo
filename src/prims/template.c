@@ -221,7 +221,7 @@ BANKED_ENTRY obj vararg_setup_impl(obj p)
         lbuild d;
         lb_init(&d);
         PROTECT(d.head);
-        obj w_make = intern_cstr("make");
+        obj w_make = intern_cstr(BSTR("make"));
         char buf[WORD_MAX + 1];
         for (obj i = cdr(formals); i != NIL; i = cdr(i)) {
             obj x = car(i);

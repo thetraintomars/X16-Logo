@@ -22,7 +22,7 @@
 #include "core/word.h"
 #include "prims/prims.h"
 
-static obj test_word(void) { return intern_cstr(" test"); }
+static obj test_word(void) { return intern_cstr(BSTR(" test")); }
 
 /* TEST tf */
 obj p_test(void)

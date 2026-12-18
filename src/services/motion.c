@@ -263,10 +263,10 @@ obj p_settrail(void)
 {
     obj x = pargs[0];
     uint8_t dots = 0, n = 0;
-    if (is_word(x) && word_canon(x) == word_canon(intern_cstr("lines"))) {
+    if (is_word(x) && word_canon(x) == word_canon(intern_cstr(BSTR("lines")))) {
         dots = 0;
     } else if (is_list(x) && x != NIL && cdr(x) != NIL && cdr(cdr(x)) == NIL &&
-               is_word(car(x)) && word_canon(car(x)) == word_canon(intern_cstr("dots"))) {
+               is_word(car(x)) && word_canon(car(x)) == word_canon(intern_cstr(BSTR("dots")))) {
         num v;
         int32_t k;
         if (!num_of(car(cdr(x)), &v) || !num_to_int(&v, &k) || k < 1 || k > 255)

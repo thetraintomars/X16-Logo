@@ -141,11 +141,15 @@ static bool read_instruction(const char *prompt, obj *out)
             continue;
         }
         if (n == CON_STOP) {
-            /* the STOP key: at an empty prompt, just a new prompt; in
-               the middle of an instruction (a [ still open, a TO body)
-               or of READLIST, give it up and stop */
-            if (!more && *prompt == '?' && sp == 0)
+            /* the STOP key: at an empty prompt, a new prompt, with WHEN
+               handlers removed and moving turtles stopped (as STOP in a
+               program does, through err_stopped); in the middle of an
+               instruction (a [ still open, a TO body) or of READLIST,
+               give it up and stop */
+            if (!more && *prompt == '?' && sp == 0) {
+                when_stop_all();
                 continue;
+            }
             err_stopped();
         }
         if (n >= 0 && more) {
@@ -240,7 +244,7 @@ static void define_procedure(obj toks)
     for (;;) {
         obj l;
         obj before = sl.tail;   /* the source so far, without this line */
-        if (!read_instruction("> ", &l))
+        if (!read_instruction(BSTR("> "), &l))
             break;   /* end of input acts as END */
         if (l != NIL && is_word(car(l)) && word_canon(car(l)) == w_end) {
             /* the END line isn't kept: PO prints its own */
@@ -603,7 +607,7 @@ BANKED_ENTRY void repl_run_impl(void)
         con_more_end();   /* MORE pages up to the next prompt */
         poly_on = false;  /* FILLED stopped by an error or STOP */
         poly_pts = NIL;
-        if (!read_instruction("? ", &toks))
+        if (!read_instruction(BSTR("? "), &toks))
             break;
         if (toks == NIL)
             continue;

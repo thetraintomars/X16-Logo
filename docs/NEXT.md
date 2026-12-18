@@ -2,18 +2,52 @@
 
 Working log of what to do next; the roadmap and history are in
 [PLAN.md](PLAN.md) §8. Updated 2026-12-18: Steps 1-8 complete; Step 9
-(games) has its demo games but not its audit, and the city builder is
-still to be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
+(games) has its demo games and its audit; the city builder is still to
+be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
+
+**Done 2026-12-18: the Step 9 audit** (Tim: before the city builder).
+- *Failure checks:* tests/fail9.lg (kept this time): ~170 bad calls of
+  every Step 9 command (WHEN's conditions and limits, errors, STOP,
+  THROW and OUTPUT in handlers; TIMER, WAIT, SETSPEED, SETVELOCITY,
+  SETTRAIL, SPEED, VELOCITY; DEFTILE, SETTILE, TILE, CLEARTILES;
+  PREPARSE; SORT and its tests; MAP MAP.SE FILTER FIND REDUCE FOREACH;
+  RUNRESULT; THROW "ERROR). Host and X16 agree line for line; each
+  error names the right input; the state afterwards is as left.
+  Compared with UCBLogo where it has the command: the same, or clearer
+  where UCBLogo names its library's helpers (UCBLOGO.md).
+- *STOP (host SIGINT)* inside SORT's test, MAP, MAP.SE, FILTER, FIND,
+  REDUCE, FOREACH, RUNRESULT, a running handler, a PREPARSEd procedure,
+  TOWARDS in a loop: "Stopping...", told turtles back, the next line
+  runs.
+- *Fixed:* OUTPUT or STOP inside RUNRESULT is now UCBLogo's error 38
+  "Can't use OUTPUT or STOP inside RUNRESULT" (OUTPUT used to leave the
+  procedure around it); checked in unwind.c's catch_wanted (banked).
+  STOP at an empty prompt clears handlers and moving turtles in repl.c,
+  shared, rather than in the X16's line editor only (the host didn't;
+  tests/stopline.lg now checks it). Stale comments in when.c (handler
+  order, where STOP is handled); UCBLOGO.md's WHEN section (the STOP
+  key removes handlers) and a new RUNRESULT/SORT/HOF section.
+- *Resident room:* string literals in banked code are placed in
+  resident RAM unless wrapped in BSTR: hof.c's " didn't output to "
+  (Step 9), motion.c's "lines" "dots", and older ones in unwind.c,
+  control.c, template.c, loops.c, repl.c now are. C stack room 1,715 ->
+  1,779 bytes (release build). Bank 9 has only 24 bytes left.
+- *Noted, not changed:* a handler that ends with OUTPUT drops the value
+  silently (a value left as an instruction is still reported); WAIT
+  takes any whole number of frames (WAIT 65536 is 18 minutes); SETPOS
+  and SETVELOCITY name the bad member, UCBLogo's SETPOS the whole list
+  (for the error-compatibility sweep). Once, at 512 KB, tests/textwin.lg
+  never reached its end marker in the emulator; it passed alone and in
+  a second full run: watch for it.
 
 **Done 2026-12-18: docs tidied** (Tim). docs/usage-notes.txt and
 docs/Unwritten-next.txt removed: every item in them was done (CURSOR,
 SETCURSOR, BURIED; BEFOREP; SORT; Ctrl+C at the `~` prompt) or answered
 (TOWARDS and DISTANCE; orbits before duel 2). The editor checks and the
 turtle's colours confirmed by Tim. Still open: the city builder
-(discussion), the Step 9 audit, the checks on real hardware, and the
-backlog below.
+(discussion), the checks on real hardware, and the backlog below.
 
 **Done 2026-12-18: SORT's words faster; SORT really stable** (Tim:
 do 1-3 of the ways to speed up words, then measure).

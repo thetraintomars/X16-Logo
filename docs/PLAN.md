@@ -536,8 +536,9 @@ another language (see §11, Forth), and free of GC interactions.
         layer), cloak until firing, gravity push, random hyperspace
         jump (details: NEXT.md).
         *Done:* noughts and crosses, worm, duel (teaching examples);
-        orbits and duel 2 (showcases). *Still to do:* the city builder
-        (to be discussed), then the Step 9 audit.
+        orbits and duel 2 (showcases); the Step 9 audit (2026-12-18,
+        ahead of the city builder: NEXT.md). *Still to do:* the city
+        builder (to be discussed).
 
 ## 9. Development environment
 

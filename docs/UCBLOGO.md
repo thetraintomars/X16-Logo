@@ -472,8 +472,11 @@ as a list, chosen with Tim):
 waiting, so the handler must READCHAR it) and runs as a procedure of
 no inputs:
   `STOP` ends it, an error is reported "in WHEN [condition]" and stops
-  the program, and the handler stays (only explicit removal; Tim: a
-  live system). Handlers run one at a time, between instructions,
+  the program, and the handler stays (Tim: a live system). The STOP
+  key removes every handler and stops every turtle moving by itself,
+  in a program or at the prompt (Tim, 2026-12-17). Handlers run one at
+  a time, taking turns (after one runs, the next is looked for after
+  it in the table, so one always due can't starve the others), between instructions,
   during `WAIT` (each frame), and at the prompt, where the line being
   typed is kept and shown again after the handler's output. After one
   returns, the program runs an instruction before the next may start,
@@ -512,3 +515,19 @@ own place; probed: same results, to our 6 significant digits). Extras
 `DISTANCE n` (LCSI's Logos have DISTANCE; UCBLogo doesn't). Both answer
 for the first told turtle, as POS does. `LEAD n speed` (library,
 2026-12-18; in neither): the heading for a shot to meet moving turtle n.
+
+### RUNRESULT, SORT and the higher-order primitives (2026-12-17/18)
+
+- `RUNRESULT list` as UCBLogo: `[]` if the list outputs nothing, else a
+  one-member list; OUTPUT or STOP inside it is error 38, "Can't use
+  OUTPUT or STOP inside RUNRESULT" (found by the Step 9 audit: before,
+  OUTPUT left the procedure around it).
+- `MAP MAP.SE FILTER FIND REDUCE` are primitives (UCBLogo's are library
+  procedures), with the same results. Errors name the primitive where
+  UCBLogo names its library's helpers: `filter [?] [1 2]` is "filter
+  doesn't like 1 as input", UCBLogo's "if doesn't like 1 as input in
+  filter"; `map [print ?] [1 2]` is "[print ?] didn't output to map",
+  UCBLogo's "apply didn't output to combine in map1".
+- `SORT list` and `(SORT list test)`: not in UCBLogo. The default order
+  is numbers, then words (case ignored, as BEFOREP), then lists, then
+  arrays; stable.

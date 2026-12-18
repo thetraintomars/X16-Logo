@@ -1,0 +1,208 @@
+--when
+when doesn't like a as input
+when doesn't like [] as input
+when doesn't like [nosuch] as input
+when doesn't like [touching] as input
+when doesn't like [touching 0 1] as input
+when doesn't like [touching 33 1] as input
+when doesn't like [touching 1 2 3] as input
+when doesn't like [touching a 1] as input
+when doesn't like [touching 1.5 2] as input
+when doesn't like [every 0] as input
+when doesn't like [every 65536] as input
+when doesn't like [every 1.5] as input
+when doesn't like [every "a] as input
+when doesn't like [every] as input
+when doesn't like [over 1 256] as input
+when doesn't like [over 1 -1] as input
+when doesn't like [over 1] as input
+when doesn't like [ontile 1 0] as input
+when doesn't like [ontile 1 33] as input
+when doesn't like [key 1] as input
+when doesn't like [click 2] as input
+when doesn't like [edge] as input
+when doesn't like [edge 40] as input
+when doesn't like notalist as input
+when doesn't like 5 as input
+when doesn't like [[every] 10] as input
+when doesn't like every as input
+[]
+0
+16
+Too many WHENs (16)
+[]
+--handler.errors
+I don't know how to nonsense  in WHEN [every 2]
+[nonsense]
+[[[every 2] [nonsense]]]
+first doesn't like [] as input  in WHEN [every 2]
+[print first []]
+1
+caught
+[]
+--timer
+true
+You don't say what to do with 1
+You don't say what to do with 5
+too many inputs to timer
+true
+--wait
+wait doesn't like -1 as input
+wait doesn't like a as input
+wait doesn't like [1] as input
+wait doesn't like 1.5 as input
+wait doesn't like 65536.5 as input
+--motion
+setspeed doesn't like a as input
+setspeed doesn't like [1] as input
+setspeed doesn't like 100000 as input
+setspeed doesn't like -100000 as input
+setsp doesn't like [] as input
+setvelocity doesn't like [1] as input
+setvelocity doesn't like a as input
+setvelocity doesn't like [1 2 3] as input
+setvelocity doesn't like a as input
+setvelocity doesn't like [] as input
+setvelocity doesn't like 100000 as input
+setvelocity doesn't like [1] as input
+settrail doesn't like x as input
+settrail doesn't like [dots 0] as input
+settrail doesn't like [dots 256] as input
+settrail doesn't like [dots] as input
+settrail doesn't like [lines 3] as input
+settrail doesn't like [dots 1.5] as input
+settrail doesn't like [dots a] as input
+settrail doesn't like [dots 2 3] as input
+settrail doesn't like [] as input
+0
+You don't say what to do with 1
+[0 0]
+You don't say what to do with 1
+[0 [0 0]]
+[10 [10 0]]
+--tiles
+deftile doesn't like 0 as input
+deftile doesn't like 33 as input
+deftile doesn't like a as input
+deftile doesn't like 1.5 as input
+deftile doesn't like [0 0 0] as input
+deftile doesn't like [0 0 0 0 0 0 0 0 0] as input
+deftile doesn't like [256 0 0 0 0 0 0 0] as input
+deftile doesn't like [-1 0 0 0 0 0 0 0] as input
+deftile doesn't like [1.5 0 0 0 0 0 0 0] as input
+deftile doesn't like [abc 0 0 0 0 0 0 0] as input
+deftile doesn't like [..XXXX... 0 0 0 0 0 0 0] as input
+deftile doesn't like [..XXX.. 0 0 0 0 0 0 0] as input
+deftile doesn't like [[1] 0 0 0 0 0 0 0] as input
+deftile doesn't like x as input
+deftile doesn't like [] as input
+settile doesn't like [40 0] as input
+settile doesn't like [0 25] as input
+settile doesn't like [-1 0] as input
+settile doesn't like [a b] as input
+settile doesn't like [1] as input
+settile doesn't like [1 2 3] as input
+settile doesn't like 1 as input
+settile doesn't like 33 as input
+settile doesn't like -1 as input
+settile doesn't like a as input
+settile doesn't like 16 as input
+settile doesn't like -1 as input
+I don't know how to a
+too many inputs to settile
+tile doesn't like [40 0] as input
+tile doesn't like a as input
+tile doesn't like [1 2 3] as input
+tile doesn't like [1] as input
+0
+You don't say what to do with 1
+--preparse
+I don't know how to nonexistent
+print is a primitive
+I don't know how to a
+I don't know how to 5
+sq defined
+I don't know how to nonexistent
+preparse doesn't like [x] as input
+--sort
+sort doesn't like word as input
+sort doesn't like 5 as input
+[]
+I don't know how to nosuch
+1
+sort doesn't like [print ?] as input
+sort doesn't like 5 as input
+first doesn't like [] as input  in [?1 < ?2 + first []]
+[?1 < ?2 + first []]
+[1 2 3]
+[3 2 1]
+sort doesn't like 5 as input
+sort doesn't like [[1]] as input
+[0 [[[[[[[[[[[1]]]]]]]]]]]]
+[3 b [x] {1 2}]
+too many inputs to sort
+--hof
+I don't know how to nosuch
+5
+* doesn't like a as input  in [? * 2]
+[? * 2]
+map doesn't like [] as input
+[9 12]
+filter doesn't like 1 as input
+1
+filter doesn't like print as input
+5
+find doesn't like 1 as input
+[]
+reduce doesn't like [] as input
+1
+sum doesn't like b as input
+abc
+first doesn't like [] as input  in [first ?]
+[first ?]
+1
+[print ?] didn't output to map
+[1 2 3 4]
+[5]
+[2 4]
+not enough inputs to [[x y] :x * 2]
+[stop] didn't output to map
+1
+3
+after.foreach
+Can only use output inside a procedure
+--runresult
+I don't know how to x
+[]
+[5]
+1
+[]
+I don't know how to nonsense
+[5]
+You don't say what to do with 3
+rr1 defined
+[38 Can't use OUTPUT or STOP inside RUNRESULT rr1 [show runresult [output 3]]]
+rr2 defined
+Can't use OUTPUT or STOP inside RUNRESULT  in rr2
+[show runresult [run [stop]]]
+rr3 defined
+[5]
+7
+--screens
+You don't say what to do with 1
+You don't say what to do with 1
+--throw
+thrower defined
+Throw "Error  in thrower
+[throw "error]
+thrower2 defined
+my message
+[35 my message [] []]
+--towards
+towards doesn't like [9000 0] as input
+distance doesn't like [0 9000] as input
+--state
+[]
+[1 [0 0] 0 0 [0 0] true]
+true
+done

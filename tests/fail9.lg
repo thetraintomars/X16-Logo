@@ -1,0 +1,239 @@
+; Step 9 audit (2026-12-18): every Step 9 command made to fail; each
+; error must name the right input, and everything works afterwards.
+print "--when
+when "a []
+when [] []
+when [nosuch] []
+when [touching] []
+when [touching 0 1] []
+when [touching 33 1] []
+when [touching 1 2 3] []
+when [touching a 1] []
+when [touching 1.5 2] []
+when [every 0] []
+when [every 65536] []
+when [every 1.5] []
+when [every "a] []
+when [every] []
+when [over 1 256] []
+when [over 1 -1] []
+when [over 1] []
+when [ontile 1 0] []
+when [ontile 1 33] []
+when [key 1] []
+when [click 2] []
+when [edge] []
+when [edge 40] []
+when [every 10] "notalist
+when [every 10] 5
+when [[every] 10] []
+when "every [print 1]
+show whens
+repeat 16 [when (list "every repcount) []]
+show count whens
+repeat 16 [when (list "every repcount) [make "z 1]]
+show count whens
+when [every 17] [make "z 1]
+clearwhens
+show whens
+print "--handler.errors
+when [every 2] [nonsense]
+wait 10
+show whens
+clearwhens
+when [every 2] [print first []]
+wait 10
+clearwhens
+when [every 2] [stop]
+wait 10
+show count whens
+clearwhens
+when [every 2] [throw "foo]
+catch "foo [wait 10]
+print "caught
+clearwhens
+when [every 2] [output 5]
+wait 10
+clearwhens
+when [every 3] [when [every 3] []]
+wait 10
+show whens
+clearwhens
+print "--timer
+print timer < 100 1
+resettimer 5
+print (timer 1)
+resett
+print timer < 1
+print "--wait
+wait -1
+wait "a
+wait [1]
+wait 1.5
+wait 0
+wait 65536.5
+print "--motion
+setspeed "a
+setspeed [1]
+setspeed 100000
+setspeed -100000
+setsp []
+setvelocity [1]
+setvelocity [a b]
+setvelocity [1 2 3]
+setvelocity "a
+setvelocity []
+setvelocity [100000 0]
+setvelocity [[1] 2]
+settrail "x
+settrail [dots 0]
+settrail [dots 256]
+settrail [dots]
+settrail [lines 3]
+settrail [dots 1.5]
+settrail [dots a]
+settrail [dots 2 3]
+settrail []
+print speed 1
+show velocity 1
+show (list speed velocity)
+tell [1 2] setvelocity [10 0]
+show (list speed velocity)
+tell 1 setvelocity [0 0] ask 2 [setvelocity [0 0]]
+print "--tiles
+deftile 0 [0 0 0 0 0 0 0 0]
+deftile 33 [0 0 0 0 0 0 0 0]
+deftile "a [0 0 0 0 0 0 0 0]
+deftile 1.5 [0 0 0 0 0 0 0 0]
+deftile 1 [0 0 0]
+deftile 1 [0 0 0 0 0 0 0 0 0]
+deftile 1 [256 0 0 0 0 0 0 0]
+deftile 1 [-1 0 0 0 0 0 0 0]
+deftile 1 [1.5 0 0 0 0 0 0 0]
+deftile 1 [abc 0 0 0 0 0 0 0]
+deftile 1 [..XXXX... 0 0 0 0 0 0 0]
+deftile 1 [..XXX.. 0 0 0 0 0 0 0]
+deftile 1 [[1] 0 0 0 0 0 0 0]
+deftile 1 "x
+deftile 1 []
+settile [40 0] 1
+settile [0 25] 1
+settile [-1 0] 1
+settile [a b] 1
+settile [1] 1
+settile [1 2 3] 1
+settile 1 1
+settile [0 0] 33
+settile [0 0] -1
+settile [0 0] "a
+(settile [0 0] 1 16 0)
+(settile [0 0] 1 0 -1)
+(settile [0 0] 1 2)
+(settile [0 0] 1 a 0)
+(settile [0 0] 1 2 3 4)
+print tile [40 0]
+print tile "a
+print tile [1 2 3]
+print tile [1]
+print tile [0 24]
+cleartiles 1
+print "--preparse
+preparse "nonexistent
+preparse "print
+preparse [a b]
+preparse 5
+preparse []
+to sq :n
+repeat 4 [fd :n rt 90]
+end
+preparse "sq
+preparse [sq nonexistent]
+preparse [sq [x]]
+print "--sort
+show sort "word
+show sort 5
+show sort []
+show (sort [3 1 2] "nosuch)
+show (sort [3 1 2] [print ?])
+show (sort [3 1 2] [5])
+show (sort [3 1 2] [?1 < ?2 + first []])
+show (sort [3 1 2] "lessp)
+show (sort [3 1 2] [?1 > ?2])
+show (sort [3 1 2] 5)
+make "deep 1 repeat 14 [make "deep (list :deep)]
+show count sort (list :deep :deep)
+make "deep 1 repeat 11 [make "deep (list :deep)]
+show sort (list :deep 0)
+show sort [b {1 2} [x] 3]
+show (sort [3 1 2] [[a b] :a < :b] 7)
+print "--hof
+show map "nosuch [1 2]
+show map [?] 5
+show map [? * 2] "abc
+show (map "sum [1 2] [3])
+show (map "sum [1 2] [3 4] [5 6])
+show filter [?] [1 2]
+show filter "print [1 2]
+show filter [? > 1] 5
+show find [?] [1 2]
+show find [? > 5] [1 2]
+show reduce "sum []
+show reduce "sum [1]
+show reduce "sum "abc
+show reduce "word "abc
+show map [first ?] [[1] [] [3]]
+show map [print ?] [1 2]
+show map.se [?] [1 [2 3] 4]
+show map.se [?] 5
+show map [[x] :x * 2] [1 2]
+show map [[x y] :x * 2] [1 2]
+show map [stop] [1 2]
+foreach [1 2 3] [if ? = 2 [stop] print ?]
+print "after.foreach
+show map [output 1] [1 2]
+print "--runresult
+show runresult "x
+show runresult []
+show runresult [5]
+show runresult [print 1]
+show runresult [nonsense]
+show runresult 5
+show runresult [3 4]
+; OUTPUT and STOP can't leave a RUNRESULT (UCBLogo, error 38)
+to rr1
+show runresult [output 3]
+end
+catch "error [rr1]
+show error
+to rr2
+show runresult [run [stop]]
+end
+rr2
+to rr3
+show runresult [ask 1 [5]]
+ask 1 [output 7]
+end
+show rr3
+print "--screens
+textscreen 1
+fullscreen 1
+ts fs ts
+print "--throw
+to thrower
+throw "error
+end
+thrower
+to thrower2
+(throw "error [my message])
+end
+thrower2
+catch "error [thrower2]
+show error
+print "--towards
+print towards [9000 0]
+print distance [0 9000]
+print "--state
+show whens
+show (list who pos heading speed velocity shownp)
+print timer < 60
+print "done

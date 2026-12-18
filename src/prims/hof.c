@@ -156,7 +156,7 @@ BANKED_ENTRY obj hof_impl(uint8_t op, obj v)
             err_begin();
             err_code = 5;
             err_obj(get(F1));
-            err_str(" didn't output to ");
+            err_str(BSTR(" didn't output to "));
             err_str(prim_name(cur_prim));
             err_throw();
         }

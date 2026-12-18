@@ -630,8 +630,9 @@ static obj control(uint8_t ctl)
                 goto outside;
         }
         /* Likewise a CATCH whose value is wanted ends without one
-           (UCBLogo: "catch didn't output to ..."). */
-        if (ctl == CTL_OUTPUT && xp > fp && catch_wanted()) {
+           (UCBLogo: "catch didn't output to ..."); and neither may
+           leave a RUNRESULT (unwind.c). */
+        if (xp > fp && catch_wanted()) {
             caught(NOVALUE);
             return NIL;
         }

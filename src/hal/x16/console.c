@@ -558,8 +558,8 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
                 if (line_cell(i, &x, &y))
                     put_at(x, y, ' ');
         } else if (k == K_STOP) {
-            len = pos = 0;   /* abandon the line */
-            when_stop_all();   /* and stop WHEN handlers, moving turtles */
+            len = pos = 0;   /* abandon the line (repl.c: at an empty
+                                prompt it also stops handlers and turtles) */
             stopped = true;
             break;
         } else if ((k >= 0x20 && k < 0x7F) || k >= 0xA0) {
