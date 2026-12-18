@@ -36,7 +36,7 @@
 
 enum { V_MAP = 1, V_MAPSE, V_FILTER, V_FIND, V_REDUCE };
 
-static obj get(uint8_t i) { return sget(FIELD(i)); }
+static obj get(uint8_t i) { return stack_field(i); }
 static void put(uint8_t i, obj v) { sset(FIELD(i), v); }
 static uint8_t variant(void) { return (uint8_t)((uint16_t)fixval(get(F6)) >> 8); }
 

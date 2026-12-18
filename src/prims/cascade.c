@@ -51,7 +51,7 @@
 #define F8 10
 #define XPREV 11
 
-static obj get(uint8_t i) { return sget(FIELD(i)); }
+static obj get(uint8_t i) { return stack_field(i); }
 static void put(uint8_t i, obj v) { sset(FIELD(i), v); }
 
 /* "[print ?] didn't output to cascade", as MAP says it */

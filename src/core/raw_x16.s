@@ -280,6 +280,102 @@ sraw_pop:
         ldx mos8(stack_sp+1)
         jmp sraw_get            ; tail call: returns the entry in A/X
 
+
+; ---- frame fields and runs of pushes ------------------------------------
+PUSHBUF = $0494                 ; memmap.h: pushbuf, 6 entries
+
+; obj stack_field(uint8_t i /*A*/): entry sp - 1 - i, restoring the
+; caller's RAM bank (loops.c and friends read their frames with it; in C
+; it was sget's wrapper around sraw_get plus the index arithmetic).
+; Writes are rarer and use sset.
+        .section .text.stack_field,"ax",@progbits
+        .globl stack_field
+stack_field:
+        eor #$FF                ; sp - 1 - i = sp + ~i (~i: negative)
+        clc
+        adc mos8(stack_sp)
+        tay
+        lda mos8(stack_sp+1)
+        adc #$FF
+        tax
+        lda RAM_BANK
+        sta mos8(__rc7)         ; the caller's bank
+        tya
+        SMAP
+        lda (mos8(__rc4))       ; low byte
+        tay
+        lda mos8(__rc5)
+        ora #$10                ; high bytes are $1000 higher
+        sta mos8(__rc5)
+        lda (mos8(__rc4))
+        tax
+        tya
+        ldy mos8(__rc7)
+        sty RAM_BANK
+        rts
+
+; void stack_pushv(uint8_t n /*A*/): push PUSHBUF[0..n-1], first one
+; deepest. One call for a procedure frame's six entries instead of six
+; sraw_push calls. The run is mapped once and stored through (zp),y,
+; unless it crosses into the next 256 entries (one time in ~40): then
+; entry by entry, each mapped on its own.
+        .section .text.stack_pushv,"ax",@progbits
+        .globl stack_pushv
+stack_pushv:
+        sta mos8(__rc8)         ; n
+        clc
+        adc mos8(stack_sp)
+        sta mos8(__rc9)         ; low byte of sp + n
+        lda mos8(stack_sp+1)
+        adc #0
+        cmp #$7F                ; sp + n > STACK_MAX ($7F00)?
+        bcc 1f
+        bne 9f
+        ldy mos8(__rc9)
+        bne 9f
+1:      sta mos8(__rc10)        ; high byte of sp + n
+        cmp mos8(stack_sp+1)
+        beq 2f                  ; same 256 entries: one mapping
+        lda mos8(__rc9)
+        bne 5f                  ; crosses into the next: one by one
+2:      lda mos8(stack_sp)      ; map entry sp
+        ldx mos8(stack_sp+1)
+        SMAP
+        lda mos8(__rc4)
+        sta mos8(__rc6)         ; __rc6/7 -> its high byte
+        lda mos8(__rc5)
+        ora #$10
+        sta mos8(__rc7)
+        ldx #0
+        ldy #0
+3:      lda PUSHBUF,x
+        sta (mos8(__rc4)),y
+        lda PUSHBUF+1,x
+        sta (mos8(__rc6)),y
+        inx
+        inx
+        iny
+        cpy mos8(__rc8)
+        bne 3b
+        lda mos8(__rc9)         ; sp += n
+        sta mos8(stack_sp)
+        lda mos8(__rc10)
+        sta mos8(stack_sp+1)
+        rts
+5:      ldy #0                  ; one by one: sraw_push's work for each
+6:      lda PUSHBUF+1,y
+        tax
+        lda PUSHBUF,y
+        phy
+        jsr sraw_push
+        ply
+        iny
+        iny
+        dec mos8(__rc8)
+        bne 6b
+        rts
+9:      jmp stack_overflow
+
 ; ---- heap: sweep one bank (heap.c sweep_bank) -----------------------------
 ; void heap_sweep_bank(uint8_t k /* A */): the collector's sweep of heap
 ; bank k, the 1024 nodes k*1024 .. k*1024+1023 (bank 0: from FIRST_NODE,

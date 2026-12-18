@@ -440,12 +440,13 @@ static void user_call(obj proc)
         uint8_t k = 0;
         for (obj b = binds; b != NIL; b = cdr(b), ++k)
             spush(node_a(car(b)));
-        spush(enc(fp));
-        spush(enc(rp));
-        spush(proc);
-        spush(NIL);
-        spush(binds);
-        spush(K_PROCRET0 + k);
+        pushbuf[0] = enc(fp);   /* the frame's fixed part: one call */
+        pushbuf[1] = enc(rp);
+        pushbuf[2] = proc;
+        pushbuf[3] = NIL;
+        pushbuf[4] = binds;
+        pushbuf[5] = K_PROCRET0 + k;
+        stack_pushv(6);
         fp = sp - 1;
     }
     uint8_t i = 0;

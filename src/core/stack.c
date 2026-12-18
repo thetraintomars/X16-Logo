@@ -25,6 +25,18 @@ void stack_init(uint8_t first_bank)
 
 void stack_overflow(void) { err_simple(2, "Stack overflow"); }
 
+#if !defined(HAL_X16)   /* the X16's are in core/raw_x16.s */
+obj pushbuf[PUSHBUF_N];
+
+void stack_pushv(uint8_t n)
+{
+    for (uint8_t i = 0; i < n; ++i)
+        sraw_push(pushbuf[i]);
+}
+
+obj stack_field(uint8_t i) { return sget((uint16_t)(sp - 1 - i)); }
+#endif
+
 BANKSAFE obj sget(uint16_t i)
 {
     PROF(stack);

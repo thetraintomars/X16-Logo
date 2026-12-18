@@ -41,7 +41,7 @@
 
 enum { LG_IF, LG_AND, LG_OR, LG_NOT, LG_TEST };   /* the bank byte */
 
-static obj get(uint8_t i) { return sget(FIELD(i)); }
+static obj get(uint8_t i) { return stack_field(i); }
 static void put(uint8_t i, obj v) { sset(FIELD(i), v); }
 
 static void push_frame(void)

@@ -11,6 +11,7 @@
    $047C        vs_on: the dispatcher is installed (vsync.s)
    $047D-$0490  turtle motion and WHEN: flags, the task's temporaries,
                 the mouse's press count (x16/motion.s; services/motion.h)
+   $0494-$049F  pushbuf: up to 6 entries for stack_pushv (stack.h)
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;
@@ -22,6 +23,7 @@
 #define TXT_B        0x0600
 #define FM_TEXT      0x0500
 #define PBUF         0x0700
+#define PUSHBUF      0x0494
 
 /* bank 0: KERNAL */
 #define CODE_BANK0     1    /* code banks 1-19 (see bank.h), from LOGO.BNK */

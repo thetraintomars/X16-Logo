@@ -99,7 +99,7 @@ enum {
 };   /* then PH_LOGIC, PH_LOGIC_IF (prims.h): cond.c's */
 _Static_assert(PH_RESULT < PH_LOGIC, "loop phases overlap cond.c's");
 
-static obj get(uint8_t i) { return sget(FIELD(i)); }
+static obj get(uint8_t i) { return stack_field(i); }
 static void put(uint8_t i, obj v) { sset(FIELD(i), v); }
 
 /* the trees in field i, parsed from field raw the first time */

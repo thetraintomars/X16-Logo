@@ -67,6 +67,24 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   the argument moves. The rest of a call (~2,000) is in the accessors
   (hraw_*, sraw_*, stack_pargs): fewer accessor calls per Logo call is
   the lever (step 2), or the evaluator in assembly with them inlined.
+- *Step 2 estimated, then two cheap parts done.* Per address, a fib
+  call makes ~100 accessor calls, a WHILE round ~70; merging reads of
+  the same node (call trees: tag, extra, a; variables: tag, a) and
+  runs of pushes would save ~6-7%, so step 2 as a whole was left for
+  the assembly evaluator, which would replace the same code. Done:
+  - `stack_field(i)` (raw_x16.s): entry sp-1-i with the caller's bank
+    restored, in one routine; loops.c, hof.c, cond.c, cascade.c read
+    their frame fields with it (writes stay sset: about one a round).
+  - `stack_pushv(n)`: user_call's six fixed frame entries go through
+    pushbuf (golden RAM $0494, memmap.h) and are stored with one
+    mapping, entry by entry only when the run crosses 256 entries. A
+    first version mapping each entry saved nothing.
+  - Per round, same session, ROM time left out: FOR 2,672 -> 2,469
+    (-7.6%), WHILE 3,252 -> 3,156 (-3%), fib call 4,354 -> 4,229
+    (-2.9%), REPEAT unchanged. Cost 172 resident bytes (C stack room
+    1,585 -> 1,413; the deepest test uses 880).
+  - Profiles vary by ~100-200 instructions a round in ROM (KERNAL
+    interrupt time): compare without the ROM line.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

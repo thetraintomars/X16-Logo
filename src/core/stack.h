@@ -33,6 +33,23 @@ static inline uint16_t stack_dec(obj o)
 }
 
 void stack_init(uint8_t first_bank);
+
+/* Field i of the frame at the top: entry sp - 1 - i (loop, CASCADE, HOF
+   and COND frames). Restores the RAM bank, like sget. */
+obj  stack_field(uint8_t i);
+
+/* Push pushbuf[0..n-1] (n <= PUSHBUF_N), first one deepest: one call for
+   a run of pushes (a procedure frame). Leaves a stack bank mapped, like
+   sraw_push; "Stack overflow" part way leaves the entries pushed so far. */
+#define PUSHBUF_N 6
+#if defined(HAL_X16)
+#include "core/memmap.h"
+#define pushbuf ((obj *)PUSHBUF)   /* golden RAM */
+#else
+extern obj pushbuf[PUSHBUF_N];
+#endif
+void stack_pushv(uint8_t n);
+
 void spush(obj v);
 obj  spop(void);
 obj  sget(uint16_t i);
