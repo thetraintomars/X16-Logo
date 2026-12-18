@@ -6,6 +6,28 @@ pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next:
 
 ## Resume here
 
+**Done 2026-12-18: SORT in C** (Tim: start with SORT; keep the Logo
+versions as learning examples, as Haskell books do).
+- `SORT list` / `(SORT list test)`, prims/sort.c: an X16 Logo addition
+  (UCBLogo has none). Bottom-up merge sort on a private copy, relinked
+  in place; stable. Default order as examples/sort.lg's ORDER, in C
+  (lists nested > 12 deep are an error: the 6502 stack). A control
+  primitive (CTRLV of CTL_WHILE) run as a loop frame (loops.c PH_SORT),
+  so a test template runs between merge steps; tests/sort.lg.
+- *Code bank 18* (BANK_SORT), for SORT and the C MAP/FILTER/... to come:
+  the stack moves to banks 19-26, the heap to 27-58, still inside a
+  512 KB X16's 64 banks (no fewer nodes). x16/dir.c moved from bank 8 to
+  bank 1 to make room for the loop hooks in bank 8.
+- examples/sort.lg is now `MERGESORT` (a primitive's name can't be a
+  procedure's), the learning copy.
+- X16 times, ms: 200 numbers 450 (MERGESORT 14167), 200 words 1533,
+  1000 numbers 2850, with "LESSP 1217, with [[a b] :a < :b] 2067. Words
+  are slow from copying both words' text per comparison: a target.
+- Resident RAM: C stack 1785 bytes (was 1822: the table entry and the
+  sort_step wrapper).
+- Next (agreed order): MAP, MAP.SE, FILTER, FIND, REDUCE as primitives
+  in bank 18, the Logo versions kept as examples.
+
 **Done 2026-12-17: playtesting fixes (Tim's report).**
 - *WHEN handlers take turns* (when.c `when_take`: round robin from the
   last one run). Lowest-numbered-first let a handler that is always due
@@ -1031,10 +1053,22 @@ About 120 real gaps (~70 features, many are aliases):
     cheap ones: `BURIED`, `CLEARTEXT`/`CT`, `CURSOR`, `SETCURSOR`.
     3. Pen and graphics names after 8c/8d. Work resumes in a day or two,
     after Tim's usage limit resets.
-  - **SORT (2026-12-14):** `examples/sort.lg`, a general merge sort
+  - **SORT (2026-12-14; done in C 2026-12-18, see the top):** `examples/sort.lg`, a general merge sort
     (any values, optional before-test; identical to UCBLogo). Tim: move
     it to `lib/LOGOLIB/` after the memory work and the choice of which
-    functions to rewrite in assembly.
+    functions to rewrite in assembly. (Not a UCBLogo command: UCBLogo
+    has no SORT; "identical" means the procedure gives the same output
+    in both.)
+    *Measured 2026-12-17* (X16 emulator, TIMER, 200 items, ms): MAP
+    [? + 1] 750, FILTER 700, FIND 600, REDUCE "SUM 617, MAP.SE [list ?
+    ?] 2783; FOREACH with the same template 333 (the floor: ~1.6 ms an
+    item just to run a template), a hand-written Logo loop 517. SORT:
+    200 numbers 13967, 100 numbers 6183, 200 words 22017; with "LESSP as
+    the test still 11383, so the merge in Logo (~7 ms a step), not the
+    comparison, is most of it. Order of gain: SORT as a primitive (most
+    of 14 s gone with the default order; a template test still costs
+    ~1.2-1.9 ms a comparison), then MAP/FILTER/FIND/REDUCE (~2x, bounded
+    by the template), MAP.SE (~4x).
   - **Joysticks hand-tested (Tim, 2026-12-15): done.** Switch and Xbox
     controllers together (`RUN_FLAGS="-joy1 -joy2"`), and the keyboard
     joystick's keys. x16emu maps by position (SDL A/B/X/Y -> SNES

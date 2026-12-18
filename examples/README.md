@@ -77,9 +77,10 @@ Other examples:
   at the first win found. Picks the same moves as `tictactoe.lg`. On the
   X16 the first reply takes 2-3 minutes, the rest under a second.
   `fastplay` to play.
-- `sort.lg` — `SORT list` for any Logo values (numbers, words, lists,
-  arrays, mixed), or `(SORT list test)` with your own before-test; a
-  merge sort. Output identical to UCBLogo. Moves to `lib/LOGOLIB/`
-  once memory and the assembly rewrites are settled.
+- `sort.lg` — `MERGESORT`: the built-in `SORT` written in Logo, to read
+  (as books on functional programming write their own versions of the
+  built-in functions). Any Logo values (numbers, words, lists, arrays,
+  mixed), or `(MERGESORT list test)` with your own before-test. Gives
+  the same results in UCBLogo; about 30 times slower than `SORT`.
 - `check/` — checks run by `tools/check_examples.sh` (fast vs plain
   moves; a scripted game against UCBLogo).

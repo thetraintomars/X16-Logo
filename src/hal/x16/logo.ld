@@ -50,6 +50,8 @@ SECTIONS {
         .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.* .bank16.data .bank16.data.*) }
         /* bank 17 (Step 9): WHEN handlers */
         .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.* .bank17.data .bank17.data.*) }
+        /* bank 18: SORT, later MAP FILTER ... in C (prims/sort.c) */
+        .bank18 { *(.bank18.text .bank18.text.* .bank18.rodata .bank18.rodata.* .bank18.data .bank18.data.*) }
     } >bankwin
 }
 
@@ -70,6 +72,7 @@ ASSERT(SIZEOF(.bank14) <= 0x1ffc, "code bank 14 is full")
 ASSERT(SIZEOF(.bank15) <= 0x1ffc, "code bank 15 is full")
 ASSERT(SIZEOF(.bank16) <= 0x1ffc, "code bank 16 is full")
 ASSERT(SIZEOF(.bank17) <= 0x1ffc, "code bank 17 is full")
+ASSERT(SIZEOF(.bank18) <= 0x1ffc, "code bank 18 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

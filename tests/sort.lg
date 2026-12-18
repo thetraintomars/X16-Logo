@@ -1,0 +1,40 @@
+; SORT (an X16 Logo addition: UCBLogo has none). The default order:
+; numbers by value, then words (case ignored), then lists, then arrays,
+; lists and arrays member by member. With a test: (test x y) says
+; whether x goes before y. Stable.
+show sort [10 9 100 -3 2.5]
+show sort [pear Apple banana cherry]
+show sort [[b 2] [a 3] [a 1] [a] []]
+show sort [banana 42 [x y] apple 7 []]
+show sort (list {2 9} "w {3 1} [z] {2 1} {2})
+show sort [3 "3 3.0 three]
+show sort []
+show sort [x]
+show sort [b a]
+show (sort [10 9 100 -3] [[a b] :a > :b])
+show (sort [pear apple fig] [[a b] lessp count :a count :b])
+show (sort [3 1 2] "lessp)
+; stable, with a test or without
+show (sort [[a 2] [b 1] [c 2] [d 1]] [[x y] lessp last :x last :y])
+show sort [B b A a]
+; longer lists
+make "l [] repeat 300 [make "l fput remainder repcount * 37 101 :l]
+make "s sort :l
+print (list count :s first :s last :s item 150 :s)
+print equalp :s (sort :l [[a b] :a < :b])
+; the input list is left as it was
+make "k [3 1 2]
+ignore sort :k
+show :k
+; errors
+show sort "abc
+show sort {1 2}
+show (sort [3 1 2] [[a b] 1])
+show (sort [b a] [[a b] print 1])
+show (sort [2 1] "nosuchproc)
+; nesting deeper than 12 lists: an error (ORDER uses the 6502's small
+; stack)
+make "deep [1] repeat 13 [make "deep (list :deep)]
+show sort list :deep :deep
+make "deep [1] repeat 10 [make "deep (list :deep)]
+show count sort list :deep :deep

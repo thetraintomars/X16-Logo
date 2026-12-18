@@ -38,6 +38,7 @@
  *            f3 count (#), f4 binding of #, f5 its old value, f6 n,
  *            f0 binding of ?REST (the rest of the first data list; a
  *            list of characters for a word), f7 its old value
+ *   SORT:    sort.c's fields (the merge's queue and runs); f1 the test
  *   ASK, EACH (Step 8c; several turtles): f1 the told turtles before
  *            (as WHO gives them; put back at the end, and by x_undo in
  *            unwind.c and drop_x in eval.c on THROW, errors, STOP and
@@ -61,6 +62,7 @@
 #include "services/turtle.h"
 
 obj template_prepare(obj t, uint8_t n);   /* template.c, same bank */
+uint8_t sort_step(obj v);                /* sort.c, through far.c */
 
 obj loop_arg;   /* trees or procref for the evaluator (see LA_*) */
 
@@ -86,6 +88,7 @@ enum {
     PH_COND,           /* WHILE..: condition evaluated                 */
     PH_BODY,           /* WHILE..: body done                           */
     PH_EACH,           /* FOREACH: template call done (or starting)    */
+    PH_SORT,           /* SORT: its test called (or starting): sort.c  */
     PH_ASK,            /* ASK: the list has run                         */
     PH_TURTLE_EACH,    /* EACH: one turtle has run the list (or starting) */
     PH_RESULT,         /* RUNRESULT: the list has run                   */
@@ -273,6 +276,17 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         finish(ph);
         loop_arg = v == NOVALUE ? NIL : cons(v, NIL);
         return LA_DONE;
+    case PH_SORT:
+        /* sort.c (another bank) merges, and asks for the test */
+        a = sort_step(v);
+        if (a == LA_CALL) {
+            loop_arg = template_prepare(get(F1), 2);
+            return a;
+        }
+        v = get(F6);   /* the sorted list (finish doesn't allocate) */
+        finish(ph);
+        loop_arg = v;
+        return LA_DONE;
     case PH_TURTLE_EACH: {
         obj rest = get(F3);
         if (rest == NIL) {
@@ -414,6 +428,10 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         return loop_step_impl(NOVALUE);
     }
     default: {   /* WHILE UNTIL: condition, body; DO.WHILE DO.UNTIL: body, condition */
+        if (prims[cur_prim].bank) {   /* SORT (table.c CTRLV): sort.c */
+            put(PHASE, mkfix(PH_SORT));
+            return loop_step_impl(NOVALUE);
+        }
         /* the four share CTL_WHILE; the name says which: "do." first
            runs the body first, and "until" (after any "do.") loops
            until the condition is true */

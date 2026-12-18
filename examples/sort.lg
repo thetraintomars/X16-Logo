@@ -1,23 +1,36 @@
-; sort.lg -- a general SORT for any Logo values, in X16 Logo.
+; sort.lg -- MERGESORT: how SORT works, written in Logo.
+;
+; SORT is built into X16 Logo (in C, src/prims/sort.c: UCBLogo has no
+; SORT). This file is the same idea in Logo, to read and to try, as
+; books on functional programming write their own versions of the
+; built-in functions. It has its own name, as Logo won't let a procedure
+; take a primitive's.
 ;
 ; A merge sort that takes the comparison as an input. Without one it
 ; uses ORDER, which puts numbers first (by value, so 9 before 10), then
 ; words (alphabetical, BEFOREP), then lists, then arrays; lists and
 ; arrays compare item by item, a shorter one first when it starts the
-; longer. Not stable: equal items may change places.
+; longer. SORT's default order is the same.
 ;
-;   sort [banana 42 [x y] apple 7 []]   [7 42 apple banana [] [x y]]
-;   (sort [10 9 100 -3] [[a b] greaterp :a :b])          [100 10 9 -3]
-;   (sort [pear apple fig] [[a b] lessp count :a count :b])  [fig pear apple]
+;   mergesort [banana 42 [x y] apple 7 []]   [7 42 apple banana [] [x y]]
+;   (mergesort [10 9 100 -3] [[a b] greaterp :a :b])         [100 10 9 -3]
+;   (mergesort [pear apple fig] [[a b] lessp count :a count :b])
+;                                                           [fig pear apple]
 ;
-; The second input needs the parentheses: SORT takes one input by
-; default. To go in lib/LOGOLIB/ later (docs/NEXT.md).
+; The second input needs the parentheses: MERGESORT takes one input by
+; default.
+;
+; Differences from the built-in SORT: SORT is stable (equal items keep
+; their order); this one isn't, as SPLIT deals the items out like cards.
+; And speed: 200 numbers take about 14 seconds here on the X16, and a
+; fraction of a second with SORT. SORT merges from the bottom up, in a
+; loop: runs of one item merged in pairs, then those in pairs, and so on.
 
-to sort :list [:before "order]
+to mergesort :list [:before "order]
   if emptyp :list [output :list]
   if emptyp butfirst :list [output :list]
   localmake "halves split :list [] []
-  output merge (sort first :halves :before) (sort last :halves :before) :before
+  output merge (mergesort first :halves :before) (mergesort last :halves :before) :before
 end
 
 to split :list :a :b

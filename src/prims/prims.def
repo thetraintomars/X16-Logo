@@ -178,6 +178,7 @@ CTRL("while", CTL_WHILE, 2, 2, 2)
 CTRL("until", CTL_WHILE, 2, 2, 2)
 CTRL("do.while", CTL_WHILE, 2, 2, 2)
 CTRL("do.until", CTL_WHILE, 2, 2, 2)
+CTRLV("sort", CTL_WHILE, 1, 1, 2)   /* a loop so its test can run: sort.c */
 CTRL("ask", CTL_ASK, 2, 2, 2)   /* several turtles (8c): loops.c */
 CTRL("each", CTL_ASK, 1, 1, 1)
 /* RUN, but outputs [] if the list gave no value, else [value]: run as
