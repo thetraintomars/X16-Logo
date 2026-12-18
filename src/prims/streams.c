@@ -68,7 +68,8 @@ static obj as_name(obj x)
         return x;
     if (!is_wordlike(x))
         err_bad_input(x);
-    return word_from_text(txt_a, obj_text(x, txt_a));
+    /* intern, not word_from_text: that makes "5" the number again */
+    return intern(txt_a, obj_text(x, txt_a));
 }
 
 static obj stream_arg(void) { return as_name(pargs[0]); }

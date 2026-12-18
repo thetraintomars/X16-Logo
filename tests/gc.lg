@@ -15,4 +15,4 @@ end
 churn 30000
 print last :junk
 recycle
-print (nodes > 30000)
+print (nodes > 5000)   ; 5000: the GC stress run has a 10-bank heap
