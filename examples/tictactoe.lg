@@ -9,7 +9,7 @@
 ; first without keeping it, because the full tree (549946 grids) is far
 ; bigger than the X16's memory.
 ;
-;   play            you are O and move first; the computer plays X
+;   tictactoe       you are O and move first; the computer plays X
 ;   treesize empty  the number of grids in the full game tree
 
 ; ---- grids ------------------------------------------------------------
@@ -113,7 +113,7 @@ foreach [1 4 7] [print (list item ? :g item ? + 1 :g item ? + 2 :g)]
 print "
 end
 
-to play
+to tictactoe
 playfrom empty
 end
 
