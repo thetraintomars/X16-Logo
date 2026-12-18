@@ -15,19 +15,22 @@
  *                               (also Ctrl+A/Ctrl+E: not every keyboard
  *                               has Home and End, Tim)
  *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
- *   F4           cut the cursor's line into the clipboard; again at
+ *   (in numeric order, related keys together; F2 and F10 kept: Tim,
+ *   2026-12-18)
+ *   F1           help: not yet
+ *   F2           save: keep the changes and leave
+ *   F3           cut the cursor's line into the clipboard; again at
  *                once: add the next line too (several lines at a time)
- *   F6           copy the line and go down one; again at once: add
+ *   F4           copy the line and go down one; again at once: add
  *                the next line too
- *   F8           paste the clipboard's lines above the cursor's line
+ *   F5           paste the clipboard's lines above the cursor's line
  *                (whole lines, nano-style; a selection with Shift may
  *                come later, Tim 2026-12-11)
- *   F2           save: keep the changes and leave
+ *   F6 F7 F8     find, format, load: not yet (Tim, 2026-12-11)
  *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
  *   STOP         programs; also the end of the input)
- *   F1 F3 F5 F7  help, find, load, format: not yet (Tim, 2026-12-11), so
- *                the status line says so until the next key; the other
- *                function keys say they have no use yet
+ *                Keys not there yet say so on the status line until the
+ *                next key; F9 F11 F12 say they have no use yet
  *
  * A message on the status line (a function key's, or a mistake found
  * reading the text back) goes after MSG_TICKS (3 seconds), and
@@ -82,13 +85,13 @@
    compiler puts literals in resident memory whatever this file's
    section pragma says, while named constants follow it into bank 11. */
 static const char st_keys[] =
-    " F2 Save  F10 Quit  F4 Cut  F6 Copy  F8 Paste  F1 Help  F3 Find  F5 Load  F7 Fmt";
+    " F1 Help  F2 Save  F3 Cut  F4 Copy  F5 Paste  F6 Find  F7 Fmt  F8 Load  F10 Quit";
 static const char st_clipfull[] = " The clipboard is full (8 KB)";
 static const char st_noroom[] = " No room to paste";
 static const char st_f1[] = " F1 Help: not implemented yet";
-static const char st_f3[] = " F3 Find: not implemented yet";
-static const char st_f5[] = " F5 Load: not implemented yet";
+static const char st_f6[] = " F6 Find: not implemented yet";
 static const char st_f7[] = " F7 Format: not implemented yet";
+static const char st_f8[] = " F8 Load: not implemented yet";
 static const char st_nouse[] = " That function key has no use yet";
 static const char empty[] = "";
 
@@ -166,9 +169,9 @@ static const char *fkey_message(int k)
 {
     switch (k) {
     case K_F1: return st_f1;
-    case K_F3: return st_f3;
-    case K_F5: return st_f5;
+    case K_F6: return st_f6;
     case K_F7: return st_f7;
+    case K_F8: return st_f8;
     case K_F9:
     case K_F11:
     case K_F12: return st_nouse;
@@ -197,7 +200,7 @@ static bool clip_line(void)
     return true;
 }
 
-/* F4: cut the line (and its newline) */
+/* F3: cut the line (and its newline) */
 static const char *cut_line(void)
 {
     uint16_t ls = line_start(ed_gs), le = line_end(ls);
@@ -212,7 +215,7 @@ static const char *cut_line(void)
     return 0;
 }
 
-/* F6: copy the line, then go down one */
+/* F4: copy the line, then go down one */
 static const char *copy_line(void)
 {
     if (line_start(ed_gs) == length())
@@ -224,7 +227,7 @@ static const char *copy_line(void)
     return 0;
 }
 
-/* F8: the clipboard's lines above the cursor's line */
+/* F5: the clipboard's lines above the cursor's line */
 static const char *paste_lines(void)
 {
     if (ed_ge - ed_gs <= clip_len)
@@ -337,11 +340,11 @@ BANKED_ENTRY bool ed_run(const char *msg)
         }
         bool adding = false;   /* this key cut or copied */
         switch (k) {
+        case K_F3:
         case K_F4:
-        case K_F6:
-        case K_F8: {
-            const char *m = k == K_F4 ? cut_line() : k == K_F6 ? copy_line() : paste_lines();
-            adding = k != K_F8;
+        case K_F5: {
+            const char *m = k == K_F3 ? cut_line() : k == K_F4 ? copy_line() : paste_lines();
+            adding = k != K_F5;
             all = true;
             if (m) {
                 draw_status(m);

@@ -356,7 +356,7 @@ another language (see §11, Forth), and free of GC interactions.
         stack banks). Later: F1 help, F3 find, F5 load, F7 format.
       - [x] Command-line history: Up/Down at the prompt (last 20 lines).
       - [x] Extras asked for along the way (Tim): editor function keys
-        (F2 save, F10/Esc/STOP quit, F4/F6/F8 cut/copy/paste lines;
+        (F2 save, F10/Esc/STOP quit, F3/F4/F5 cut/copy/paste lines;
         F1/F3/F5/F7 reserved), status messages that time out, Ctrl+A/E,
         Delete at the prompt, `ARCSIN ARCCOS` in the library.
       - [x] **7f** Wrap-up and audit (2026-12-11).

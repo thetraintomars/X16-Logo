@@ -56,7 +56,7 @@ edit "sq
 junk
 po "sq
 edit "sq
-…† ; noted‰
+…‹ ; noted‰
 po "sq
 edit "sq
  ; at end  ‰
@@ -67,16 +67,16 @@ print 2
 print 3
 end
 edit "three
-ŠŒ‰
+†‡‰
 three
 edit "three
-ŠŠŒ‰
+††‡‰
 three
 edit "three
-‹‹Œ‰
+ŠŠ‡‰
 three
 edit "three
-ŠŠŒŒ‰
+††‡‡‰
 three
 po "three
 edit "print

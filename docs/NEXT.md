@@ -494,7 +494,8 @@ interrupt runs fine during the ROM player). Resident cost 32 bytes.
   banks.
 
 **Done 2026-12-11: editor cut/copy/paste, whole lines** (Tim chose this
-over a Shift selection for now; keys may be remapped later). F4 cuts
+over a Shift selection for now; keys remapped 2026-12-18 to F3 cut,
+F4 copy, F5 paste — the keys below are the old ones). F4 cuts
 the cursor's line, F6 copies it and goes down a line, F8 pastes the
 clipboard above the cursor's line; F4 or F6 again at once adds the next
 line, so several lines move together (nano-style), any other key starts
@@ -1290,7 +1291,11 @@ read the folder instead (needs directory reading in the HAL).
 - [x] History at the prompt; the editor's function keys and message
       timeout. Confirmed by Tim 2026-12-11.
 - [x] Editor cut/copy/paste (`make run`): F4 a line, F4 again for the
-      next, move, F8; F6 twice and F8. Confirmed by Tim 2026-12-18.
+      next, move, F8; F6 twice and F8. Confirmed by Tim 2026-12-18
+      (old keys; now F3 cut, F4 copy, F5 paste).
+- [ ] Editor keys in number order (2026-12-18): F1 Help, F2 Save, F3
+      Cut, F4 Copy, F5 Paste, F6 Find, F7 Format, F8 Load, F10 Quit.
+      Check the status line and that F3/F4/F5 cut, copy and paste.
 - [x] Home/End at the prompt and in the editor, Ctrl+A/Ctrl+E, Delete
       at the prompt. Confirmed by Tim 2026-12-11, once his Karabiner
       Home/End rule left x16emu out (docs/external/).
