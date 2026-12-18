@@ -58,6 +58,15 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   (2-8%, less than hoped: the rest of sraw_* is the call itself and the
   C side). 18 resident bytes. The same for the heap (HMAP) would need a
   128-byte table in always-mapped RAM; golden RAM has 111 free.
+- *Step 3 (register saving in machine) dropped:* "eval.c:0" in the
+  per-line profile is code without line info, not spills. Per address
+  (emu_profile.sh ADDRS=path, new), a fib call runs 1,586 instructions
+  in machine: 1.6% soft-stack (real spills), 28% moves between __rc
+  registers (mostly arguments and results of the accessor calls), 20%
+  branches, 10% compares, 5.5% jsr. Zero-page locals would not remove
+  the argument moves. The rest of a call (~2,000) is in the accessors
+  (hraw_*, sraw_*, stack_pargs): fewer accessor calls per Logo call is
+  the lever (step 2), or the evaluator in assembly with them inlined.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

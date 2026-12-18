@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""trace_profile.py SYMS TRACE [--lines INFO LINE] > counts.json
+"""trace_profile.py SYMS TRACE [--lines INFO LINE | --addrs] > counts.json
+(--addrs: resident code counted per instruction address, "name addr")
 
 Reads an x16emu -trace log and counts executed instructions per function
 (or per source line with --lines and llvm-dwarfdump's --debug-info and
@@ -115,6 +116,7 @@ def load_lines(info_path, line_path, lo, bk):
 def main():
     lo, bk = load_syms(sys.argv[1])
     lines = None
+    addrs = len(sys.argv) > 3 and sys.argv[3] == "--addrs"
     if len(sys.argv) > 5 and sys.argv[3] == "--lines":
         lines = load_lines(sys.argv[4], sys.argv[5], lo, bk)
     la = [a for a, _ in lo]
@@ -143,6 +145,8 @@ def main():
         pc = int(line[i + 3:i + 7], 16)
         if 0x801 <= pc < 0xA000:
             name = lines(None, pc) if lines else lo[bisect.bisect_right(la, pc) - 1][1]
+            if addrs:
+                name = f"{name} {pc:04x}"
         elif pc < 0xC000:
             bs = line[i - 2:i]
             b = int(bs, 16) if bs != "--" else -1
