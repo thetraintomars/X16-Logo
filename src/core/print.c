@@ -19,6 +19,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/error.h"
 #include "core/heap.h"
 #include "core/memmap.h"
 #include "core/printer.h"
@@ -78,6 +79,10 @@ BANKED_ENTRY void print_obj_impl(obj o, bool brackets, putc_fn put)
             }
         } else {
             uint8_t n = obj_text(o, pbuf);
+            if (n == 0 && put == err_putc) {   /* an error message: the */
+                put('|');                      /* empty word as || (UCBLogo) */
+                put('|');
+            }
             for (uint8_t i = 0; i < n; ++i)
                 put(pbuf[i]);
         }

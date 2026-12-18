@@ -15,30 +15,33 @@
 
 /* ---- conversions ------------------------------------------------------ */
 
-/* input i as a fix16; numbers beyond +-TURTLE_LIMIT are an error */
-static fix16 arg_fix16(uint8_t i)
+/* x as a fix16; numbers beyond +-TURTLE_LIMIT are an error, which names
+   the input `in` (x itself, or the [x y] list it came from: UCBLogo) */
+static fix16 to_fix16(obj x, obj in)
 {
-    obj x = pargs[i];
     if (IS_FIX(x)) {   /* the usual case: a small integer */
         int16_t v = fixval(x);
         if (v > TURTLE_LIMIT || v < -TURTLE_LIMIT)
-            err_bad_input(x);
+            err_bad_input(in);
         return (fix16)v * 65536;
     }
     num n;
-    if (!num_of(pargs[i], &n))
-        err_bad_input(pargs[i]);
+    if (!num_of(x, &n))
+        err_bad_input(in);
     if (!n.isf) {
         if (n.i > TURTLE_LIMIT || n.i < -TURTLE_LIMIT)
-            err_bad_input(pargs[i]);
+            err_bad_input(in);
         return (fix16)n.i * 65536;
     }
     float f = n.f;
     if (!(f <= (float)TURTLE_LIMIT && f >= -(float)TURTLE_LIMIT))
-        err_bad_input(pargs[i]);
+        err_bad_input(in);
     float s = f * 65536.0f;
     return (fix16)(s < 0 ? s - 0.5f : s + 0.5f);
 }
+
+/* input i as a fix16 */
+static fix16 arg_fix16(uint8_t i) { return to_fix16(pargs[i], pargs[i]); }
 
 /* a fix16 as a Logo number; values within 1/1024 of a whole number are
    shown as that number, so a square of side 100 really ends at 0 0 */
@@ -64,12 +67,8 @@ static void arg_xy(uint8_t i, fix16 *x, fix16 *y)
     obj l = pargs[i];
     if (!is_list(l) || l == NIL || cdr(l) == NIL || cdr(cdr(l)) != NIL)
         err_bad_input(l);
-    obj save0 = pargs[0];
-    pargs[0] = car(l);
-    *x = arg_fix16(0);
-    pargs[0] = car(cdr(l));
-    *y = arg_fix16(0);
-    pargs[0] = save0;
+    *x = to_fix16(car(l), l);
+    *y = to_fix16(car(cdr(l)), l);
 }
 
 /* ---- motion ------------------------------------------------------------ */

@@ -1,0 +1,28 @@
+|| has no value
+I don't know how to ||
+You don't say what to do with [|| ||]
+not enough inputs to +
+not enough inputs to *
+not enough inputs to =
+not enough inputs to -
+ab1
+abc
+fput doesn't like c as input
+lput doesn't like ab as input
+21
+true
+random doesn't like [2 2] as input
+random doesn't like [5 3] as input
+random doesn't like 1.5 as input
+true
+se doesn't like {1 2} as input
+namep doesn't like [a b] as input
+false
+false
+I don't know how to abc
+I don't know how to -1
+I don't know how to 5
+3
+setpos doesn't like [a b] as input
+setpos doesn't like [100000 0] as input
+done

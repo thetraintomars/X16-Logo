@@ -286,6 +286,8 @@ static void split(obj x, obj *procs, obj *names, obj *plists)
 obj p_procedurep(void)
 {
     obj w = pargs[0];
+    if (num_is_number_obj(w))   /* a number is a word, never a procedure */
+        return w_false;
     if (!is_word(w))
         err_bad_input(w);
     return truth_obj(word_proc(w) != NIL);

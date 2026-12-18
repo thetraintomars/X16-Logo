@@ -285,10 +285,8 @@ BANKED_ENTRY obj err_where_impl(obj where)
    is one chunk of 0 characters (word.c str_new) */
 BANKED_ENTRY void err_obj_impl(obj o)
 {
-    if (is_word(o) && node_extra(node_a(o)) == 0 && node_c(node_a(o)) == NIL)
-        err_str(BSTR("||"));
-    else
-        print_obj(o, true, err_putc);   /* err_putc: resident (bank.h 5) */
+    print_obj(o, true, err_putc);   /* err_putc: resident (bank.h 5); the
+                                       empty word prints as || (print.c) */
 }
 
 /* the operators' names, for a call written as one (eval.c cur_infix),

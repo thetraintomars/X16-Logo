@@ -39,7 +39,7 @@ MATH("int", p_int, 1, 1, 1)
 MATH("round", p_round, 1, 1, 1)
 MATH("sqrt", p_sqrt, 1, 1, 1)
 FLT("power", p_power, 2, 2, 2)
-MATH("random", p_random, 1, 1, 1)
+MATH("random", p_random, 1, 1, 2)   /* (RANDOM start end) too */
 FLT("sin", p_sin, 1, 1, 1)
 FLT("cos", p_cos, 1, 1, 1)
 FLT("arctan", p_arctan, 1, 1, 2)

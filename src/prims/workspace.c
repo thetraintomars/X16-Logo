@@ -8,6 +8,7 @@
 
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/number.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
@@ -37,6 +38,8 @@ obj p_unbury(void) { return bury(false); }
 
 obj p_buriedp(void)
 {
+    if (num_is_number_obj(pargs[0]))   /* a number is a word, never buried */
+        return w_false;
     if (!is_word(pargs[0]))
         err_bad_input(pargs[0]);
     return truth_obj((node_extra(word_canon(pargs[0])) & WF_BURIED) != 0);

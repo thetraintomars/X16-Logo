@@ -7,6 +7,34 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-18: error compatibility sweep** (Tim). Every primitive we
+share with UCBLogo (227) called with bad inputs of each kind, too few
+and too many inputs (1,332 cases), and ~150 common mistakes, each run
+alone in both (scratch scripts, not kept; tests/errcompat.lg keeps the
+fixes). 133 cases differed; 109 now, all floats, deliberate departures
+or the open questions below (UCBLOGO.md, "Sweep"). Fixed: || for the
+empty word in every message; operators named as written in "not enough
+inputs to +"; FPUT/LPUT onto words; (RANDOM start end); SENTENCE and
+arrays; NAMEP of a list; PROCEDUREP/BURIEDP of a number; APPLY's
+template checked first, a number as a template "I don't know how to
+5"; SETPOS and SETVELOCITY name the whole list. No resident cost; bank
+9 74 bytes freer.
+*Open, for Tim:*
+1. *Unknown procedures are found when a line is read, not when it is
+   reached.* `print "hello world` prints only the error (UCBLogo prints
+   hello first); `print :my-var` says "I don't know how to var"
+   (UCBLogo "my has no value"); `print 2 ^ 3` the same. Fix: an unknown
+   name parses as a call of no inputs that reports the error when it
+   runs (after autoload is tried); procedure bodies' caches must then
+   be rebuilt when the name is defined. Medium-sized, in the parser.
+2. *IF IFELSE TEST AND OR NOT accept a list in UCBLogo* and run it as
+   an expression: `and [:x > 0] [1 / :x > 2]` doesn't divide by 0
+   (short-circuit). Ours: "and doesn't like [...] as input". Small.
+3. *File messages:* UCBLogo says "I can't open file ||" and "File x
+   not open" where we say "openread doesn't like || as input" and
+   "close doesn't like x as input". Small.
+4. `(- 3 4)` is "')' missing" (UCBLogo "too many inputs to --"). Small.
+
 **Done 2026-12-18: the Step 9 audit** (Tim: before the city builder).
 - *Failure checks:* tests/fail9.lg (kept this time): ~170 bad calls of
   every Step 9 command (WHEN's conditions and limits, errors, STOP,

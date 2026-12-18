@@ -88,8 +88,28 @@ obj p_butlast(void)
 }
 
 /* FPUT x l: x in front of the list l (one new cell; l is shared) */
+/* FPUT or LPUT onto a word (UCBLogo): the thing must be a one-character
+   word, else the error names the word; NIL if the second input isn't a
+   word (a word is never NIL) */
+static obj onto_word(bool at_end)
+{
+    obj w = pargs[1], x = pargs[0];
+    if (is_list(w) || is_array(w))
+        return NIL;
+    if (is_list(x) || is_array(x) || obj_text(x, txt_b) != 1)
+        err_bad_input(w);
+    if (at_end) {
+        pargs[0] = w;
+        pargs[1] = x;
+    }
+    return p_word();
+}
+
 obj p_fput(void)
 {
+    obj w = onto_word(false);
+    if (w != NIL)
+        return w;
     arg_list(1);
     return cons(pargs[0], pargs[1]);
 }
@@ -97,6 +117,9 @@ obj p_fput(void)
 /* LPUT x l: a copy of l with x at the end */
 obj p_lput(void)
 {
+    obj w = onto_word(true);
+    if (w != NIL)
+        return w;
     lbuild lb;
     lb_init(&lb);
     PROTECT(lb.head);
@@ -131,6 +154,8 @@ obj p_sentence(void)
         if (is_list(x))
             for (; x != NIL; x = cdr(x))
                 lb_add(&lb, car(x));
+        else if (is_array(x))   /* words and lists only (UCBLogo) */
+            err_bad_input(x);
         else
             lb_add(&lb, x);
     }

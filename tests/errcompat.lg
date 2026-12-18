@@ -1,0 +1,41 @@
+; Error compatibility with UCBLogo (2026-12-18 sweep): which error comes
+; first, and how its message names things. The output is UCBLogo
+; 6.2.5's except: its "how  to" double space; an operator named as
+; written here (UCBLogo: "+ doesn't like [] as input", and 1 = outputs
+; false); FOREACH's helper named in UCBLogo; SETPOS's range (the screen).
+; the empty word shows as || in every message, inside lists too
+print thing "
+text "
+list " "
+; an operator is named as written
+print 1 +
+print 3 + * 4
+print 1 =
+print -
+; FPUT and LPUT onto words
+print lput 1 "ab
+print fput "a "bc
+print fput "ab "c
+print lput [1] "ab
+print lput 1 2
+; (RANDOM start end)
+print (random 7 7.0 + 1) > 6
+print (random 2 2)
+print (random 5 3)
+print (random 1.5 3)
+print (random -3 -2) < -1
+; SENTENCE takes words and lists, not arrays
+show se {1 2} 3
+; NAMEP of a list; PROCEDUREP and BURIEDP of a number
+print namep [a b]
+print procedurep -1
+print buriedp 1.5
+; APPLY and the templates: the template first
+apply "abc "abc
+apply -1 -1
+foreach [1 2] 5
+show apply "sum [1 2]
+; [x y] inputs: the whole list is named
+setpos [a b]
+setpos [100000 0]
+print "done

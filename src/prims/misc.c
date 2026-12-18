@@ -92,6 +92,8 @@ obj p_local(void)
 
 obj p_namep(void)
 {
+    if (is_list(pargs[0]) || is_array(pargs[0]))   /* UCBLogo */
+        err_bad_input(pargs[0]);
     obj b = word_find_bind(pargs[0]);
     return truth_obj(b != NIL && node_a(b) != UNBOUND);
 }

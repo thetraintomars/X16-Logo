@@ -115,7 +115,7 @@ operand:   /* unary minus signs, then one primary */
             break;
         cur = cdr(cur);
         if (cur == NIL)
-            err_not_enough(mkfix(P_MINUS));
+            err_not_enough(m);   /* - as written */
         spush(PK_NEG);
     }
     {
@@ -179,7 +179,7 @@ operand:   /* unary minus signs, then one primary */
         }
         int8_t ii = infix_index(t);
         if (ii >= 0)
-            err_not_enough(mkfix(infix[ii].prim));
+            err_not_enough(*infix[ii].word);   /* named as written: + */
         /* numeric words the reader kept as spelled, like 1e5 or 3.0 */
         num nv;
         if (num_of(t, &nv)) {
@@ -265,7 +265,7 @@ done:   /* v is finished: give it to the frame on top */
             if (ii >= 0 && infix[ii].prec >= minprec) {
                 cur = cdr(cur);
                 if (cur == NIL)
-                    err_not_enough(mkfix(infix[ii].prim));
+                    err_not_enough(*infix[ii].word);   /* named as written: + */
                 sset(sp - 1, v);   /* -> [minprec][left][op][PK_RIGHT] */
                 spush(mkfix(ii));
                 spush(PK_RIGHT);

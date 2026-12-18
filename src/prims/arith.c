@@ -5,6 +5,7 @@
 #endif
 
 #include "core/error.h"
+#include "core/heap.h"
 #include "core/number.h"
 #include "prims/prims.h"
 
@@ -231,11 +232,18 @@ obj p_sqrt(void)
    6502; the same sequence every run (no RERANDOM yet) */
 static uint32_t rng_state = 0x2545F491u;
 
-/* RANDOM n: an integer from 0 to n-1 (x % n: very slightly uneven for
-   large n) */
+/* RANDOM n: an integer from 0 to n-1; (RANDOM start end) one from start
+   to end (x % n: very slightly uneven for large n) */
 obj p_random(void)
 {
-    int32_t n = arg_int(0);
+    int32_t n = arg_int(0), base = 0;
+    if (pargc == 2) {   /* (RANDOM start end): start to end, as UCBLogo */
+        base = n;
+        int32_t end = arg_int(1);
+        if (end <= base || end - base >= 0x7FFFFFFF)
+            err_bad_input(cons(pargs[0], cons(pargs[1], NIL)));
+        n = end - base + 1;
+    }
     if (n <= 0)
         err_bad_input(pargs[0]);
     /* xorshift32 */
@@ -244,5 +252,5 @@ obj p_random(void)
     x ^= x >> 17;
     x ^= x << 5;
     rng_state = x;
-    return num_from_i32((int32_t)(x % (uint32_t)n));
+    return num_from_i32(base + (int32_t)(x % (uint32_t)n));
 }

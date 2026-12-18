@@ -158,14 +158,15 @@ BANKED_ENTRY void motion_drain_impl(void)
 
 /* ---- conversions (as prims/graphics.c's, which is in bank 4) ---------- */
 
-static fix16 arg_fix16(obj x)
+/* x as a fix16; errors name the input `in` (x, or its [x y] list) */
+static fix16 arg_fix16(obj x, obj in)
 {
     num n;
     if (!num_of(x, &n))
-        err_bad_input(x);
+        err_bad_input(in);
     float f = n.isf ? n.f : (float)n.i;
     if (!(f <= (float)TURTLE_LIMIT && f >= -(float)TURTLE_LIMIT))
-        err_bad_input(x);
+        err_bad_input(in);
     float s = f * 65536.0f;
     return (fix16)(s < 0 ? s - 0.5f : s + 0.5f);
 }
@@ -205,7 +206,7 @@ static bool moving(void)
    turning re-aims it. 0 stops. */
 obj p_setspeed(void)
 {
-    fix16 s = arg_fix16(pargs[0]);
+    fix16 s = arg_fix16(pargs[0], pargs[0]);
     start();
     mt_xfer(CUR, MT_SPD0, 4, (uint8_t *)&s, MT_WRITE);
     fix16 vx, vy;
@@ -238,7 +239,7 @@ obj p_setvelocity(void)
     obj l = pargs[0];
     if (!is_list(l) || l == NIL || cdr(l) == NIL || cdr(cdr(l)) != NIL)
         err_bad_input(l);
-    fix16 vx = arg_fix16(car(l)), vy = arg_fix16(car(cdr(l)));
+    fix16 vx = arg_fix16(car(l), l), vy = arg_fix16(car(cdr(l)), l);   /* errors name the list */
     motion_set_impl(CUR, vx, vy, false);
     return NOVALUE;
 }

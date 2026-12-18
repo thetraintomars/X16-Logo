@@ -206,7 +206,28 @@ says `in` which procedure. Differences: UCBLogo's "I don't know how  to"
 has two spaces (we print one); an instruction split over lines with
 `~` shows as one line (UCBLogo shows the first physical line); a
 call left without an input at the end of a line is "not enough inputs
-to sum" (UCBLogo reads further and complains about the `+`).
+to +" (UCBLogo reads further and complains about the `+`).
+
+**Sweep, 2026-12-18** (every shared primitive with words, lists, the
+empty word, -1, 1.5 and arrays as inputs, too few and too many inputs;
+~150 common mistakes; each case run alone in both; tests/errcompat.lg).
+Matched: the empty word is `||` in every message, inside lists too
+("|| has no value"); an operator is named as written ("not enough
+inputs to +"); FPUT and LPUT onto words (`lput 1 "ab` is `ab1`);
+`(RANDOM start end)`; SENTENCE refuses arrays; NAMEP refuses lists;
+PROCEDUREP and BURIEDP of a number are FALSE; APPLY (and the templates
+of FOREACH, MAP, SORT ...) name an unknown procedure or a number first,
+"I don't know how to 5"; SETPOS and SETVELOCITY name the whole [x y].
+Kept on purpose: single floats print 6 digits; SQRT LN LOG10 of a
+negative number are errors (UCBLogo outputs nan); REMAINDER and MODULO
+of fractions are errors (UCBLogo truncates), and MODULO -1 -1 is 0
+(UCBLogo's -1); CHAR above 255 and FORM's negative widths are errors;
+RANDOM names the bad input, not its input list; numbers aren't variable
+names (`make 1 2`) or file names (`openwrite 1`); FOR, UNTIL, FOREACH
+and the higher-order primitives name themselves where UCBLogo's library
+names its helpers. Open (Tim to decide; NEXT.md): an unknown procedure
+is found when the line is read, not when it is reached; IF, IFELSE,
+TEST, AND, OR, NOT given a list; file messages.
 
 ### EDIT (2026-12-11)
 

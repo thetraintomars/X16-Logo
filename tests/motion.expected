@@ -33,7 +33,7 @@ setspeed doesn't like [1] as input
 setvelocity doesn't like [1] as input
 setvelocity doesn't like [1 2 3] as input
 setvelocity doesn't like a as input
-setvelocity doesn't like a as input
+setvelocity doesn't like [a 1] as input
 settrail doesn't like dots as input
 settrail doesn't like [dots 0] as input
 settrail doesn't like [dots 256] as input

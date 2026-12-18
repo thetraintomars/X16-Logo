@@ -71,7 +71,7 @@ I don't know how to nosuch
 ?2 has no value  in [print ?2]
 [print ?2]
 apply doesn't like a as input
-apply doesn't like 5 as input
+I don't know how to 5
 apply doesn't like [] as input
 apply doesn't like [[1] :x] as input
 3

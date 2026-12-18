@@ -125,8 +125,13 @@ BANKED_ENTRY obj template_setup_impl(bool is_apply)
     PROTECT(t);
     if (is_apply) {
         obj l = pargs[1];
-        if (!is_list(l))
+        if (!is_list(l)) {
+            /* the template first, as UCBLogo: "I don't know how to abc" */
+            if (num_is_number_obj(t) ||
+                (is_word(t) && word_proc(t) == NIL && proc_autoload(t) == NIL))
+                err_dont_know(t);
             err_bad_input(l);
+        }
         for (; l != NIL; l = cdr(l)) {
             if (n >= ARGS_MAX - 1)   /* room for ? below */
                 err_too_many(mkfix(cur_prim));
@@ -152,7 +157,9 @@ obj template_prepare(obj t, uint8_t n)
     obj proc;
     uint8_t min, max;
     PROTECT(t);
-    if (is_word(t)) {
+    if (num_is_number_obj(t)) {   /* a word, but never a procedure */
+        err_dont_know(t);
+    } else if (is_word(t)) {
         proc = word_proc(t);
         if (proc == NIL)
             proc = proc_autoload(t);
