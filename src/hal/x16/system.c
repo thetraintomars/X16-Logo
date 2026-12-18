@@ -79,10 +79,11 @@ uint32_t hal_ticks(void) { return cx16_k_rdtim() & 0xFFFFFFUL; }
 
 void hal_wait_ticks(uint16_t ticks)
 {
+    uint8_t was = mt_inwait;   /* WAIT sets it for its whole length (eval.c) */
     mt_inwait = 1;   /* the test build moves turtles only now (motion.h) */
     while (ticks--)
         x16_frame();
-    mt_inwait = 0;
+    mt_inwait = was;
 }
 
 /* turtle motion's start (services/motion.c): the dispatcher in, which

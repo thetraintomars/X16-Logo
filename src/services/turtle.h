@@ -42,13 +42,18 @@ struct turtle_state {
     bool pen, shown;
     uint8_t color;          /* pen colour */
     uint8_t shape;          /* 0 the turtle, 1..SPR_SHAPES, SHAPE_TRIANGLE */
+    uint8_t pmode;          /* PM_*: PENPAINT, PENERASE, PENREVERSE */
 };
+enum { PM_PAINT, PM_ERASE, PM_REVERSE };
 #define SHAPE_TRIANGLE (SPR_SHAPES + 1)   /* SETSH "triangle */
 /* SETSH's input as a shape number, and a shape number as SHAPE outputs
    it (prims/shapes.c, bank 14; from any bank through far.c) */
 uint8_t shape_arg(obj x);
 obj shape_obj(uint8_t s);
 extern struct turtle_state turtle_cur;   /* the current turtle (resident) */
+/* the colour the current turtle draws in: colour 0 (the background,
+   SETBACKGROUND) when erasing; gfx_xor says whether to XOR it */
+static inline uint8_t turtle_ink(void) { return turtle_cur.pmode == PM_ERASE ? 0 : turtle_cur.color; }
 extern uint8_t turtle_num;               /* its number, 1..TURTLES */
 extern uint8_t told[TURTLES], told_n;    /* TELL's turtles, in order */
 extern bool told_list;                   /* TELL was given a list (WHO) */
@@ -85,6 +90,7 @@ fix16 turtle_heading(void);
 void  turtle_pen(bool down);
 bool  turtle_pendown(void);
 void  turtle_setcolor(uint8_t c);
+void  turtle_setpenmode(uint8_t m);     /* PM_*; puts the pen down */
 uint8_t turtle_color(void);
 void  turtle_show(bool shown);
 void  turtle_setshape(uint8_t s);       /* 0..SPR_SHAPES, SHAPE_TRIANGLE */

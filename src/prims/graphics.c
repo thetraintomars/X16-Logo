@@ -121,6 +121,16 @@ obj p_clean(void) { turtle_clean(); return NOVALUE; }
 obj p_penup(void) { turtle_pen(false); return NOVALUE; }
 obj p_pendown(void) { turtle_pen(true); return NOVALUE; }
 obj p_pendownp(void) { return truth_obj(turtle_pendown()); }
+/* PENPAINT PENERASE PENREVERSE put the pen down in that mode (turtle.h
+   PM_*); PENMODE outputs PAINT, ERASE or REVERSE */
+obj p_penpaint(void) { turtle_setpenmode(PM_PAINT); return NOVALUE; }
+obj p_penerase(void) { turtle_setpenmode(PM_ERASE); return NOVALUE; }
+obj p_penreverse(void) { turtle_setpenmode(PM_REVERSE); return NOVALUE; }
+obj p_penmode(void)
+{
+    uint8_t m = turtle_cur.pmode;
+    return intern_cstr(m == PM_ERASE ? BSTR("erase") : m == PM_REVERSE ? BSTR("reverse") : BSTR("paint"));
+}
 
 obj p_setpencolor(void)
 {

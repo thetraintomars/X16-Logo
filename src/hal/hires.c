@@ -31,7 +31,7 @@
 
 /* the chosen four (palette entries), dithering, and what 240-243 held
    before GFX_HIRES took them */
-static uint8_t chosen[4] = {0, 1, 2, 3};
+uint8_t hires_chosen[4] = {0, 1, 2, 3};   /* extern: SETBACKGROUND re-copies them (colors.c) */
 static bool dither_on = true;
 static bool hires_on;
 static uint16_t saved[4];
@@ -126,7 +126,7 @@ static void put_from(int16_t x, int16_t y, uint8_t p)
     uint8_t s = shift_of(x);
     vr_seek(byte_at(x, y), VR_STAY);
     uint8_t b = vr_get();
-    vr_put((uint8_t)((b & ~(3u << s)) | (p & (3u << s))));
+    vr_put(gfx_xor ? (uint8_t)(b ^ (p & (3u << s))) : (uint8_t)((b & ~(3u << s)) | (p & (3u << s))));
 }
 
 static bool on_screen(int16_t x, int16_t y)
@@ -164,9 +164,11 @@ HIRES_ENTRY void hires_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint
     int8_t sy = y0 < y1 ? 1 : -1;
     int16_t err = dx + dy;
     pattern(c);
+    bool skip = gfx_xor == GFX_XOR_TAIL && (x0 != x1 || y0 != y1);
     for (;;) {
-        if (on_screen(x0, y0))
+        if (!skip && on_screen(x0, y0))
             put_from(x0, y0, pat[y0 & 3]);
+        skip = false;
         if (x0 == x1 && y0 == y1)
             break;
         int16_t e2 = err * 2;
@@ -249,7 +251,7 @@ HIRES_ENTRY bool hires_solid(uint8_t c)
 static void load_four(void)
 {
     for (uint8_t i = 0; i < 4; ++i)
-        pal_set((uint8_t)(240 + i), rgb_of(chosen[i]));
+        pal_set((uint8_t)(240 + i), rgb_of(hires_chosen[i]));
     cached = -1;
 }
 
@@ -274,7 +276,7 @@ HIRES_ENTRY void hires_begin(bool on)
 HIRES_ENTRY void hires_colors(const uint8_t c[4])
 {
     for (uint8_t i = 0; i < 4; ++i)
-        chosen[i] = c[i];
+        hires_chosen[i] = c[i];
     if (hires_on)
         load_four();
 }

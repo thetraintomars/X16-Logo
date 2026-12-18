@@ -135,8 +135,10 @@ BANKED_ENTRY void motion_drain_impl(void)
             continue;
         int16_t at[2] = {(int16_t)(hw + whole(m.x)), (int16_t)(hh - whole(m.y))}, from[2];
         mt_xfer(i, MT_LXL, 4, (uint8_t *)from, MT_READ);
+        gfx_xor = mt_get(MT_FLAGS, i) & MF_XOR ? GFX_XOR_TAIL : 0;
         turtle_trail(from[0], from[1], (int16_t)(at[0] + m.ux), (int16_t)(at[1] + m.uy),
                      mt_get(MT_COLOR, i));
+        gfx_xor = 0;
         mt_xfer(i, MT_LXL, 4, (uint8_t *)at, MT_WRITE);   /* drawn up to here */
     }
     /* the dots: from the ring's tail (ours) up to its head (the task's);
@@ -149,8 +151,11 @@ BANKED_ENTRY void motion_drain_impl(void)
             int16_t x, y;
         } __attribute__((packed)) d;
         mt_xfer(t, RB_N, 5, (uint8_t *)&d, MT_READ);
-        if (d.x >= 0 && d.y >= 0 && d.x < (int16_t)gfx_width() && d.y < (int16_t)gfx_height())
+        if (d.x >= 0 && d.y >= 0 && d.x < (int16_t)gfx_width() && d.y < (int16_t)gfx_height()) {
+            gfx_xor = mt_get(MT_FLAGS, (uint8_t)(d.n - 1)) & MF_XOR;
             gfx_plot(d.x, d.y, mt_get(MT_COLOR, (uint8_t)(d.n - 1)));
+            gfx_xor = 0;
+        }
         uint8_t nt = (uint8_t)((t + 1) & (MT_RN - 1));
         mt_xfer(0xFF, MT_G + G_TAIL, 1, &nt, MT_WRITE);
     }

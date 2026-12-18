@@ -378,6 +378,7 @@ uint8_t mem_bank_get(void) { return cur_bank; }
 /* ---- graphics -------------------------------------------------------- */
 /* Each routine looks at the mode (hal.h); hi-res is hal/hires.c. */
 uint8_t gfx_m;
+uint8_t gfx_xor;
 
 void gfx_clear(uint8_t color)
 {
@@ -390,7 +391,7 @@ void gfx_clear(uint8_t color)
 static void lo_plot(int16_t x, int16_t y, uint8_t color)
 {
     if ((uint16_t)x < GFX_WIDTH && (uint16_t)y < GFX_HEIGHT)
-        fb(x, y) = color;
+        fb(x, y) = gfx_xor ? fb(x, y) ^ color : color;
 }
 
 void gfx_plot(int16_t x, int16_t y, uint8_t color)
@@ -410,8 +411,11 @@ void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
     int dx = abs(x1 - x0), dy = -abs(y1 - y0);
     int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     int err = dx + dy;
+    bool skip = gfx_xor == GFX_XOR_TAIL && (x0 != x1 || y0 != y1);
     for (;;) {
-        lo_plot(x0, y0, color);
+        if (!skip)
+            lo_plot(x0, y0, color);
+        skip = false;
         if (x0 == x1 && y0 == y1)
             break;
         int e2 = 2 * err;

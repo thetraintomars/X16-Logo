@@ -1,0 +1,32 @@
+paint
+[5 paint]
+[0 erase true]
+[5 reverse]
+[0 0]
+paint
+reverse
+erase
+paint
+[penup paint [1 1] 5 []]
+[[pendown reverse [1 1] 7 []] 7]
+[false paint 5]
+[paint erase]
+reverse
+[0 9 9 0]
+0
+[0 0 0]
+[4 [0 0 0] [80 27 80]]
+[[100 53 0] [0 0 0]]
+[53 27 100]
+[0 0 0]
+[0 0 0]
+[0 [20 20 20]]
+[0 0 0]
+241
+240
+setbackground doesn't like 256 as input
+setbackground doesn't like [1 2] as input
+setbackground doesn't like [1 2 200] as input
+setpalette doesn't like x as input
+palette doesn't like -1 as input
+done

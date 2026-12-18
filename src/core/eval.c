@@ -554,6 +554,10 @@ static obj control(uint8_t ctl)
                up to 2^28 ticks, 51 days */
             if (t > 0xFFFFFFF)
                 t = 0xFFFFFFF;
+            /* test builds move turtles only during WAIT (motion.h): from
+               before its start is read to its end, so every tick it
+               counts is a step, whatever runs between its frames */
+            mt_inwait = 1;
             wait_split(hal_ticks());
             wait_split((uint32_t)t);
             spush(K_WAIT);
@@ -908,8 +912,10 @@ static void machine(void)
             if (wait_over()) {
                 sp -= 4;
                 val = NOVALUE;
+                mt_inwait = 0;
                 break;
             }
+            mt_inwait = 1;       /* again, after a handler (below) */
             hal_wait_ticks(1);   /* (draws trails too) */
             ++sp;                /* K_WAIT back on */
             if (hal_stop_key())
@@ -917,6 +923,7 @@ static void machine(void)
             if (ev_any) {
                 obj h = when_due();
                 if (h != NIL) {
+                    mt_inwait = 0;   /* test builds: still while it runs */
                     spush(K_WHEN);
                     when_sp = sp - 1;
                     proc = h;
@@ -1066,6 +1073,7 @@ static void machine(void)
 
 void eval_init(void)
 {
+    mt_inwait = 0;   /* a WAIT stopped part way (CTL_WAIT) */
     sp = 0;
     xp = 0;
     fp = rp = NONE;

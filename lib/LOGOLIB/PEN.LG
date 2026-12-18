@@ -1,0 +1,7 @@
+; PEN
+; Outputs the pen as a list for SETPEN: [pendown/penup mode size colour
+; pattern] (UCBLogo; the size is always [1 1], the pattern []).
+
+to pen
+output (list ifelse pendownp ["pendown] ["penup] penmode [1 1] pencolor [])
+end

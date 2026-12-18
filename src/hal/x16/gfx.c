@@ -26,6 +26,7 @@
 #endif
 
 uint8_t gfx_m;   /* GFX_LORES / GFX_HIRES */
+uint8_t gfx_xor; /* PENREVERSE (hal.h) */
 
 static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
 {
@@ -135,13 +136,53 @@ void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
     any_line(x0, y0, x1, y1, color);
 }
 #else
+/* PENREVERSE in lo-res: the same walk, each pixel XORed. In bank 19
+   (bank 15 is full); hi-res XORs in hires.c's put_from. */
+#define XOR_BANK 19   /* BANK_EVALSLOW's bank: room */
+static __attribute__((section(".bank19.text"), noinline)) void xor_line(int16_t x0, int16_t y0,
+                                                                        int16_t x1, int16_t y1,
+                                                                        uint8_t color)
+{
+    int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
+    int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
+    int8_t sx = x0 < x1 ? 1 : -1;
+    int8_t sy = y0 < y1 ? 1 : -1;
+    int16_t err = dx + dy;
+    bool skip = gfx_xor == GFX_XOR_TAIL && (x0 != x1 || y0 != y1);
+    for (;;) {
+        if (!skip && (uint16_t)x0 < GFX_WIDTH && (uint16_t)y0 < GFX_HEIGHT) {
+            vera_addr0(pixel_addr((uint16_t)x0, (uint8_t)y0), VERA_INC_0);
+            uint8_t v = VERA.data0;
+            VERA.data0 = v ^ color;
+        }
+        skip = false;
+        if (x0 == x1 && y0 == y1)
+            break;
+        int16_t e2 = err * 2;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
 __attribute__((noinline)) void gfx_plot(int16_t x, int16_t y, uint8_t color)
 {
+    if (gfx_xor && !gfx_m) {
+        gfx_line(x, y, x, y, color);
+        return;
+    }
     HI_IN; any_plot(x, y, color); HI_OUT;
 }
 __attribute__((noinline)) void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
 {
-    HI_IN; any_line(x0, y0, x1, y1, color); HI_OUT;
+    uint8_t saved_ = RAM_BANK;
+    if (gfx_xor && !gfx_m) {
+        RAM_BANK = XOR_BANK;
+        xor_line(x0, y0, x1, y1, color);
+    } else {
+        RAM_BANK = HIRES_BANK;
+        any_line(x0, y0, x1, y1, color);
+    }
+    HI_OUT;
 }
 #endif
 

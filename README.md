@@ -35,6 +35,14 @@ command splits it (graphics above, five text lines below).
   `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`, `SETPENCOLOR/SETPC
   PENCOLOR/PC` (0–255, the VERA palette), `SHOWTURTLE/ST HIDETURTLE/HT
   SHOWNP`, `WRAP WINDOW FENCE`.
+- **Pen modes and colours:** `PENPAINT/PPT` (the usual), `PENERASE/PE`
+  (draws in the background) and `PENREVERSE/PX` (each pixel XORed with
+  the pen colour, so the same line again takes it away) put the pen down
+  in that mode; `PENMODE` says which; `PEN` and `SETPEN` save and restore
+  the pen. `SETBACKGROUND/SETBG colour` (a number or `[r g b]` in
+  percent) changes the background at once, drawings kept;
+  `BACKGROUND/BG`. `SETPALETTE n [r g b]` changes colour n, `PALETTE n`
+  outputs it. Colour 0 is the background: CLEARSCREEN clears to it.
 - **Filling and text:** `FILL` fills the area around the turtle in the
   pen colour, up to any line of another colour. `FILLED colour
   [instructions]` runs the instructions, then fills the shape the turtle

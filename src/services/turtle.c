@@ -17,7 +17,7 @@
 
 /* the current turtle (turtles.c swaps others in); resident, as every
    variable of a banked file is */
-struct turtle_state turtle_cur = {0, 0, 0, true, true, 1, 0};
+struct turtle_state turtle_cur = {0, 0, 0, true, true, 1, 0, PM_PAINT};
 uint8_t turtle_mode_now = TURTLE_WRAP;   /* resident: motion.c reads it */
 #define mode turtle_mode_now
 /* short names for the current turtle's fields, so the engine reads as
@@ -28,6 +28,7 @@ uint8_t turtle_mode_now = TURTLE_WRAP;   /* resident: motion.c reads it */
 #define pen   turtle_cur.pen
 #define shown turtle_cur.shown
 #define color turtle_cur.color
+#define pmode turtle_cur.pmode
 
 /* ---- fixed-point trigonometry ----------------------------------------- */
 
@@ -170,9 +171,10 @@ static __attribute__((noinline)) void motion_note(bool force)
     if (!force && !(motion_mask & MBIT))
         return;
     uint8_t i = CUR;
-    mt_set(MT_COLOR, i, color);
-    mt_flags(i, MF_SHOWN | MF_PEN,
-             (uint8_t)((shown ? MF_SHOWN : 0) | (pen ? MF_PEN : 0)));
+    mt_set(MT_COLOR, i, turtle_ink());
+    mt_flags(i, MF_SHOWN | MF_PEN | MF_XOR,
+             (uint8_t)((shown ? MF_SHOWN : 0) | (pen ? MF_PEN : 0) |
+                       (pmode == PM_REVERSE ? MF_XOR : 0)));
 }
 
 #define motion_push turtle_motion_push_impl
@@ -284,12 +286,15 @@ static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
     if (pen) {
         /* a line on the screen is the HAL's; one past an edge is drawn
            wrapped or clipped by services/lines.c (bank 16) */
+        uint8_t c = turtle_ink();
+        gfx_xor = pmode == PM_REVERSE;
         if (mode == TURTLE_WRAP && !on)
-            turtle_line(x0, y0, x1, y1, color, LINE_WRAPPED);
+            turtle_line(x0, y0, x1, y1, c, LINE_WRAPPED);
         else if (mode == TURTLE_WINDOW)
-            turtle_line(x0, y0, x1, y1, color, LINE_CLIPPED);
+            turtle_line(x0, y0, x1, y1, c, LINE_CLIPPED);
         else
-            gfx_line(x0, y0, x1, y1, color);
+            gfx_line(x0, y0, x1, y1, c);
+        gfx_xor = 0;
     }
 
     if (poly_on)
@@ -417,6 +422,11 @@ void turtle_setcolor(uint8_t c)
     motion_note(false);
 }
 uint8_t turtle_color(void) { return color; }
+void turtle_setpenmode(uint8_t m)
+{
+    pmode = m;
+    turtle_pen(true);
+}
 
 void turtle_show(bool s)
 {

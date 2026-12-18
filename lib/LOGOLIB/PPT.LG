@@ -1,0 +1,6 @@
+; PPT
+; Short for PENPAINT: pen down, drawing in the pen colour.
+
+to ppt
+penpaint
+end

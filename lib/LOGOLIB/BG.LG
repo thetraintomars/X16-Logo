@@ -1,0 +1,6 @@
+; BG
+; Short for BACKGROUND: the background colour as it was set.
+
+to bg
+output background
+end

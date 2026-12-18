@@ -1,0 +1,7 @@
+; PX
+; Short for PENREVERSE: pen down, each pixel XORed with the pen colour
+; (the same line again takes it away).
+
+to px
+penreverse
+end

@@ -103,6 +103,20 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   Plan for the rest: library procedures where possible (no resident
   cost); C for pen modes, background, palette, CASE/COND, ERASEFILE,
   PARSE, RUNPARSE, READRAWLINE.
+- *Group 1, pen modes and colours:* PENPAINT PENERASE PENREVERSE
+  PENMODE (graphics.c; turtle.c pmode per turtle), SETBACKGROUND
+  BACKGROUND SETPALETTE PALETTE (colors.c, bank 7), and in the library
+  PPT PE PX SETBG BG PEN SETPEN. The background is palette entry 0:
+  SETBACKGROUND copies its colour there, so CLEARSCREEN needs no
+  change, and PENERASE draws colour 0. PENREVERSE XORs (gfx_xor;
+  lo-res xor_line in bank 19, hi-res in hires.c); a moving turtle's
+  trail skips each segment's first pixel (GFX_XOR_TAIL) or the joints
+  would be XORed twice and vanish. tests/penmode.lg. C stack room
+  2,652 -> 2,507.
+- *WAIT gating in test builds fixed* (towards.lg and motion.lg had
+  become flaky): mt_inwait is now on for the whole WAIT, not only
+  inside each frame's hal_wait_ticks, and off while a WHEN handler
+  started inside WAIT runs (when.lg otherwise counts 86, not 85).
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

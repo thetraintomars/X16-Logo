@@ -1,0 +1,6 @@
+; PE
+; Short for PENERASE: pen down, drawing in the background (colour 0).
+
+to pe
+penerase
+end

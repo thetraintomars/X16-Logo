@@ -1,0 +1,6 @@
+; SETBG colour
+; Short for SETBACKGROUND: a colour number or [r g b] in percent.
+
+to setbg :setbg.colour
+setbackground :setbg.colour
+end

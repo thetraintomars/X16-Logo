@@ -613,3 +613,23 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   the body of one REPEAT and prints the seconds and the time each.
 - tests/bits.lg. New commands go in the library where they can: each
   primitive costs 8 bytes of resident RAM (its table entry).
+
+### Pen modes, background and palette (2026-12-18)
+
+- `PENPAINT PENERASE PENREVERSE PENMODE` are per turtle (TELL), as the
+  pen colour; `PPT PE PX`, `PEN SETPEN` (UCBLogo's library procedures:
+  size always `[1 1]`, pattern `[]`) and `SETBG BG` are in our library.
+- The background is palette entry 0: SETBACKGROUND copies the colour
+  into it, so the background changes at once and drawings stay (UCBLogo
+  repaints its window). Colour 0 is the background, as in Apple and
+  Atari Logo: PENERASE draws in colour 0 and CLEARSCREEN clears to it.
+  PALETTE 0 is colour 0's own colour (black unless SETPALETTE 0).
+- RGB lists are percents, as UCBLogo's, kept in VERA's sixteenths
+  (`[100 50 0]` comes back `[100 53 0]`). SETPALETTE takes any colour
+  0-255 (UCBLogo: 8 and up).
+- PENREVERSE XORs the pen colour's number into each pixel (640x480: the
+  pixel's 2-bit value with the colour's pattern). A moving turtle's
+  trail leaves out the first pixel of each piece, which the last piece
+  ended on. Lines drawn one after another XOR the pixel they share
+  twice, as in UCBLogo.
+- tests/penmode.lg.

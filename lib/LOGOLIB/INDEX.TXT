@@ -4,6 +4,8 @@ arcsin
 ARCSIN v: the angle, in degrees (-90 to 90), whose sine is v (-1 to 1).
 atari.shape
 ATARI.SHAPE numbers (colour): an Atari Logo shape as rows for PUTSH.
+bg
+BG
 cascade.2
 CASCADE.2 endtest template1 start1 template2 start2
 combine
@@ -38,12 +40,20 @@ library
 LIBRARY: the names of the library's procedures, without loading them.
 load
 LOAD "file  (LOAD "file "quiet): run a file written by SAVE or by hand,
+pe
+PE
+pen
+PEN
 pick
 PICK data
 pop
 POP stackname
+ppt
+PPT
 push
 PUSH stackname thing
+px
+PX
 queue
 QUEUE queuename thing
 remdup
@@ -52,6 +62,10 @@ remove
 REMOVE thing data
 rseq
 RSEQ from to count
+setbg
+SETBG colour
+setpen
+SETPEN list
 timeit
 TIMEIT instructions, (TIMEIT instructions times)
 transfer

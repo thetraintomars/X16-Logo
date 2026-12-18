@@ -1,0 +1,54 @@
+; PENPAINT PENERASE PENREVERSE PENMODE (and PPT PE PX PEN SETPEN from
+; the library); SETBACKGROUND BACKGROUND SETPALETTE PALETTE (SETBG BG).
+; Screen (160, 120) is the turtle's home pixel.
+cs ht
+show penmode
+setpc 5 fd 20
+show (list pixel 160 110 penmode)
+penerase bk 20
+show (list pixel 160 110 penmode pendownp)
+penreverse rt 90 fd 10
+show (list pixel 165 120 penmode)
+bk 10
+show (list pixel 165 120 pixel 160 120)
+penpaint show penmode
+; the library's short names
+px show penmode pe show penmode ppt show penmode
+pu show pen
+setpen [pendown reverse [1 1] 7 []]
+show (list pen pencolor)
+setpen [penup paint [1 1] 5 []]
+show (list pendownp penmode pencolor)
+pd
+; a pen mode belongs to each turtle
+tell 2 penerase tell 1
+show (list penmode ask 2 [penmode])
+tell 2 penpaint tell 1
+; reverse on a moving turtle's trail
+cs penreverse setpc 9 setspeed 60 wait 30 setspeed 0
+show penmode
+; (each piece of a trail leaves out its first pixel, the last one's end)
+show (list pixel 160 120 pixel 160 119 pixel 160 90 pixel 160 89)
+penpaint
+; the background: palette entry 0 takes the colour
+; (PALETTE 0 is colour 0's own colour, not the background showing)
+show background
+show palette 0
+setbackground 4 show (list background palette 0 palette 4)
+setbg [100 50 0] show (list bg palette 0)
+setpalette 9 [50 25 100] show palette 9
+setbackground 9 show palette 0
+setpalette 9 [0 100 0] show palette 0
+setpalette 0 [20 20 20] setbackground 0 show (list background palette 0)
+setpalette 0 [0 0 0] setbackground 0 show palette 0
+; reverse in 640x480: each pixel's 2-bit value XORed
+hires cs ht penreverse setpc 241 fd 10
+show pixel 320 235
+bk 10 show pixel 320 235
+penpaint lores
+setbackground 256
+setbackground [1 2]
+setbackground [1 2 200]
+setpalette 1 "x
+palette -1
+print "done

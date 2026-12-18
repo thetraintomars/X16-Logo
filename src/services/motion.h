@@ -85,6 +85,7 @@ enum {
 #define MF_DOTS    0x08        /* the trail is dots, not lines */
 #define MF_FOLLOW  0x10        /* SETSPEED: turning re-aims the velocity */
 #define MF_STOPPED 0x20        /* the task stopped it at a FENCE / the limit */
+#define MF_XOR     0x40        /* PENREVERSE: the trail is XORed (motion.c; not the task's) */
 
 /* the dot ring: MT_RN entries, written by the task at head, read by C
    at tail (each side moves only its own index) */

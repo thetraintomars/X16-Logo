@@ -1,0 +1,9 @@
+; SETPEN list
+; Sets the pen from a list PEN gave: down or up, mode and colour.
+
+to setpen :setpen.data
+setpencolor item 4 :setpen.data
+ifelse equalp item 2 :setpen.data "reverse [penreverse] ~
+  [ifelse equalp item 2 :setpen.data "erase [penerase] [penpaint]]
+if equalp first :setpen.data "penup [penup]
+end

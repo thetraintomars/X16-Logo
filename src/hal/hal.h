@@ -229,6 +229,16 @@ static inline uint8_t gfx_mode_get(void) { return gfx_m; }
 void    gfx_clear(uint8_t color);
 void    gfx_plot(int16_t x, int16_t y, uint8_t color);
 void    gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
+/* nonzero: gfx_plot and gfx_line XOR their colour into the pixels
+   instead of setting them (PENREVERSE: the same line again takes it
+   away). Lo-res XORs the colour number; hi-res the pixel's 2-bit value
+   with the colour's pattern. GFX_XOR_TAIL leaves out a line's first
+   pixel (a moving turtle's trail: each piece starts where the last
+   ended, and XORing that pixel twice would take it away). Whoever sets
+   it clears it after. */
+#define GFX_XOR      1
+#define GFX_XOR_TAIL 2
+extern uint8_t gfx_xor;
 /* X16: plot and line may be called from anywhere (resident stubs into
    bank 15); read, span, scan, leaves and solid are in bank 13 (FILL's):
    call them from there */

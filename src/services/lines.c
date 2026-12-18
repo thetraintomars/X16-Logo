@@ -39,8 +39,11 @@ static __attribute__((noinline)) void wrapped_line(int16_t x0, int16_t y0, int16
     int8_t sy = y0 < y1 ? 1 : -1;
     int16_t err = dx + dy;
     int16_t cx = x0, cy = y0;   /* wrapped position (x0, y0 on screen) */
+    bool skip = gfx_xor == GFX_XOR_TAIL && (x0 != x1 || y0 != y1);   /* hal.h */
     for (;;) {
-        gfx_plot(cx, cy, draw_c);
+        if (!skip)
+            gfx_plot(cx, cy, draw_c);
+        skip = false;
         if (x0 == x1 && y0 == y1)
             break;
         int16_t e2 = err * 2;
@@ -122,7 +125,7 @@ BANKED_ENTRY void turtle_outline_impl(uint16_t base, uint16_t n)
 {
     if (screen_get() == SCREEN_TEXT)   /* as turtle.c show_graphics */
         screen_set(SCREEN_SPLIT);
-    size_up(turtle_cur.color);
+    size_up(turtle_ink());   /* erasing: the background; never XORed */
     int16_t x0 = (int16_t)fixval(sget(base)), y0 = (int16_t)fixval(sget(base + 1));
     for (uint16_t i = 1; i <= n; ++i) {
         uint16_t k = i < n ? base + 2 * i : base;   /* then back to the start */

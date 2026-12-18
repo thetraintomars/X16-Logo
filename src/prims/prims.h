@@ -395,5 +395,13 @@ obj p_ashift(void);
 obj p_lshift(void);
 obj p_rerandom(void);
 obj p_erf(void);
+obj p_penpaint(void);
+obj p_penerase(void);
+obj p_penreverse(void);
+obj p_penmode(void);
+obj p_setbackground(void);
+obj p_background(void);
+obj p_setpalette(void);
+obj p_palette(void);
 
 #endif
