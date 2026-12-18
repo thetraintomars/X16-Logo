@@ -147,11 +147,13 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
         node_set_b(b, p);
         /* Calls already parsed point at the old procedure or primitive,
            with its number of inputs: all must parse again. A new name
-           can't appear in any parsed tree (parsing it failed with "I
-           don't know how to"), except a ? or # word, which parsed as a
-           variable. */
-        if (old != NIL || is_slot_word(name))
+           appears in parsed trees only as a ? or # word, which parsed
+           as a variable, or as a call of an unknown name ("{unknown",
+           parse.c: parse_unknown says one was made). */
+        if (old != NIL || is_slot_word(name) || parse_unknown) {
             defgen = (uint16_t)((defgen + 1) & 0x3FFF);
+            parse_unknown = 0;   /* trees made from now on set it again */
+        }
     }
     UNPROTECT(7);
 }

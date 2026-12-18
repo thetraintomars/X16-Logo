@@ -52,4 +52,25 @@ close -1
 setread -1
 openread -1
 openread "
+; an unknown procedure is reported when it's reached, as in UCBLogo:
+; what comes before it on the line runs first
+print "hello world
+print :my-var
+print 2 ^ 3
+to usesoon
+print "a
+soon 3
+print "b
+end
+usesoon
+to soon :x
+print :x * 2
+end
+usesoon
+make "later [later.proc 5]
+run :later
+to later.proc :y
+print :y + 1
+end
+run :later
 print "done

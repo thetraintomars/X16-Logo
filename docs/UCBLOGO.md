@@ -231,6 +231,18 @@ minus as `-`, UCBLogo's `--`), else "I don't know how to" the first
 thing in the parentheses (`(3 4)`); numbers are file and stream names
 (`openwrite 7`), and an empty name is "I can't open file ||".
 
+**Unknown procedures are reported when reached (Tim, 2026-12-18),** not
+when the line is parsed: `print "hello world` prints hello, then "I
+don't know how to world"; `print :my-var` is "my has no value". The
+parser makes a call of no inputs to a hidden primitive `{unknown` with
+the name (it can't be typed; PRIMITIVES leaves it out), after trying
+the library. Defining a new name then bumps defgen if such a call was
+made since the last bump (procdef.c), so procedure bodies and RUN lists
+parsed before the definition parse again and reach it. PREPARSE no
+longer reports unknown names inside bodies; they fail when reached.
+A difference left: an error in an optional input's default says "in"
+the procedure (UCBLogo doesn't).
+
 **List conditions (2026-12-18, Tim):** as UCBLogo, IF IFELSE TEST AND
 OR NOT run a list input as an expression, and AND and OR stop at the
 first input that decides, words included (`and "false "x` is FALSE,

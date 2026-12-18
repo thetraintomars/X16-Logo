@@ -90,6 +90,10 @@ obj p_local(void)
     return NOVALUE;
 }
 
+/* "{unknown" name: a call of a name that had no procedure when the line
+   was parsed (parse.c) has been reached */
+obj p_unknown(void) { err_dont_know(pargs[0]); }
+
 obj p_namep(void)
 {
     if (is_list(pargs[0]) || is_array(pargs[0]))   /* UCBLogo */

@@ -11,6 +11,9 @@
 /* Anything derived from a procedure's body (not just its inputs) must
    live in its field c or bump defgen: see the RULE in core/procdef.c. */
 extern uint16_t defgen;
+/* set when a tree holds a call of a name with no procedure ("{unknown",
+   parse.c): defining a new name must then bump defgen (procdef.c) */
+extern uint8_t parse_unknown;
 /* the procedure, and the line, whose body proc_cache is turning into
    trees (NIL otherwise): an error there is reported "in" it, with that
    line (error.c err_throw_at) */

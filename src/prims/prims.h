@@ -76,8 +76,10 @@ enum {
     P_SUM, P_DIFFERENCE, P_PRODUCT, P_QUOTIENT, P_MINUS,
     P_EQUALP, P_NOTEQUALP, P_LESSP, P_GREATERP, P_LESSEQUALP, P_GREATEREQUALP,
     P__FIRST_GENERAL,
-    P_ARRAYLIT = P__FIRST_GENERAL   /* "{": a fresh copy of an array literal */
+    P_ARRAYLIT = P__FIRST_GENERAL,  /* "{": a fresh copy of an array literal */
+    P_UNKNOWN                       /* "{unknown": "I don't know how to" */
 };
+obj p_unknown(void);
 
 extern const struct prim prims[];
 extern const uint16_t nprims;

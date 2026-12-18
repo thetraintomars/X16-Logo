@@ -30,6 +30,11 @@ PRIM("greaterequalp", p_greaterequalp, 2, 2, 2)
 /* named "{", which the reader never makes into a word: the parser
    turns an array literal in code into a call to it (parse.c) */
 DAT2("{", p_arraylit, 1, 1, 1)
+/* "{unknown" (can't be typed either; PRIMITIVES leaves out names that
+   start with "{"): a name with no procedure, parsed as a call to this
+   with the name as its input, so "I don't know how to" comes when the
+   call is reached, as in UCBLogo (parse.c) */
+PRIM("{unknown", p_unknown, 1, 1, 1)
 
 /* arithmetic */
 MATH("remainder", p_remainder, 2, 2, 2)

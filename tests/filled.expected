@@ -7,5 +7,5 @@ FILLED can't be used inside FILLED  in filled
 I don't know how to nosuchproc  in filled
 [run :filled.instructions]
 not enough inputs to filled
-0 0
+0 10
 screen 69bbcafe

@@ -32,6 +32,7 @@
 #include "prims/prims.h"
 
 uint16_t defgen;
+uint8_t parse_unknown;
 obj parse_proc, parse_line;
 
 static obj cur;          /* token cursor */
@@ -198,8 +199,15 @@ operand:   /* unary minus signs, then one primary */
         }
         if (procref == NIL)
             procref = proc_autoload(t);   /* LOGOLIB/X.LG */
-        if (procref == NIL)
-            err_dont_know(t);
+        if (procref == NIL) {
+            /* no such procedure: "I don't know how to" when the call is
+               reached, not now, as UCBLogo (print "hello world prints
+               hello first). A call of no inputs: what follows parses on
+               its own. */
+            v = mkcall(mkfix(P_UNKNOWN), cons(node_new(T_TCONST, t, NIL, NIL), NIL), 1);
+            parse_unknown = 1;
+            goto done;
+        }
         spush(procref);
         spush(NIL);
         spush(NIL);
