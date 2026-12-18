@@ -10,6 +10,8 @@ LOGO.PRG; the build copies it there.
 Contents: `CROSSMAP CASCADE CASCADE.2 TRANSFER REMOVE REMDUP COMBINE
 PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE` (`MAP MAP.SE FILTER FIND REDUCE`
 are primitives since 2026-12-18; examples/hof.lg keeps Logo versions),
+`PICK` also takes an array of any origin (UCBLogo's fails unless the
+origin is 1),
 `ARCSIN ARCCOS` (degrees; not in UCBLogo), `LEAD` (aiming at a moving
 turtle; not in UCBLogo), `ATARI.SHAPE` (Atari Logo
 shapes for PUTSH; not in UCBLogo), `LIBRARY` (lists these

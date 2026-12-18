@@ -48,6 +48,13 @@ show filter "numberp [a 1 b 2]
 show map "first [[a b] [c d]]
 show reduce [?1 - ?2] [10 3 2]
 print pick [a]
+make "pa (array 1 0)
+setitem 0 :pa "zero
+print pick :pa
+make "pa (array 3 0)
+setitem 0 :pa 7  setitem 1 :pa 7  setitem 2 :pa 7
+print (pick :pa) + (pick :pa) + (pick :pa)
+print pick {only}
 show crossmap [?] [[a b]]
 make "s []
 push "s 1

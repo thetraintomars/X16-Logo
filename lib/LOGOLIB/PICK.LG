@@ -1,6 +1,9 @@
 ; PICK data
-; Outputs a randomly chosen member of a list (or character of a word).
+; Outputs a randomly chosen member of a list (or character of a word,
+; or member of an array, whatever its origin).
 
 to pick :pick.data
+if arrayp :pick.data ~
+  [output item (first :pick.data) + random count :pick.data :pick.data]
 output item 1 + random count :pick.data :pick.data
 end

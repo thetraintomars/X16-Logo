@@ -111,7 +111,7 @@ end
 | Maths | `SIN COS ARCTAN` (degrees; `(ARCTAN x y)`), `RADSIN RADCOS RADARCTAN EXP LN LOG10 FORM` |
 | Comparison, logic | `= <> < > <= >=` `EQUALP NOTEQUALP LESSP GREATERP LESSEQUALP GREATEREQUALP NUMBERP WORDP LISTP EMPTYP MEMBERP SUBSTRINGP BEFOREP AND OR NOT`; as in UCBLogo, a condition of `AND OR NOT IF IFELSE TEST` may be a list, run only when needed: `and [:x > 0] [1 / :x > 2]` |
 | Words and lists | `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE WORD COUNT ITEM FIRSTS BUTFIRSTS/BFS MEMBER ASCII CHAR UPPERCASE LOWERCASE REVERSE GENSYM QUOTED` |
-| Arrays | `{a b c}` `{a b}@0` `ARRAY MDARRAY LISTTOARRAY ARRAYTOLIST ARRAYP SETITEM MDITEM MDSETITEM .SETITEM .EQ .SETFIRST .SETBF` (up to 59,049 members) |
+| Arrays | `{a b c}` `{a b}@0` `ARRAY MDARRAY LISTTOARRAY ARRAYTOLIST ARRAYP SETITEM MDITEM MDSETITEM .SETITEM .EQ .SETFIRST .SETBF` (up to 59,049 members); `FIRST` of an array outputs its origin, as in UCBLogo |
 | Property lists | `PPROP GPROP REMPROP PLIST PLISTP PLISTS` |
 | Variables | `MAKE THING :name LOCAL LOCALMAKE NAME NAMEP IGNORE` |
 | Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP BURIED`; `PREPARSE name` (or a list, e.g. `preparse procedures`) parses procedures now rather than on their first call, so a game doesn't pause mid-play |
