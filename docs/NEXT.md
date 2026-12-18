@@ -1,10 +1,19 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-09: Step 5 complete; all tests
-pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next: Step 7.
+[PLAN.md](PLAN.md) §8. Updated 2026-12-18: Steps 1-8 complete; Step 9
+(games) has its demo games but not its audit, and the city builder is
+still to be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
+
+**Done 2026-12-18: docs tidied** (Tim). docs/usage-notes.txt and
+docs/Unwritten-next.txt removed: every item in them was done (CURSOR,
+SETCURSOR, BURIED; BEFOREP; SORT; Ctrl+C at the `~` prompt) or answered
+(TOWARDS and DISTANCE; orbits before duel 2). The editor checks and the
+turtle's colours confirmed by Tim. Still open: the city builder
+(discussion), the Step 9 audit, the checks on real hardware, and the
+backlog below.
 
 **Done 2026-12-18: SORT's words faster; SORT really stable** (Tim:
 do 1-3 of the ways to speed up words, then measure).
@@ -89,7 +98,8 @@ versions as learning examples, as Haskell books do).
   bytes, bank 15 ~160: new code goes elsewhere.
 - *Mouse in the emulator:* `make run RUN_FLAGS=-capture` (README).
 
-**Open proposals, 2026-12-16 (awaiting Tim's answers; pick up later).**
+**Proposals, 2026-12-16** (TOWARDS and duel 2 answered and built
+2026-12-17; the city builder still awaits a discussion).
 
 *TOWARDS.* UCBLogo's `TOWARDS [x y]` outputs the heading from the
 turtle to a point (probed: `towards [10 10]` from home is 45; towards
@@ -139,7 +149,7 @@ set them (replacing the proposal above where they differ):
 5. Gravity push.
 6. Random hyperspace jump.
 Then (2026-12-17): TOWARDS as UCBLogo plus turtle numbers (TOWARDS 2),
-and DISTANCE too (docs/Unwritten-next.txt): built the same day. The orbits showcase comes before duel 2. The
+and DISTANCE too: built the same day. The orbits showcase comes before duel 2. The
 city builder will be a longer discussion.
 
 *City builder* (proposed earlier the same day; also awaiting answers):
@@ -1039,7 +1049,7 @@ Tim asked whether there is a line primitive independent of the turtle
   with screen checksums (same Bresenham walk on host and X16), and the
   usual make-every-command-fail error checks.
 
-**Missing UCBLogo names (Tim, 2026-12-14; from docs/usage-notes.txt
+**Missing UCBLogo names (Tim, 2026-12-14; from his usage notes:
 "cursor, setcursor, buried").** Compared names only: `src/prims/table.c`
 + `lib/LOGOLIB/` against 6.2.5's `init.c` table + `logolib/`. 167 of
 ~440 UCBLogo names are absent here; ~45 of those don't count (infix
@@ -1219,15 +1229,15 @@ read the folder instead (needs directory reading in the HAL).
 
 ## Open checks (need a person at the emulator / real X16)
 
-- [ ] The editor at the keyboard (`make run`): `edit "anything`, typing,
+- [x] The editor at the keyboard (`make run`): `edit "anything`, typing,
       arrows, Home/End, PgUp/PgDn, Backspace/Del, F2 saves, F10/Esc/STOP
       quit, F1 shows its message, which goes after 3 seconds (also a
       mistake's message after F2); the turtle picture and console text
-      come back after.
+      come back after. Confirmed by Tim 2026-12-18.
 - [x] History at the prompt; the editor's function keys and message
       timeout. Confirmed by Tim 2026-12-11.
-- [ ] Editor cut/copy/paste (`make run`): F4 a line, F4 again for the
-      next, move, F8; F6 twice and F8.
+- [x] Editor cut/copy/paste (`make run`): F4 a line, F4 again for the
+      next, move, F8; F6 twice and F8. Confirmed by Tim 2026-12-18.
 - [x] Home/End at the prompt and in the editor, Ctrl+A/Ctrl+E, Delete
       at the prompt. Confirmed by Tim 2026-12-11, once his Karabiner
       Home/End rule left x16emu out (docs/external/).
@@ -1238,9 +1248,14 @@ read the folder instead (needs directory reading in the HAL).
 
 - [x] Line editor at the prompt (`make run`): keyboard confirmed working
       2026-12-08 (after the REPL moved to bank 7).
-- [ ] Turtle sprite colours (emulator GIF screenshots quantise colours;
-      shapes in them are exact).
-- [ ] Is the 16×16 rainbow turtle readable, or use a simpler shape?
+- [x] Turtle sprite colours (emulator GIF screenshots quantise colours;
+      shapes in them are exact). Fine: Tim, 2026-12-18.
+- [x] Is the 16×16 rainbow turtle readable? Yes (Tim, 2026-12-18). He
+      may touch up the shape in a graphics program (low priority). The
+      shape is generated, not drawn: tools/make_sprites.py renders
+      make_logo.py's geometry in 36 headings, so a hand-edited shape
+      needs the script to read a drawn image (heading 0, maybe a few
+      more) and rotate it, keeping the palette indexes.
 - [ ] LOGO.PRG + LOGO.BNK on real hardware (SD card), 512 KB and 2 MB.
 - [x] Keys at the keyboard (`make run`): `repeat 5 [show ascii readchar]`
       shows each key at once without Return (arrows 145 17 157 29);
@@ -1414,9 +1429,11 @@ long copyrighted listings out of the repository.
 
 - *Done 2026-12-17:* TOWARDS (with turtle numbers) and DISTANCE
   (prims/aim.c, bank 17). examples/check/duel.lg could now use them.
+- `LEAD`, a library procedure: the heading to aim ahead of a moving
+  target (proposed with TOWARDS, 2026-12-16; not written).
+- *Done 2026-12-18:* SORT, MAP, MAP.SE, FILTER, FIND, REDUCE in C.
 
 Speed (keep the 20% bar for risky changes, tests first):
-- `MAP`/`FILTER` in C (like FOREACH): ~2x faster than the Logo library.
 - `FOR` overhead ~0.85 ms per round (general number maths in loop_step):
   a small-integer fast path; `WHILE` re-evaluates its condition list.
 - Faster lines: VERA FX line helper, or assembly Bresenham with VERA
