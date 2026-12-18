@@ -98,3 +98,13 @@ unexpected '}'
 unexpected '}'
 bad array origin
 done
+[0 5 3 3]
+[p r p r]
+[[p q r] [p q r] true true]
+[0 5]
+{p q w}
+{z q r}
+{{x [] []} {[] [] y}}
+y
+item doesn't like 3 as input
+item doesn't like 4 as input

@@ -146,3 +146,17 @@ show [a }
 show }
 show {a}@x
 print "done
+; arrays not starting at 1: every primitive that takes an array uses its
+; origin (same results as UCBLogo 6.2.5)
+make "a (listtoarray [p q r] 0)
+make "b (listtoarray [p q r] 5)
+show (list first :a first :b count :a count :b)
+show (list item 0 :a item 2 :a item 5 :b item 7 :b)
+show (list arraytolist :a arraytolist :b memberp "r :a memberp "r :b)
+show firsts (list :a :b)
+setitem 5 :b "z .setitem 2 :a "w show :a show :b
+make "m (mdarray [2 3] 0)
+mdsetitem [0 0] :m "x mdsetitem [1 2] :m "y
+show :m show mditem [1 2] :m
+item 3 :a
+item 4 :b
