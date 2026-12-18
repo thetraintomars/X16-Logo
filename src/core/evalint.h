@@ -52,5 +52,6 @@ bool catch_wanted(void);          /* OUTPUT/STOP: a wanted CATCH in the way (or 
 void catch_start(void);           /* CATCH on pargs: push its frame      */
 bool test_get(void);              /* IFTRUE/IFFALSE: run the list?       */
 extern obj catch_trees;           /* ... and the list to run             */
+obj repeat_next_slow(obj i, obj count); /* REPEAT counts beyond fixnums (evalslow.c) */
 
 #endif

@@ -67,6 +67,7 @@
                            (bank 1 full in the test build) */
 #define BANK_SORT 18    /* SORT (prims/sort.c); later MAP FILTER ... in C */
 #define BANK_CASCADE 19 /* CASCADE (prims/cascade.c): bank 18 had no room */
+#define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
 #define CODE_BANKS 19   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0

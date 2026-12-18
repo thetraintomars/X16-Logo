@@ -191,6 +191,8 @@ __attribute__((noinline)) uint8_t cond_start(void) { return FAR(BANK_SORT, cond_
 __attribute__((noinline)) uint8_t cond_step(obj v) { return FAR(BANK_SORT, cond_step_impl(v)); }
 uint8_t cascade_step_impl(obj v);
 __attribute__((noinline)) uint8_t cascade_step(obj v) { return FAR(BANK_CASCADE, cascade_step_impl(v)); }
+obj repeat_next_slow_impl(obj oi, obj oc);
+__attribute__((noinline)) obj repeat_next_slow(obj oi, obj oc) { return FAR(BANK_EVALSLOW, repeat_next_slow_impl(oi, oc)); }
 void dont_say_impl(obj v);
 __attribute__((noinline)) void dont_say(obj v) { FARV(BANK_PRIMS, dont_say_impl(v)); }
 

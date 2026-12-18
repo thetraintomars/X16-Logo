@@ -20,6 +20,8 @@ trap 'rm -rf "$W"' EXIT
 "$OBJDUMP" -d --no-show-raw-insn "$DIR/LOGO.elf" > "$W/dis.txt"
 "$DWARFDUMP" --debug-info "$DIR/LOGO.elf" > "$W/info.txt"
 "$DWARFDUMP" --debug-line "$DIR/LOGO.elf" > "$W/line.txt"
+grep -q '^0x' "$W/line.txt" ||
+    echo "note: $DIR/LOGO.elf has no debug info, so no per-line results (make -B with -g, above)" >&2
 awk '/^Disassembly of section/{sec=$4} /^[0-9a-f]+ <.*>:$/{a=$1; n=$2; gsub(/[<>:]/,"",n); print a, n, sec}' \
     "$W/dis.txt" > "$W/syms.txt"
 

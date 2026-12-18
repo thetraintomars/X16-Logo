@@ -151,6 +151,11 @@ static obj as_list(obj x)
 
 static bool for_more(void)
 {
+    obj c3 = get(F3), c4 = get(F4), c5 = get(F5);
+    if (IS_FIX(c3) && IS_FIX(c4) && IS_FIX(c5)) {   /* small whole numbers */
+        int16_t x = fixval(c3), e = fixval(c4);
+        return fixval(c5) < 0 ? x >= e : x <= e;
+    }
     num cur, end, step;
     num_of(get(F3), &cur);
     num_of(get(F4), &end);
@@ -246,6 +251,15 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
     case PH_FOR_EXPR:
         return for_value(v);
     case PH_FOR_BODY: {
+        obj c3 = get(F3), c5 = get(F5);
+        if (IS_FIX(c3) && IS_FIX(c5)) {
+            int16_t r = fixval(c3) + fixval(c5);   /* fixnums: no overflow */
+            if (r >= FIX_MIN && r <= FIX_MAX) {
+                put(F3, mkfix(r));
+                a = for_test();
+                break;
+            }
+        }
         num cur, step;
         num_of(get(F3), &cur);
         num_of(get(F5), &step);

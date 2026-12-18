@@ -33,6 +33,25 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   Checked: REVERSE 156 instructions a cell (node_new 70, car/cdr 24
   each, words.c:142 14); a CASCADE round [?] ~4,500 (machine and
   sraw_get 10% each, sraw_set 7%, template_prepare 6%).
+- *Did the broken profiler mislead anything?* No. The only profile
+  that decided work (2026-12-09, parse caching) ran on banks 1-8 and
+  no library, which the bugs didn't touch, and the fix was confirmed
+  by timings. emu_bench timings never used the profiler.
+- *Re-profiled* (instructions per round, before -> after the fixnum
+  fast paths below): REPEAT [make "x :x + 1] 2,271 -> 2,048; FOR, same
+  body 3,616 -> 2,768; WHILE [:i < n] [make "i :i + 1] 3,628; a fib
+  call (fib 10) 4,666. Spread everywhere: machine() 17-37%, stack
+  access (sraw_*, stack_pargs) 20-25%, heap field reads (hraw_*,
+  node_*) 15-25%; eval.c:0 (register saves and spills in machine) is
+  13-17% on its own. FOR spent ~900 on general numbers (num_of,
+  num_cmp, memset of num structs) for small whole numbers; REPEAT ~260.
+- *Fast paths:* FOR's test and step (loops.c) and REPEAT's counter
+  (eval.c repeat_next) use fixnums directly; REPEAT's general case moved
+  to bank 19 (core/evalslow.c, BANK_EVALSLOW) since in machine() it
+  cost 273 resident bytes: C stack room 1,560 -> 1,600 (-g build).
+  tests/loops.lg: both sides of 16383, negative steps, 0.5 steps.
+- emu_profile.sh warns when LOGO.elf has no debug info (make doesn't
+  rebuild on a flag change: use make -B).
 - *GC stress* (`make gc-stress`) found: a number as a stream name
   (`close -1`, from the file-name change earlier today) became a number
   again and was read as a node: streams.c as_name now interns it. Its

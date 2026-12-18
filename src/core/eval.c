@@ -743,6 +743,19 @@ static inline __attribute__((always_inline)) uint8_t leaf_inputs(obj t, uint8_t 
     return n;
 }
 
+/* REPEAT's next round number after i, or NIL when count rounds are done
+   (count -1: FOREVER). Small whole numbers, the usual case, are done
+   here; anything else in bank 19 (evalslow.c). */
+static __attribute__((noinline)) obj repeat_next(obj oi, obj oc)
+{
+    if (IS_FIX(oi) && IS_FIX(oc)) {
+        int16_t i = fixval(oi) + 1, c = fixval(oc);
+        if (c >= 0)
+            return i > c ? NIL : mkfix(i);
+    }
+    return repeat_next_slow(oi, oc);   /* evalslow.c */
+}
+
 /* Every 256 instructions (and REPEAT rounds), see whether the STOP key
    was pressed: at most a few times a second, so it costs nothing
    measurable. Instruction boundaries are safe places to stop. */
@@ -934,19 +947,13 @@ static void machine(void)
             /* [prev_rp][count][i][trees] at sp-4 .. sp-1 */
             if (!--stop_count)   /* FOREVER [] runs no instructions */
                 stop_check();
-            num n;
-            int32_t i, count;
-            num_of(sget(sp - 2), &n);
-            num_to_int(&n, &i);
-            num_of(sget(sp - 3), &n);
-            num_to_int(&n, &count);
-            i = (int32_t)((uint32_t)i + 1);   /* FOREVER may run past 2^31 */
-            if (i > count && count >= 0) {   /* count -1: FOREVER */
+            obj i = repeat_next(sget(sp - 2), sget(sp - 3));
+            if (i == NIL) {
                 rp = dec(sget(sp - 4));
                 sp -= 4;
                 val = NOVALUE;
             } else {
-                sset(sp - 2, num_from_i32(i));
+                sset(sp - 2, i);
                 obj t = sget(sp - 1);
                 spush(K_REPEAT);
                 start_seq(t, K_SEQ_STMT);
