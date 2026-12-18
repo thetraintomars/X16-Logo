@@ -135,7 +135,9 @@ end
 procedures (from `LOGOLIB/` next to `LOGO.PRG`; it costs nothing until
 then): `CROSSMAP CASCADE CASCADE.2 TRANSFER REMOVE REMDUP COMBINE PICK
 ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, and (ours)
-`ARCSIN ARCCOS` (degrees, like `SIN` and `COS`), and `LIBRARY`, which
+`ARCSIN ARCCOS` (degrees, like `SIN` and `COS`), `LEAD n speed` (the
+heading for a shot of that speed to meet moving turtle `n`), and
+`LIBRARY`, which
 lists the library's procedures without loading them.
 
 [examples/](examples/) has Graham Hutton's minimax tic-tac-toe (from

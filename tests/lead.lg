@@ -1,0 +1,35 @@
+; LEAD n speed (library, lib/LOGOLIB/LEAD.LG): the heading for a shot
+; at SPEED steps a second from the first told turtle to meet turtle n,
+; which keeps its velocity
+tell 2 st pu setxy 100 0 tell 1 pu
+; both still: TOWARDS
+print lead 2 50
+; the target moves up at 30: they meet after 2.5 s at [100 75]
+tell 2 setvelocity [0 30] tell 1
+print lead 2 50
+; a shot that hits: turtle 3 flies there and meets turtle 2
+tell 3 st pu seth ask 1 [lead 2 50] setspeed 50 tell 1
+wait 150
+print round ask 3 [distance 2]
+ask [2 3] [setvelocity [0 0]]
+; too slow to catch it: TOWARDS
+tell 2 setxy 100 0 setvelocity [60 0] tell 1
+print lead 2 50
+; the shooter moves with it: no lead needed
+setvelocity [60 0]
+print lead 2 50
+; coming straight at the shooter
+tell 2 setvelocity [-50 0] tell 1 setvelocity [0 0]
+print lead 2 50
+; as fast as the shot, crossing
+tell 2 setvelocity [0 50] tell 1
+print lead 2 50
+ask [1 2] [setvelocity [0 0]]
+; errors
+print lead "a 10
+print lead [1 2] 10
+print lead 33 10
+print lead 2 "x
+print lead 2 0
+print lead 2 -5
+print "alive

@@ -3,8 +3,7 @@
 ; torpedo fired at the right moment should hit.
 to dist :ship
 ; how far a ship is from the sun
-localmake "p ask :ship [pos]
-output round sqrt (first :p) * (first :p) + (last :p) * (last :p)
+output round ask :ship [distance [0 0]]
 end
 wrap new.scores
 new.round
@@ -15,11 +14,10 @@ when [touching 1 4] [hit 1]
 when [touching 1 2] [explode 1 explode 2]
 repeat 6 [wait 60 print (list "orbit dist 1 dist 2 :round.over)]
 ; ship 2 waits 60 steps ahead of ship 1; ship 1 turns to face it and
-; fires (a heading is 90 minus the maths angle two-input ARCTAN gives)
+; fires
 localmake "a ask 1 [pos]
 ask 2 [setpos list (first :a) + 60 last :a setvelocity [0 0]]
-localmake "b ask 2 [pos]
-tell 1 seth 90 - (arctan (first :b) - (first :a) (last :b) - (last :a))
+tell 1 seth towards 2
 fire 1
 print (list "flying flying? 3)
 wait 90

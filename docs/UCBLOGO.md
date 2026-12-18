@@ -510,4 +510,5 @@ in place of the bitmap is planned as an advanced option).
 own place; probed: same results, to our 6 significant digits). Extras
 (Tim): `TOWARDS n` to turtle n, moving or not; `DISTANCE [x y]` and
 `DISTANCE n` (LCSI's Logos have DISTANCE; UCBLogo doesn't). Both answer
-for the first told turtle, as POS does.
+for the first told turtle, as POS does. `LEAD n speed` (library,
+2026-12-18; in neither): the heading for a shot to meet moving turtle n.

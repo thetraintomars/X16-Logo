@@ -1428,9 +1428,12 @@ long copyrighted listings out of the repository.
 ## Backlog (not scheduled; pick when useful)
 
 - *Done 2026-12-17:* TOWARDS (with turtle numbers) and DISTANCE
-  (prims/aim.c, bank 17). examples/check/duel.lg could now use them.
-- `LEAD`, a library procedure: the heading to aim ahead of a moving
-  target (proposed with TOWARDS, 2026-12-16; not written).
+  (prims/aim.c, bank 17).
+- *Done 2026-12-18:* `LEAD n speed` (lib/LOGOLIB/LEAD.LG,
+  tests/lead.lg): the heading for a shot at SPEED (relative to the
+  shooter, as duel's torpedoes) to meet turtle n on its present
+  velocity; TOWARDS n when it can't be caught. examples/check/duel.lg
+  uses TOWARDS and DISTANCE now.
 - *Done 2026-12-18:* SORT, MAP, MAP.SE, FILTER, FIND, REDUCE in C.
 
 Speed (keep the 20% bar for risky changes, tests first):

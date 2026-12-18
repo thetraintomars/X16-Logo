@@ -1,0 +1,68 @@
+; LEAD n speed: the heading for a shot of SPEED to meet moving turtle n.
+; The first told turtle fires a shot that flies at SPEED steps a second
+; (relative to the shooter, as a torpedo launched with the ship's own
+; velocity plus SPEED ahead); turtle n keeps its present VELOCITY. LEAD
+; outputs the heading (0 to 360) that meets it: TOWARDS n when neither
+; moves, and TOWARDS n too when the shot can never catch it. Not in
+; UCBLogo.
+;
+; Where they meet: d is n's place from the shooter, v its velocity from
+; the shooter's, s the speed. After t seconds n is at d + v t, and the
+; shot is s t away, so |d + v t| = s t:
+;   (v.v - s^2) t^2 + 2 (d.v) t + d.d = 0
+; The earliest t > 0 that solves it gives the point to aim at.
+to lead :lead.n :lead.s
+if not number? :lead.n ~
+  [(throw "error (se "lead [doesn't like] (list :lead.n) [as input]))]
+if or :lead.n < 1 :lead.n > 32 ~
+  [(throw "error (se "lead [doesn't like] (list :lead.n) [as input]))]
+if not :lead.n = int :lead.n ~
+  [(throw "error (se "lead [doesn't like] (list :lead.n) [as input]))]
+if not number? :lead.s ~
+  [(throw "error (se "lead [doesn't like] (list :lead.s) [as input]))]
+if :lead.s <= 0 ~
+  [(throw "error (se "lead [doesn't like] (list :lead.s) [as input]))]
+localmake "lead.h towards :lead.n
+localmake "lead.me who
+if list? :lead.me [make "lead.me first :lead.me]
+localmake "lead.d (map "difference ask :lead.n [pos] ask :lead.me [pos])
+localmake "lead.v (map "difference ask :lead.n [velocity] ~
+                                   ask :lead.me [velocity])
+localmake "lead.t lead.time :lead.d :lead.v :lead.s
+if :lead.t < 0 [output :lead.h]
+localmake "lead.x (first :lead.d) + :lead.t * first :lead.v
+localmake "lead.y (last :lead.d) + :lead.t * last :lead.v
+if and :lead.x = 0 :lead.y = 0 [output :lead.h]
+localmake "lead.h 90 - (arctan :lead.x :lead.y)
+if :lead.h < 0 [make "lead.h :lead.h + 360]
+output :lead.h
+end
+
+to lead.time :lead.d :lead.v :lead.s
+; the earliest t > 0 with |d + v t| = s t, or -1 when there is none
+localmake "lead.a (lead.dot :lead.v :lead.v) - :lead.s * :lead.s
+localmake "lead.b 2 * lead.dot :lead.d :lead.v
+localmake "lead.c lead.dot :lead.d :lead.d
+if :lead.c = 0 [output 0]
+if (abs :lead.a) < 0.0001 [                 ; the shot is as fast as n
+  if :lead.b < 0 [output (- :lead.c) / :lead.b]
+  output -1]
+localmake "lead.disc :lead.b * :lead.b - 4 * :lead.a * :lead.c
+if :lead.disc < 0 [output -1]
+localmake "lead.r sqrt :lead.disc
+localmake "lead.t1 ((- :lead.b) - :lead.r) / (2 * :lead.a)
+localmake "lead.t2 ((- :lead.b) + :lead.r) / (2 * :lead.a)
+if :lead.t1 > :lead.t2 [output lead.first :lead.t2 :lead.t1]
+output lead.first :lead.t1 :lead.t2
+end
+
+to lead.first :lead.t1 :lead.t2
+; the smaller positive one of t1 <= t2, or -1
+if :lead.t1 > 0 [output :lead.t1]
+if :lead.t2 > 0 [output :lead.t2]
+output -1
+end
+
+to lead.dot :lead.p :lead.q
+output (first :lead.p) * (first :lead.q) + (last :lead.p) * (last :lead.q)
+end

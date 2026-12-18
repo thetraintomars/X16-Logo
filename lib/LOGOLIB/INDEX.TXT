@@ -34,6 +34,8 @@ filled
 FILLED colour instructions: runs the instructions, noting every place
 iseq
 ISEQ from to
+lead
+LEAD n speed: the heading for a shot of SPEED to meet moving turtle n.
 library
 LIBRARY: the names of the library's procedures, without loading them.
 load
