@@ -24,15 +24,7 @@
 
 static obj test_word(void) { return intern_cstr(BSTR(" test")); }
 
-/* TEST tf */
-obj p_test(void)
-{
-    obj v = truth_obj(arg_truth(0));
-    obj w = test_word();
-    eval_local(w);
-    node_set_a(word_bind(w), v);
-    return NOVALUE;
-}
+/* TEST itself: loops.c (its input may be a list to run) */
 
 /* Should IFTRUE / IFFALSE (the current primitive) run its list: does
    the last TEST agree? They share IF's evaluator code (prims/table.c);

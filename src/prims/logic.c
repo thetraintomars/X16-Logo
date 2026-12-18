@@ -111,23 +111,4 @@ obj p_emptyp(void)
     return w_false;
 }
 
-/* AND: TRUE if all its inputs (TRUE or FALSE, any number) are TRUE;
-   all are evaluated first, as in UCBLogo with word inputs */
-obj p_and(void)
-{
-    bool r = true;
-    for (uint8_t i = 0; i < pargc; ++i)
-        r = arg_truth(i) && r;
-    return truth_obj(r);
-}
-
-/* OR: TRUE if any input is TRUE (all evaluated first) */
-obj p_or(void)
-{
-    bool r = false;
-    for (uint8_t i = 0; i < pargc; ++i)
-        r = arg_truth(i) || r;
-    return truth_obj(r);
-}
-
-obj p_not(void) { return truth_obj(!arg_truth(0)); }
+/* AND OR NOT: loops.c (a list input is run as an expression) */

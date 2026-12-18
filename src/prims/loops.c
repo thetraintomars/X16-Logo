@@ -41,6 +41,7 @@
  *            MAP.SE FILTER FIND REDUCE (hof.c): f6 also the variant,
  *            f8 what they have collected
  *   SORT:    sort.c's fields (the merge's queue and runs); f1 the test
+ *   IF IFELSE AND OR NOT TEST with a list as a condition: cond.c
  *   ASK, EACH (Step 8c; several turtles): f1 the told turtles before
  *            (as WHO gives them; put back at the end, and by x_undo in
  *            unwind.c and drop_x in eval.c on THROW, errors, STOP and
@@ -95,7 +96,8 @@ enum {
     PH_ASK,            /* ASK: the list has run                         */
     PH_TURTLE_EACH,    /* EACH: one turtle has run the list (or starting) */
     PH_RESULT,         /* RUNRESULT: the list has run                   */
-};
+};   /* then PH_LOGIC, PH_LOGIC_IF (prims.h): cond.c's */
+_Static_assert(PH_RESULT < PH_LOGIC, "loop phases overlap cond.c's");
 
 static obj get(uint8_t i) { return sget(FIELD(i)); }
 static void put(uint8_t i, obj v) { sset(FIELD(i), v); }
@@ -225,7 +227,7 @@ static uint8_t finish(uint8_t ph)
     else if (ph == PH_EACH) {
         node_set_a(get(F4), get(F5));
         node_set_a(get(F0), get(F7));
-    } else if (ph >= PH_ASK)
+    } else if (ph >= PH_ASK && ph <= PH_RESULT)
         turtles_set(get(F1), false);   /* the told turtles as before */
     xp = stack_dec(get(XPREV));
     sp -= FRAME;
@@ -279,6 +281,9 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         finish(ph);
         loop_arg = v == NOVALUE ? NIL : cons(v, NIL);
         return LA_DONE;
+    case PH_LOGIC:
+    case PH_LOGIC_IF:
+        return cond_step(v);   /* cond.c (bank 18) */
     case PH_SORT:
         /* sort.c (another bank) merges, and asks for the test */
         a = sort_step(v);
@@ -349,14 +354,20 @@ done:
     return a;
 }
 
-/* Start loop `ctl` on pargs: push its frame and say what to do first. */
-BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
+/* push a loop frame for cur_prim (cond.c has a copy: another bank) */
+static void push_frame(void)
 {
     spush(stack_enc(xp));
     for (uint8_t i = 1; i < FRAME; ++i)
         spush(NIL);
     put(PRIM, mkfix(cur_prim));
     xp = sp - 1;   /* on the chain before anything can go wrong */
+}
+
+/* Start loop `ctl` on pargs: push its frame and say what to do first. */
+BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
+{
+    push_frame();
     switch (ctl) {
     case CTL_FOR: {
         obj c = pargs[0];

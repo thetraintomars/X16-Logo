@@ -226,8 +226,15 @@ RANDOM names the bad input, not its input list; numbers aren't variable
 names (`make 1 2`) or file names (`openwrite 1`); FOR, UNTIL, FOREACH
 and the higher-order primitives name themselves where UCBLogo's library
 names its helpers. Open (Tim to decide; NEXT.md): an unknown procedure
-is found when the line is read, not when it is reached; IF, IFELSE,
-TEST, AND, OR, NOT given a list; file messages.
+is found when the line is read, not when it is reached; file messages.
+
+**List conditions (2026-12-18, Tim):** as UCBLogo, IF IFELSE TEST AND
+OR NOT run a list input as an expression, and AND and OR stop at the
+first input that decides, words included (`and "false "x` is FALSE,
+not an error). prims/cond.c (bank 18); tests/conditions.lg gives
+UCBLogo's output. AND OR NOT TEST share IF's control code, so a plain
+`and :a :b` now costs a bank switch: a loop of AND, NOT and IF ran 7%
+slower on the X16 (2.09 -> 2.24 s for 1,000 rounds).
 
 ### EDIT (2026-12-11)
 

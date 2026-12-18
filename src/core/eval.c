@@ -509,6 +509,10 @@ static obj control(uint8_t ctl)
 
     case CTL_IF:
     case CTL_IFELSE: {
+        /* AND OR NOT TEST (bank byte 1-4), and IF or IFELSE whose
+           condition is a list to run: loops.c */
+        if (prims[cur_prim].bank || (pargc > 1 && is_list(pargs[0])))
+            return loop_do(cond_start());   /* prims/cond.c */
         bool c;
         if (pargc == 1) {
             /* IFTRUE / IFFALSE (IF needs 2 inputs): run the list if the

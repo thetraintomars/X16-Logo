@@ -1,0 +1,44 @@
+false
+and doesn't like x as input
+true
+false
+ran
+true
+true
+false
+true
+true
+true
+not doesn't like 5 as input
+and doesn't like 5 as input
+yes
+no
+if
+2
+3
+false
+true
+and doesn't like nothing as input
+1
+and doesn't like nothing as input
+f defined
+7
+true
+g defined
+1
+2
+h defined
+pos
+neg
+bad defined
+I don't know how to nosuch  in bad
+[if [nosuch] [print 1]]
+bad2 defined
+first doesn't like [] as input  in bad2
+[print and [first []] "true]
+[false true]
+false
+true
+[2 3]
+catch didn't output to print
+done

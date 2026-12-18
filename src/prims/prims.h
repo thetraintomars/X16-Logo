@@ -31,6 +31,14 @@ enum {
     LA_CALL    /* run procref loop_arg on pargs                 */
 };
 extern obj loop_arg;
+
+/* IF IFELSE AND OR NOT TEST whose condition is a list (prims/cond.c,
+   bank 18): cond_start from the evaluator, cond_step from loop_step in
+   these two phases (after loops.c's own) */
+#define PH_LOGIC    20
+#define PH_LOGIC_IF 21
+uint8_t cond_start(void);
+uint8_t cond_step(obj v);
 uint8_t loop_start(uint8_t ctl);   /* push the frame for loop ctl on pargs */
 uint8_t loop_step(obj v);          /* v: value of the work just done */
 /* MAP MAP.SE FILTER FIND REDUCE, FOREACH's variants (prims/hof.c, bank
@@ -151,9 +159,6 @@ obj p_numberp(void);
 obj p_wordp(void);
 obj p_listp(void);
 obj p_emptyp(void);
-obj p_and(void);
-obj p_or(void);
-obj p_not(void);
 
 obj p_first(void);
 obj p_butfirst(void);
@@ -248,7 +253,6 @@ obj p_fullscreen(void);
 obj p_readlist(void);
 obj p_readword(void);
 obj p_error(void);
-obj p_test(void);
 obj p_readchar(void);
 obj p_readchars(void);
 obj p_keyp(void);
