@@ -151,6 +151,9 @@ PRIM("print", p_print, 1, 0, REST)
 PRIM("pr", p_print, 1, 0, REST)
 PRIM("type", p_type, 1, 0, REST)
 PRIM("show", p_show, 1, 0, REST)
+/* .IMPLIEDSHOW "true: a value left over in a line typed at the prompt
+   is shown (as SHOW) instead of "You don't say what to do with" */
+PRIM(".impliedshow", p_impliedshow, 1, 1, 1)
 
 /* variables */
 PRIM("make", p_make, 2, 2, 2)

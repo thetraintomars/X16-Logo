@@ -1,0 +1,19 @@
+; .IMPLIEDSHOW: a value left over in a line typed at the prompt is shown
+3 + 4
+.impliedshow "true
+3 + 4
+3 4 [a b]
+"hi
+print 1 2
+run [5]
+make "x {a b}
+:x
+to f
+9
+end
+f
+run [6 7]
+repeat 2 [5]
+ignore 1
+.impliedshow "false
+8

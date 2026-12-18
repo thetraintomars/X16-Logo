@@ -574,3 +574,12 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
 - `SORT list` and `(SORT list test)`: not in UCBLogo. The default order
   is numbers, then words (case ignored, as BEFOREP), then lists, then
   arrays; stable.
+
+### .IMPLIEDSHOW (2026-12-18)
+
+- `.IMPLIEDSHOW "true` is ours (Tim's idea): at the prompt, each value
+  the typed line leaves over is shown as SHOW would, so `3 + 4` prints
+  7 and `3 4` prints 3 then 4, instead of UCBLogo's "You don't say what
+  to do with 7". Only the line typed at the prompt: a procedure's body,
+  RUN's list and REPEAT's still give the error. `.IMPLIEDSHOW "false`
+  (the start) turns it off.

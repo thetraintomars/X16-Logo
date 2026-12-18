@@ -39,6 +39,10 @@ extern obj loop_arg;
 #define PH_LOGIC_IF 21
 uint8_t cond_start(void);
 uint8_t cond_step(obj v);
+/* a value v left over in an instruction list (misc.c, far.c): "You
+   don't say what to do with v", or with .IMPLIEDSHOW on, in the line
+   typed at the prompt, shown */
+void dont_say(obj v);
 uint8_t loop_start(uint8_t ctl);   /* push the frame for loop ctl on pargs */
 uint8_t loop_step(obj v);          /* v: value of the work just done */
 /* MAP MAP.SE FILTER FIND REDUCE, FOREACH's variants (prims/hof.c, bank
@@ -205,6 +209,7 @@ obj p_mdsetitem(void);
 obj p_doteq(void);
 obj p_dotsetfirst(void);
 obj p_dotsetbf(void);
+obj p_impliedshow(void);
 obj p_firsts(void);
 obj p_butfirsts(void);
 

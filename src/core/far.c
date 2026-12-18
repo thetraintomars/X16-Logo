@@ -189,6 +189,8 @@ uint8_t cond_start_impl(void);
 uint8_t cond_step_impl(obj v);
 __attribute__((noinline)) uint8_t cond_start(void) { return FAR(BANK_SORT, cond_start_impl()); }
 __attribute__((noinline)) uint8_t cond_step(obj v) { return FAR(BANK_SORT, cond_step_impl(v)); }
+void dont_say_impl(obj v);
+__attribute__((noinline)) void dont_say(obj v) { FARV(BANK_PRIMS, dont_say_impl(v)); }
 
 /* CATCH, THROW, CATCH "ERROR, unwinding (core/unwind.c, bank 9) */
 void catch_start_impl(void);

@@ -1293,9 +1293,9 @@ read the folder instead (needs directory reading in the HAL).
 - [x] Editor cut/copy/paste (`make run`): F4 a line, F4 again for the
       next, move, F8; F6 twice and F8. Confirmed by Tim 2026-12-18
       (old keys; now F3 cut, F4 copy, F5 paste).
-- [ ] Editor keys in number order (2026-12-18): F1 Help, F2 Save, F3
+- [x] Editor keys in number order (2026-12-18): F1 Help, F2 Save, F3
       Cut, F4 Copy, F5 Paste, F6 Find, F7 Format, F8 Load, F10 Quit.
-      Check the status line and that F3/F4/F5 cut, copy and paste.
+      Check the status line and that F3/F4/F5 cut, copy and paste. Confirmed by Tim 2026-12-18.
 - [x] Home/End at the prompt and in the editor, Ctrl+A/Ctrl+E, Delete
       at the prompt. Confirmed by Tim 2026-12-11, once his Karabiner
       Home/End rule left x16emu out (docs/external/).

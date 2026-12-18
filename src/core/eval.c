@@ -845,8 +845,10 @@ static void machine(void)
             /* [rem][k]: k is popped; update rem in place and, if there is
                more to do, re-push k (its entry above sp is unchanged) */
             obj rem = sget(sp - 1);
-            if (val != NOVALUE && (rem != NIL || k == K_SEQ_STMT))
-                err_dont_say(val);
+            if (val != NOVALUE && (rem != NIL || k == K_SEQ_STMT)) {
+                dont_say(val);   /* returns if .IMPLIEDSHOW showed it */
+                val = NOVALUE;
+            }
             if (ev_any && val == NOVALUE) {
                 obj h = when_due();
                 if (h != NIL) {

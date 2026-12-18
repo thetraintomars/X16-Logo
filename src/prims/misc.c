@@ -5,11 +5,13 @@
 #endif
 
 #include "core/error.h"
+#include "core/bank.h"
 #include "core/eval.h"
 #include "core/heap.h"
 #include "core/number.h"
 #include "core/printer.h"
 #include "core/repl.h"
+#include "core/stack.h"
 #include "core/word.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
@@ -31,6 +33,33 @@ static obj output(bool brackets, bool spaces, bool newline)
 obj p_print(void) { return output(false, true, true); }
 obj p_show(void) { return output(true, true, true); }
 obj p_type(void) { return output(false, false, false); }
+
+/* .IMPLIEDSHOW tf: at the prompt, show a value the line leaves over
+   (each one, as a Haskell prompt does) instead of the error. The
+   evaluator calls dont_say for every value left over. */
+static bool implied;
+
+obj p_impliedshow(void)
+{
+    /* not arg_truth (table.c): a second caller would keep it out of
+       line in resident RAM */
+    obj c = is_word(pargs[0]) ? word_canon(pargs[0]) : NIL;
+    if (c != w_true && c != w_false)
+        err_bad_input(pargs[0]);
+    implied = c == w_true;
+    return NOVALUE;
+}
+
+BANKED_ENTRY void dont_say_impl(obj v)
+{
+    /* sp == 2: the evaluator is at the line typed at the prompt
+       (eval_line's [K_DONE][rest] at 0 and 1, its K_SEQ_STMT taken
+       off); a procedure, RUN or loop would have frames above */
+    if (sp != 2 || !implied)
+        err_dont_say(v);
+    print_obj(v, true, con_putc);
+    con_putc('\n');
+}
 
 /* ---- variables ------------------------------------------------------- */
 
