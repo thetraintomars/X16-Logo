@@ -1,0 +1,33 @@
+; BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT RERANDOM GC ARITY ERF
+; (as UCBLogo 6.2.5: 32-bit integers)
+show (list bitand 12 10 bitor 12 10 bitxor 12 10 bitnot 5)
+show (list (bitand) (bitor) (bitxor) (bitand 7) (bitor 1 2 4 8))
+show (list bitand -1 255 bitxor 65535 -1 bitand 65535 -1)
+show (list ashift 1 10 ashift -8 -1 ashift -8 -2)
+show (list lshift 1 10 lshift -1 -1 lshift -8 -28 lshift 255 -4)
+; ours are 32-bit throughout (UCBLogo 6.2.5 widens some shifts to 64 bits)
+show (list ashift 1 31 ashift 1 40 ashift -1 -40 lshift -1 -40)
+bitand 6.0 3
+bitor "x 1
+make "a (list random 1000 random 1000 random 1000)
+rerandom
+make "b (list random 1000 random 1000 random 1000)
+rerandom
+show equalp :b (list random 1000 random 1000 random 1000)
+(rerandom 42)
+make "c (list random 1000 random 1000 random 1000)
+(rerandom 42)
+show equalp :c (list random 1000 random 1000 random 1000)
+gc
+(gc 1)
+show (list arity "fd arity "print arity "bitand arity "random arity "arity)
+to opt :a [:b 2] [:c]
+end
+to plain :x :y
+end
+show (list arity "opt arity "plain)
+arity "nosuchproc
+arity [fd]
+; (UCBLogo 6.2.5's ERF outputs nothing)
+show (list erf 0 erf 0.5 erf 1 erf -1 erf 3)
+print "done

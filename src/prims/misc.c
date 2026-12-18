@@ -9,6 +9,7 @@
 #include "core/eval.h"
 #include "core/heap.h"
 #include "core/number.h"
+#include "core/parse.h"
 #include "core/printer.h"
 #include "core/repl.h"
 #include "core/stack.h"
@@ -159,4 +160,27 @@ obj p_more(void)
         screen_set(SCREEN_TEXT);
     con_more_start();
     return NOVALUE;
+}
+
+/* GC, (GC anything): collect garbage now (UCBLogo's input asks for a
+   full collection; ours always is one) */
+obj p_gc(void)
+{
+    gc_collect();
+    return NOVALUE;
+}
+
+/* ARITY name: [min default max] inputs of a procedure, max -1 if
+   unlimited (UCBLogo) */
+obj p_arity(void)
+{
+    obj w = pargs[0];
+    if (!is_word(w) || num_is_number_obj(w))
+        err_bad_input(w);
+    obj p = word_proc(w);
+    if (p == NIL)
+        err_dont_know(w);
+    uint8_t d, lo, hi;
+    procref_arity(p, &d, &lo, &hi);
+    return cons(mkfix(lo), cons(mkfix(d), cons(mkfix(hi == REST ? -1 : hi), NIL)));
 }

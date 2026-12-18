@@ -107,8 +107,8 @@ end
 
 | Topic | Commands and operations |
 |---|---|
-| Arithmetic | `+ - * /` `SUM DIFFERENCE PRODUCT QUOTIENT MINUS REMAINDER MODULO ABS INT ROUND SQRT POWER RANDOM` (`(RANDOM start end)` too) |
-| Maths | `SIN COS ARCTAN` (degrees; `(ARCTAN x y)`), `RADSIN RADCOS RADARCTAN EXP LN LOG10 FORM` |
+| Arithmetic | `+ - * /` `SUM DIFFERENCE PRODUCT QUOTIENT MINUS REMAINDER MODULO ABS INT ROUND SQRT POWER RANDOM` (`(RANDOM start end)` too), `RERANDOM` (`(RERANDOM seed)`: the same numbers again); bits of 32-bit integers: `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT` (a negative shift goes right) |
+| Maths | `SIN COS ARCTAN` (degrees; `(ARCTAN x y)`), `RADSIN RADCOS RADARCTAN EXP LN LOG10 ERF FORM` |
 | Comparison, logic | `= <> < > <= >=` `EQUALP NOTEQUALP LESSP GREATERP LESSEQUALP GREATEREQUALP NUMBERP WORDP LISTP EMPTYP MEMBERP SUBSTRINGP BEFOREP AND OR NOT`; as in UCBLogo, a condition of `AND OR NOT IF IFELSE TEST` may be a list, run only when needed: `and [:x > 0] [1 / :x > 2]` |
 | Words and lists | `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE WORD COUNT ITEM FIRSTS BUTFIRSTS/BFS MEMBER ASCII CHAR UPPERCASE LOWERCASE REVERSE GENSYM QUOTED` |
 | Arrays | `{a b c}` `{a b}@0` `ARRAY MDARRAY LISTTOARRAY ARRAYTOLIST ARRAYP SETITEM MDITEM MDSETITEM .SETITEM .EQ .SETFIRST .SETBF` (up to 59,049 members); `FIRST` of an array outputs its origin, as in UCBLogo |
@@ -122,13 +122,13 @@ end
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW`; `.IMPLIEDSHOW "true` (ours) shows each value a line typed at the prompt leaves over, as a Haskell prompt does, instead of "You don't say what to do with" (inside procedures and RUN it is still an error); `READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?`; `CLEARTEXT/CT` clears the text, `CURSOR` and `SETCURSOR [column row]` read and move the text cursor (from the top left of the text: the whole screen, or the strip under the graphics) |
 | Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?`; `PLAY [t120 o4 l8 c d e f g2]` (YM2151 FM, X16 BASIC `FMPLAY` notation, waits until the tune ends), `INSTRUMENT n` (ROM patch 0-162, as `FMINST`) |
-| Workspace | `PO/PRINTOUT POALL POPS PONS POPLS POT POTS` (procedures as typed, comments included), `TEXT DEFINE COPYDEF`, `ERASE/ER ERALL ERPS ERNS ERPLS ERN ERPL`, `PROCEDURES NAMES PLISTS CONTENTS`, `PRIMITIVES` (every built-in name, sorted), `PROCEDUREP PRIMITIVEP DEFINEDP` (and `?` forms) |
+| Workspace | `PO/PRINTOUT POALL POPS PONS POPLS POT POTS` (procedures as typed, comments included), `TEXT DEFINE COPYDEF`, `ERASE/ER ERALL ERPS ERNS ERPLS ERN ERPL`, `PROCEDURES NAMES PLISTS CONTENTS`, `PRIMITIVES` (every built-in name, sorted), `PROCEDUREP PRIMITIVEP DEFINEDP` (and `?` forms), `ARITY name` (`[min default max]`, max -1 if unlimited) |
 | Editor | `EDIT name` (or a list, or a contents list) `ED EDALL EDPS EDNS EDPLS EDN EDPL`: an 80×60 full-screen editor; arrows, Home/End (or Ctrl+A/Ctrl+E), PgUp/PgDn, Backspace/Del, Tab; **F2** saves the changes (and runs any instructions), **F10**, **Esc** or **STOP** quit without saving; **F3** cuts the cursor's line, **F4** copies it, **F5** pastes above the cursor's line (F3 or F4 again at once takes the next line too); F1 Help, F6 Find, F7 Format, F8 Load are planned; `(EDIT)` edits the same again |
 | Paging | `MORE` before anything long pages its output: `more print primitives`, `more poall`, `more dir`. At `-- more --`, Space shows a page more, Return a line more, STOP (or Esc, Q) stops |
 | Prompt | Up and Down bring back the last 20 lines typed; Left/Right, Home/End (or Ctrl+A/Ctrl+E), Backspace and Delete edit the line |
 | Disk | `DIR` prints the folders (ending in `/`) and files; `FILES` and `DIRS` output them as sorted lists; each takes an optional pattern with `*` and `?`, case ignored, maybe in a folder: `(dir "*.lg)`, `(files "LOGOLIB/ARC*)`. `FILTER` narrows further: `filter [memberp "test ?] files` |
 | Files | `SAVE "name` (everything `POALL` prints; says `x saved` for each procedure), `LOAD "name` (defines its procedures, saying `x defined`, runs its instructions, then `STARTUP`); `(SAVE "name "quiet)`, `(LOAD "name "quiet)` say nothing; streams `OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER WRITER ALLOPEN EOFP/EOF?` (up to 6 files open; `READLIST READWORD READCHAR READCHARS KEYP` read the `SETREAD` file, `PRINT TYPE SHOW PO` write to the `SETWRITE` file) |
-| Memory | `RECYCLE NODES` |
+| Memory | `RECYCLE GC NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 
 **The Logo library** is loaded the first time a program uses one of its
@@ -136,8 +136,10 @@ procedures (from `LOGOLIB/` next to `LOGO.PRG`; it costs nothing until
 then): `CROSSMAP CASCADE.2 TRANSFER REMOVE REMDUP COMBINE PICK
 ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, and (ours)
 `ARCSIN ARCCOS` (degrees, like `SIN` and `COS`), `LEAD n speed` (the
-heading for a shot of that speed to meet moving turtle `n`), and
-`LIBRARY`, which
+heading for a shot of that speed to meet moving turtle `n`),
+`TIMEIT list` and `(TIMEIT list times)` (runs the instructions and
+prints the seconds they took, and the time each on average: time two
+ways of doing something with the same count), and `LIBRARY`, which
 lists the library's procedures without loading them.
 
 [examples/](examples/) has Graham Hutton's minimax tic-tac-toe (from

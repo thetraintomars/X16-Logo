@@ -229,8 +229,8 @@ obj p_sqrt(void)
 }
 
 /* RANDOM's generator: xorshift32 (Marsaglia), small and fast on the
-   6502; the same sequence every run (no RERANDOM yet) */
-static uint32_t rng_state = 0x2545F491u;
+   6502; the same sequence every run, or after RERANDOM */
+uint32_t rng_state = 0x2545F491u;   /* RERANDOM (bits.c) too */
 
 /* RANDOM n: an integer from 0 to n-1; (RANDOM start end) one from start
    to end (x % n: very slightly uneven for large n) */
@@ -254,3 +254,4 @@ obj p_random(void)
     rng_state = x;
     return num_from_i32(base + (int32_t)(x % (uint32_t)n));
 }
+

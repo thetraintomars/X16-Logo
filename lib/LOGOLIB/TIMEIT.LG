@@ -1,0 +1,16 @@
+; TIMEIT instructions, (TIMEIT instructions times)
+; Runs the instructions (TIMES times: default 1) and prints how long that
+; took, in seconds, and each time on average. To compare two ways of
+; doing something, time both with the same TIMES. TIMER counts 60ths of
+; a second, so use a TIMES that takes a second or more.
+;   (timeit [ignore sqrt 2] 1000)
+
+to timeit :timeit.list [:timeit.times 1]
+localmake "timeit.start timer
+run (list "repeat :timeit.times :timeit.list)   ; the list is the body: no RUN each time
+localmake "timeit.secs timer - :timeit.start
+type (round :timeit.secs * 100) / 100
+type "| seconds|
+if :timeit.times > 1 [type (word "|, | (round 100000 * :timeit.secs / :timeit.times) / 100 "| ms each|)]
+print "
+end

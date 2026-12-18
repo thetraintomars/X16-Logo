@@ -1,4 +1,4 @@
-/* table.c — names and input counts of all primitives (resident). */
+/* table.c — the primitives' functions, banks and default inputs (resident). */
 #include "prims/prims.h"
 #include "prims/names.h"
 #include "core/bank.h"
@@ -11,35 +11,35 @@
 
 /* The entries are in prims.def. MATH: functions in arith.c
    (BANK_ARITH); PRIM: data/logic/misc (BANK_PRIMS); CTRL: handled by
-   the evaluator itself. The name itself is in bank BANK_NAMES; the
-   table holds its offset there (names.h). */
-#define MATH(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_ARITH},
-#define PRIM(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_PRIMS},
-#define CTRL(n, c, d, lo, hi) {PN_OFFSET, 0, d, lo, hi, c, 0},
+   the evaluator itself. The name, its offset and the minimum and
+   maximum inputs are in bank BANK_NAMES (names.c prim_infos). */
+#define MATH(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_ARITH},
+#define PRIM(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_PRIMS},
+#define CTRL(n, c, d, lo, hi) {0, d, c, 0},
 /* CTRLV: a variant of its control primitive, marked by bank 1
    (RUNRESULT is ASK's: prims/loops.c) */
-#define CTRLV(n, c, d, lo, hi) {PN_OFFSET, 0, d, lo, hi, c, 1},
+#define CTRLV(n, c, d, lo, hi) {0, d, c, 1},
 /* CTRLK: variant k of its control primitive (MAP ... are FOREACH's:
    prims/hof.c) */
-#define CTRLK(n, c, d, lo, hi, k) {PN_OFFSET, 0, d, lo, hi, c, k},
-#define TURT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE},
-#define DAT2(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_DATA2},
-#define LOOP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_LOOPS},
-#define REPL(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_REPL},
-#define TST(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TEST},
-#define FLT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_MATHS},
-#define SND(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_SOUND},
-#define G2(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_GRAPHICS2},   /* fill.c */
-#define B10(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_MATHS},   /* streams.c */
-#define WSP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_WORKSPACE},
+#define CTRLK(n, c, d, lo, hi, k) {0, d, c, k},
+#define TURT(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_TURTLE},
+#define DAT2(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_DATA2},
+#define LOOP(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_LOOPS},
+#define REPL(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_REPL},
+#define TST(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_TEST},
+#define FLT(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_MATHS},
+#define SND(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_SOUND},
+#define G2(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_GRAPHICS2},   /* fill.c */
+#define B10(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_MATHS},   /* streams.c */
+#define WSP(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_WORKSPACE},
 /* TRT: a turtle primitive run once per told turtle (far.c turtle_each) */
-#define TRT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE_EACH},
+#define TRT(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_TURTLE_EACH},
 /* W17: a primitive in BANK_WHEN (services/when.c) */
-#define W17(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_PRIM_17},
+#define W17(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_PRIM_17},
 /* MOT: a per-turtle primitive in BANK_MOTION (services/motion.c) */
-#define MOT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_MOTION_EACH},
-#define B14(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLES},   /* tell.c */
-#define INP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_INPUT},     /* input.c */
+#define MOT(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_MOTION_EACH},
+#define B14(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_TURTLES},   /* tell.c */
+#define INP(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_INPUT},     /* input.c */
 
 const struct prim prims[] = {
 #include "prims/prims.def"
@@ -65,7 +65,7 @@ const char *prim_name(uint16_t i)
     uint8_t saved = mem_bank_get();
     mem_bank_set(BANK_NAMES);
 #endif
-    const char *s = (const char *)&prim_names + prims[i].name;
+    const char *s = (const char *)&prim_names + prim_infos[i].name;
     uint8_t k = 0;
     while ((name[k] = s[k]) != 0)
         ++k;
@@ -82,10 +82,17 @@ const char *prim_name(uint16_t i)
 __attribute__((noinline)) void procref_arity(obj p, uint8_t *dflt, uint8_t *min, uint8_t *max)
 {
     if (IS_FIX(p)) {
-        const struct prim *pr = &prims[fixval(p)];
-        *dflt = pr->dflt;
-        *min = pr->min;
-        *max = pr->max;
+        uint16_t i = (uint16_t)fixval(p);
+        *dflt = prims[i].dflt;
+#if defined(HAL_X16)
+        uint8_t saved = mem_bank_get();
+        mem_bank_set(BANK_NAMES);
+#endif
+        *min = prim_infos[i].min;
+        *max = prim_infos[i].max;
+#if defined(HAL_X16)
+        mem_bank_set(saved);
+#endif
         return;
     }
     uint8_t e = node_extra(p);

@@ -52,7 +52,7 @@
 #define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
 #define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL */
 #define BANK_SETUP 13   /* start-up after the banks load (core/setup.c) */
-#define BANK_NAMES 14   /* the primitives' names (prims/names.c); and: */
+#define BANK_NAMES 19   /* the primitives' names and input limits (prims/names.c) */
 #define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state */
 #define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */

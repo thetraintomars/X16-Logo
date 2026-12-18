@@ -52,5 +52,7 @@ remove
 REMOVE thing data
 rseq
 RSEQ from to count
+timeit
+TIMEIT instructions, (TIMEIT instructions times)
 transfer
 TRANSFER endtest template inbasket

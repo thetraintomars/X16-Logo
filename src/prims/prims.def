@@ -55,6 +55,14 @@ FLT("exp", p_exp, 1, 1, 1)
 FLT("ln", p_ln, 1, 1, 1)
 FLT("log10", p_log10, 1, 1, 1)
 MATH("form", p_form, 3, 3, 3)
+REPL("bitand", p_bitand, 2, 0, REST)
+REPL("bitor", p_bitor, 2, 0, REST)
+REPL("bitxor", p_bitxor, 2, 0, REST)
+REPL("bitnot", p_bitnot, 1, 1, 1)
+REPL("ashift", p_ashift, 2, 2, 2)
+REPL("lshift", p_lshift, 2, 2, 2)
+REPL("rerandom", p_rerandom, 0, 0, 1)
+FLT("erf", p_erf, 1, 1, 1)
 
 /* predicates and logic */
 PRIM("equal?", p_equalp, 2, 2, 2)
@@ -358,6 +366,8 @@ B10("eof?", p_eofp, 0, 0, 0)
 LOOP("buried?", p_buriedp, 1, 1, 1)
 PRIM("recycle", p_recycle, 0, 0, 0)
 PRIM("nodes", p_nodes, 0, 0, 0)
+PRIM("gc", p_gc, 0, 0, 1)
+PRIM("arity", p_arity, 1, 1, 1)
 
 /* several turtles (prims/tell.c, bank 14) */
 B14("tell", p_tell, 1, 1, 1)

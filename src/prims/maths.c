@@ -290,3 +290,17 @@ obj p_power(void)
     }
     return num_make(&acc);
 }
+
+/* ERF x: the error function, by Abramowitz and Stegun 7.1.26 (error
+   below 1.5e-7, about a float's precision): for x >= 0,
+   erf x = 1 - t (a1 + a2 t + ... + a5 t^4) e^-(x^2), t = 1 / (1 + p x) */
+static const float erf_c[] = {0.254829592f, -0.284496736f, 1.421413741f, -1.453152027f,
+                              1.061405429f};
+obj p_erf(void)
+{
+    float x = arg_float(0), a = x < 0 ? -x : x;
+    bool ok;
+    float t = 1 / (1 + 0.3275911f * a);
+    float r = 1 - t * poly(t, erf_c, 5) * maths_exp(-a * a, &ok);
+    return out(x < 0 ? -r : r);
+}

@@ -1,8 +1,8 @@
 /* names.h — where each primitive's name sits in prim_names.
  *
  * The names live in code bank BANK_NAMES (names.c), out of resident
- * RAM; prims[] (table.c, resident) keeps only each name's offset in
- * prim_names. Both come from prims/prims.def, so they can't disagree:
+ * RAM, with prim_infos[]: each name's offset in prim_names and the
+ * minimum and maximum inputs (prims[], resident, has the rest). Both come from prims/prims.def, so they can't disagree:
  * struct prim_name_layout has one char array per entry, sized to fit
  * its name and called n_<line> after the entry's line in prims.def,
  * and offsetof() of that member is the offset, known at compile time
@@ -19,12 +19,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "prims/prims.h"   /* struct prim_info */
+
 #define PN_CAT2(a, b) a##b
 #define PN_CAT(a, b)  PN_CAT2(a, b)
 /* the member for the prims.def entry being expanded (its line number) */
 #define PN_MEMBER     PN_CAT(n_, __LINE__)
 
-#define PN_ITEM(n) char PN_MEMBER[sizeof n];
+#define PN_ITEM(n, lo, hi) char PN_MEMBER[sizeof n];
 struct prim_name_layout {
 #include "prims/names_kinds.inc"
 #include "prims/prims.def"
@@ -38,6 +40,10 @@ struct prim_name_layout {
 /* the names, "sum\0difference\0..." in table order (names.c, bank
    BANK_NAMES on the X16: map that bank before reading) */
 extern const struct prim_name_layout prim_names;
+
+/* each primitive's name offset and minimum and maximum inputs, in table
+   order (names.c, the same bank; struct prim_info in prims.h) */
+extern const struct prim_info prim_infos[];
 
 /* longest name, not counting its 0 (names.c checks every entry) */
 #define PRIM_NAME_MAX 15

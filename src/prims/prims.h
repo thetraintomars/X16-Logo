@@ -68,17 +68,23 @@ obj template_setup(bool is_apply);   /* procref to run on pargs */
 
 typedef obj (*prim_fn)(void);   /* inputs in pargs[0..pargc-1] */
 
+/* What a call needs, resident (table.c). The name and the minimum and
+   maximum inputs are in prim_infos (names.c, bank BANK_NAMES): 4 bytes
+   a primitive of resident RAM instead of 8. */
 struct prim {
-    uint16_t name;      /* offset in prim_names (bank BANK_NAMES, names.h) */
     prim_fn fn;
-    uint8_t dflt, min, max;
+    uint8_t dflt;       /* default number of inputs */
     uint8_t ctl : 4;    /* CTL_* */
     uint8_t bank : 4;   /* code bank holding fn (see core/bank.h) */
 };
 #if defined(HAL_X16)
-/* 8 bytes, so indexing the table is a shift (the evaluator does it per call) */
-_Static_assert(sizeof(struct prim) == 8, "struct prim should be 8 bytes");
+/* 4 bytes, so indexing the table is a shift (the evaluator does it per call) */
+_Static_assert(sizeof(struct prim) == 4, "struct prim should be 4 bytes");
 #endif
+struct prim_info {
+    uint16_t name;      /* offset in prim_names (names.h) */
+    uint8_t min, max;
+};
 
 /* call a primitive's function in its code bank (far.c) */
 obj prim_call(const struct prim *p);
@@ -379,5 +385,15 @@ obj p_instrument(void);
 obj p_bye(void);
 obj p_recycle(void);
 obj p_nodes(void);
+obj p_gc(void);
+obj p_arity(void);
+obj p_bitand(void);
+obj p_bitor(void);
+obj p_bitxor(void);
+obj p_bitnot(void);
+obj p_ashift(void);
+obj p_lshift(void);
+obj p_rerandom(void);
+obj p_erf(void);
 
 #endif

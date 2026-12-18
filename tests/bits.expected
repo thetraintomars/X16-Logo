@@ -1,0 +1,18 @@
+[8 14 6 -6]
+[-1 0 0 7 15]
+[255 -65536 65535]
+[1024 -4 -2]
+[1024 2147483647 15 15]
+[-2147483648 0 -1 0]
+bitand doesn't like 6 as input
+bitor doesn't like x as input
+true
+true
+[[1 1 1] [0 1 -1] [0 2 -1] [1 1 2] [1 1 1]]
+opt defined
+plain defined
+[[1 1 -1] [2 2 2]]
+I don't know how to nosuchproc
+arity doesn't like [fd] as input
+[0 0.5205 0.842701 -0.842701 0.999978]
+done

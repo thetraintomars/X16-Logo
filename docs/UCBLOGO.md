@@ -595,3 +595,21 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   that outputs nothing: "[print ?] didn't output to cascade", as MAP
   says it; UCBLogo names its helpers ("apply didn't output to fput in
   cascade.eval"). About 27 ms a round before, 2.4 ms now.
+
+### Bits, RERANDOM, GC, ARITY, ERF; TIMEIT (2026-12-18)
+
+- `BITAND BITOR BITXOR` (any number of inputs; none: -1, 0, 0),
+  `BITNOT ASHIFT LSHIFT` as UCBLogo on 32-bit integers; a number with a
+  decimal point is refused even when whole, as there. Difference: 6.2.5
+  widens some shifts to 64 bits (`ashift 1 31` is 2147483648 there,
+  -2147483648 here; shifts of 32 or more give 0 or -1 here).
+- `RERANDOM`, `(RERANDOM seed)`: RANDOM's sequence restarts (the same for
+  the same seed). Ours starts with the same sequence every run anyway.
+- `GC`, `(GC x)`: a collection now (ours always collects everything).
+- `ARITY name`: `[min default max]`, -1 for no maximum.
+- `ERF`: Abramowitz and Stegun 7.1.26 (error below 1.5e-7). 6.2.5's ERF
+  outputs nothing ("erf didn't output to ...").
+- `TIMEIT` (library, ours): `(timeit [instructions] times)` runs them as
+  the body of one REPEAT and prints the seconds and the time each.
+- tests/bits.lg. New commands go in the library where they can: each
+  primitive costs 8 bytes of resident RAM (its table entry).

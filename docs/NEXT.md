@@ -85,6 +85,24 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
     1,585 -> 1,413; the deepest test uses 880).
   - Profiles vary by ~100-200 instructions a round in ROM (KERNAL
     interrupt time): compare without the ROM line.
+- *Back to the list: arrays audited* (tests/arrays.lg: every primitive
+  taking an array, origins 0 and 5, as UCBLogo) and *missing UCBLogo
+  commands* listed in three groups (small, bigger, not for the X16);
+  Tim: group 1 first.
+- *Primitive table split* (resident RAM ran out: libindex.lg's C stack
+  use left 252 bytes spare, under the 256 the emulator test wants):
+  prims[] (resident) keeps fn, dflt, ctl and bank, 4 bytes; the name
+  offset and min/max are prim_infos[] (names.c) with the names, both
+  moved from bank 14 to bank 19 (BANK_NAMES). C stack room 1,303 ->
+  2,652. procref_arity maps bank 19 for min/max (the parser's use);
+  calls don't read prim_infos.
+- *Group 1, first part:* BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT
+  RERANDOM (bits.c, bank 7: bank 2 was full), ERF (maths.c), GC ARITY
+  (misc.c), TIMEIT (library: times a list as one REPEAT's body; Tim
+  asked for a way to time two ideas). tests/bits.lg; UCBLOGO.md.
+  Plan for the rest: library procedures where possible (no resident
+  cost); C for pen modes, background, palette, CASE/COND, ERASEFILE,
+  PARSE, RUNPARSE, READRAWLINE.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures
