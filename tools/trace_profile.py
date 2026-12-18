@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""trace_profile.py SYMS TRACE [--lines DISASM] > counts.json
+"""trace_profile.py SYMS TRACE [--lines INFO LINE] > counts.json
 
 Reads an x16emu -trace log and counts executed instructions per function
-(or per source line with --lines and a `llvm-objdump -d -l` listing),
+(or per source line with --lines and llvm-dwarfdump's --debug-info and
+--debug-line output, of a build with -g),
 only between the @@BEGIN@@ and @@END@@ markers that the LOGO_TEST_FILE
 build prints. SYMS is "addr name section" per line (see emu_profile.sh).
 Banked code is reported as bN:function. Writes a JSON object; exits
@@ -16,29 +17,106 @@ def load_syms(path):
     for line in open(path):
         a, n, sec = line.split()
         a = int(a, 16)
-        (bk[int(sec[5])] if sec.startswith(".bank") else lo).append((a, n))
+        # ".bank12" (or ".bank12.text...") is bank 12, not 1
+        b = re.match(r"\.bank(\d+)", sec)
+        (bk[int(b.group(1))] if b else lo).append((a, n))
     lo.sort()
     for b in bk:
         bk[b].sort()
     return lo, bk
 
 
-def load_lines(path):
-    m, cur = {}, None
-    for line in open(path):
-        h = re.match(r"^; (.+):(\d+)$", line.rstrip())
-        if h:
-            cur = h.group(1).split("/")[-1] + ":" + h.group(2)
+def load_lines(info_path, line_path, lo, bk):
+    """A lookup (bank or None, pc) -> "file.c:line", from llvm-dwarfdump's
+    --debug-info and --debug-line output. Every code bank sits at
+    $A000-$BFFF, so an address alone is ambiguous (llvm-objdump -l mixes
+    banks up): each line-table sequence is one function, and the
+    compile unit's subprogram starting at the sequence's address names
+    it; the symbol table says which bank has that function there."""
+    # compile units: line-table offset -> {low_pc: name}
+    subs, cur, stmt, low = {}, {}, None, None
+    for line in open(info_path, errors="replace"):
+        if "DW_TAG_compile_unit" in line:
+            cur, stmt, low = {}, None, None
             continue
-        a = re.match(r"^\s+([0-9a-f]+):", line)
-        if a and cur:
-            m[int(a.group(1), 16)] = cur
-    return m
+        m = re.search(r"DW_AT_stmt_list\s*\((0x[0-9a-f]+)\)", line)
+        if m:
+            stmt = int(m.group(1), 16)
+            subs[stmt] = cur
+            continue
+        m = re.search(r"DW_AT_low_pc\s*\((0x[0-9a-f]+)\)", line)
+        if m:
+            low = int(m.group(1), 16)
+            continue
+        m = re.search(r'DW_AT_name\s*\("([^"]+)"\)', line)
+        if m and low is not None:
+            cur.setdefault(low, m.group(1))
+            low = None
+        elif "DW_TAG_" in line:
+            low = None
+    # functions by (address, name without LTO's .N suffix) -> bank
+    where = collections.defaultdict(list)
+    for a, n in lo:
+        where[(a, re.sub(r"\.\d+$", "", n))].append(None)
+    for b, L in bk.items():
+        for a, n in L:
+            where[(a, re.sub(r"\.\d+$", "", n))].append(b)
+    rows = collections.defaultdict(list)   # bank -> [(addr, "file:line")]
+    files, table, seq = {}, None, []
+
+    def end_seq():
+        if not seq:
+            return
+        a0 = seq[0][0]
+        name = subs.get(table, {}).get(a0)
+        banks = where.get((a0, name), []) if name else []
+        if a0 < 0xA000:
+            bank = None
+        elif banks:
+            bank = banks[0]
+        else:
+            seq.clear()
+            return   # can't tell which bank: leave it out
+        rows[bank].extend(seq)
+        seq.clear()
+
+    for line in open(line_path, errors="replace"):
+        m = re.match(r"^debug_line\[(0x[0-9a-f]+)\]", line)
+        if m:
+            end_seq()
+            table, files = int(m.group(1), 16), {}
+            continue
+        m = re.match(r"^file_names\[\s*(\d+)\]:", line)
+        if m:
+            fi = int(m.group(1))
+            continue
+        m = re.match(r'^\s+name: "([^"]+)"', line)
+        if m:
+            files[fi] = m.group(1).split("/")[-1]
+            continue
+        m = re.match(r"^0x([0-9a-f]+)\s+(\d+)\s+\d+\s+(\d+)", line)
+        if m:
+            a, ln, f = int(m.group(1), 16), int(m.group(2)), int(m.group(3))
+            seq.append((a, f"{files.get(f, '?')}:{ln}"))
+            if "end_sequence" in line:
+                seq.pop()
+                end_seq()
+    end_seq()
+    for b in rows:
+        rows[b].sort()
+    keys = {b: [a for a, _ in r] for b, r in rows.items()}
+
+    def lookup(bank, pc):
+        k = bisect.bisect_right(keys.get(bank, []), pc) - 1
+        return rows[bank][k][1] if k >= 0 else "?"
+    return lookup
 
 
 def main():
     lo, bk = load_syms(sys.argv[1])
-    lines = load_lines(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[3] == "--lines" else None
+    lines = None
+    if len(sys.argv) > 5 and sys.argv[3] == "--lines":
+        lines = load_lines(sys.argv[4], sys.argv[5], lo, bk)
     la = [a for a, _ in lo]
     ba = {b: [a for a, _ in L] for b, L in bk.items()}
     cnt = collections.Counter()
@@ -64,12 +142,15 @@ def main():
             continue
         pc = int(line[i + 3:i + 7], 16)
         if 0x801 <= pc < 0xA000:
-            name = lines.get(pc, "?") if lines else lo[bisect.bisect_right(la, pc) - 1][1]
+            name = lines(None, pc) if lines else lo[bisect.bisect_right(la, pc) - 1][1]
         elif pc < 0xC000:
             bs = line[i - 2:i]
             b = int(bs, 16) if bs != "--" else -1
             k = bisect.bisect_right(ba.get(b, []), pc) - 1
-            name = f"b{b}:" + (bk[b][k][1] if k >= 0 else "?")
+            if lines:
+                name = f"b{b}:" + lines(b, pc)
+            else:
+                name = f"b{b}:" + (bk[b][k][1] if k >= 0 else "?")
         else:
             name = "ROM"
         cnt[name] += 1

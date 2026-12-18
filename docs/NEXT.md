@@ -24,10 +24,15 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   his MAKE.ASCII, which builds the 52-letter array again for every word
   (16 s of the 22), and SE copying the growing list each round (time
   grows with the square of the length).
-- *tools/emu_profile.sh is broken*: the traces count only ~130k
-  instructions and B minus A comes out near zero; its BEGIN/END
-  detection or the -trace output has changed. Also trace_profile.py
-  reads banks 10-19 as bank 1 (sec[5]). Fix before the evaluator work.
+- *tools/emu_profile.sh fixed* (Tim: so we know what to optimise): it
+  didn't copy LOGOLIB, so any program using the library stopped at
+  once and B minus A came out near zero; trace_profile.py read banks
+  10-19 as bank 1; per-line results took objdump -l's line info, which
+  mixes up the banks (all at $A000): now from llvm-dwarfdump, each
+  line-table sequence matched to its bank by function name and address.
+  Checked: REVERSE 156 instructions a cell (node_new 70, car/cdr 24
+  each, words.c:142 14); a CASCADE round [?] ~4,500 (machine and
+  sraw_get 10% each, sraw_set 7%, template_prepare 6%).
 - *GC stress* (`make gc-stress`) found: a number as a stream name
   (`close -1`, from the file-name change earlier today) became a number
   again and was read as a node: streams.c as_name now interns it. Its
