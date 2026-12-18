@@ -26,6 +26,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/eval.h"
+#include "core/evalint.h"
 #include "core/heap.h"
 #include "core/history.h"
 #include "core/parse.h"
@@ -75,14 +76,20 @@ static uint16_t inst_len;
 /* Read one instruction line (several physical lines while [ is open).
    Returns false at end of input. */
 /* One line into `line` from the file being loaded or the console; -1 at
-   the end. The only caller of con_readline, so the line editor (about
-   700 bytes) is inlined here in this bank instead of in low RAM. */
+   the end. */
 static __attribute__((noinline)) int get_line(void)
 {
     if (in_file == IN_EDITOR)
         return edit_readline(line, LINE_MAX - 1);
-    return in_file >= 0 ? hal_freadline(in_file, line, LINE_MAX - 1)
-                        : con_readline(line, LINE_MAX - 1);
+    if (in_file >= 0)
+        return hal_freadline(in_file, line, LINE_MAX - 1);
+    int n = con_readline(line, LINE_MAX - 1);
+    if (n >= 0 && con_dribble >= 0) {   /* DRIBBLE: the typing too */
+        for (int i = 0; i < n; ++i)
+            hal_fputc(con_dribble, line[i]);
+        hal_fputc(con_dribble, '\n');
+    }
+    return n;
 }
 
 /* ---- history (core/history.c) ------------------------------------------
@@ -572,10 +579,87 @@ static void banner(void)
     con_puts(BSTR(" nodes free\n"));
 }
 
+/* ERRACT: the list to run after an error, if the variable has one and
+   it isn't running already (its K_ERRACT frame below), else NIL */
+static uint16_t erract_at
+#if defined(HAL_X16)
+    __attribute__((section(".bank7.data")))   /* not resident RAM */
+#endif
+    ;
+
+static obj erract_list(void)
+{
+    if (erract_at && erract_at < sp && sget(erract_at) == K_ERRACT)
+        return NIL;
+    obj v = node_a(word_bind(intern_cstr(BSTR("erract"))));
+    return is_list(v) ? v : NIL;   /* UNBOUND (no value) is not a list */
+}
+
+/* SETPREFIX: a folder that file names given to OPENREAD, LOAD, SAVE,
+   DRIBBLE ... are taken in (table.c file_name_arg), "" for none */
+static char prefix[HAL_NAME_MAX + 1]
+#if defined(HAL_X16)
+    __attribute__((section(".bank7.data")))   /* not resident RAM */
+#endif
+    ;
+
+/* name (txt_b) in the prefix's folder, unless it starts with / */
+BANKED_ENTRY void prefix_apply_impl(char *name)
+{
+    uint8_t p = (uint8_t)strlen(prefix), n = (uint8_t)strlen(name);
+    if (p == 0 || name[0] == '/')
+        return;
+    if (p + 1 + n > HAL_NAME_MAX)
+        err_cant_open(name);
+    for (uint8_t i = n + 1; i--;)   /* not memmove: that would be resident */
+        name[p + 1 + i] = name[i];
+    for (uint8_t i = 0; i < p; ++i)
+        name[i] = prefix[i];
+    name[p] = '/';
+}
+
+obj p_setprefix(void)
+{
+    obj x = pargs[0];
+    uint8_t n = 0;
+    if (x != NIL) {
+        if (!is_wordlike(x))
+            err_bad_input(x);
+        n = obj_text(x, txt_a);
+        while (n && txt_a[n - 1] == '/')   /* "games/" is "games" */
+            --n;
+        if (n > HAL_NAME_MAX - 2)
+            err_bad_input(x);
+    }
+    memcpy(prefix, txt_a, n);
+    prefix[n] = 0;
+    return NOVALUE;
+}
+
+obj p_prefix(void)
+{
+    uint8_t n = (uint8_t)strlen(prefix);
+    memcpy(txt_a, prefix, n);   /* intern reads it from resident RAM */
+    return n ? intern(txt_a, n) : NIL;
+}
+
+/* a variable Logo sets at start-up, buried as UCBLogo has them */
+static void special_var(const char *name, obj v)
+{
+    PROTECT(v);
+    obj w = word_canon(intern_cstr(name));
+    PROTECT(w);
+    node_set_a(word_bind(w), v);
+    node_set_extra(w, node_extra(w) | WF_BURIED);
+    UNPROTECT(2);
+}
+
 BANKED_ENTRY void repl_run_impl(void)
 {
     interactive = con_interactive();
     logo_quit = false;
+    special_var(BSTR("logoversion"), word_from_text(BSTR("0.3"), 3));
+    special_var(BSTR("caseignoredp"), w_true);
     if (interactive)
         banner();
 
@@ -600,7 +684,15 @@ BANKED_ENTRY void repl_run_impl(void)
                 err_last = error_list();
                 eval_resume();
             } else {
-                eval_reset();
+                /* ERRACT (UCBLogo): after the message, run its list on
+                   the stack as the error left it, so [PAUSE] pauses in
+                   the procedure that went wrong; the error finishes when
+                   it is done (below, at the prompt). Not after "Out of
+                   space" (code 1): looking ERRACT up may need a node,
+                   and failing again would come straight back here */
+                obj act = err_catchable && err_code != 1 ? erract_list() : NIL;
+                if (act == NIL)
+                    eval_reset();
                 err_last = NIL;   /* ERROR: only caught errors */
                 if (err_msg[0]) {   /* THROW "TOPLEVEL: nothing */
                     con_puts(err_msg);
@@ -611,10 +703,21 @@ BANKED_ENTRY void repl_run_impl(void)
                     }
                 }
                 con_output = writer;
+                if (act != NIL) {
+                    spush(stack_enc(pause_at));
+                    spush(K_ERRACT);
+                    erract_at = sp - 1;
+                    eval_line(act);   /* back here at once if it pauses */
+                }
             }
         }
         if (logo_quit)
             break;
+        if (sp && sget(sp - 1) == K_ERRACT) {   /* ERRACT done: finish */
+            pause_at = stack_dec(sget(sp - 2)); /* the error: to the top */
+            sp -= 2;                            /* or the pause it was in */
+            eval_reset();
+        }
         obj toks;
         con_more_end();   /* MORE pages up to the next prompt */
         poly_on = false;  /* FILLED stopped by an error or STOP */

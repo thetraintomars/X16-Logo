@@ -1,0 +1,118 @@
+; LOGOVERSION REDEFP CASEIGNOREDP PRINTDEPTHLIMIT PRINTWIDTHLIMIT
+; FULLPRINTP DRIBBLE NODRIBBLE PREFIX SETPREFIX FULLTEXT SAVEL
+show :logoversion
+show buriedp "logoversion
+; CASEIGNOREDP: TRUE at start; FALSE compares letters exactly
+show :caseignoredp
+show equalp "A "a
+make "caseignoredp "false
+show equalp "A "a
+show "Abc = "abc
+show memberp "A [a b]
+show memberp "A "abc
+show member "B "abc
+show beforep "B "a
+show substringp "A "cat
+show equalp "abc "abc
+make "caseignoredp "true
+show equalp "A "a
+show beforep "B "a
+show memberp "A "abc
+; PRINTDEPTHLIMIT: anything that deep prints as ...
+make "printdepthlimit 1
+show [a [b [c]] d]
+print [a [b [c]] d]
+print [[] [x] a]
+show {a {b}}
+make "printdepthlimit 0
+show [a b]
+print "x
+print [a b]
+print []
+show []
+make "printdepthlimit "x
+show [a [b]]
+make "printdepthlimit []
+; PRINTWIDTHLIMIT: members after that many print as ...
+make "printwidthlimit 2
+show [a b c d]
+show [[1 2 3] x y]
+show {1 2 3}
+show "abcdef
+show [a b]
+make "printwidthlimit 0
+show [a b c]
+ern [printwidthlimit printdepthlimit]
+; FULLPRINTP: bars round words that wouldn't read back as themselves
+make "fullprintp "true
+show [|a b| || c |a+b| |a.b| 3]
+print "|a b|
+type "|a b| print "
+make "fullprintp "false
+show [|a b| || c]
+; PO and SAVE always use bars
+make "x [|a b| || c]
+make "y "|p q|
+po [[] [x y]]
+; FULLTEXT: the text as typed
+to f :a [:b 2]
+; a comment
+print :a   ; trailing
+  print   [x  y]
+end
+show fulltext "f
+define "g [[x] [print :x]]
+show fulltext "g
+copydef "h "f
+show fulltext "h
+show fulltext "print
+show fulltext "nosuch
+; REDEFP: TRUE lets any primitive be redefined
+to print :x
+end
+make "redefp "true
+to print :x
+type [mine: ] show :x
+end
+print [a b]
+erase "print
+print [a b]
+make "redefp "false
+; DRIBBLE: the typing and the screen into a file
+dribble "dribble.tmp
+print [hello]
+show 3 + 4
+dribble "other.tmp
+nodribble
+nodribble
+openread "dribble.tmp
+setread "dribble.tmp
+repeat 6 [print readrawline]
+setread []
+close "dribble.tmp
+erasefile "dribble.tmp
+; SAVEL: some of the workspace into a file
+make "v 5
+to sq :n
+output :n * :n
+end
+savel [[sq] [v]] "savel.tmp
+openread "savel.tmp
+setread "savel.tmp
+repeat 5 [print readrawline]
+setread []
+close "savel.tmp
+erasefile "savel.tmp
+show writer
+; SETPREFIX: file names in a folder
+show prefix
+setprefix "logolib/
+show prefix
+openread "pon.lg
+setread "pon.lg
+print readrawline
+setread []
+close "pon.lg
+setprefix []
+show prefix
+setprefix [a]

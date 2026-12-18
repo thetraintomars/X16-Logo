@@ -34,6 +34,9 @@ __attribute__((noinline)) obj proc_cache(obj proc)
 
 __attribute__((noinline)) void repl_run(void) { FARV(BANK_REPL, repl_run_impl()); }
 
+void prefix_apply_impl(char *name);
+__attribute__((noinline)) void prefix_apply(char *name) { FARV(BANK_REPL, prefix_apply_impl(name)); }
+
 /* front end (bank 1) entry points used by the REPL (bank 7) */
 int8_t reader_parse_impl(const char *s, uint16_t len, bool more, obj *out);
 void   proc_define_impl(obj name, obj formals, obj lines);
@@ -168,10 +171,10 @@ __attribute__((noinline)) uint8_t num_format(const num *n, char *buf)
     return FAR(BANK_CONTROL, num_format_impl(n, buf));
 }
 
-void print_obj_impl(obj o, bool brackets, putc_fn put);
-__attribute__((noinline)) void print_obj(obj o, bool brackets, putc_fn put)
+void print_obj_impl(obj o, uint8_t how, putc_fn put);
+__attribute__((noinline)) void print_obj(obj o, uint8_t how, putc_fn put)
 {
-    FARV(BANK_DATA2, print_obj_impl(o, brackets, put));
+    FARV(BANK_EXTRA, print_obj_impl(o, how, put));
 }
 
 uint8_t loop_start_impl(uint8_t ctl);
@@ -192,6 +195,14 @@ __attribute__((noinline)) uint8_t cond_step(obj v) { return FAR(BANK_SORT, cond_
 obj parse_impl(bool run);
 __attribute__((noinline)) obj p_parse(void) { return FAR(BANK_FRONT, parse_impl(false)); }
 __attribute__((noinline)) obj p_runparse(void) { return FAR(BANK_FRONT, parse_impl(true)); }
+
+/* bank 20 (BANK_EXTRA) primitives: the table can't name the bank */
+obj fulltext_impl(void);
+obj arity_impl(void);
+__attribute__((noinline)) obj p_fulltext(void) { return FAR(BANK_EXTRA, fulltext_impl()); }
+__attribute__((noinline)) obj p_arity(void) { return FAR(BANK_EXTRA, arity_impl()); }
+bool fixed_primitive_impl(obj bind);
+__attribute__((noinline)) bool fixed_primitive(obj bind) { return FAR(BANK_EXTRA, fixed_primitive_impl(bind)); }
 obj case_cond_impl(void);
 __attribute__((noinline)) obj case_cond(void) { return FAR(BANK_SORT, case_cond_impl()); }
 uint8_t cascade_step_impl(obj v);

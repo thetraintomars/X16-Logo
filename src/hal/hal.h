@@ -146,6 +146,9 @@ extern int8_t con_output;
 /* con_putc's first step on every platform: true if c went to a file or
    the editor (con_output), false if it belongs on the screen */
 bool con_redirected(char c);
+/* DRIBBLE: a file handle that also gets everything shown on the screen
+   (con_redirected) and every line typed (repl.c), or -1 */
+extern int8_t con_dribble;
 
 /* ---- the editor's screen (EDIT, services/editor.c) ---------------------
  * A full screen of ED_COLS x ED_ROWS text cells, separate from the

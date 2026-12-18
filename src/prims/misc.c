@@ -24,7 +24,7 @@ static obj output(bool brackets, bool spaces, bool newline)
     for (uint8_t i = 0; i < pargc; ++i) {
         if (i && spaces)
             con_putc(' ');
-        print_obj(pargs[i], brackets, con_putc);
+        print_obj(pargs[i], (uint8_t)(brackets | PR_LIMITS), con_putc);   /* true is PR_BRACKETS */
     }
     if (newline)
         con_putc('\n');
@@ -61,7 +61,7 @@ BANKED_ENTRY void dont_say_impl(obj v)
         ++sp;   /* the K_SEQ_STMT back on, so the error shows the line */
         err_dont_say(v);
     }
-    print_obj(v, true, con_putc);
+    print_obj(v, PR_BRACKETS | PR_LIMITS, con_putc);
     con_putc('\n');
 }
 
@@ -173,19 +173,4 @@ obj p_gc(void)
 {
     gc_collect();
     return NOVALUE;
-}
-
-/* ARITY name: [min default max] inputs of a procedure, max -1 if
-   unlimited (UCBLogo) */
-obj p_arity(void)
-{
-    obj w = pargs[0];
-    if (!is_word(w) || num_is_number_obj(w))
-        err_bad_input(w);
-    obj p = word_proc(w);
-    if (p == NIL)
-        err_dont_know(w);
-    uint8_t d, lo, hi;
-    procref_arity(p, &d, &lo, &hi);
-    return cons(mkfix(lo), cons(mkfix(d), cons(mkfix(hi == REST ? -1 : hi), NIL)));
 }

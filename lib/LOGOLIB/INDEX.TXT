@@ -80,6 +80,8 @@ remove
 REMOVE thing data
 rseq
 RSEQ from to count
+savel
+SAVEL contents file: save those procedures, variables and property
 setbg
 SETBG colour
 setpen

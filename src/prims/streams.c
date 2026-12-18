@@ -105,6 +105,28 @@ obj p_erasefile(void)
     return NOVALUE;
 }
 obj p_openwrite(void) { return open_file('w'); }
+
+/* DRIBBLE "name: a transcript of the screen and the typing; not a
+   stream (CLOSE and CLOSEALL leave it), as in UCBLogo */
+obj p_dribble(void)
+{
+    if (con_dribble >= 0)
+        err_simple(17, BSTR("Already dribbling"));
+    char *text = file_name_arg(0);
+    int8_t h = hal_fopen(text, 'w');
+    if (h < 0)
+        err_cant_open(text);
+    con_dribble = h;
+    return NOVALUE;
+}
+
+obj p_nodribble(void)
+{
+    int8_t h = con_dribble;
+    con_dribble = -1;
+    hal_fclose(h);   /* -1: nothing */
+    return NOVALUE;
+}
 obj p_openappend(void) { return open_file('a'); }
 
 static void close_stream(int8_t h)

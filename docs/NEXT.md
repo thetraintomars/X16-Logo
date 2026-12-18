@@ -160,6 +160,47 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   procedure now shows the line (dont_say puts the K_SEQ_STMT back), and
   .IMPLIEDSHOW works at a PAUSE prompt. emu_logo_test.sh: EMU_TAIL=n
   shows more of a failed run's log.
+- *ERRACT* (Tim: "do 1 and 2 first": ERRACT, then the small ones,
+  LOGOVERSION REDEFP CASEIGNOREDP PRINTDEPTHLIMIT PRINTWIDTHLIMIT
+  FULLPRINTP DRIBBLE PREFIX FULLTEXT SAVEL): repl.c, after an uncaught
+  error's message, runs the list with the stack as the error left it,
+  under [prev pause_at][K_ERRACT]; when the REPL finds K_ERRACT on top
+  again it finishes the error (eval_reset). So [pause] pauses in the
+  procedure that went wrong. tests/erract.lg. It overflowed bank 7 in
+  the release build (the line editor is there only in release), so
+  **code bank 20** (BANK_LINEEDIT) now holds the line editor (x16/
+  console.c, resident con_readline wrapper): stack and heap up one bank,
+  heap ends at bank 60, minimum RAM 296 KB, gc-stress LOGO_BANKS 39.
+  Not after "Out of space": looking ERRACT up may need a node, and
+  tests/alloc.lg looped forever on the host when it did.
+- *Small ones:* LOGOVERSION (0.3) and CASEIGNOREDP set and buried at
+  start-up (repl.c special_var). CASEIGNOREDP "false: logic.c
+  case_fold, looked up only when case could matter (EQUALP when the
+  words differ only in case; MEMBERP of a word, SUBSTRINGP, BEFOREP).
+  PRINTDEPTHLIMIT PRINTWIDTHLIMIT FULLPRINTP in print.c (PR_LIMITS
+  from PRINT/TYPE/SHOW; list frames now 3 entries with a member count);
+  PO/SAVE values get bars (PR_FULL), which they lacked. REDEFP in
+  prims/redef.c's fixed_primitive. DRIBBLE NODRIBBLE: resident
+  con_dribble, copied in con_redirected and repl.c get_line. PREFIX
+  SETPREFIX: repl.c prefix_apply, from table.c file_name_arg. FULLTEXT
+  and ARITY in prims/procinfo.c. SAVEL in the library. tests/settings.lg.
+- *Bank 20 is now BANK_EXTRA* (6 KB taken of 8): the printer (from bank
+  6, which overflowed by 350), FULLTEXT and ARITY (bank 10 overflowed,
+  bank 3 needed room for CASEIGNOREDP), the redefinable check (bank 12
+  overflowed by 70). Primitives there need resident wrappers (far.c:
+  p_fulltext, p_arity), since the table's 4-bit bank field can't name
+  it. Resident cost of this item: ~150 bytes (C stack room 2,066 ->
+  1,915 test build, 2,319 -> 2,172 release); a memmove in prefix_apply
+  had pulled libc's memmove (149 bytes) into resident RAM.
+- *Found by the suites:* (1) special_var didn't protect the new word
+  while word_bind allocated: gc-stress failed 77 tests ("write of freed
+  node"). (2) DEFINE of a new name said "x is a primitive" on the X16
+  only: in redef.c, `bind == NIL || !IS_FIX(node_b(bind)) || ...`
+  compiled to a branch on flags left by an unrelated `ldy` (looks like
+  an llvm-mos code generation bug: the NIL test never looked at the
+  argument). Rewritten as `p = bind == NIL ? NIL : node_b(bind)`, which
+  compiles correctly. Worth a minimal reproduction for llvm-mos.
+- *Next (Tim's order):* macros, TAG/GOTO, SCRUNCH; file positions last.
 - *Unexplained, once:* one 2 MB `make emu-logo-test` run had a test end
   with no @@END@@ (log ending at BASIC's READY.); three runs since, all
   71 pass. Watch for it.
@@ -1289,8 +1330,9 @@ with `--enable-objects`; wxWidgets-only window/font/picture commands).
 About 120 real gaps (~70 features, many are aliases):
 - *Text screen:* `SETMARGINS SETTEXTCOLOR SETTC STANDOUT` (CLEARTEXT CT
   CURSOR SETCURSOR done 2026-12-16)
-- *Workspace:* (BURIED done 2026-12-16) `BURYALL BURYNAME UNBURYALL UNBURYNAME NAMELIST
-  PLLIST PON POPL SAVEL`
+- *Workspace:* (BURIED done 2026-12-16; the rest, SAVEL last, done
+  2026-12-18) `BURYALL BURYNAME UNBURYALL UNBURYNAME NAMELIST PLLIST
+  PON POPL SAVEL`
 - *Debugging:* `TRACE UNTRACE TRACED TRACEDP STEP UNSTEP STEPPED
   STEPPEDP PAUSE CO CONTINUE`
 - *Control:* `GOTO TAG RUNRESULT CASE COND .MAYBEOUTPUT ?` (`?1` slot)
@@ -1298,9 +1340,9 @@ About 120 real gaps (~70 features, many are aliases):
   PENSIZE SETPENSIZE PENPATTERN SETPENPATTERN`
 - *Other graphics:* `ARC TOWARDS BG BACKGROUND SETBG SETBACKGROUND PALETTE
   SETPALETTE SCRUNCH SETSCRUNCH REFRESH NOREFRESH LABELSIZE SETLABELHEIGHT`
-- *Files:* `DRIBBLE NODRIBBLE OPENUPDATE READPOS SETREADPOS WRITEPOS
-  SETWRITEPOS READRAWLINE ERASEFILE ERF FILEP FILEQ EDITFILE PREFIX
-  SETPREFIX`
+- *Files:* `OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS FILEQ
+  EDITFILE` (DRIBBLE NODRIBBLE READRAWLINE ERASEFILE ERF FILEP PREFIX
+  SETPREFIX done 2026-12-18)
 - *Bits:* `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT`
 - *Parsing/words:* `PARSE RUNPARSE RAWASCII BACKSLASHEDP BACKSLASHEDQ
   VBARREDP VBARRED? QREST`

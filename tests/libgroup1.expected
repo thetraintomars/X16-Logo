@@ -5,10 +5,10 @@ Make "y 2
 Pprop "p "a 1
 [[] [x]]
 [[] [] [p q]]
-[[buryname namelist pllist pon popl] [x] []]
-[[buryname namelist pllist pon popl unburyname] [] []]
+[[buryname namelist pllist pon popl] [caseignoredp logoversion x] []]
+[[buryname namelist pllist pon popl unburyname] [caseignoredp logoversion] []]
 [[] [] []]
-[[buryall buryname f namelist pllist pon popl unburyall unburyname] [x y] [p]]
+[[buryall buryname f namelist pllist pon popl unburyall unburyname] [caseignoredp logoversion x y] [p]]
 false
 true
 false

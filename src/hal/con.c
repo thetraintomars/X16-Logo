@@ -2,6 +2,7 @@
 #include "hal/hal.h"
 
 int8_t con_output = -1;   /* see hal.h */
+int8_t con_dribble = -1;  /* see hal.h */
 
 void ed_putc(char c);     /* services/edbuf.c */
 
@@ -29,8 +30,11 @@ uint16_t con_recall(int8_t *back, uint8_t key, char *buf, uint16_t max, uint16_t
 
 bool con_redirected(char c)
 {
-    if (con_output == -1)
+    if (con_output == -1) {
+        if (con_dribble >= 0)
+            hal_fputc(con_dribble, c);
         return false;
+    }
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no editor */
     if (con_output == CON_TO_EDITOR)
         ed_putc(c);

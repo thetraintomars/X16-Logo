@@ -1,0 +1,68 @@
+0.3
+true
+true
+true
+false
+false
+false
+false
+
+true
+false
+true
+true
+false
+true
+[... ... ...]
+a [... ...] d
+[] [...] a
+{... ...}
+...
+...
+... ...
+
+...
+[a [b]]
+[a b ...]
+[[1 2 ...] x ...]
+{1 2 ...}
+abcdef
+[a b]
+[a b c]
+[|a b| || c |a+b| a.b 3]
+|a b|
+|a b|||
+[a b  c]
+Make "x [|a b| || c]
+Make "y "|p q|
+f defined
+[to f :a [:b 2] ; a comment print :a   ; trailing   print   [x  y] end]
+[[to g :x] [print :x] [end]]
+[[to h :a [:b 2]] ; a comment print :a   ; trailing   print   [x  y] end]
+print is a primitive
+I don't know how to nosuch
+print is a primitive
+print defined
+mine:[a b]
+a b
+hello
+7
+Already dribbling
+print [hello]
+hello
+show 3 + 4
+7
+dribble "other.tmp
+Already dribbling
+sq defined
+to sq :n
+output :n * :n
+end
+
+Make "v 5
+[]
+[]
+logolib
+; PON name(s): print the variables as MAKE instructions (PO NAMELIST).
+[]
+setprefix doesn't like [a] as input

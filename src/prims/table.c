@@ -167,6 +167,7 @@ char *file_name_arg(uint8_t i)
         err_cant_open(BSTR("||"));   /* UCBLogo's words */
     if (n > HAL_NAME_MAX)
         err_bad_input(x);
+    prefix_apply(txt_b);   /* SETPREFIX (repl.c) */
     return txt_b;
 }
 

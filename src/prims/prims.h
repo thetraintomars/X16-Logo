@@ -123,6 +123,10 @@ uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
 /* input i as a file name (a word of 1..HAL_NAME_MAX characters), in
    txt_b: use it at once (to open the file, or in an error message) */
 char   *file_name_arg(uint8_t i);
+void    prefix_apply(char *name);
+bool    fixed_primitive(obj bind);   /* bind holds a primitive TO may not replace (redef.c) */   /* SETPREFIX's folder (core/repl.c) */
+obj p_setprefix(void);
+obj p_prefix(void);
 /* LOAD's and SAVE's optional input: true for the word QUIET, false if
    there is none (or it is []); anything else is an error */
 bool    quiet_arg(uint8_t i);
@@ -143,7 +147,8 @@ obj     arg_list(uint8_t i);
 #else
 extern char txt_a[256], txt_b[256];
 #endif
-bool logo_equal(obj a, obj b);   /* EQUALP's test; bank 3 only */
+bool logo_equal(obj a, obj b);
+bool case_fold(void);   /* CASEIGNOREDP isn't FALSE; bank 3 only */   /* EQUALP's test; bank 3 only */
 obj  first_of(obj x);            /* FIRST of x; bank 3 only */
 obj  butfirst_of(obj x);         /* BUTFIRST of x; bank 3 only */
 
@@ -287,6 +292,9 @@ obj p_readrawline(void);
 obj p_parse(void);
 obj p_runparse(void);
 obj p_erasefile(void);
+obj p_dribble(void);
+obj p_fulltext(void);
+obj p_nodribble(void);
 obj p_error(void);
 obj p_readchar(void);
 obj p_readchars(void);

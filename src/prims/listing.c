@@ -44,34 +44,6 @@
 
 /* ---- names ----------------------------------------------------------- */
 
-/* Primitives here that are library procedures in UCBLogo (or not in it
-   at all): a program may define its own, as it could in UCBLogo (many
-   from the books define QUOTED, REVERSE, ABS, ...). */
-static const char redefinable_names[] =
-    " abs do.until do.while for foreach gensym ignore invoke localmake mdarray"
-    " mditem mdsetitem name quoted recycle reverse until while xcor ycor ";
-
-static bool redefinable(const char *name)
-{
-    for (const char *p = redefinable_names; *p; ++p) {
-        if (*p != ' ')
-            continue;
-        const char *a = p + 1, *b = name;
-        while (*b && *a == *b)
-            ++a, ++b;
-        if (!*b && *a == ' ')
-            return true;
-    }
-    return false;
-}
-
-/* bind (name's binding) holds a primitive a program may not replace? */
-static bool fixed_primitive(obj bind)
-{
-    return bind != NIL && IS_FIX(node_b(bind)) &&
-           !redefinable(prim_name((uint16_t)fixval(node_b(bind))));
-}
-
 static NORETURN void err_primitive(obj name)
 {
     err_begin();
@@ -369,7 +341,7 @@ obj p_text(void)
 #define OUT ((putc_fn)con_putc)
 static void put(char c) { con_putc(c); }
 static void puts_(const char *s) { con_puts(s); }
-static void put_obj(obj o) { print_obj(o, true, OUT); }
+static void put_obj(obj o) { print_obj(o, true, OUT); }   /* tokens: as typed */
 
 /* a T_STR chain (a source line), then a newline */
 static void put_str_line(obj s)
@@ -391,9 +363,9 @@ static void put_quoted(obj v)
         if (word_text(v, txt_a) == 0)
             puts_(BSTR("||"));
         else
-            print_obj(v, false, OUT);
+            print_obj(v, PR_FULL, OUT);   /* bars where needed */
     } else {
-        put_obj(v);
+        print_obj(v, PR_BRACKETS | PR_FULL, OUT);
     }
 }
 

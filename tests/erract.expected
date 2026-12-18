@@ -1,0 +1,31 @@
+f defined
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+in erract
+5
+next
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+Pausing...
+5
+0
+next2
+Pausing...
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+Pausing...
+5
+inpause
+next3
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+next4
+[4 / doesn't like 0 as input f [print 1 / :x]]
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+next5
+/ doesn't like 0 as input  in f
+[print 1 / :x]
+end

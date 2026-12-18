@@ -446,11 +446,11 @@ bool con_interactive(void) { return false; }
 static uint8_t ex, ey;   /* screen position where the line starts */
 
 /* screen cell of character i of the line; false if it has scrolled away */
-/* The line editor's helpers, and con_readline itself, run only from
-   the REPL's get_line (code bank 7, BANK_REPL), which LTO inlines
-   con_readline into: they live in bank 7 too, out of low RAM (Step 9d:
-   ~700 bytes of C stack room back). */
-#define LINE_EDIT __attribute__((section(".bank7.text")))
+/* The line editor's helpers and con_readline_impl live in code bank
+   20 (BANK_LINEEDIT), out of low RAM (Step 9d: ~700 bytes of C stack
+   room back); they were in bank 7 until it filled (ERRACT, 2026-12-18).
+   con_readline below is the resident way in. */
+#define LINE_EDIT __attribute__((section(".bank20.text")))
 
 LINE_EDIT static bool line_cell(uint16_t i, uint8_t *x, uint8_t *y)
 {
@@ -491,7 +491,7 @@ LINE_EDIT static void redraw(const char *buf, uint16_t from, uint16_t len)
 }
 
 
-LINE_EDIT int con_readline(char *buf, uint16_t max)
+LINE_EDIT BANKED_ENTRY int con_readline_impl(char *buf, uint16_t max)
 {
     if (mode == SCREEN_FULL)
         screen_set(SCREEN_SPLIT);
@@ -581,6 +581,11 @@ LINE_EDIT int con_readline(char *buf, uint16_t max)
     newline();
     buf[len] = 0;
     return stopped ? CON_STOP : len;
+}
+
+__attribute__((noinline)) int con_readline(char *buf, uint16_t max)
+{
+    return FAR(BANK_LINEEDIT, con_readline_impl(buf, max));
 }
 
 bool con_interactive(void) { return true; }

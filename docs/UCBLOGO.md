@@ -704,7 +704,59 @@ As in UCBLogo, with the same report formats (tests/debug.lg), except:
   is typed at the prompt, as in UCBLogo.
 - Ctrl+C at a PAUSE prompt (in something typed there) stops that and
   stays in the pause; THROW "TOPLEVEL leaves every pause.
-- Not done: ERRACT (UCBLogo runs it on an error, typically [PAUSE]).
+- ERRACT: a list value is run after an uncaught error, in the procedure
+  that went wrong, so `[pause]` pauses there. Here the error message is
+  printed first, then the list runs; UCBLogo runs the list first and
+  prints the message after it. CONTINUE with a value from an ERRACT pause
+  doesn't give the failed primitive a value: the error still stops the
+  procedure. An error inside the ERRACT list itself is reported and not
+  acted on again. A word value (`make "erract "pause`) is ignored, where
+  UCBLogo goes wrong.
 
 A fix found on the way: "You don't say what to do with ..." in a
 procedure now shows the line under it, as UCBLogo does.
+
+### Settings variables, DRIBBLE, PREFIX, FULLTEXT, SAVEL (2026-12-18)
+
+- LOGOVERSION is 0.3 (this Logo's version; UCBLogo's is 6.2). It and
+  CASEIGNOREDP are set at start-up and buried, so BURIED lists them as
+  UCBLogo's does (UCBLogo buries a few more: ALLOWGETSET,
+  COMMAND.LINE, FULLPRINTP, LOGOPLATFORM, UNBURYONEDIT,
+  USEALTERNATENAMES).
+- CASEIGNOREDP "FALSE makes EQUALP, =, NOTEQUALP, MEMBERP, MEMBER,
+  SUBSTRINGP and BEFOREP (and CASE, which uses MEMBERP) compare letters
+  exactly. SORT, property names and procedure and variable names still
+  ignore case.
+- PRINTDEPTHLIMIT and PRINTWIDTHLIMIT apply to PRINT, TYPE and SHOW
+  (and values .IMPLIEDSHOW shows), not to PO, SAVE or error messages.
+  A value that isn't a whole number from 0 up is no limit, as in
+  UCBLogo. PRINTWIDTHLIMIT 0 is no limit here; UCBLogo also leaves
+  lists alone but prints an array as {...}.
+- FULLPRINTP "TRUE puts bars round a word containing a space, tab,
+  newline or one of + - * / = < > ( ) [ ] { } ; " ~ | : ? and round the
+  empty word (||), as UCBLogo does. PO and SAVE now always do this for
+  variable values and property lists (Make "x [|a b| || c]), where
+  they used to drop the bars. A word read with a backslash (a\ b)
+  prints with bars here, with the backslash in UCBLogo.
+- Known reader limitation (older): a barred word with a parenthesis
+  typed in an instruction ("|a(b|) gives "')' missing"; inside a list
+  ([|a(b|]) it reads correctly.
+- REDEFP "TRUE lets TO, DEFINE and COPYDEF replace any primitive.
+  ERASE of a replaced primitive brings it back; ERASE can't remove a
+  primitive itself.
+- DRIBBLE copies the screen's output and each line typed (keyboard
+  lines, not lines LOAD reads) into the file; prompts are included
+  when Logo shows them. "Already dribbling" is error 17. The dribble
+  file isn't a stream, as in UCBLogo: CLOSE and CLOSEALL leave it.
+- SETPREFIX applies to every command that takes a file name (OPENREAD,
+  OPENWRITE, OPENAPPEND, LOAD, SAVE, SAVEL, ERASEFILE, DRIBBLE, and
+  DIR, FILES and DIRS when given a pattern); a trailing / is dropped.
+  DIR with no input still lists the top folder. Library autoload is
+  never affected.
+- FULLTEXT outputs words, one per line as typed, and the word end; for
+  a procedure with no text (DEFINE) a list [to name :x ...], TEXT's
+  lines and [end], as UCBLogo. After COPYDEF the title is rebuilt as a
+  list and the body lines are words. A line over 255 characters is cut
+  to 255.
+- SAVEL is a library procedure, as in UCBLogo.
+- ERRACT is described under TRACE, STEP, PAUSE above.

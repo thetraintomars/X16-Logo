@@ -26,6 +26,10 @@
    returns to the REPL, which runs lines above it (core/debug.c); never
    popped by the machine (CONTINUE takes it away) */
 #define K_PAUSE    FIXC(11)
+/* ERRACT running after an error: [prev pause_at][K_ERRACT] on top of the
+   stack as the error left it; when the REPL finds it on top again it
+   finishes the error (core/repl.c) */
+#define K_ERRACT   FIXC(12)
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
 #define K_ARG0     FIXC(16)

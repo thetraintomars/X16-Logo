@@ -4,6 +4,7 @@
 #pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
 #endif
 
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -13,6 +14,15 @@
 #include "prims/prims.h"
 
 static inline char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
+
+/* CASEIGNOREDP (UCBLogo; Logo sets it to TRUE and buries it): letters
+   compare without regard to case unless it is FALSE. Looked up only
+   when case could matter. */
+bool case_fold(void)
+{
+    obj b = word_find_bind(intern_cstr(BSTR("caseignoredp")));
+    return b == NIL || !is_word(node_a(b)) || word_canon(node_a(b)) != w_false;
+}
 
 /* EQUALP for two non-lists */
 static bool atom_equal(obj a, obj b)
@@ -25,7 +35,7 @@ static bool atom_equal(obj a, obj b)
     if (num_of(a, &x) && num_of(b, &y))
         return num_cmp(&x, &y) == 0;
     if (is_word(a) && is_word(b))
-        return word_canon(a) == word_canon(b);
+        return word_canon(a) == word_canon(b) && case_fold();   /* a != b */
     /* a number and a non-numeric word */
     uint8_t n = obj_text(a, txt_a);
     if (obj_text(b, txt_b) != n)

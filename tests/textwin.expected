@@ -21,12 +21,12 @@ setcursor doesn't like [0 5] as input
 setcursor doesn't like [80 0] as input
 [0 59]
 [0 0]
-[[] [] []]
+[[] [caseignoredp logoversion] []]
 foo defined
-[[foo] [v] [pl]]
+[[foo] [caseignoredp logoversion v] [pl]]
 [[] [] []]
-[[foo] [] [pl]]
+[[foo] [caseignoredp logoversion] [pl]]
 [2 4]
 [foo]
-[[foo] [] [pl]]
+[[foo] [caseignoredp logoversion] [pl]]
 You don't say what to do with 1

@@ -68,7 +68,14 @@
 #define BANK_SORT 18    /* SORT (prims/sort.c); later MAP FILTER ... in C */
 #define BANK_CASCADE 19 /* CASCADE (prims/cascade.c): bank 18 had no room */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
-#define CODE_BANKS 19   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_EXTRA 20   /* (2026-12-18) the X16 line editor (x16/console.c
+                           con_readline: out of bank 7 for ERRACT), the
+                           printer (core/print.c), FULLTEXT ARITY (prims/
+                           procinfo.c), which primitives may be redefined
+                           (prims/redef.c); primitives here need resident
+                           wrappers (far.c), as the table can't name it */
+#define BANK_LINEEDIT BANK_EXTRA
+#define CODE_BANKS 20   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table

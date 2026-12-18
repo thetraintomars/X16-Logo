@@ -1,0 +1,39 @@
+; ERRACT: a list run after an error, in the procedure that went wrong
+to f :x
+localmake "y 5
+print 1 / :x
+print "after
+end
+make "erract [print [in erract] print :y]
+f 0
+print "next
+; [pause]: pause where the error happened, look, CONTINUE
+make "erract [pause]
+f 0
+print :y
+print :x
+co
+print "next2
+; an error while paused pauses again, one level in
+pause
+f 0
+print :y
+co
+print "inpause
+co
+print "next3
+; an error inside ERRACT's own list is not acted on again
+make "erract [print 1 / 0]
+f 0
+print "next4
+; caught errors don't run it
+make "erract [print [not run]]
+catch "error [f 0]
+show error
+; a word is not a list: nothing to run
+make "erract "pause
+f 0
+print "next5
+ern "erract
+f 0
+print "end

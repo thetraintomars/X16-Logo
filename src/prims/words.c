@@ -1,7 +1,7 @@
 /* words.c — more word and list primitives (Step 5a): membership,
    ordering, characters, case, REVERSE, GENSYM, QUOTED, FIRSTS.
-   Runs from code bank BANK_PRIMS. Behaviour follows UCBLogo with
-   CASEIGNOREDP true: letters compare without regard to case. */
+   Runs from code bank BANK_PRIMS. Letters compare without regard to
+   case unless CASEIGNOREDP is FALSE (logic.c case_fold), as in UCBLogo. */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
 #endif
@@ -18,6 +18,8 @@
 
 static inline char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
 static inline char upper(char c) { return (c >= 'a' && c <= 'z') ? (char)(c - 32) : c; }
+static bool fold;   /* case_fold(), looked up once per call */
+static char cmp(char c) { return fold ? lower(c) : c; }
 
 /* ---- membership ------------------------------------------------------ */
 
@@ -46,9 +48,10 @@ static uint16_t member_find(obj *tail)
     member_len = arg_text(1, txt_a);
     if (!is_wordlike(thing) || obj_text(thing, txt_b) != 1)
         return NOT_FOUND;
-    char c = lower(txt_b[0]);
+    fold = case_fold();
+    char c = cmp(txt_b[0]);
     for (uint8_t i = 0; i < member_len; ++i)
-        if (lower(txt_a[i]) == c)
+        if (cmp(txt_a[i]) == c)
             return i;
     return NOT_FOUND;
 }
@@ -78,10 +81,11 @@ obj p_substringp(void)
         return w_false;
     uint8_t n = obj_text(pargs[0], txt_a);
     uint8_t m = obj_text(pargs[1], txt_b);
+    fold = case_fold();
     /* try each start position in the second word */
     for (uint16_t s = 0; s + n <= m; ++s) {
         uint8_t k = 0;
-        while (k < n && lower(txt_a[k]) == lower(txt_b[s + k]))
+        while (k < n && cmp(txt_a[k]) == cmp(txt_b[s + k]))
             ++k;
         if (k == n)
             return w_true;
@@ -93,8 +97,9 @@ obj p_beforep(void)
 {
     uint8_t n = arg_text(0, txt_a);
     uint8_t m = arg_text(1, txt_b);
+    fold = case_fold();
     for (uint8_t k = 0; k < n && k < m; ++k) {
-        char a = lower(txt_a[k]), b = lower(txt_b[k]);
+        char a = cmp(txt_a[k]), b = cmp(txt_b[k]);
         if (a != b)
             return truth_obj(a < b);
     }
