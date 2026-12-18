@@ -1,0 +1,9 @@
+; GLOBAL name(s), (GLOBAL name1 name2 ...): nothing, here. In UCBLogo it
+; lets SETXYZ set a variable XYZ that has no value yet; there is no SETXYZ
+; here, and MAKE makes a global variable anyway. Like UCBLogo's, it gives
+; the name no value (NAMEP stays FALSE).
+
+to global :global.name [:global.more]
+foreach fput :global.name :global.more [if not or wordp ? listp ? ~
+  [(throw "error (se "global [doesn't like] (list ?) [as input]))]]
+end

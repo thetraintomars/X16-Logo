@@ -669,3 +669,20 @@ errors (tests/casecond.lg):
 - `READLIST` (and PARSE) drop a `;` comment; UCBLogo's READLIST keeps
   `;` as a word.
 - `ERASEFILE/ERF`: a missing file is no error, as in UCBLogo.
+
+### The rest of group 1: library procedures, VBARREDP, BURY (2026-12-18)
+
+- Library, as UCBLogo's: FILEP, NAMELIST, PLLIST, PON, POPL, BURYALL,
+  UNBURYALL, BURYNAME, UNBURYNAME. PON and POPL report errors as PO's
+  (UCBLogo re-throws them as its own).
+- `ARC angle radius` (library here; a primitive in UCBLogo): segments of
+  about 4 steps, drawn with SETPOS, so a turtle that is shown is seen
+  going round; the pen is put back and the turtle returns to the centre.
+- `GLOBAL` (library) does nothing: UCBLogo's is for SETXYZ, which this
+  Logo doesn't have; in both the name gets no value.
+- `VBARREDP VBARRED? BACKSLASHEDP BACKSLASHED?` always output FALSE: the
+  reader here doesn't mark characters typed in bars or after a
+  backslash. `RAWASCII` is ASCII (ours never translates characters).
+- `BURY` and `UNBURY` take a contents list `[procs names plists]`. The
+  buried flag belongs to the name, so burying variable `x` buries a
+  procedure or property list named `x` too (UCBLogo keeps them apart).

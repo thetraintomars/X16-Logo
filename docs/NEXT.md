@@ -134,6 +134,11 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   prims[] means bank 17 (BANK_PRIM_17). hal_fdelete: "S:name" on the
   command channel (dir.c, bank 18). READWORD now handles backslashes;
   READRAWLINE is the old raw READWORD.
+- *Group 1 finished:* library FILEP NAMELIST PLLIST PON POPL BURYALL
+  UNBURYALL BURYNAME UNBURYNAME GLOBAL ARC; VBARREDP (and VBARRED?,
+  BACKSLASHEDP, BACKSLASHED?: library names can't hold "?", so they are
+  table entries) and RAWASCII as primitives; BURY/UNBURY take contents
+  lists. tests/libgroup1.lg. Next: group 2 (Tim to choose).
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

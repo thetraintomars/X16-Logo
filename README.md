@@ -118,11 +118,11 @@ end
 | Arithmetic | `+ - * /` `SUM DIFFERENCE PRODUCT QUOTIENT MINUS REMAINDER MODULO ABS INT ROUND SQRT POWER RANDOM` (`(RANDOM start end)` too), `RERANDOM` (`(RERANDOM seed)`: the same numbers again); bits of 32-bit integers: `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT` (a negative shift goes right) |
 | Maths | `SIN COS ARCTAN` (degrees; `(ARCTAN x y)`), `RADSIN RADCOS RADARCTAN EXP LN LOG10 FORM` |
 | Comparison, logic | `= <> < > <= >=` `EQUALP NOTEQUALP LESSP GREATERP LESSEQUALP GREATEREQUALP NUMBERP WORDP LISTP EMPTYP MEMBERP SUBSTRINGP BEFOREP AND OR NOT`; as in UCBLogo, a condition of `AND OR NOT IF IFELSE TEST` may be a list, run only when needed: `and [:x > 0] [1 / :x > 2]` |
-| Words and lists | `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE WORD COUNT ITEM FIRSTS BUTFIRSTS/BFS MEMBER ASCII CHAR UPPERCASE LOWERCASE REVERSE GENSYM QUOTED` |
+| Words and lists | `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE WORD COUNT ITEM FIRSTS BUTFIRSTS/BFS MEMBER ASCII RAWASCII CHAR UPPERCASE LOWERCASE REVERSE GENSYM QUOTED` |
 | Arrays | `{a b c}` `{a b}@0` `ARRAY MDARRAY LISTTOARRAY ARRAYTOLIST ARRAYP SETITEM MDITEM MDSETITEM .SETITEM .EQ .SETFIRST .SETBF` (up to 59,049 members); `FIRST` of an array outputs its origin, as in UCBLogo |
 | Property lists | `PPROP GPROP REMPROP PLIST PLISTP PLISTS` |
 | Variables | `MAKE THING :name LOCAL LOCALMAKE NAME NAMEP IGNORE` |
-| Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP BURIED`; `PREPARSE name` (or a list, e.g. `preparse procedures`) parses procedures now rather than on their first call, so a game doesn't pause mid-play |
+| Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP BURIED` (BURY and UNBURY also take a contents list, `bury [[] [x] []]`); `PREPARSE name` (or a list, e.g. `preparse procedures`) parses procedures now rather than on their first call, so a game doesn't pause mid-play |
 | Control | `RUN RUNRESULT IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF CASE COND WAIT BYE` (`WAIT` in 60ths of a second; `case :x [[[1 2] print "small] [else print "big]]`, `cond [[[:x < 0] op "neg] [else op "pos]]`: the chosen clause runs as part of the procedure, so `OUTPUT` and `STOP` in it act for the procedure) |
 | Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` and the five below |
 | Higher-order | `MAP MAP.SE FILTER FIND REDUCE CASCADE`, as UCBLogo's library has them (several data lists for `MAP` and `MAP.SE`, words as data; `CASCADE`'s several template/start pairs, final template and `#`), but built in here: about twice as fast (`CASCADE` 10 times). [examples/hof.lg](examples/hof.lg) writes them in Logo |
@@ -142,7 +142,11 @@ end
 **The Logo library** is loaded the first time a program uses one of its
 procedures (from `LOGOLIB/` next to `LOGO.PRG`; it costs nothing until
 then): `CROSSMAP CASCADE.2 TRANSFER REMOVE REMDUP COMBINE PICK
-ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, and (ours)
+ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, `ARC angle radius` (an arc round
+the turtle, which stays put), `FILEP name`, `NAMELIST PLLIST PON POPL`,
+`BURYALL UNBURYALL BURYNAME UNBURYNAME`, `GLOBAL` (does nothing here:
+there is no `SETXYZ` notation), the pen's `PE PX PPT PEN SETPEN SETBG
+BG`, and (ours)
 `ARCSIN ARCCOS` (degrees, like `SIN` and `COS`), `LEAD n speed` (the
 heading for a shot of that speed to meet moving turtle `n`),
 `TIMEIT list` and `(TIMEIT list times)` (runs the instructions and

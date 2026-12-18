@@ -1,0 +1,5 @@
+; UNBURYNAME name(s): unbury the variables (UNBURY NAMELIST).
+
+to unburyname :unburyname.names
+unbury namelist :unburyname.names
+end

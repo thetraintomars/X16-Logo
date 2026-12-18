@@ -1,0 +1,7 @@
+; NAMELIST name(s): a contents list of the variables, [[] [names]], for
+; PO, ERASE, BURY ... (UCBLogo).
+
+to namelist :namelist.names
+if wordp :namelist.names [output list [] (list :namelist.names)]
+output list [] :namelist.names
+end

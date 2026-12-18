@@ -1,0 +1,5 @@
+; BURYNAME name(s): bury the variables (BURY NAMELIST).
+
+to buryname :buryname.names
+bury namelist :buryname.names
+end

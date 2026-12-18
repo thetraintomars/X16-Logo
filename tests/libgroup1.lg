@@ -1,0 +1,54 @@
+; Group 1 library procedures and small primitives: PON POPL NAMELIST
+; PLLIST BURYNAME UNBURYNAME BURYALL UNBURYALL FILEP GLOBAL ARC, and
+; VBARREDP RAWASCII; BURY and UNBURY with a contents list
+make "x 1
+make "y 2
+pprop "p "a 1
+to f
+end
+pon "x
+pon [x y]
+popl "p
+show namelist "x
+show pllist [p q]
+buryname "x
+show buried
+unburyname "x
+show buried
+buryall
+show contents
+unburyall
+show contents
+show filep "nosuch.txt
+openwrite "fp.tmp
+close "fp.tmp
+show filep "fp.tmp
+erasefile "fp.tmp
+show filep "fp.tmp
+global "zz
+show namep "zz
+(global "a "b)
+global [c d]
+show vbarredp "a
+show backslashed? "a
+show rawascii "a
+make "w 5
+bury [[] [w] []]
+show buried
+unbury [[] [w] []]
+show buried
+catch "error [bury [[f] g]]
+show error
+to tp :x :y
+output pixel 160 + :x 120 - :y
+end
+cs ht arc 90 50
+show (list tp 0 50 tp 50 0 tp 35 35 tp -35 35 tp 0 0)
+pu arc 360 30 pd
+show tp 0 30
+setpc 2 arc -90 20
+show (list tp 0 20 tp -20 0 tp 20 0)
+seth 90 setpc 3 arc 180 40
+show (list tp 40 0 tp 0 -40 tp -40 0 tp 28 -28)
+show pos show heading show pendownp
+print "done

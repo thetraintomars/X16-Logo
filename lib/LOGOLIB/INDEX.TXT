@@ -1,3 +1,5 @@
+arc
+ARC angle radius: an arc of a circle with the turtle at its centre,
 arccos
 ARCCOS v: the angle, in degrees (0 to 180), whose cosine is v (-1 to 1).
 arcsin
@@ -6,6 +8,10 @@ atari.shape
 ATARI.SHAPE numbers (colour): an Atari Logo shape as rows for PUTSH.
 bg
 BG
+buryall
+BURYALL: bury every procedure, variable and property list (BURY
+buryname
+BURYNAME name(s): bury the variables (BURY NAMELIST).
 cascade.2
 CASCADE.2 endtest template1 start1 template2 start2
 combine
@@ -30,8 +36,12 @@ edpls
 EDPLS: edit all the property lists.
 edps
 EDPS: edit all the (unburied) procedures.
+filep
+FILEP name: TRUE if the file can be opened to read (UCBLogo).
 filled
 FILLED colour instructions: runs the instructions, noting every place
+global
+GLOBAL name(s), (GLOBAL name1 name2 ...): nothing, here. In UCBLogo it
 iseq
 ISEQ from to
 lead
@@ -40,14 +50,22 @@ library
 LIBRARY: the names of the library's procedures, without loading them.
 load
 LOAD "file  (LOAD "file "quiet): run a file written by SAVE or by hand,
+namelist
+NAMELIST name(s): a contents list of the variables, [[] [names]], for
 pe
 PE
 pen
 PEN
 pick
 PICK data
+pllist
+PLLIST name(s): a contents list of the property lists, [[] [] [names]],
+pon
+PON name(s): print the variables as MAKE instructions (PO NAMELIST).
 pop
 POP stackname
+popl
+POPL name(s): print the property lists as PPROP instructions (PO
 ppt
 PPT
 push
@@ -70,3 +88,7 @@ timeit
 TIMEIT instructions, (TIMEIT instructions times)
 transfer
 TRANSFER endtest template inbasket
+unburyall
+UNBURYALL: unbury everything buried (UNBURY BURIED), library procedures
+unburyname
+UNBURYNAME name(s): unbury the variables (UNBURY NAMELIST).

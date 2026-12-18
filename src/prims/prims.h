@@ -198,6 +198,7 @@ obj p_member(void);
 obj p_beforep(void);
 obj p_substringp(void);
 obj p_ascii(void);
+obj p_vbarredp(void);
 obj p_char(void);
 obj p_uppercase(void);
 obj p_lowercase(void);

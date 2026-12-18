@@ -1,0 +1,31 @@
+f defined
+Make "x 1
+Make "x 1
+Make "y 2
+Pprop "p "a 1
+[[] [x]]
+[[] [] [p q]]
+[[buryname namelist pllist pon popl] [x] []]
+[[buryname namelist pllist pon popl unburyname] [] []]
+[[] [] []]
+[[buryall buryname f namelist pllist pon popl unburyall unburyname] [x y] [p]]
+false
+true
+false
+false
+false
+false
+97
+[[filep global] [w] []]
+[[filep global] [] []]
+[7 bury doesn't like g as input [] []]
+tp defined
+[1 1 1 0 0]
+0
+[2 2 0]
+[3 3 3 3]
+[0 0]
+90
+true
+done
+screen 3f2c01d4

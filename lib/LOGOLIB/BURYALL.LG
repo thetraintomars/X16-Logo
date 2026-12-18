@@ -1,0 +1,6 @@
+; BURYALL: bury every procedure, variable and property list (BURY
+; CONTENTS), so listings and ERALL leave them out.
+
+to buryall
+bury contents
+end

@@ -1,0 +1,7 @@
+; PLLIST name(s): a contents list of the property lists, [[] [] [names]],
+; for PO, ERASE, BURY ... (UCBLogo).
+
+to pllist :pllist.names
+if wordp :pllist.names [output (list [] [] (list :pllist.names))]
+output (list [] [] :pllist.names)
+end

@@ -1,0 +1,22 @@
+; ARC angle radius: an arc of a circle with the turtle at its centre,
+; from the turtle's heading clockwise through ANGLE degrees (negative:
+; anticlockwise), with the pen as it is. The turtle doesn't move.
+
+to arc :arc.a :arc.r
+localmake "arc.p pos
+localmake "arc.h heading
+localmake "arc.down pendownp
+localmake "arc.n 1 + int (abs :arc.a) * (abs :arc.r) / 230
+penup
+setpos arc.at 0
+if :arc.down [pendown]
+repeat :arc.n [setpos arc.at repcount]
+penup
+setpos :arc.p
+if :arc.down [pendown]
+end
+
+to arc.at :arc.i
+localmake "arc.t :arc.h + :arc.i * :arc.a / :arc.n
+output list (first :arc.p) + :arc.r * sin :arc.t (last :arc.p) + :arc.r * cos :arc.t
+end

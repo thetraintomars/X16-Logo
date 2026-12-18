@@ -21,15 +21,29 @@ static void set_buried(obj w, bool on)
     node_set_extra(c, (uint8_t)(on ? f | WF_BURIED : f & ~WF_BURIED));
 }
 
-/* a name or a list of names */
+static void bury_list(obj x, bool on)
+{
+    for (; x != NIL; x = cdr(x))
+        set_buried(car(x), on);
+}
+
+/* a name, a list of names, or a contents list [procs names plists]
+   (BURY CONTENTS, UNBURY BURIED): the flag is the name's, so it covers
+   a procedure, variable and property list of that name together */
 static obj bury(bool on)
 {
     obj x = pargs[0];
-    if (is_list(x))
-        for (; x != NIL; x = cdr(x))
-            set_buried(car(x), on);
-    else
+    if (!is_list(x)) {
         set_buried(x, on);
+    } else if (x != NIL && is_list(car(x))) {
+        for (; x != NIL; x = cdr(x)) {
+            if (!is_list(car(x)))
+                err_bad_input(car(x));
+            bury_list(car(x), on);
+        }
+    } else {
+        bury_list(x, on);
+    }
     return NOVALUE;
 }
 

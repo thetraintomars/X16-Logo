@@ -1,0 +1,6 @@
+; POPL name(s): print the property lists as PPROP instructions (PO
+; PLLIST).
+
+to popl :popl.names
+po pllist :popl.names
+end

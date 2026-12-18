@@ -1,0 +1,6 @@
+; UNBURYALL: unbury everything buried (UNBURY BURIED), library procedures
+; loaded so far included.
+
+to unburyall
+unbury buried
+end

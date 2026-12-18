@@ -110,6 +110,15 @@ obj p_ascii(void)
     return mkfix((uint8_t)txt_a[0]);
 }
 
+/* VBARREDP char: no character keeps a mark of having been typed in bars
+   or after a backslash here (the reader takes them as ordinary ones), so
+   always FALSE; one character, as ASCII wants */
+obj p_vbarredp(void)
+{
+    p_ascii();
+    return w_false;
+}
+
 obj p_char(void)
 {
     int32_t c = arg_int(0);

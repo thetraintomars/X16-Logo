@@ -1,0 +1,7 @@
+; FILEP name: TRUE if the file can be opened to read (UCBLogo).
+
+to filep :filep.name
+ignore error
+catch "error [openread :filep.name close :filep.name]
+output emptyp error
+end

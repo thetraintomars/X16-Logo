@@ -1,0 +1,5 @@
+; PON name(s): print the variables as MAKE instructions (PO NAMELIST).
+
+to pon :pon.names
+po namelist :pon.names
+end
