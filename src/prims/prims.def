@@ -175,6 +175,8 @@ PRIM("name?", p_namep, 1, 1, 1)
 
 /* control */
 CTRL("run", CTL_RUN, 1, 1, 1)
+CTRLK("case", CTL_RUN, 2, 2, 2, 1)   /* RUN of what cond.c chooses */
+CTRLK("cond", CTL_RUN, 1, 1, 1, 2)
 CTRL("if", CTL_IF, 2, 2, 3)
 CTRL("ifelse", CTL_IFELSE, 3, 3, 3)
 CTRL("repeat", CTL_REPEAT, 2, 2, 2)

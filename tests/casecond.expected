@@ -1,0 +1,30 @@
+b
+c
+case didn't output to show
+inword
+[35 Empty CASE clause [] []]
+[35 Empty COND clause [] []]
+t defined
+neg
+zero
+pos
+u defined
+one
+other
+after
+You don't say what to do with 6
+cond didn't output to show
+2
+[7 case doesn't like x as input [] []]
+[7 cond doesn't like x as input [] []]
+[7 cond doesn't like x as input [] []]
+bump defined
+2
+2
+list
+small
+firstbig defined
+7
+9
+none
+none

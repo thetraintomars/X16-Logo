@@ -123,6 +123,10 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   402 bytes, then 1,446 with colors.c, and only `make` showed it. bits.c
   and colors.c moved to bank 14; `make emu-logo-test` now builds the
   release LOGO.PRG first.
+- *CASE and COND* (cond.c, bank 18): CTRLK on CTL_RUN, bank byte 1/2;
+  case_cond picks the clause (CASE: MEMBERP through prim_call, with a
+  table entry on the C stack) or builds nested IFELSEs (COND), and the
+  evaluator RUNs it. tests/casecond.lg.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

@@ -1,0 +1,43 @@
+print case 3 [[[1 2] "a] [[3 4] "b] [else "c]]
+print case 9 [[[1 2] "a] [ELSE "c]]
+show case 9 [[[1 2] "a]]
+print case "b [[abc "inword]]
+catch "error [case 3 [[]]]
+show error
+catch "error [cond [[]]]
+show error
+to t :x
+cond [[[:x < 0] output "neg] [[:x = 0] output "zero] [else output "pos]]
+end
+print t -1 print t 0 print t 5
+to u :x
+case :x [[[1] print "one stop] [else print "other]]
+print "after
+end
+u 1 u 2
+print cond [[[1 > 2] 5] [[2 > 1] 6 7]]
+show cond [[[1 > 2] 5]]
+print cond [["false 1] ["true 2]]
+catch "error [case 3 [x]]
+show error
+catch "error [cond [x]]
+show error
+catch "error [cond "x]
+show error
+; a value from CASE, conditions run only when reached
+make "n 0
+to bump :r
+make "n :n + 1
+output :r
+end
+print cond [[[bump "false] 1] [[bump "true] 2] [[bump "true] 3]]
+print :n
+print case [a b] [[[x [a b]] "list] [else "none]]
+print case 2 [[[1 2 3] "small] [else "big]]
+; in a FOREACH template STOP ends that round only, as in UCBLogo
+to firstbig :l
+foreach :l [case ? [[[1 2 3] ] [else print ? stop]]]
+print "none
+end
+firstbig [1 2 7 9]
+firstbig [1 2]

@@ -39,6 +39,7 @@ extern obj loop_arg;
 #define PH_LOGIC_IF 21
 uint8_t cond_start(void);
 uint8_t cond_step(obj v);
+obj case_cond(void);   /* CASE COND: the instructions RUN is to run */
 /* CASCADE (prims/cascade.c, bank 19): loops.c starts it in PH_CASCADE
    and passes it the values in these phases; LA_CALL: call template
    loop_arg on pargs */

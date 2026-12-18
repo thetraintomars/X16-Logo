@@ -505,6 +505,8 @@ static obj control(uint8_t ctl)
 {
     switch (ctl) {
     case CTL_RUN:
+        if (prims[cur_prim].bank)   /* CASE, COND: what to run (cond.c) */
+            pargs[0] = case_cond();
         run_list(pargs[0]);
         return NIL;
 

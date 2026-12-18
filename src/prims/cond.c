@@ -129,3 +129,75 @@ BANKED_ENTRY uint8_t cond_step_impl(obj v)
     pargs[i] = v;
     return logic(i, true);
 }
+
+/* ---- CASE and COND ----------------------------------------------------
+   prims.def CTRLK on CTL_RUN, bank byte 1 (CASE) and 2 (COND). This
+   works out the instructions to run and the evaluator RUNs them, so
+   OUTPUT and STOP in a clause act for the caller, as in UCBLogo, where
+   both are macros. CASE: the body of the first clause whose first
+   member has the value as a member (MEMBERP) or is ELSE. COND: the
+   clauses as nested IFELSEs,
+     [[c1 a...] [c2 b...] [else e...]]
+     -> [ifelse c1 [a...] [ifelse c2 [b...] [e...]]]
+   so each condition is run only when reached (IFELSE runs a list as an
+   expression; a word condition is put in a list of its own). */
+
+static obj clause_key(obj c, const char *empty)
+{
+    if (!is_list(c))
+        err_bad_input(c);
+    if (c == NIL)
+        err_simple(35, empty);
+    return car(c);
+}
+
+static bool is_else(obj k)
+{
+    return is_word(k) && word_canon(k) == word_canon(intern_cstr(BSTR("else")));
+}
+
+BANKED_ENTRY obj case_cond_impl(void)
+{
+    obj cl = pargs[pargc - 1], r = NIL, tail = NIL;
+    if (!is_list(cl))
+        err_bad_input(cl);
+    if (prims[cur_prim].bank == 1) {   /* CASE */
+        /* MEMBERP's function, through a table entry on the C stack
+           (resident: prim_call reads it with bank 3 mapped) */
+        struct prim m = {p_memberp, 2, CTL_NONE, BANK_PRIMS};
+        obj v = pargs[0];
+        PROTECT(v);
+        PROTECT(cl);
+        for (; cl != NIL; cl = cdr(cl)) {
+            obj c = car(cl), k = clause_key(c, BSTR("Empty CASE clause"));
+            if (is_else(k))
+                break;
+            pargs[0] = v;
+            pargs[1] = k;
+            pargc = 2;
+            if (prim_call(&m) == w_true)
+                break;
+        }
+        UNPROTECT(2);
+        return cl == NIL ? NIL : cdr(car(cl));
+    }
+    PROTECT(r);
+    PROTECT(tail);
+    for (; cl != NIL; cl = cdr(cl))   /* the clauses, last first */
+        r = cons(car(cl), r);
+    for (; r != NIL; r = cdr(r)) {
+        obj c = car(r), k = clause_key(c, BSTR("Empty COND clause"));
+        if (is_else(k)) {
+            tail = cdr(c);
+            continue;
+        }
+        tail = cons(tail, NIL);
+        tail = cons(cdr(c), tail);
+        tail = cons(k, tail);
+        if (!is_list(k))
+            node_set_a(tail, cons(k, NIL));   /* [k] */
+        tail = cons(intern_cstr(BSTR("ifelse")), tail);
+    }
+    UNPROTECT(2);
+    return tail;
+}

@@ -633,3 +633,22 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   ended on. Lines drawn one after another XOR the pixel they share
   twice, as in UCBLogo.
 - tests/penmode.lg.
+
+### CASE and COND (2026-12-18)
+
+Primitives here (UCBLogo: library macros), with the same effect: the
+chosen clause's instructions are RUN in the caller, so `OUTPUT` and
+`STOP` in a clause act for the procedure, and COND runs each condition
+only when it is reached. CASE compares with MEMBERP, so
+`case "b [[abc ...]]` matches as in UCBLogo. Differences, all in
+errors (tests/casecond.lg):
+- With no clause chosen and the result used: "case didn't output to
+  show" here, "Macro returned [] instead of a list" in UCBLogo.
+- A clause with two values (`[[1 > 0] 6 7]` used as an input): "You
+  don't say what to do with 6" here, "Runlist [6 7] has more than one
+  expression" there.
+- A clause that is a word: "case doesn't like x as input" (error 7)
+  here; UCBLogo gives "I don't know how to x" (35), or for `cond "x`
+  nothing at all.
+- Empty clauses are checked before anything runs here; UCBLogo finds
+  one only when it reaches it.
