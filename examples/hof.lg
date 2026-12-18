@@ -1,0 +1,66 @@
+; hof.lg -- MAP, MAP.SE, FILTER, FIND and REDUCE, written in Logo.
+;
+; These five are built into X16 Logo (in C, src/prims/hof.c), about
+; twice as fast as Logo versions. Here they are in Logo, to read and
+; try, as books on functional programming write their own versions of
+; the built-in functions ("map f (x:xs) = f x : map f xs" in Haskell).
+; Each has its own name (MYMAP ...), as Logo won't let a procedure take
+; a primitive's. Load it and compare:
+;
+;   show mymap [? * ?] [1 2 3]              [1 4 9]
+;   show mymap.se [list ? ?] [a b]          [a a b b]
+;   show myfilter [? > 2] [1 5 2 7]         [5 7]
+;   show myfind [? > 2] [1 5 2 7]           5
+;   show myreduce "sum [1 2 3]              6
+;
+; Each is a recursion on the list: do something with the FIRST member,
+; and the same again with the rest (BUTFIRST), until the list is empty.
+; The template is called with INVOKE, so it can be a procedure's name
+; ("sum), a list with ? in it ([? * ?]) or one that names its inputs
+; ([[x] :x * :x]).
+;
+; The built-in ones do more: several data lists at once ((map [?1 + ?2]
+; [1 2] [10 20])), words as data (map [word ? ?] "abc gives aabbcc), and
+; # and ?REST in the template. And they don't use up the evaluator's
+; stack on a long list, as a recursion does.
+
+; MYMAP template list: a list of what the template gives for each member
+;   map f []     = []
+;   map f (x:xs) = f x : map f xs
+to mymap :template :list
+if emptyp :list [output []]
+output fput (invoke :template first :list) (mymap :template butfirst :list)
+end
+
+; MYMAP.SE template list: the same, but joined as a sentence, so a
+; template that gives a list adds its members
+to mymap.se :template :list
+if emptyp :list [output []]
+output sentence (invoke :template first :list) (mymap.se :template butfirst :list)
+end
+
+; MYFILTER test list: the members for which the test gives TRUE
+;   filter p []     = []
+;   filter p (x:xs) = if p x then x : filter p xs else filter p xs
+to myfilter :test :list
+if emptyp :list [output []]
+if invoke :test first :list [output fput first :list myfilter :test butfirst :list]
+output myfilter :test butfirst :list
+end
+
+; MYFIND test list: the first member for which the test gives TRUE, or
+; the empty list if there is none
+to myfind :test :list
+if emptyp :list [output []]
+if invoke :test first :list [output first :list]
+output myfind :test butfirst :list
+end
+
+; MYREDUCE template list: the members combined two at a time, from the
+; right: myreduce [?1 - ?2] [10 3 2] is 10 - (3 - 2), which is 9
+;   foldr1 f [x]    = x
+;   foldr1 f (x:xs) = f x (foldr1 f xs)
+to myreduce :template :list
+if emptyp butfirst :list [output first :list]
+output (invoke :template first :list myreduce :template butfirst :list)
+end

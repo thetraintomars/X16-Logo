@@ -19,6 +19,9 @@
 /* CTRLV: a variant of its control primitive, marked by bank 1
    (RUNRESULT is ASK's: prims/loops.c) */
 #define CTRLV(n, c, d, lo, hi) {PN_OFFSET, 0, d, lo, hi, c, 1},
+/* CTRLK: variant k of its control primitive (MAP ... are FOREACH's:
+   prims/hof.c) */
+#define CTRLK(n, c, d, lo, hi, k) {PN_OFFSET, 0, d, lo, hi, c, k},
 #define TURT(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_TURTLE},
 #define DAT2(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_DATA2},
 #define LOOP(n, f, d, lo, hi) {PN_OFFSET, f, d, lo, hi, CTL_NONE, BANK_LOOPS},

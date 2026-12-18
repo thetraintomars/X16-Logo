@@ -91,9 +91,10 @@ show cascade 20 [fput # ?] []
 ; templates see the caller's variables; library names are buried
 make "k 100
 show map [? + :k] [1 2]
-print buriedp "map
+print buriedp "crossmap
 ; a template that gives no value: the error names it and MAP, where MAP
-; was called (UCBLogo: "apply didn't output to combine  in map1")
+; was called (UCBLogo: "apply didn't output to combine  in map1"; MAP
+; and the others are primitives here, prims/hof.c)
 map "print [a b]
 map [print ?] [a]
 map.se "print [a]
@@ -105,7 +106,7 @@ map "print [x]
 print "not.reached
 end
 map.inside
-; LIB.PROBE runs the first member: # and ?REST are still right
+; # and ?REST in MAP, as in FOREACH
 show map [list # ?rest] [a b c]
 show (map [(list # ?rest ?1 ?2)] [a b] [1 2])
 print "done

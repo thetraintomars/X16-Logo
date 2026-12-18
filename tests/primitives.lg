@@ -3,8 +3,8 @@ show count primitives
 show first primitives
 show last primitives
 show (list memberp "fd primitives memberp "bf primitives memberp "+ primitives)
-show (list memberp "map primitives memberp (char 123) primitives)
-show (list primitivep "+ primitivep "<> primitivep "sum primitivep "map)
+show (list memberp "crossmap primitives memberp (char 123) primitives)
+show (list primitivep "+ primitivep "<> primitivep "sum primitivep "crossmap)
 to sq :x
 output :x * :x
 end

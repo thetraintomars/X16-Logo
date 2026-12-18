@@ -83,7 +83,7 @@ $(X16_PRG): $(ALL_DEPS) $(LIB_FILES)
 	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
 	@python3 tools/pack_banks.py $(X16_BNK) 1 $(X16_BNK_IMAGES)
 	@# the Logo library goes next to LOGO.PRG (LOGOLIB/NAME.LG)
-	@mkdir -p $(X16_DIR)/LOGOLIB
+	@mkdir -p $(X16_DIR)/LOGOLIB && rm -f $(X16_DIR)/LOGOLIB/*.LG   # none left over
 	@$(if $(LIB_FILES),cp $(LIB_FILES) $(X16_DIR)/LOGOLIB/)
 	@python3 tools/check_banks.py $(OBJDUMP) $(X16_DIR)/LOGO.elf
 
@@ -100,7 +100,7 @@ $(HOST_BIN): $(ALL_DEPS)
 
 # the library's index: rebuilt when a library file changes (committed,
 # since the host build reads lib/ directly)
-$(LIB_INDEX): $(LIB_LG) tools/make_lib_index.py
+$(LIB_INDEX): $(LIB_LG) lib/LOGOLIB tools/make_lib_index.py   # the folder: a file removed
 	@python3 tools/make_lib_index.py lib/LOGOLIB > $@
 
 # also checks the X16's own float helpers (src/hal/x16/float.c) against
@@ -150,7 +150,8 @@ emu-test: $(X16_TEST)
 emu-logo-test:
 	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
 		$(BUILD)/x16test/LOGO.PRG
-	@mkdir -p $(BUILD)/x16test/LOGOLIB && cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16test/LOGOLIB/
+	@mkdir -p $(BUILD)/x16test/LOGOLIB && rm -f $(BUILD)/x16test/LOGOLIB/*.LG \
+		&& cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16test/LOGOLIB/
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
 
 # The same tests on the cartridge build, with an SD card holding only

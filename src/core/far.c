@@ -182,6 +182,8 @@ __attribute__((noinline)) uint8_t loop_start(uint8_t ctl)
 }
 __attribute__((noinline)) uint8_t loop_step(obj v) { return FAR(BANK_LOOPS, loop_step_impl(v)); }
 uint8_t sort_step_impl(obj v);
+obj hof_impl(uint8_t op, obj v);
+__attribute__((noinline)) obj hof(uint8_t op, obj v) { return FAR(BANK_SORT, hof_impl(op, v)); }
 __attribute__((noinline)) uint8_t sort_step(obj v) { return FAR(BANK_SORT, sort_step_impl(v)); }
 
 /* CATCH, THROW, CATCH "ERROR, unwinding (core/unwind.c, bank 9) */

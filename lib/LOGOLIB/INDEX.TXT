@@ -32,20 +32,12 @@ edps
 EDPS: edit all the (unburied) procedures.
 filled
 FILLED colour instructions: runs the instructions, noting every place
-filter
-FILTER template data
-find
-FIND template data
 iseq
 ISEQ from to
 library
 LIBRARY: the names of the library's procedures, without loading them.
 load
 LOAD "file  (LOAD "file "quiet): run a file written by SAVE or by hand,
-map
-MAP template data            (MAP template data1 data2 ...)
-map.se
-MAP.SE template data         (MAP.SE template data1 data2 ...)
 pick
 PICK data
 pop
@@ -54,8 +46,6 @@ push
 PUSH stackname thing
 queue
 QUEUE queuename thing
-reduce
-REDUCE template data
 remdup
 REMDUP data
 remove

@@ -33,6 +33,10 @@ enum {
 extern obj loop_arg;
 uint8_t loop_start(uint8_t ctl);   /* push the frame for loop ctl on pargs */
 uint8_t loop_step(obj v);          /* v: value of the work just done */
+/* MAP MAP.SE FILTER FIND REDUCE, FOREACH's variants (prims/hof.c, bank
+   18, through far.c): what hof does at each point of FOREACH's loop */
+enum { HOF_START, HOF_CALL, HOF_TAKE, HOF_FINISH };
+obj hof(uint8_t op, obj v);
 
 /* APPLY / INVOKE templates (prims/template.c, bank 8, entered through
    the resident wrapper template_setup). The cache is marked by the GC

@@ -27,6 +27,6 @@ foo defined
 [[] [] []]
 [[foo] [] [pl]]
 [2 4]
-[foo lib.collect lib.probe map]
-[[foo lib.collect lib.probe map] [] [pl]]
+[foo]
+[[foo] [] [pl]]
 You don't say what to do with 1

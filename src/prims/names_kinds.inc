@@ -7,6 +7,7 @@
 #define PRIM(n, f, d, lo, hi) PN_ITEM(n)
 #define CTRL(n, c, d, lo, hi) PN_ITEM(n)
 #define CTRLV(n, c, d, lo, hi) PN_ITEM(n)
+#define CTRLK(n, c, d, lo, hi, k) PN_ITEM(n)
 #define TURT(n, f, d, lo, hi) PN_ITEM(n)
 #define DAT2(n, f, d, lo, hi) PN_ITEM(n)
 #define LOOP(n, f, d, lo, hi) PN_ITEM(n)
@@ -28,6 +29,7 @@
 #undef PRIM
 #undef CTRL
 #undef CTRLV
+#undef CTRLK
 #undef TURT
 #undef DAT2
 #undef LOOP

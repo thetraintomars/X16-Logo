@@ -6,6 +6,23 @@ pass on host and x16emu 2 MB / 512 KB. Step 6 (sound) complete 2026-12-10. Next:
 
 ## Resume here
 
+**Done 2026-12-18: MAP MAP.SE FILTER FIND REDUCE in C** (Tim: 2x is a
+good improvement; keep the Logo versions as examples).
+- prims/hof.c (bank 18): FOREACH's variants (prims.def CTRLK, the
+  table's bank byte = variant), so they share its data lists, words as
+  characters, # and ?REST. Loop frames grew to 12 entries (f8: what's
+  collected). lib/LOGOLIB's MAP MAP.SE FILTER FIND REDUCE LIB.COLLECT
+  LIB.WORD removed; tests/library.lg's output unchanged (BURIEDP now
+  asked of CROSSMAP, still in the library). The index's rule now also
+  depends on the folder, so removing a file rebuilds it.
+- X16, 200 items, ms (was in Logo): MAP 383 (750), FILTER 400 (700),
+  FIND 383 (600), REDUCE "SUM 300 (617), MAP.SE 533 (2783); FOREACH
+  alone 350 is the floor (running the template).
+- examples/hof.lg: MYMAP MYMAP.SE MYFILTER MYFIND MYREDUCE, recursions
+  with the Haskell definitions beside them; same output in UCBLogo.
+- Resident RAM: C stack 1715 bytes (1785 before: five table entries and
+  the hof wrapper). Bank 18: 3.8 KB used of 8.
+
 **Done 2026-12-18: SORT in C** (Tim: start with SORT; keep the Logo
 versions as learning examples, as Haskell books do).
 - `SORT list` / `(SORT list test)`, prims/sort.c: an X16 Logo addition

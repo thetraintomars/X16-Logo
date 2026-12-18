@@ -77,6 +77,10 @@ Other examples:
   at the first win found. Picks the same moves as `tictactoe.lg`. On the
   X16 the first reply takes 2-3 minutes, the rest under a second.
   `fastplay` to play.
+- `hof.lg` — `MYMAP MYMAP.SE MYFILTER MYFIND MYREDUCE`: the built-in
+  `MAP MAP.SE FILTER FIND REDUCE` written in Logo as recursions on a
+  list, with the Haskell definitions beside them, to read. Same results
+  in UCBLogo.
 - `sort.lg` — `MERGESORT`: the built-in `SORT` written in Logo, to read
   (as books on functional programming write their own versions of the
   built-in functions). Any Logo values (numbers, words, lists, arrays,

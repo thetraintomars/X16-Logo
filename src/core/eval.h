@@ -25,7 +25,7 @@ void eval_resume(void);            /* carry on after eval_catch_error     */
    ([prev_xp][tag][rp][prim][K_CATCH]) CATCH_FRAME; XP_LINK gives the
    index of a frame's link entry from its top x and kind. */
 extern uint16_t xp;
-#define LOOP_FRAME  11
+#define LOOP_FRAME  12
 #define CATCH_FRAME 5
 #define XP_LINK(x, ctl) \
     ((uint16_t)((x) - ((ctl) == CTL_CATCH ? CATCH_FRAME - 1 : LOOP_FRAME - 1)))

@@ -20,7 +20,7 @@
  * call a procedure on pargs (loop_arg = procref), or stop.
  *
  * Frame (top of stack on the right), FRAME entries:
- *   [prev_xp][f7][f0][f6][f5][f4][f3][f2][f1][prim][phase]
+ *   [prev_xp][f8][f7][f0][f6][f5][f4][f3][f2][f1][prim][phase]
  * The frame is on the evaluator's chain of loop and CATCH frames (xp,
  * eval.h), so THROW and errors can put back what it changed (eval.c
  * x_undo reads FOR's f1/f2 and FOREACH's f4/f5, f0/f7 by position).
@@ -37,7 +37,9 @@
  *   FOREACH: f1 template, f2 data lists (a private list of lists),
  *            f3 count (#), f4 binding of #, f5 its old value, f6 n,
  *            f0 binding of ?REST (the rest of the first data list; a
- *            list of characters for a word), f7 its old value
+ *            list of characters for a word), f7 its old value; MAP
+ *            MAP.SE FILTER FIND REDUCE (hof.c): f6 also the variant,
+ *            f8 what they have collected
  *   SORT:    sort.c's fields (the merge's queue and runs); f1 the test
  *   ASK, EACH (Step 8c; several turtles): f1 the told turtles before
  *            (as WHO gives them; put back at the end, and by x_undo in
@@ -80,7 +82,8 @@ obj loop_arg;   /* trees or procref for the evaluator (see LA_*) */
 #define F6 7
 #define F0 8
 #define F7 9
-#define XPREV 10
+#define F8 10
+#define XPREV 11
 
 enum {
     PH_FOR_EXPR = 1,   /* evaluating start / end / step                */
@@ -299,13 +302,26 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         return LA_BODY;
     }
     default: {   /* PH_EACH */
-        if (v != NOVALUE)
-            err_dont_say(v);
-        uint8_t n = (uint8_t)fixval(get(F6));
+        uint16_t f6 = (uint16_t)fixval(get(F6));
+        uint8_t n = (uint8_t)f6;
+        if (f6 < 256) {   /* FOREACH */
+            if (v != NOVALUE)
+                err_dont_say(v);
+        } else if (fixval(get(F3)) && hof(HOF_TAKE, v) != NIL) {
+            goto collected;   /* FIND found it */
+        }
         obj lists = get(F2);
         if (car(lists) == NIL) {
-            a = LA_DONE;
-            goto done;
+            if (f6 < 256) {
+                a = LA_DONE;
+                goto done;
+            }
+            put(F8, hof(HOF_FINISH, NOVALUE));
+        collected:
+            v = get(F8);   /* the output (finish doesn't allocate) */
+            finish(ph);
+            loop_arg = v;
+            return LA_DONE;
         }
         for (obj l = lists; l != NIL; l = cdr(l))
             if (car(l) == NIL)
@@ -321,6 +337,8 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         put(F3, count);
         node_set_a(get(F4), count);              /* # */
         node_set_a(get(F0), car(get(F2)));       /* ?REST */
+        if (f6 >= 256)   /* MAP ...: its inputs (REDUCE gives 2) */
+            n = (uint8_t)fixval(hof(HOF_CALL, NOVALUE));
         loop_arg = template_prepare(get(F1), n);
         return LA_CALL;
     }
@@ -365,6 +383,9 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         return next_expr();
     }
     case CTL_FOREACH: {
+        uint8_t flags = 0;
+        if (prims[cur_prim].bank)   /* MAP ... (hof.c): template first */
+            flags = (uint8_t)fixval(hof(HOF_START, NOVALUE));
         uint8_t n = (uint8_t)(pargc - 1);
         lbuild lb;
         lb_init(&lb);
@@ -400,7 +421,7 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         eval_local(intern("?rest", 5));
         node_set_a(rest, get(F7));
         put(F3, mkfix(0));
-        put(F6, mkfix(n));
+        put(F6, mkfix((int16_t)(n | flags << 8)));
         put(PHASE, mkfix(PH_EACH));
         return loop_step_impl(NOVALUE);
     }

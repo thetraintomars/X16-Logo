@@ -116,7 +116,8 @@ end
 | Variables | `MAKE THING :name LOCAL LOCALMAKE NAME NAMEP IGNORE` |
 | Procedures | `TO … END` with optional inputs `[:x 5]`, a rest input `[:more]` and a default count; `OUTPUT/OP STOP BURY UNBURY BURIEDP BURIED`; `PREPARSE name` (or a list, e.g. `preparse procedures`) parses procedures now rather than on their first call, so a game doesn't pause mid-play |
 | Control | `RUN RUNRESULT IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF WAIT BYE` (`WAIT` in 60ths of a second) |
-| Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` |
+| Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` and the five below |
+| Higher-order | `MAP MAP.SE FILTER FIND REDUCE`, as UCBLogo's library has them (several data lists for `MAP` and `MAP.SE`, words as data), but built in here: about twice as fast. [examples/hof.lg](examples/hof.lg) writes them in Logo |
 | Sorting | `SORT list` (ours: UCBLogo has no SORT): numbers by value, then words (alphabetical, case ignored), then lists, then arrays, those two member by member; `(SORT list test)` with a test that says whether its first input goes first: `(sort :l [[a b] :a > :b])`. Stable: equal members keep their order. Lists nested more than 12 deep can't be compared. [examples/sort.lg](examples/sort.lg) is the same sort written in Logo |
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW READLIST/RL READWORD/RW READCHAR/RC READCHARS/RCS KEYP/KEY?`; `CLEARTEXT/CT` clears the text, `CURSOR` and `SETCURSOR [column row]` read and move the text cursor (from the top left of the text: the whole screen, or the strip under the graphics) |
@@ -132,8 +133,8 @@ end
 
 **The Logo library** is loaded the first time a program uses one of its
 procedures (from `LOGOLIB/` next to `LOGO.PRG`; it costs nothing until
-then): `MAP MAP.SE FILTER FIND REDUCE CROSSMAP CASCADE CASCADE.2 TRANSFER
-REMOVE REMDUP COMBINE PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, and (ours)
+then): `CROSSMAP CASCADE CASCADE.2 TRANSFER REMOVE REMDUP COMBINE PICK
+ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, and (ours)
 `ARCSIN ARCCOS` (degrees, like `SIN` and `COS`), and `LIBRARY`, which
 lists the library's procedures without loading them.
 
