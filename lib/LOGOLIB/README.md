@@ -7,9 +7,9 @@ contain only `TO ... END` definitions and comments. Everything loaded is
 buried (hidden from listings). On the X16 this folder sits next to
 LOGO.PRG; the build copies it there.
 
-Contents: `CROSSMAP CASCADE CASCADE.2 TRANSFER REMOVE REMDUP COMBINE
+Contents: `CROSSMAP CASCADE.2 TRANSFER REMOVE REMDUP COMBINE
 PICK ISEQ RSEQ PUSH POP QUEUE DEQUEUE` (`MAP MAP.SE FILTER FIND REDUCE`
-are primitives since 2026-12-18; examples/hof.lg keeps Logo versions),
+are primitives since 2026-12-18, `CASCADE` too; examples/hof.lg keeps Logo versions),
 `PICK` also takes an array of any origin (UCBLogo's fails unless the
 origin is 1),
 `ARCSIN ARCCOS` (degrees; not in UCBLogo), `LEAD` (aiming at a moving

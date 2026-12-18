@@ -7,6 +7,41 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-18: speed, first part** (Tim: "work on the speed
+backlog"; his test program builds 1000 random 5-letter words with
+CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
+- *CASCADE in C* (prims/cascade.c): 27 ms a round in Logo, 2.4 ms now
+  for `cascade n [?] x`. It needed more room than bank 18 had (2.2 KB),
+  so it has a new **code bank 19**: stack and heap move up one bank
+  (heap ends at bank 59 of a 512 KB X16's 64; minimum RAM 288 KB).
+- *Allocation in assembly* (raw_x16.s node_new, cons): a cons took
+  ~1,000 cycles, of which node_new and alloc_raw were ~700 in C; now
+  ~200. REVERSE of 1000 items 139 -> 77 us per cell; every list,
+  word and number built gains. The collection path calls heap.c's
+  node_alloc_low with the handles in nn_roots (tests/alloc.lg). The C
+  node_new was big: C stack room 1,731 -> 1,878 bytes.
+- Tim's program, 100 words: 33.7 s -> 22.0 s. Most of what is left is
+  his MAKE.ASCII, which builds the 52-letter array again for every word
+  (16 s of the 22), and SE copying the growing list each round (time
+  grows with the square of the length).
+- *tools/emu_profile.sh is broken*: the traces count only ~130k
+  instructions and B minus A comes out near zero; its BEGIN/END
+  detection or the -trace output has changed. Also trace_profile.py
+  reads banks 10-19 as bank 1 (sec[5]). Fix before the evaluator work.
+- *GC stress* (`make gc-stress`) found: a number as a stream name
+  (`close -1`, from the file-name change earlier today) became a number
+  again and was read as a node: streams.c as_name now interns it. Its
+  LOGO_BANKS=36 meant a 10-bank heap before banks 18 and 19 took two:
+  now 38; tests/gc.lg's NODES check fits that heap.
+- Still to look at: the evaluator's cost per primitive call (~0.5 ms:
+  MAKE.ASCII's WHILE body), FOR's fast path, WHILE.
+
+**Done 2026-12-18: .IMPLIEDSHOW, editor keys, PICK on arrays** (Tim).
+`.IMPLIEDSHOW "true` shows each value a typed line leaves over (misc.c
+through far.c dont_say; 41 resident bytes). Editor keys in number order
+(F3 cut, F4 copy, F5 paste, F6 find, F7 format, F8 load), confirmed.
+PICK uses FIRST of an array, its origin.
+
 **Done 2026-12-18: error compatibility sweep** (Tim). Every primitive we
 share with UCBLogo (227) called with bad inputs of each kind, too few
 and too many inputs (1,332 cases), and ~150 common mistakes, each run

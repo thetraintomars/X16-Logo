@@ -1,0 +1,29 @@
+; CASCADE (a primitive since 2026-12-18): results as UCBLogo's library
+show cascade 5 [lput # ?] []
+show cascade [? > 100] [? * 2] 1
+show (cascade 5 [?1 + ?2] 1 [?1] 0)
+show (cascade 5 [?1 + ?2] 1 [?1] 0 [list ?1 ?2])
+show cascade 0 [? + 1] 7
+show cascade 2.7 [? + 1] 7
+show cascade "3 [? + 1] 7
+show cascade [# > 3] [lput # ?] []
+show cascade 3 [se ? "x] []
+show cascade 3 [word ? #] "
+show cascade -1 [? + 1] 7
+show cascade 3 [print ?] 1
+show cascade [print ?] [? + 1] 1
+show cascade [?] [? + 1] 1
+show (cascade 3 [?] 1 [?])
+make "# 99
+show cascade 2 [# + ?] 0
+show :#
+to f
+output cascade 3 [stop] 1
+end
+show f
+to g :n
+output cascade :n [lput # ?] []
+end
+show g 4
+show cascade.2 3 [?1 + ?2] 1 [?1] 0
+show cascade 2 [[x] ? * 3] 1

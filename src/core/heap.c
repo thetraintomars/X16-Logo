@@ -24,8 +24,14 @@ ZEROPAGE uint8_t heap_bank0;   /* used by core/raw_x16.s */
 /* number of handle slots, incl. reserved 0-2 (a whole number of 1024-node
    banks). In zero page, and not static: core/raw_x16.s's mark reads it */
 ZEROPAGE uint16_t heap_n;
+#if defined(HAL_X16)
+obj      freelist;   /* also core/raw_x16.s's node_new */
+uint16_t nfree;
+_Static_assert(T_CONS == 2, "raw_x16.s's cons uses T_CONS = 2");
+#else
 static obj      freelist;
 static uint16_t nfree;
+#endif
 static uint16_t ngc;
 
 #if defined(HAL_HOST)
@@ -107,7 +113,26 @@ uint16_t gc_count(void) { return ngc; }
 
 #define RESERVE 64   /* keep some nodes back so error recovery can run */
 
+#if defined(HAL_X16)
+obj nn_roots[3];   /* node_new's handles while it collects (raw_x16.s) */
+#else
 static obj nn_roots[3];
+#endif
+
+/* RESERVE or fewer nodes free: collect, or stop with "Out of space".
+   Also raw_x16.s's node_new and cons, with the new node's handles in
+   nn_roots. */
+__attribute__((noinline)) void node_alloc_low(void)
+{
+    gc_collect();
+    if (nfree <= RESERVE) {
+        if (!freelist)
+            err_simple(1, "Out of space");
+        /* let this allocation through, but stop the program */
+        if (nfree <= RESERVE / 2)
+            err_simple(1, "Out of space");
+    }
+}
 
 /* leaves a heap bank mapped; callers restore */
 static obj alloc_raw(void)
@@ -117,22 +142,15 @@ static obj alloc_raw(void)
     if (stress_on())
         gc_collect();
 #endif
-    if (nfree <= RESERVE) {
-        gc_collect();
-        if (nfree <= RESERVE) {
-            if (!freelist)
-                err_simple(1, "Out of space");
-            /* let this allocation through, but stop the program */
-            if (nfree <= RESERVE / 2)
-                err_simple(1, "Out of space");
-        }
-    }
+    if (nfree <= RESERVE)
+        node_alloc_low();
     obj h = freelist;
     freelist = hraw_a(h);
     --nfree;
     return h;
 }
 
+#if !defined(HAL_X16)   /* on the X16, node_new and cons are in raw_x16.s */
 BANKSAFE obj node_new(uint8_t tag, obj a, obj b, obj c)
 {
     uint8_t saved = mem_bank_get();
@@ -145,6 +163,7 @@ BANKSAFE obj node_new(uint8_t tag, obj a, obj b, obj c)
     mem_bank_set(saved);
     return h;
 }
+#endif
 
 BANKSAFE obj node_new_data(uint8_t tag, uint16_t a, uint16_t b)
 {
@@ -211,7 +230,9 @@ void node_set_a(obj h, obj v) { wr_field(h, P_ALO, v); }
 void node_set_b(obj h, obj v) { wr_field(h, P_BLO, v); }
 void node_set_c(obj h, obj v) { wr_field(h, P_CLO, v); }
 
+#if !defined(HAL_X16)
 obj cons(obj a, obj d) { return node_new(T_CONS, a, d, NIL); }
+#endif
 
 uint16_t list_length(obj l)
 {

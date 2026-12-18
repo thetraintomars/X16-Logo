@@ -284,6 +284,14 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
     case PH_LOGIC:
     case PH_LOGIC_IF:
         return cond_step(v);   /* cond.c (bank 18) */
+    case PH_CASCADE:
+    case PH_CASC_ROUND:
+    case PH_CASC_TEST:
+    case PH_CASC_FINAL:
+        a = cascade_step(v);   /* cascade.c (bank 18) */
+        if (a == LA_CALL)
+            loop_arg = template_prepare(loop_arg, pargc);
+        return a;
     case PH_SORT:
         /* sort.c (another bank) merges, and asks for the test */
         a = sort_step(v);
@@ -395,9 +403,12 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
     }
     case CTL_FOREACH: {
         uint8_t flags = 0;
-        if (prims[cur_prim].bank)   /* MAP ... (hof.c): template first */
+        uint8_t k = prims[cur_prim].bank;
+        if (k && k < 6)   /* MAP ... (hof.c): template first */
             flags = (uint8_t)fixval(hof(HOF_START, NOVALUE));
         uint8_t n = (uint8_t)(pargc - 1);
+        if (k == 6)   /* CASCADE: just # and ?REST bound, then cascade.c */
+            goto hash;
         lbuild lb;
         lb_init(&lb);
         PROTECT(lb.head);
@@ -421,6 +432,7 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         put(F2, lb.head);
         UNPROTECT(1);
         put(F1, pargs[n]);
+    hash:;
         obj hash = word_bind(intern(BSTR("#"), 1));
         put(F4, hash);
         put(F5, node_a(hash));
@@ -431,6 +443,10 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         put(F7, node_a(rest));
         eval_local(intern(BSTR("?rest"), 5));
         node_set_a(rest, get(F7));
+        if (k == 6) {
+            put(PHASE, mkfix(PH_CASCADE));
+            return loop_step_impl(NOVALUE);
+        }
         put(F3, mkfix(0));
         put(F6, mkfix((int16_t)(n | flags << 8)));
         put(PHASE, mkfix(PH_EACH));

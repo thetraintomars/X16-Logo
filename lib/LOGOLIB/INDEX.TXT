@@ -4,8 +4,6 @@ arcsin
 ARCSIN v: the angle, in degrees (-90 to 90), whose sine is v (-1 to 1).
 atari.shape
 ATARI.SHAPE numbers (colour): an Atari Logo shape as rows for PUTSH.
-cascade
-CASCADE endtest template startvalue
 cascade.2
 CASCADE.2 endtest template1 start1 template2 start2
 combine

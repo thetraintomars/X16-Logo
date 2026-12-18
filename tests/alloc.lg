@@ -1,0 +1,16 @@
+; Allocation: lists built while live data fills the heap (on the X16,
+; raw_x16.s's node_new collects with its handles kept), then running out
+make "keep []
+repeat 1500 [make "keep fput (list repcount "x) :keep]
+repeat 20 [ignore reverse :keep]
+make "ok "true
+make "n 1500
+foreach :keep [if not equalp ? (list :n "x) [make "ok "false] make "n :n - 1]
+print :ok
+print count :keep
+make "keep []
+to grow :l
+output grow fput 1 :l
+end
+ignore grow []
+print "after

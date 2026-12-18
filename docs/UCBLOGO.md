@@ -583,3 +583,15 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   to do with 7". Only the line typed at the prompt: a procedure's body,
   RUN's list and REPEAT's still give the error. `.IMPLIEDSHOW "false`
   (the start) turns it off.
+
+### CASCADE in C (2026-12-18)
+
+- `CASCADE` is a primitive (prims/cascade.c, code bank 19), as
+  UCBLogo's library procedure: a number of rounds (its INT; negative is
+  an error) or an end-test template tested before each round with `#`
+  the round to come; several template/start pairs, each round applying
+  every template to all the values (`?1 ?2 ...`); the final template,
+  default `[?1]`. tests/cascade.lg's results are UCBLogo's. A template
+  that outputs nothing: "[print ?] didn't output to cascade", as MAP
+  says it; UCBLogo names its helpers ("apply didn't output to fput in
+  cascade.eval"). About 27 ms a round before, 2.4 ms now.

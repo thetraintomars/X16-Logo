@@ -24,15 +24,15 @@
 #define PBUF         0x0700
 
 /* bank 0: KERNAL */
-#define CODE_BANK0     1    /* code banks 1-18 (see bank.h), from LOGO.BNK */
-#define CODE_BANKS_MAX 18   /* 17 since Step 9 (motion, WHEN): +16 KB; 18 for
-                               SORT (2026-12-18): the heap still ends at bank
-                               58, inside a 512 KB X16's 64 */
-#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 19 */
+#define CODE_BANK0     1    /* code banks 1-19 (see bank.h), from LOGO.BNK */
+#define CODE_BANKS_MAX 19   /* 17 since Step 9 (motion, WHEN): +16 KB; 18 for
+                               SORT, 19 for CASCADE (2026-12-18): the heap
+                               still ends at bank 59, inside a 512 KB X16's 64 */
+#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 20 */
 #define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
-#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 27 */
+#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 28 */
 #define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
 #define HEAP_BANKS_MIN 8
-#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 35 = 280 KB (every X16 has 512 KB) */
+#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 36 = 288 KB (every X16 has 512 KB) */
 
 #endif

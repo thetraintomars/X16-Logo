@@ -1,0 +1,27 @@
+[1 2 3 4 5]
+128
+8
+[8 5]
+7
+9
+10
+[1 2 3]
+[x x x]
+123
+cascade doesn't like -1 as input
+1
+[print ?] didn't output to cascade
+1
+[print ?] didn't output to cascade
+cascade doesn't like 1 as input
+1
+3
+99
+f defined
+[stop] didn't output to cascade  in f
+[output cascade 3 [stop] 1]
+g defined
+[1 2 3 4]
+3
+? has no value  in [[x] ? * 3]
+[? * 3]

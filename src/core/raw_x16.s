@@ -605,3 +605,140 @@ stack_pargs:
 3:      dec mos8(SP_LEFT)
         bne 1b
 2:      rts
+
+; ---- allocation ---------------------------------------------------------
+; obj node_new(uint8_t tag /*A*/, obj a /*X lo, __rc2 hi*/,
+;              obj b /*__rc3/__rc4*/, obj c /*__rc5/__rc6*/)
+; obj cons(obj a /*A/X*/, obj d /*__rc2/__rc3*/) = node_new(T_CONS, a, d, NIL)
+;
+; The common case: more than RESERVE (64) nodes free, so no collection:
+; take the first free node (its a field links the free list) and fill
+; in its eight planes. About 200 cycles, where the C version (heap.c,
+; the host's) took 700: half the time of building a list.
+; Otherwise heap.c's node_alloc_low collects first (or stops with "Out
+; of space"), with the handles in nn_roots so the collector keeps them.
+; Restores the caller's RAM bank.
+T_CONS  = 2                     ; obj.h (heap.c checks it)
+RESERVE = 64                    ; heap.c's
+
+        .section .text.cons,"ax",@progbits
+        .globl cons
+cons:
+        ldy mos8(__rc3)         ; b = d
+        sty mos8(__rc4)
+        ldy mos8(__rc2)
+        sty mos8(__rc3)
+        stx mos8(__rc2)         ; a.hi
+        tax                     ; a.lo
+        stz mos8(__rc5)         ; c = NIL
+        stz mos8(__rc6)
+        lda #T_CONS
+        ; fall through
+
+        .globl node_new
+node_new:
+        ldy nfree+1
+        bne 1f
+        ldy nfree
+        cpy #RESERVE+1
+        bcs 1f
+        pha                     ; tag
+        stx nn_roots            ; a, b, c where the collector sees them
+        ldy mos8(__rc2)
+        sty nn_roots+1
+        ldy mos8(__rc3)
+        sty nn_roots+2
+        ldy mos8(__rc4)
+        sty nn_roots+3
+        ldy mos8(__rc5)
+        sty nn_roots+4
+        ldy mos8(__rc6)
+        sty nn_roots+5
+        jsr node_alloc_low      ; collects (nodes don't move)
+        ldx nn_roots            ; the arguments back
+        ldy nn_roots+1
+        sty mos8(__rc2)
+        ldy nn_roots+2
+        sty mos8(__rc3)
+        ldy nn_roots+3
+        sty mos8(__rc4)
+        ldy nn_roots+4
+        sty mos8(__rc5)
+        ldy nn_roots+5
+        sty mos8(__rc6)
+        ldy #5
+3:      lda #0
+        sta nn_roots,y
+        dey
+        bpl 3b
+        pla
+1:
+        sta mos8(__rc7)         ; tag
+        stx mos8(__rc8)         ; a.lo
+        ldy RAM_BANK            ; caller's bank
+        phy
+        lda freelist            ; h = the first free node
+        sta mos8(__rc10)        ; pointer low (the same in every plane)
+        sta mos8(__rc12)        ; h.lo, the result
+        ldx freelist+1
+        stx mos8(__rc13)        ; h.hi
+        txa
+        lsr
+        lsr
+        clc
+        adc mos8(heap_bank0)
+        sta RAM_BANK            ; h's bank
+        txa
+        and #3
+        ora #$A8                ; plane 2: a.lo, the next free node's low byte
+        sta mos8(__rc11)
+        lda (mos8(__rc10))
+        sta freelist
+        lda mos8(__rc8)
+        sta (mos8(__rc10))      ; a.lo
+        lda mos8(__rc11)
+        ora #4                  ; plane 3 ($AC): a.hi
+        sta mos8(__rc11)
+        lda (mos8(__rc10))
+        sta freelist+1          ; freelist = the old a field
+        lda mos8(__rc2)
+        sta (mos8(__rc10))      ; a.hi
+        lda mos8(__rc11)
+        and #$A3                ; plane 0 ($A0): tag
+        sta mos8(__rc11)
+        lda mos8(__rc7)
+        sta (mos8(__rc10))
+        lda mos8(__rc11)
+        ora #4                  ; plane 1 ($A4): extra
+        sta mos8(__rc11)
+        lda #0
+        sta (mos8(__rc10))
+        lda mos8(__rc11)
+        eor #$14                ; $A4 -> $B0, plane 4: b.lo
+        sta mos8(__rc11)
+        lda mos8(__rc3)
+        sta (mos8(__rc10))
+        lda mos8(__rc11)
+        ora #4                  ; plane 5 ($B4): b.hi
+        sta mos8(__rc11)
+        lda mos8(__rc4)
+        sta (mos8(__rc10))
+        lda mos8(__rc11)
+        eor #$0C                ; $B4 -> $B8, plane 6: c.lo
+        sta mos8(__rc11)
+        lda mos8(__rc5)
+        sta (mos8(__rc10))
+        lda mos8(__rc11)
+        ora #4                  ; plane 7 ($BC): c.hi
+        sta mos8(__rc11)
+        lda mos8(__rc6)
+        sta (mos8(__rc10))
+        lda nfree               ; --nfree
+        bne 2f
+        dec nfree+1
+2:      dec nfree
+        pla
+        sta RAM_BANK            ; caller's bank back
+        lda mos8(__rc12)
+        ldx mos8(__rc13)
+        rts

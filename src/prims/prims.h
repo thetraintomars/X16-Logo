@@ -39,6 +39,14 @@ extern obj loop_arg;
 #define PH_LOGIC_IF 21
 uint8_t cond_start(void);
 uint8_t cond_step(obj v);
+/* CASCADE (prims/cascade.c, bank 19): loops.c starts it in PH_CASCADE
+   and passes it the values in these phases; LA_CALL: call template
+   loop_arg on pargs */
+#define PH_CASCADE    22
+#define PH_CASC_ROUND 23
+#define PH_CASC_TEST  24
+#define PH_CASC_FINAL 25
+uint8_t cascade_step(obj v);
 /* a value v left over in an instruction list (misc.c, far.c): "You
    don't say what to do with v", or with .IMPLIEDSHOW on, in the line
    typed at the prompt, shown */

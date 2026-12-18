@@ -190,6 +190,9 @@ CTRLK("map.se", CTL_FOREACH, 2, 2, REST, 2)
 CTRLK("filter", CTL_FOREACH, 2, 2, 2, 3)
 CTRLK("find", CTL_FOREACH, 2, 2, 2, 4)
 CTRLK("reduce", CTL_FOREACH, 2, 2, 2, 5)
+/* CASCADE: cascade.c (UCBLogo's is a library procedure); FOREACH's
+   control code so its frame's # is put back as FOREACH's is */
+CTRLK("cascade", CTL_FOREACH, 3, 3, REST, 6)
 CTRL("while", CTL_WHILE, 2, 2, 2)
 CTRL("until", CTL_WHILE, 2, 2, 2)
 CTRL("do.while", CTL_WHILE, 2, 2, 2)
