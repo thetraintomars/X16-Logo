@@ -80,7 +80,8 @@ static obj mkcall(obj procref, obj args, uint8_t n)
  *   [minprec][PK_INFIX]                 infix expression, operand coming
  *   [minprec][left][op][PK_RIGHT]       right operand of infix op coming
  *   [PK_NEG]                            unary minus: negate what comes
- *   [PK_PAREN]                          ( expression ): ) expected next
+ *   [first][PK_PAREN]                   ( expression ): ) expected next;
+ *                                       first: the token after the (
  *   [proc][head][tail][n][PK_CALL]      inputs to a call (PK_PCALL when
  *                                       written (proc a b ...))
  *
@@ -159,6 +160,7 @@ operand:   /* unary minus signs, then one primary */
                 spush(PK_PCALL);
                 goto call_next;
             }
+            spush(w != NIL ? w : NIL);   /* for the error below */
             spush(PK_PAREN);
             goto expr;
         }
@@ -242,9 +244,23 @@ done:   /* v is finished: give it to the frame on top */
             continue;
         }
         if (k == PK_PAREN) {
-            --sp;
-            if (cur == NIL || car(cur) != w_rparen)
+            obj first = sget(sp - 2);
+            sp -= 2;
+            if (cur == NIL)
                 err_simple(10, BSTR("')' missing"));
+            if (car(cur) != w_rparen) {
+                /* more before the ): as UCBLogo, too many inputs to the
+                   operator applied last, else the first thing in the
+                   parentheses taken as a procedure: (3 4) */
+                if (is_tag(v, T_TCALL) && (node_extra(v) & TC_INFIX)) {
+                    obj pr = node_a(v);
+                    for (uint8_t i = 0; i < NINFIX; ++i)
+                        if (mkfix(infix[i].prim) == pr)
+                            err_too_many(*infix[i].word);
+                    err_too_many(w_minus);   /* unary minus */
+                }
+                err_dont_know(first);
+            }
             cur = cdr(cur);
             continue;
         }

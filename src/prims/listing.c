@@ -685,8 +685,8 @@ obj p_save(void)
 /* files (want 1) or folders (2) matching input 0 (if any), sorted. The
    pattern (in txt_b) is split at its last / into folder and name; an
    empty folder or pattern is txt_a made "" (the strings must be in
-   memory any bank can read: hal_dir_open reads them from bank 7, so not
-   BSTR). Names come back in txt_a once the listing is open. */
+   memory any bank can read: hal_dir_open reads them from its own bank
+   (x16/dir.c), so not BSTR). Names come back in txt_a once the listing is open. */
 static obj dir_list(uint8_t want)
 {
     txt_a[0] = 0;

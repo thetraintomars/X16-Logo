@@ -225,8 +225,11 @@ of fractions are errors (UCBLogo truncates), and MODULO -1 -1 is 0
 RANDOM names the bad input, not its input list; numbers aren't variable
 names (`make 1 2`) or file names (`openwrite 1`); FOR, UNTIL, FOREACH
 and the higher-order primitives name themselves where UCBLogo's library
-names its helpers. Open (Tim to decide; NEXT.md): an unknown procedure
-is found when the line is read, not when it is reached; file messages.
+names its helpers. Also matched (Tim, 2026-12-18): more before a `)`
+is "too many inputs to" the operator applied last (`(1 + 2 3)`; unary
+minus as `-`, UCBLogo's `--`), else "I don't know how to" the first
+thing in the parentheses (`(3 4)`); numbers are file and stream names
+(`openwrite 7`), and an empty name is "I can't open file ||".
 
 **List conditions (2026-12-18, Tim):** as UCBLogo, IF IFELSE TEST AND
 OR NOT run a list input as an expression, and AND and OR stop at the

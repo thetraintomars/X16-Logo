@@ -29,6 +29,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/printer.h"
 #include "core/word.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
@@ -60,13 +61,17 @@ static NORETURN void err_file(obj name, uint8_t code, const char *what)
     err_throw();
 }
 
-static obj stream_arg(void)
+/* a stream's name: a word, or a number as a word (UCBLogo) */
+static obj as_name(obj x)
 {
-    obj name = pargs[0];
-    if (!is_word(name))
-        err_bad_input(name);
-    return name;
+    if (is_word(x))
+        return x;
+    if (!is_wordlike(x))
+        err_bad_input(x);
+    return word_from_text(txt_a, obj_text(x, txt_a));
 }
+
+static obj stream_arg(void) { return as_name(pargs[0]); }
 
 static int8_t open_stream(obj name)
 {
@@ -124,9 +129,7 @@ static int8_t which(void)
     obj x = pargs[0];
     if (x == NIL)
         return -1;
-    if (!is_word(x))
-        err_bad_input(x);
-    return open_stream(x);
+    return open_stream(as_name(x));
 }
 
 obj p_setread(void)

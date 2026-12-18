@@ -153,10 +153,12 @@ bool quiet_arg(uint8_t i)
 char *file_name_arg(uint8_t i)
 {
     obj x = pargs[i];
-    if (!is_word(x))
+    if (!is_wordlike(x))   /* a number names a file too (UCBLogo) */
         err_bad_input(x);
-    uint8_t n = word_text(x, txt_b);
-    if (n == 0 || n > HAL_NAME_MAX)
+    uint8_t n = obj_text(x, txt_b);
+    if (n == 0)
+        err_cant_open(BSTR("||"));   /* UCBLogo's words */
+    if (n > HAL_NAME_MAX)
         err_bad_input(x);
     return txt_b;
 }

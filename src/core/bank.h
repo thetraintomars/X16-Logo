@@ -61,9 +61,10 @@
 #define BANK_LINES 16   /* the turtle's clipped and wrapped lines, FILLED's outline,
                            motion trails (services/lines.c) */
 #define BANK_WHEN 17    /* Step 9: WHEN handlers, events (services/when.c) */
-#define BANK_DIR 1      /* directory listings (x16/dir.c): from bank 7 to 17 in Step
+#define BANK_DIR 18     /* directory listings (x16/dir.c): from bank 7 to 17 in Step
                            9d, to 8 in 9f (17 filled with game primitives), to 1
-                           for SORT (bank 8 full) */
+                           for SORT (bank 8 full), to 18 when the parser grew
+                           (bank 1 full in the test build) */
 #define BANK_SORT 18    /* SORT (prims/sort.c); later MAP FILTER ... in C */
 #define CODE_BANKS 18   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told

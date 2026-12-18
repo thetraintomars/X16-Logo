@@ -25,4 +25,14 @@ I don't know how to 5
 3
 setpos doesn't like [a b] as input
 setpos doesn't like [100000 0] as input
+too many inputs to -
+too many inputs to +
+too many inputs to +
+too many inputs to =
+I don't know how to 3
+I don't know how to "a
+File -1 not open
+File -1 not open
+I can't open file -1
+I can't open file ||
 done
