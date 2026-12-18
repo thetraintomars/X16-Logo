@@ -189,6 +189,9 @@ uint8_t cond_start_impl(void);
 uint8_t cond_step_impl(obj v);
 __attribute__((noinline)) uint8_t cond_start(void) { return FAR(BANK_SORT, cond_start_impl()); }
 __attribute__((noinline)) uint8_t cond_step(obj v) { return FAR(BANK_SORT, cond_step_impl(v)); }
+obj parse_impl(bool run);
+__attribute__((noinline)) obj p_parse(void) { return FAR(BANK_FRONT, parse_impl(false)); }
+__attribute__((noinline)) obj p_runparse(void) { return FAR(BANK_FRONT, parse_impl(true)); }
 obj case_cond_impl(void);
 __attribute__((noinline)) obj case_cond(void) { return FAR(BANK_SORT, case_cond_impl()); }
 uint8_t cascade_step_impl(obj v);

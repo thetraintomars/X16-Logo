@@ -235,6 +235,14 @@ int8_t hal_fopen(const char *name, char mode)
     return files[h] ? h : -1;
 }
 
+void hal_fdelete(const char *name)
+{
+    const char *root = getenv("LOGO_FSROOT");
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
+    remove(path);
+}
+
 int hal_freadline(int8_t h, char *buf, uint16_t max)
 {
     uint16_t n = 0;

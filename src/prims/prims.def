@@ -62,7 +62,6 @@ B14("bitnot", p_bitnot, 1, 1, 1)
 B14("ashift", p_ashift, 2, 2, 2)
 B14("lshift", p_lshift, 2, 2, 2)
 B14("rerandom", p_rerandom, 0, 0, 1)
-FLT("erf", p_erf, 1, 1, 1)
 
 /* predicates and logic */
 PRIM("equal?", p_equalp, 2, 2, 2)
@@ -145,6 +144,9 @@ DAT2(".setbf", p_dotsetbf, 2, 2, 2)
 REPL("readlist", p_readlist, 0, 0, 0)
 REPL("rl", p_readlist, 0, 0, 0)
 REPL("readword", p_readword, 0, 0, 0)
+REPL("readrawline", p_readrawline, 0, 0, 0)
+B10("parse", p_parse, 1, 1, 1)   /* resident: maps bank 1 (far.c) */
+B10("runparse", p_runparse, 1, 1, 1)
 REPL("rw", p_readword, 0, 0, 0)
 REPL("error", p_error, 0, 0, 0)
 REPL("readchar", p_readchar, 0, 0, 0)
@@ -362,6 +364,8 @@ REPL(".edit", p_dotedit, 1, 1, 1)   /* EDIT, ED, EDALL ...: lib/LOGOLIB */
 
 /* streams (streams.c, bank 10) */
 B10("openread", p_openread, 1, 1, 1)
+B10("erasefile", p_erasefile, 1, 1, 1)
+B10("erf", p_erasefile, 1, 1, 1)
 B10("openwrite", p_openwrite, 1, 1, 1)
 B10("openappend", p_openappend, 1, 1, 1)
 B10("close", p_close, 1, 1, 1)

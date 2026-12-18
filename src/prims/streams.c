@@ -97,6 +97,13 @@ static obj open_file(char mode)
 }
 
 obj p_openread(void) { return open_file('r'); }
+
+/* ERASEFILE "name: a missing file is no error, as in UCBLogo */
+obj p_erasefile(void)
+{
+    hal_fdelete(file_name_arg(0));
+    return NOVALUE;
+}
 obj p_openwrite(void) { return open_file('w'); }
 obj p_openappend(void) { return open_file('a'); }
 

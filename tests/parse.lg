@@ -1,0 +1,42 @@
+; PARSE RUNPARSE READWORD READRAWLINE ERASEFILE/ERF
+show parse "|print 3+4 [a b] "x|
+show parse "||
+show parse 123
+show parse "|to f :x ; a comment|
+show runparse "|print 3+4*5|
+show runparse [print 3+4 "a+b]
+show runparse [(list "x)]
+; an open bracket ends with the text (UCBLogo: an ordinary character)
+show parse "|[a b {c|
+show parse "|a [b [c|
+catch "error [parse [a b]]
+show error
+catch "error [parse "|a ] b|]
+show error
+show readrawline
+a\ b |c  d| ; e
+show readword
+a\ b |c  d| ; e
+show readword
+
+; ERASEFILE: a missing file is no error, as in UCBLogo
+openwrite "erase.tmp
+setwrite "erase.tmp
+print "hello
+setwrite []
+close "erase.tmp
+openread "erase.tmp
+setread "erase.tmp
+show readword
+setread []
+close "erase.tmp
+erasefile "erase.tmp
+catch "error [openread "erase.tmp]
+show first error
+erasefile "erase.tmp
+openwrite "erase2.tmp
+close "erase2.tmp
+erf "erase2.tmp
+catch "error [openread "erase2.tmp]
+show first error
+print "done

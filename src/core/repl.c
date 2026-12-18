@@ -475,15 +475,27 @@ BANKED_ENTRY obj p_readlist(void)
     return out;
 }
 
-BANKED_ENTRY obj p_readword(void)
+/* READWORD: a backslash makes the next character an ordinary one and
+   goes ("a\ b" -> "a b"; bars stay), as in UCBLogo; READRAWLINE keeps
+   the line as it is */
+static obj read_word_line(bool raw)
 {
     int n = read_input_line();
     if (n < 0)
         return NIL;   /* end of input: [] */
-    if (n > WORD_MAX)
-        n = WORD_MAX;
-    return intern(line, (uint8_t)n);
+    int k = 0;
+    for (int i = 0; i < n; ++i) {
+        if (!raw && line[i] == '\\' && i + 1 < n)
+            ++i;
+        line[k++] = line[i];
+    }
+    if (k > WORD_MAX)
+        k = WORD_MAX;
+    return intern(line, (uint8_t)k);
 }
+
+BANKED_ENTRY obj p_readword(void) { return read_word_line(false); }
+BANKED_ENTRY obj p_readrawline(void) { return read_word_line(true); }
 
 /* ---- READCHAR / READCHARS / KEYP --------------------------------------
    Characters from the input stream (con_getc): the keyboard, without

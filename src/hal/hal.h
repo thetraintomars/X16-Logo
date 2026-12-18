@@ -108,6 +108,7 @@ int    hal_fgetc(int8_t h);           /* next character, -1 at the end    */
 bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
 void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */
+void   hal_fdelete(const char *name); /* ERASEFILE; nothing if not there  */
 
 /* Directory listings (DIR, FILES, DIRS), one at a time: hal_dir_open
    lists folder `path` ("" for the program's folder) with names matching

@@ -151,6 +151,45 @@ BANKED_ENTRY int8_t reader_parse_impl(const char *s, uint16_t len, bool more, ob
     return 0;
 }
 
+/* ---- PARSE and RUNPARSE (from far.c: a primitive can't name bank 1,
+   whose number in prims[] means bank 17) ---------------------------------
+   PARSE "text: the list READLIST would give for that line. RUNPARSE: a
+   list (or a word, PARSEd first) split at infix operators, as before
+   running it: runparse "|print 3+4| -> [print 3 + 4]. */
+#include "prims/prims.h"
+
+static obj parse_text(void)
+{
+    obj out;
+    reader_parse_impl(txt_a, arg_text(0, txt_a), false, &out);
+    /* lists still open end with the text ("|[a b| -> [[a b]], as in
+       UCBLogo): each parent waits on the stack (read_line) */
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    while (rd_close) {
+        if (rd_close == '}')
+            rd_head = list_to_array(rd_head, 1);
+        rd_close = (char)fixval(spop());
+        lb.tail = spop();
+        lb.head = spop();
+        lb_add(&lb, rd_head);   /* rd_head: a GC root meanwhile */
+        rd_head = lb.head;
+    }
+    UNPROTECT(1);
+    out = rd_head;
+    rd_head = rd_tail = NIL;   /* not kept alive by the reader */
+    rd_parens = 0;
+    return out;
+}
+
+BANKED_ENTRY obj parse_impl(bool run)
+{
+    if (!run)
+        return parse_text();
+    return runparse(is_list(pargs[0]) ? pargs[0] : parse_text());
+}
+
 /* ---- runparse -------------------------------------------------------- */
 
 /* runparse's word buffer is the reader's (wbuf), saving 256 bytes of

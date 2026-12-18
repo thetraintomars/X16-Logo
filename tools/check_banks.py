@@ -25,7 +25,7 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            "test_get", "catch_start", "unwind_to", "throw_find", "catch_error", "catch_wanted",
            "err_stopped", "snd_shutdown_x16", "check_redefine",
            "hal_fopen", "hal_freadline", "hal_fclose", "hal_fgetc",
-           "hal_dir_open", "hal_dir_next", "hal_dir_close",
+           "hal_dir_open", "hal_dir_next", "hal_dir_close", "hal_fdelete",
            "logo_setup", "err_where", "err_obj", "err_prim_name",
            "turtle_pixel", "turtle_select", "turtle_each", "turtle_resize",
            "hi_clear", "hi_read", "hi_span", "hi_scan", "hi_leaves", "hi_solid", "gfx_plot", "gfx_line",
@@ -34,7 +34,7 @@ ALLOWED = {"treeify_list", "proc_cache", "repl_run", "prim_call", "turtle_start"
            # Step 9, turtle motion (services/motion.h)
            "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",
            "turtle_aim", "turtle_trail", "turtle_line", "turtle_motion_push",
-           "when_poll", "when_take", "tiles_redraw", "screen_set", "sort_step", "hof", "cond_start", "cond_step", "case_cond", "cascade_step", "repeat_next_slow", "dont_say", "turtle_pos_of", "maths_atan2",
+           "when_poll", "when_take", "tiles_redraw", "screen_set", "sort_step", "hof", "cond_start", "cond_step", "case_cond", "p_parse", "p_runparse", "cascade_step", "repeat_next_slow", "dont_say", "turtle_pos_of", "maths_atan2",
            "vs_irq",  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
            "motion_task"}  # bank 5; vs_irq maps the bank first (x16/motion.s)
 # functions whose address is taken into the primitive table are called

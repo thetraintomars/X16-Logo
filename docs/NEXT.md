@@ -127,6 +127,13 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   case_cond picks the clause (CASE: MEMBERP through prim_call, with a
   table entry on the C stack) or builds nested IFELSEs (COND), and the
   evaluator RUNs it. tests/casecond.lg.
+- *PARSE RUNPARSE READRAWLINE ERASEFILE/ERF* (tests/parse.lg). ERF had
+  been added as an error function by mistake: in UCBLogo it is
+  ERASEFILE's short name; taken out. PARSE and RUNPARSE run in bank 1
+  (the reader) behind resident p_parse/p_runparse in far.c: bank 1 in
+  prims[] means bank 17 (BANK_PRIM_17). hal_fdelete: "S:name" on the
+  command channel (dir.c, bank 18). READWORD now handles backslashes;
+  READRAWLINE is the old raw READWORD.
 - *tests/mouse.lg depends on the host pointer:* x16emu passes real
   mouse movement in while its window is under the pointer, and the test
   then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures

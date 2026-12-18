@@ -274,6 +274,10 @@ obj p_fullscreen(void);
 
 obj p_readlist(void);
 obj p_readword(void);
+obj p_readrawline(void);
+obj p_parse(void);
+obj p_runparse(void);
+obj p_erasefile(void);
 obj p_error(void);
 obj p_readchar(void);
 obj p_readchars(void);
@@ -395,7 +399,6 @@ obj p_bitnot(void);
 obj p_ashift(void);
 obj p_lshift(void);
 obj p_rerandom(void);
-obj p_erf(void);
 obj p_penpaint(void);
 obj p_penerase(void);
 obj p_penreverse(void);

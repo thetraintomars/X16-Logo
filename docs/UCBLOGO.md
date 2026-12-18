@@ -596,7 +596,7 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   says it; UCBLogo names its helpers ("apply didn't output to fput in
   cascade.eval"). About 27 ms a round before, 2.4 ms now.
 
-### Bits, RERANDOM, GC, ARITY, ERF; TIMEIT (2026-12-18)
+### Bits, RERANDOM, GC, ARITY; TIMEIT (2026-12-18)
 
 - `BITAND BITOR BITXOR` (any number of inputs; none: -1, 0, 0),
   `BITNOT ASHIFT LSHIFT` as UCBLogo on 32-bit integers; a number with a
@@ -607,8 +607,8 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   the same seed). Ours starts with the same sequence every run anyway.
 - `GC`, `(GC x)`: a collection now (ours always collects everything).
 - `ARITY name`: `[min default max]`, -1 for no maximum.
-- `ERF`: Abramowitz and Stegun 7.1.26 (error below 1.5e-7). 6.2.5's ERF
-  outputs nothing ("erf didn't output to ...").
+- `ERF` is ERASEFILE's short name, as in UCBLogo. (An error function
+  by that name was added here first by mistake and taken out again.)
 - `TIMEIT` (library, ours): `(timeit [instructions] times)` runs them as
   the body of one REPEAT and prints the seconds and the time each.
 - tests/bits.lg. New commands go in the library where they can: each
@@ -652,3 +652,20 @@ errors (tests/casecond.lg):
   nothing at all.
 - Empty clauses are checked before anything runs here; UCBLogo finds
   one only when it reaches it.
+
+### PARSE, RUNPARSE, READWORD, READRAWLINE, ERASEFILE (2026-12-18)
+
+- `READWORD` now takes a backslash as making the next character an
+  ordinary one (`a\ b` gives `a b`; bars stay), as UCBLogo does; before,
+  it kept the line as typed, which is now `READRAWLINE`.
+- `PARSE "text`: the list READLIST would give. A bracket still open at
+  the end of the text closes there (`parse "|[a b|` is `[[a b]]`, a
+  brace an array); UCBLogo makes an unmatched bracket an ordinary
+  character (a word `[a`), and `]` with no `[` too, which is an error
+  here ("unexpected ']'").
+- `RUNPARSE` splits a word's characters at operators even when the word
+  was typed with bars (`runparse "|print 3+4|` is `[print 3 + 4]`);
+  UCBLogo leaves barred characters alone (`[print 3+4]`).
+- `READLIST` (and PARSE) drop a `;` comment; UCBLogo's READLIST keeps
+  `;` as a word.
+- `ERASEFILE/ERF`: a missing file is no error, as in UCBLogo.

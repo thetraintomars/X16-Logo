@@ -162,3 +162,19 @@ __attribute__((noinline)) bool hal_dir_next(char *name, uint8_t max, bool *is_di
 }
 
 __attribute__((noinline)) void hal_dir_close(void) { FARV(BANK_DIR, dir_close_b()); }
+
+/* ERASEFILE: the DOS scratch command, "S:name" (a missing file is not
+   an error, as in UCBLogo); here for dos_command */
+static BANKED void fdelete_b(const char *name)
+{
+    char cmd[HAL_NAME_MAX + 3];   /* on the C stack: low RAM */
+    char *p = cmd;
+    *p++ = 'S';
+    *p++ = ':';
+    while (*name && p < cmd + sizeof cmd - 1)
+        *p++ = *name++;
+    *p = 0;
+    dos_command(cmd);
+}
+
+__attribute__((noinline)) void hal_fdelete(const char *name) { FARV(BANK_DIR, fdelete_b(name)); }

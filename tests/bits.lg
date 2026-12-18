@@ -1,4 +1,4 @@
-; BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT RERANDOM GC ARITY ERF
+; BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT RERANDOM GC ARITY
 ; (as UCBLogo 6.2.5: 32-bit integers)
 show (list bitand 12 10 bitor 12 10 bitxor 12 10 bitnot 5)
 show (list (bitand) (bitor) (bitxor) (bitand 7) (bitor 1 2 4 8))
@@ -28,6 +28,4 @@ end
 show (list arity "opt arity "plain)
 arity "nosuchproc
 arity [fd]
-; (UCBLogo 6.2.5's ERF outputs nothing)
-show (list erf 0 erf 0.5 erf 1 erf -1 erf 3)
 print "done
