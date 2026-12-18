@@ -8,10 +8,18 @@
 
 ZEROPAGE uint16_t sp;          /* used by core/raw_x16.s */
 ZEROPAGE uint8_t stack_bank0;
+#if defined(HAL_X16)
+/* core/raw_x16.s SMAP's cache: the stack bank and page of the entries
+   whose index has high byte smap_hi ($FF: none yet) */
+ZEROPAGE uint8_t smap_hi, smap_bank, smap_page;
+#endif
 
 void stack_init(uint8_t first_bank)
 {
     stack_bank0 = first_bank;
+#if defined(HAL_X16)
+    smap_hi = 0xFF;   /* indexes stop below $7F00 */
+#endif
     sp = 0;
 }
 

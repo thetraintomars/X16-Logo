@@ -188,8 +188,24 @@ node_extra:
 
 ; SMAP: entry index i in A (low) / X (high). Selects i's stack bank and
 ; points __rc4/__rc5 at its low byte. Clobbers A.
+; The bank and page depend only on i's high byte, and nearly every access
+; is near sp, so they are cached for the last high byte (smap_hi, stack.c):
+; a hit is 7 instructions where working them out is 14.
 .macro SMAP
         sta mos8(__rc4)         ; pointer low byte = i & $FF
+        cpx mos8(smap_hi)
+        beq 8f
+        jsr smap_fill           ; another 256 entries: work them out
+8:      lda mos8(smap_bank)
+        sta RAM_BANK
+        lda mos8(smap_page)
+        sta mos8(__rc5)
+.endm
+
+; smap_fill: SMAP's cache for index high byte X (A is clobbered).
+        .section .text.smap_fill,"ax",@progbits
+smap_fill:
+        stx mos8(smap_hi)
         txa
         lsr                     ; A = i >> 12: 4096 entries per bank
         lsr
@@ -197,12 +213,12 @@ node_extra:
         lsr
         clc
         adc mos8(stack_bank0)   ; + first stack bank
-        sta RAM_BANK
+        sta mos8(smap_bank)
         txa
         and #$0F                ; (i >> 8) & $0F: page within the bank
         ora #$A0                ; + $A000 (low bytes are in $A000-$AFFF)
-        sta mos8(__rc5)
-.endm
+        sta mos8(smap_page)
+        rts
 
 ; obj sraw_get(uint16_t i): stack entry i, in A/X. Leaves the bank mapped.
         .section .text.sraw_get,"ax",@progbits

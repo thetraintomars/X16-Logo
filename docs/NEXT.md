@@ -50,6 +50,19 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   to bank 19 (core/evalslow.c, BANK_EVALSLOW) since in machine() it
   cost 273 resident bytes: C stack room 1,560 -> 1,600 (-g build).
   tests/loops.lg: both sides of 16383, negative steps, 0.5 steps.
+- *Evaluator step 1, stack mapping cache* (raw_x16.s SMAP): the bank
+  and page for the last index high byte are kept in zero page
+  (smap_hi/bank/page, stack.c), so an access in the same 256 entries
+  takes 7 instructions instead of 14. Per round: REPEAT 2,048 -> 1,980,
+  FOR 2,768 -> 2,678, WHILE 3,628 -> 3,321, a fib call 4,666 -> 4,555
+  (2-8%, less than hoped: the rest of sraw_* is the call itself and the
+  C side). 18 resident bytes. The same for the heap (HMAP) would need a
+  128-byte table in always-mapped RAM; golden RAM has 111 free.
+- *tests/mouse.lg depends on the host pointer:* x16emu passes real
+  mouse movement in while its window is under the pointer, and the test
+  then sees [159 -119] or [127 -119] instead of [-1 1]. Three failures
+  in a row today, then passes with the same build. Keep the pointer off
+  the emulator windows during `make emu-logo-test`.
 - emu_profile.sh warns when LOGO.elf has no debug info (make doesn't
   rebuild on a flag change: use make -B).
 - *GC stress* (`make gc-stress`) found: a number as a stream name
