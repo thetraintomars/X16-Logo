@@ -20,9 +20,15 @@ of a chapter in one host session with an ERRACT marker, makes the
 pictures (<!-- picture: name --> after a block; host LOGO_SCREEN, 2x
 PNG, turtle hidden) and examples/guide/NN-name.lg from the TO blocks.
 Not checked: how the sound chapter sounds (host is silent) - try it on
-the X16. Next chapters planned: where the turtle is (coordinates,
-SETXY, HEADING), random, recursion and growing patterns, several
-turtles and motion, then words and lists.
+the X16. Chapters 08-11 followed the same day (where the turtle is,
+chance, recursion, many turtles): part 1 is complete. Next: words and
+lists (part 2).
+
+Web copy (first draft, 2026-12-19): artifact "Learning X16 Logo", slug
+1e38f382-a629-4bf2-b7c9-0376f7df2a19, private to Tim until he shares it.
+`python3 tools/make_guide_page.py` builds build/guide-page (index.html
+from the markdown, img/ copied); republish those files to that slug
+after the guide changes.
 
 **Done 2026-12-19: EDITFILE** (Tim, after using DRIBBLE to make a
 STARTUP.LG and having to edit it outside Logo: "so Logo is
