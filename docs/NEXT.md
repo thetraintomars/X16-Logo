@@ -1799,6 +1799,19 @@ long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
 
+- *Bug (found 2026-12-19, writing guide chapter 8):* in WRAP mode a line
+  that STARTS exactly on the bottom seam (y = -120, the same pixel row as
+  y = 120) is drawn the short way: `pu setxy 0 -120 pd setxy 0 119` draws
+  2 pixels, not 240 (`pu setxy 0 -119 pd setxy 0 121` draws 240, and
+  `fd 240` from 0 is fine). The x seam (-160) looks right. Probably
+  turtle.c move_to / wrap_coord wrapping the start before the line is
+  split. The guide's AXES stops at 119 meanwhile.
+- *Planned (Tim, 2026-12-19):* a new default palette. Colours 0-15 are
+  the X16's VERA defaults, which copy the C64's VIC-II colours (Tim never
+  liked them). When it changes: the colour names in
+  docs/guide/06-colour.md's table, the README, tests whose screen
+  checksums depend on colours, and the guide's pictures
+  (`tools/check_guide.py --write`; `make test` reports them as stale).
 - *Done 2026-12-17:* TOWARDS (with turtle numbers) and DISTANCE
   (prims/aim.c, bank 17).
 - *Done 2026-12-18:* `LEAD n speed` (lib/LOGOLIB/LEAD.LG,

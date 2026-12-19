@@ -1,0 +1,26 @@
+; The procedures from the guide's chapter 08-where
+; (docs/guide/08-where.md; made by tools/check_guide.py)
+
+to axes
+pu setxy -159 0 pd setxy 159 0
+pu setxy 0 -119 pd setxy 0 119
+pu setxy 130 4 pd label "x
+pu setxy 4 110 pd label "y
+pu home pd
+end
+
+to jump :x :y
+pu
+setxy :x :y
+pd
+end
+
+to square :size
+repeat 4 [fd :size rt 90]
+end
+
+to ray :x :y
+home
+seth towards list :x :y
+fd distance list :x :y
+end

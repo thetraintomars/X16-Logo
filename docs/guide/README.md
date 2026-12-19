@@ -22,6 +22,8 @@ inputs.
 6. [Colour](06-colour.md): pens, backgrounds, filling and writing
 7. [Sound and music](07-sound.md): beeps, notes, tunes and
    instruments
+8. [Where is the turtle?](08-where.md): coordinates, headings and
+   graphs
 
 ## How to read this guide
 

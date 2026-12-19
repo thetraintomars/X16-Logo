@@ -89,7 +89,7 @@ street
 ![four houses in a row](img/street.png)
 
 `setxy -150 -40` moves the turtle to the left of the screen first, so
-the street fits. (It's explained in a later chapter.)
+the street fits. (It's explained in [chapter 8](08-where.md).)
 
 This is how big programs are made: small procedures that each do one
 thing, put together into bigger ones.
