@@ -51,7 +51,7 @@ static obj to_formals(obj fl)
     return lb.head;
 }
 
-obj p_define(void)
+static obj define(uint8_t pf)
 {
     obj name = pargs[0], text = pargs[1];
     if (!is_word(name))
@@ -62,8 +62,23 @@ obj p_define(void)
         if (!is_cons(l) || !is_list(car(l)))
             err_bad_input(text);
     check_redefine(name, word_find_bind(name));
-    proc_define(name, to_formals(car(text)), cdr(text));
+    proc_define(name, to_formals(car(text)), cdr(text), pf);
     return NOVALUE;
+}
+
+obj p_define(void) { return define(0); }
+
+/* .DEFMACRO name text: DEFINE, the procedure a macro */
+obj p_defmacro(void) { return define(PF_MACRO); }
+
+/* MACROP name, MACRO? name */
+obj p_macrop(void)
+{
+    obj w = pargs[0];
+    if (!is_word(w))
+        err_bad_input(w);
+    obj p = num_is_number_obj(w) ? NIL : word_proc(w);
+    return truth_obj(p != NIL && !IS_FIX(p) && is_macro_flags(node_extra(p)));
 }
 
 /* COPYDEF new old: new gets old's definition (a primitive too). The copy

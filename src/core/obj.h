@@ -74,6 +74,10 @@ enum {
 #define PF_VAR   0x20   /* optional / rest inputs: formals = (vinfo . items),
                            see proc_define_impl in parse.c                  */
 #define PF_NARGS 0x1F   /* number of input names (at most 31)              */
+/* PF_SLOTS without PF_RUN: a macro (.MACRO, .DEFMACRO), whose output
+   list runs in its caller's place (eval.c K_MACRO) */
+#define PF_MACRO PF_SLOTS
+#define is_macro_flags(e) (((e) & (PF_RUN | PF_SLOTS)) == PF_MACRO)
 
 /* Word flags (node extra) */
 #define WF_CANON 0x01   /* this word is its own canonical (lower-case) form */

@@ -25,6 +25,9 @@ void eval_resume(void);            /* carry on after eval_catch_error     */
    ([prev_xp][tag][rp][prim][K_CATCH]) CATCH_FRAME; XP_LINK gives the
    index of a frame's link entry from its top x and kind. */
 extern uint16_t xp;
+/* MACROEXPAND (prims/cond.c): the next call of this macro outputs its
+   list without running it; only compared, never followed (not a root) */
+extern obj macro_skip;
 /* TRACE / STEP used: the evaluator calls core/debug.c's hooks */
 extern uint8_t dbg_on;
 /* the innermost PAUSE's frame (its K_PAUSE entry), or 0 */

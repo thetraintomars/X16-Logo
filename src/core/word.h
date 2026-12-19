@@ -25,7 +25,7 @@ obj     word_from_text(const char *s, uint8_t len);   /* number if numeric */
 obj     word_bucket(uint8_t i);    /* list of the words in table bucket i */
 
 /* well-known words */
-extern obj w_true, w_false, w_lparen, w_rparen, w_to, w_end, w_uminus;
+extern obj w_true, w_false, w_lparen, w_rparen, w_to, w_macro, w_end, w_uminus;
 extern obj w_plus, w_minus, w_star, w_slash, w_eq, w_lt, w_gt, w_le, w_ge, w_ne;
 
 static inline bool is_infix_char(char c)

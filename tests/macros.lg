@@ -1,0 +1,157 @@
+; .MACRO .DEFMACRO MACROP MACRO? MACROEXPAND
+; a macro's output list runs in its caller's place: STOP, OUTPUT and
+; LOCAL in it act for the caller
+.macro my.repeat :num :instructions
+if :num=0 [output []]
+output sentence :instructions (list "my.repeat :num-1 :instructions)
+end
+my.repeat 3 [print "hello]
+to guess
+my.repeat 3 [print "in if 1=1 [stop]]
+print "notreached
+end
+guess
+.macro lmake :name :value
+output (list "local word "" :name "apply ""make (list :name :value))
+end
+to try
+lmake "garply "hello
+print :garply
+end
+try
+show namep "garply
+; as an operation: the expansion's value
+.macro seven
+output [3 + 4]
+end
+print seven
+print seven + 1
+to t2
+output seven
+end
+print t2
+.macro m.out
+output [output 9]
+end
+to t3
+m.out
+print "notreached
+end
+print t3
+; MACROP MACRO?
+show macrop "seven
+show macro? "seven
+show macrop "try
+show macrop "print
+show macrop "nosuch
+show macrop 3
+; MACROEXPAND: the list, not run; the inputs are evaluated
+show macroexpand [lmake "pi 3.14]
+show macroexpand [my.repeat 1 + 1 [fd 10]]
+show macroexpand [seven]
+catch "error [show macroexpand [try]]
+show error
+catch "error [show macroexpand [print 1]]
+show error
+catch "error [show macroexpand [nosuch]]
+show error
+; cut short by an error: the next call still expands
+catch "error [show macroexpand [my.repeat 1 / 0 [fd 10]]]
+show first error
+my.repeat 1 [print "expanded]
+; .DEFMACRO
+.defmacro "dm [[x] [output list "print :x]]
+dm 5
+show macrop "dm
+show text "dm
+; listings
+po "seven
+pot "seven
+show fulltext "seven
+po "dm
+show fulltext "dm
+; COPYDEF keeps it a macro
+copydef "seven2 "seven
+show macrop "seven2
+print seven2
+; TO with the same inputs: no longer a macro, callers follow
+to t4
+output seven
+end
+print t4
+to seven
+output 1
+end
+show macrop "seven
+print t4
+; and back again
+.macro seven
+output [2 + 5]
+end
+print t4
+erase "seven
+show macrop "seven
+; a macro that calls itself last runs in constant space
+make "n 0
+.macro count.up :k
+if :k = 0 [output []]
+output (list "make ""n ":n "+ 1 "count.up :k - 1)
+end
+count.up 5000
+show :n
+to deep
+count.up 3000
+end
+deep
+show :n
+.macro m3
+output [make "x :x + 1 if :x < 2000 [m3]]
+end
+make "x 0
+m3
+show :x
+; in an input, through APPLY and MAP
+show apply "dm [6]
+show (list seven2 seven2)
+.macro sq :x
+output (list :x "* :x)
+end
+show map "sq [1 2 3]
+; errors
+.macro bad
+output "word
+end
+bad
+.macro bad2
+print "x
+end
+bad2
+.macro err1
+output [print 1 / 0]
+end
+to t5
+print "a
+err1
+print "b
+end
+t5
+.macro left.over
+output [3]
+end
+to t6
+left.over
+end
+t6
+; TRACE
+trace "sq
+show sq 4
+untrace "sq
+; SAVE and LOAD
+save "macros.tmp
+erall
+show procedures
+load "macros.tmp
+show macrop "sq
+show macrop "try
+show sq 5
+erasefile "macros.tmp

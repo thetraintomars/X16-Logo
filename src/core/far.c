@@ -39,14 +39,14 @@ __attribute__((noinline)) void prefix_apply(char *name) { FARV(BANK_REPL, prefix
 
 /* front end (bank 1) entry points used by the REPL (bank 7) */
 int8_t reader_parse_impl(const char *s, uint16_t len, bool more, obj *out);
-void   proc_define_impl(obj name, obj formals, obj lines);
+void   proc_define_impl(obj name, obj formals, obj lines, uint8_t pf);
 __attribute__((noinline)) int8_t reader_parse(const char *s, uint16_t len, bool more, obj *out)
 {
     return FAR(BANK_FRONT, reader_parse_impl(s, len, more, out));
 }
-__attribute__((noinline)) void proc_define(obj name, obj formals, obj lines)
+__attribute__((noinline)) void proc_define(obj name, obj formals, obj lines, uint8_t pf)
 {
-    FARV(BANK_DEFINE, proc_define_impl(name, formals, lines));
+    FARV(BANK_DEFINE, proc_define_impl(name, formals, lines, pf));
 }
 
 void turtle_start_impl(void);
@@ -275,6 +275,8 @@ __attribute__((noinline)) obj dbg_hook(uint8_t op, obj x) { return FAR(BANK_EVAL
 __attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_WHEN, pause_op_impl(op)); }
 __attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
+void macro_check_impl(obj v);
+__attribute__((noinline)) void macro_check(obj v) { FARV(BANK_EXTRA, macro_check_impl(v)); }
 
 void check_redefine_impl(obj name, obj bind);
 __attribute__((noinline)) void check_redefine(obj name, obj bind)

@@ -19,7 +19,7 @@ static obj obarray[OBHASH];
 
 obj word_bucket(uint8_t i) { return obarray[i]; }
 
-obj w_true, w_false, w_lparen, w_rparen, w_to, w_end, w_uminus;
+obj w_true, w_false, w_lparen, w_rparen, w_to, w_macro, w_end, w_uminus;
 obj w_plus, w_minus, w_star, w_slash, w_eq, w_lt, w_gt, w_le, w_ge, w_ne;
 
 /* ---- strings --------------------------------------------------------- */
@@ -198,6 +198,7 @@ void words_init(void)
     w_lparen = perm("(");
     w_rparen = perm(")");
     w_to = perm("to");
+    w_macro = perm(".macro");
     w_end = perm("end");
     w_plus = perm("+");
     w_minus = perm("-");

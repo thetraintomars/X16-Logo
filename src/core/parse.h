@@ -33,8 +33,9 @@ static inline obj proc_lines(obj p) { return car(cdr(node_b(p))); }
 static inline obj proc_source(obj p) { return cdr(cdr(node_b(p))); }
 static inline void proc_set_source(obj p, obj s) { node_set_b(cdr(node_b(p)), s); }
 
-/* Procedure definition and its compiled form */
-void proc_define(obj name, obj formals, obj lines);
+/* Procedure definition and its compiled form; pf is 0, or PF_MACRO for
+   .MACRO and .DEFMACRO */
+void proc_define(obj name, obj formals, obj lines, uint8_t pf);
 obj  proc_cache(obj proc);   /* (binds . trees), rebuilt when defgen changes */
 
 /* Error "X is a primitive" if bind (X's binding) holds a primitive a

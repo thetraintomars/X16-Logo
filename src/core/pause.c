@@ -62,5 +62,7 @@ static obj reset(void)
    outputs), PAUSE_RESET */
 BANKED_ENTRY obj pause_op_impl(uint8_t op)
 {
+    if (op == PAUSE_RESET)
+        macro_skip = NIL;   /* an error in a pause: a MACROEXPAND cut short */
     return op == PAUSE_START ? start() : op == PAUSE_CONTINUE ? cont() : reset();
 }

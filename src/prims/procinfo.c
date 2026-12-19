@@ -54,7 +54,8 @@ BANKED_ENTRY obj fulltext_impl(void)
         lbuild tl;
         lb_init(&tl);
         PROTECT(tl.head);
-        lb_add(&tl, w_to);
+        obj p = word_proc(pargs[0]);
+        lb_add(&tl, p != NIL && !IS_FIX(p) && is_macro_flags(node_extra(p)) ? w_macro : w_to);
         lb_add(&tl, pargs[0]);
         for (obj f = car(t); f != NIL; f = cdr(f)) {
             obj x = car(f);

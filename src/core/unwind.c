@@ -173,6 +173,7 @@ static NORETURN void thrown(obj value)
    CATCH has the tag (always true). */
 BANKED_ENTRY bool throw_find_impl(void)
 {
+    macro_skip = NIL;   /* a MACROEXPAND cut short (eval.h) */
     obj tag = pargs[0];
     if (is_word(tag))
         tag = word_canon(tag);
@@ -199,6 +200,7 @@ BANKED_ENTRY bool throw_find_impl(void)
 /* After an error: unwind to the innermost CATCH "ERROR, if any. */
 BANKED_ENTRY bool catch_error_impl(void)
 {
+    macro_skip = NIL;   /* a MACROEXPAND cut short (eval.h) */
     uint16_t x = find_catch(canon(BSTR("error")));
     if (x)
         throw_to(x);

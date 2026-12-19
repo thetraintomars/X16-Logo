@@ -30,6 +30,11 @@
    stack as the error left it; when the REPL finds it on top again it
    finishes the error (core/repl.c) */
 #define K_ERRACT   FIXC(12)
+/* a macro's call: when it returns, its output list runs in its place */
+#define K_MACRO    FIXC(13)
+/* K_MACRO popped, v the macro's output: error unless a list; tidies the
+   stack below for RUNning it (prims/redef.c, through far.c) */
+void macro_check(obj v);
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
 #define K_ARG0     FIXC(16)

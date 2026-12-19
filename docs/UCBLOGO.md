@@ -760,3 +760,24 @@ procedure now shows the line under it, as UCBLogo does.
   to 255.
 - SAVEL is a library procedure, as in UCBLogo.
 - ERRACT is described under TRACE, STEP, PAUSE above.
+
+### Macros (2026-12-19)
+
+`.MACRO`, `.DEFMACRO`, `MACROP`/`MACRO?` and `MACROEXPAND`, compared
+with UCBLogo 6.2.5 in tests/macros.lg. The same as UCBLogo: the output
+list runs in the caller's place (STOP, OUTPUT and LOCAL act for the
+caller); a macro that repeats by calling itself last runs in constant
+space; APPLY, MAP and the other templates expand a macro too;
+COPYDEF keeps a procedure a macro; PO, POT, SAVE, FULLTEXT and EDIT
+show `.macro`; "Macro returned x instead of a list" is error 29 and
+"x is not a macro." (MACROEXPAND) 35. Differences:
+- "Macro returned ..." is reported where the macro was called, not
+  inside the macro (UCBLogo adds "in name" and the macro's line).
+- TO and .MACRO may redefine a procedure or a macro directly; UCBLogo
+  says "x is already defined" for a macro until it is erased.
+- An expansion that STOPs while its value is wanted (`print m`, m
+  outputting [stop]) stops the procedure, as `print run [stop]` does
+  here; UCBLogo says "stop didn't output to print".
+- MACROEXPAND is a primitive (a library procedure in UCBLogo).
+- Backquote (`` ` ``, the library procedure macros are often written
+  with) isn't here yet.

@@ -161,6 +161,23 @@ BANKED_ENTRY obj case_cond_impl(void)
     obj cl = pargs[pargc - 1], r = NIL, tail = NIL;
     if (!is_list(cl))
         err_bad_input(cl);
+    if (prims[cur_prim].bank == 3) {
+        /* MACROEXPAND [name inputs]: RUN it, its macro outputting its
+           list instead of running it (eval.c macro_skip) */
+        obj w = cl == NIL ? NIL : car(cl);
+        obj p = is_word(w) ? word_proc(w) : NIL;
+        if (p == NIL || IS_FIX(p) || !is_macro_flags(node_extra(p))) {
+            if (!is_word(w))
+                err_bad_input(cl);
+            err_begin();
+            err_code = 35;   /* UCBLogo's (its MACROEXPAND THROWs it) */
+            err_obj(w);
+            err_str(BSTR(" is not a macro."));
+            err_throw();
+        }
+        macro_skip = p;
+        return cl;
+    }
     if (prims[cur_prim].bank == 1) {   /* CASE */
         /* MEMBERP's function, through a table entry on the C stack
            (resident: prim_call reads it with bank 3 mapped) */

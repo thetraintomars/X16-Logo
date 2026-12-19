@@ -6,7 +6,10 @@
 #endif
 
 #include "core/bank.h"
+#include "core/error.h"
+#include "core/evalint.h"
 #include "core/heap.h"
+#include "core/stack.h"
 #include "core/word.h"
 #include "prims/prims.h"
 
@@ -40,4 +43,29 @@ BANKED_ENTRY bool fixed_primitive_impl(obj bind)
     /* REDEFP "TRUE (UCBLogo): any primitive may be redefined */
     obj r = word_find_bind(intern_cstr(BSTR("redefp")));
     return r == NIL || !is_word(node_a(r)) || word_canon(node_a(r)) != w_true;
+}
+
+/* A macro returned v (eval.c K_MACRO), which RUNs it next: "Macro
+   returned x instead of a list" (29) unless it's a list. Finished RUN
+   lists below ([NIL][K_SEQ_RUN], the call ended one) go, as they only
+   pass the value on: so a macro that repeats by calling itself last
+   (its expansion's last instruction) runs in constant space, as in
+   UCBLogo. A finished statement list stays, for its check that no value
+   is left over and for the line an error shows. */
+BANKED_ENTRY void macro_check_impl(obj v)
+{
+    if (v != NOVALUE && is_list(v)) {
+        while (sp >= 2 && sget(sp - 2) == NIL && sget(sp - 1) == K_SEQ_RUN)
+            sp -= 2;
+        return;
+    }
+    err_begin();
+    err_code = 29;
+    err_str(BSTR("Macro returned "));
+    if (v == NOVALUE)
+        err_str(BSTR("nothing"));
+    else
+        err_obj(v);
+    err_str(BSTR(" instead of a list"));
+    err_throw();
 }

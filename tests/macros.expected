@@ -1,0 +1,128 @@
+my.repeat defined
+hello
+hello
+hello
+guess defined
+in
+lmake defined
+try defined
+hello
+false
+seven defined
+7
+8
+t2 defined
+7
+m.out defined
+t3 defined
+9
+true
+true
+false
+false
+false
+macrop doesn't like 3 as input
+[local "pi apply "make [pi 3.14]]
+[fd 10 my.repeat 1 [fd 10]]
+[3 + 4]
+[35 try is not a macro. [] []]
+[35 print is not a macro. [] []]
+[35 nosuch is not a macro. [] []]
+4
+expanded
+5
+true
+[[x] [output list "print :x]]
+.macro seven
+output [3 + 4]
+end
+
+.macro seven
+[.macro seven output [3 + 4] end]
+.macro dm :x
+output list "print :x
+end
+
+[[.macro dm :x] [output list "print :x] [end]]
+true
+7
+t4 defined
+7
+seven defined
+false
+1
+seven defined
+7
+false
+count.up defined
+5000
+deep defined
+8000
+m3 defined
+2000
+6
+apply didn't output to show
+[7 7]
+sq defined
+[1 4 9]
+bad defined
+Macro returned word instead of a list
+bad2 defined
+x
+Macro returned nothing instead of a list
+err1 defined
+t5 defined
+a
+/ doesn't like 0 as input  in t5
+[err1]
+left.over defined
+t6 defined
+You don't say what to do with 3  in t6
+[left.over]
+( sq 4 )
+sq outputs [4 * 4]
+16
+bad saved
+bad2 saved
+count.up saved
+deep saved
+dm saved
+err1 saved
+guess saved
+left.over saved
+lmake saved
+m.out saved
+m3 saved
+my.repeat saved
+seven2 saved
+sq saved
+t2 saved
+t3 saved
+t4 saved
+t5 saved
+t6 saved
+try saved
+[]
+bad defined
+bad2 defined
+count.up defined
+deep defined
+dm defined
+err1 defined
+guess defined
+left.over defined
+lmake defined
+m.out defined
+m3 defined
+my.repeat defined
+seven2 defined
+sq defined
+t2 defined
+t3 defined
+t4 defined
+t5 defined
+t6 defined
+try defined
+true
+false
+25

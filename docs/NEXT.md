@@ -7,6 +7,26 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-19: macros** (Tim: "start on macros").
+`.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, tests/macros.lg (output
+as UCBLogo's but for the differences in UCBLOGO.md).
+- *How:* a macro is a T_PROC with PF_SLOTS but not PF_RUN (obj.h
+  PF_MACRO, is_macro_flags); proc_define takes the flag (pf), so
+  same_inputs makes a change to or from a macro bump defgen. The
+  machine's dispatch pushes K_MACRO before user_call; when it pops,
+  prims/redef.c macro_check (bank 20) checks the output and drops
+  finished RUN lists below ([NIL][K_SEQ_RUN]), and the output is RUN:
+  constant space for a macro calling itself last. MACROEXPAND is CTL_RUN
+  bank byte 3 (cond.c): it sets macro_skip, the macro whose next call
+  doesn't push K_MACRO; errors (catch_error), THROW and a pause reset
+  clear it. `.macro` lines go through repl.c define_procedure (TO).
+- *Resident cost:* 71 bytes (16 the table's four entries). A first
+  version cost 303: list_trees was copied into the new function and an
+  NIL store in err_begin went into each of its 11 inlined copies.
+- *Not done:* backquote (`` ` ``; CSLS pascal, plot and streams need
+  it with .MACRO). Its name can't be a LOGOLIB file name, so autoload
+  needs a special case.
+
 **Done 2026-12-18: speed, first part** (Tim: "work on the speed
 backlog"; his test program builds 1000 random 5-letter words with
 CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
@@ -200,7 +220,8 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   an llvm-mos code generation bug: the NIL test never looked at the
   argument). Rewritten as `p = bind == NIL ? NIL : node_b(bind)`, which
   compiles correctly. Worth a minimal reproduction for llvm-mos.
-- *Next (Tim's order):* macros, TAG/GOTO, SCRUNCH; file positions last.
+- *Next (Tim's order):* macros (done 2026-12-19), TAG/GOTO, SCRUNCH;
+  file positions last.
 - *Unexplained, once:* one 2 MB `make emu-logo-test` run had a test end
   with no @@END@@ (log ending at BASIC's READY.); three runs since, all
   71 pass. Watch for it.

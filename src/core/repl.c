@@ -209,6 +209,15 @@ static bool read_instruction(const char *prompt, obj *out)
     }
 }
 
+/* TO or .MACRO: a procedure definition follows */
+static bool is_to_word(obj w)
+{
+    if (!is_word(w))
+        return false;
+    w = word_canon(w);
+    return w == w_to || w == w_macro;
+}
+
 static void define_procedure(obj toks)
 {
     obj formals = NIL, lines = NIL;
@@ -223,12 +232,20 @@ static void define_procedure(obj toks)
     PROTECT(title);
 
     obj rest = cdr(toks);
-    if (rest == NIL)
-        err_simple(6, BSTR("not enough inputs to to"));
+    obj to = word_canon(car(toks));
+    uint8_t pf = to == w_macro ? PF_MACRO : 0;
+    if (rest == NIL) {
+        err_begin();
+        err_code = 6;
+        err_str(BSTR("not enough inputs to "));
+        err_obj(to);
+        err_throw();
+    }
     obj name = car(rest);
     if (!is_word(name) || (node_extra(name) & (WF_QUOTE | WF_COLON))) {
         err_begin();
-        err_str(BSTR("to doesn't like "));
+        err_obj(to);
+        err_str(BSTR(" doesn't like "));
         err_obj(name);
         err_str(BSTR(" as input"));
         err_throw();
@@ -270,7 +287,7 @@ static void define_procedure(obj toks)
     to_name = NIL;
     formals = fl.head;
     lines = ll.head;
-    proc_define(name, formals, lines);
+    proc_define(name, formals, lines, pf);
     if (library) {
         /* library procedures are buried: kept out of listings */
         obj c = word_canon(name);
@@ -316,7 +333,7 @@ static obj read_file(int8_t h, bool load, const char *name)
         if (toks == NIL)
             continue;
         obj first = car(toks);
-        if (is_word(first) && word_canon(first) == w_to) {
+        if (is_to_word(first)) {
             define_procedure(toks);
         } else if (load) {
             for (obj t = toks; t != NIL; t = cdr(t))
@@ -749,7 +766,7 @@ BANKED_ENTRY void repl_run_impl(void)
         if (toks == NIL)
             continue;
         obj first = car(toks);
-        if (is_word(first) && word_canon(first) == w_to) {
+        if (is_to_word(first)) {
             define_procedure(toks);
             continue;
         }

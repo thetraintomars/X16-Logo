@@ -82,6 +82,7 @@ uint8_t cur_infix;   /* cur_prim (an operator) was written as one */
 uint8_t dbg_on;      /* TRACE or STEP used: call debug.c's hooks */
 uint16_t pause_at;   /* the innermost PAUSE's frame, or 0 (debug.c) */
 
+obj macro_skip;   /* MACROEXPAND: a macro to call without its expansion */
 uint16_t xp;   /* innermost loop or CATCH frame, 0 if none (eval.h) */
 
 #define enc stack_enc   /* stack indices as fixnums (stack.h) */
@@ -962,6 +963,12 @@ static void machine(void)
             when_skip = true;
             break;
 
+        case K_MACRO:
+            /* a macro returned: run its output in the call's place */
+            macro_check(val);   /* prims/redef.c */
+            run_list(val);
+            break;
+
         case K_CATCH:
             /* [prev_xp][tag][rp][prim]: the list ended; its value (in
                val) is CATCH's */
@@ -1063,8 +1070,19 @@ static void machine(void)
         for (;;) {
             if (!IS_FIX(proc)) {
                 obj pre = NIL;   /* defaults of missing optional inputs */
-                if (node_extra(proc) & PF_VAR)
-                    pre = vararg_setup(proc);
+                uint8_t e = node_extra(proc);
+                if (e & (PF_VAR | PF_SLOTS)) {
+                    if (e & PF_VAR)
+                        pre = vararg_setup(proc);
+                    /* a macro: come back to K_MACRO with its output
+                       (not for MACROEXPAND's call, cond.c) */
+                    if (is_macro_flags(e)) {
+                        if (proc == macro_skip)
+                            macro_skip = NIL;
+                        else
+                            spush(K_MACRO);
+                    }
+                }
                 user_call(proc);
                 if (pre != NIL)
                     run_defaults(pre, proc);
@@ -1098,6 +1116,7 @@ void eval_init(void)
     expr = val = NIL;
     pargc = 0;
     when_sp = NONE;
+    macro_skip = NIL;
 }
 
 /* At the prompt (repl.c): run a fired WHEN handler's procedure, as the

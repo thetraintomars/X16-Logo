@@ -372,7 +372,7 @@ static void put_quoted(obj v)
 /* "to name :a [:b 5] [:c] 2", rebuilt from the procedure's tokens */
 static void put_title_rebuilt(obj name, obj p)
 {
-    puts_(BSTR("to "));
+    puts_(is_macro_flags(node_extra(p)) ? BSTR(".macro ") : BSTR("to "));
     print_obj(name, false, OUT);
     for (obj fl = text_formals(p); fl != NIL; fl = cdr(fl)) {
         obj f = car(fl);

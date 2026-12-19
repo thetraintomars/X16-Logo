@@ -72,7 +72,7 @@ static bool same_inputs(obj old, uint8_t extra, uint8_t dflt, uint8_t min, uint8
     return d == dflt && lo == min && hi == max;
 }
 
-BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
+BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines, uint8_t pf)
 {
     PROTECT(name);
     PROTECT(formals);
@@ -117,14 +117,14 @@ BANKED_ENTRY void proc_define_impl(obj name, obj formals, obj lines)
     if (names > PF_NARGS)
         bad_formal(name);
     obj stored = items.head;
-    uint8_t flags = 0;
+    uint8_t flags = pf;
     if (nopt || rest || dflt != 255) {
         if (dflt == 255)
             dflt = nreq;
         obj vinfo = cons(mkfix((int16_t)(nreq | dflt << 5)),
                          cons(mkfix(rest ? REST : (int16_t)(nreq + nopt)), NIL));
         stored = cons(vinfo, items.head);
-        flags = PF_VAR;
+        flags |= PF_VAR;
     }
     PROTECT(stored);   /* a fresh cons when PF_VAR; cons below allocates */
     obj fb = cons(stored, cons(lines, NIL));

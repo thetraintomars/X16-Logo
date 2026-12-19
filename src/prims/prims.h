@@ -333,6 +333,8 @@ obj p_primitivep(void);
 obj p_definedp(void);
 obj p_text(void);
 obj p_define(void);
+obj p_defmacro(void);
+obj p_macrop(void);
 obj p_copydef(void);
 obj p_po(void);
 obj p_pot(void);
