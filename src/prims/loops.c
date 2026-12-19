@@ -66,6 +66,7 @@
 
 obj template_prepare(obj t, uint8_t n);   /* template.c, same bank */
 uint8_t sort_step(obj v);                /* sort.c, through far.c */
+extern uint8_t sort_fold;                /* sort.c: CASEIGNOREDP isn't FALSE */
 
 obj loop_arg;   /* trees or procref for the evaluator (see LA_*) */
 
@@ -324,6 +325,10 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         return a;
     case PH_SORT:
         /* sort.c (another bank) merges, and asks for the test */
+        {
+            obj cb = word_find_bind(intern_cstr(BSTR("caseignoredp")));
+            sort_fold = cb == NIL || !is_word(node_a(cb)) || word_canon(node_a(cb)) != w_false;
+        }
         a = sort_step(v);
         if (a == LA_CALL) {
             loop_arg = template_prepare(get(F1), 2);

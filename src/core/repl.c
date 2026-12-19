@@ -687,6 +687,14 @@ BANKED_ENTRY void repl_run_impl(void)
 
     /* errors longjmp back here; this bank must be mapped when they do */
     err_bank = mem_bank_get();
+    /* static: an error longjmps back into this loop, after which a local
+       changed since setjmp has no reliable value */
+    static bool started
+#if defined(HAL_X16)
+        __attribute__((section(".bank7.data")))   /* not resident RAM */
+#endif
+        ;
+    started = false;
     for (;;) {
         if (setjmp(err_jmp)) {
             /* error: message is in err_msg. Inside CATCH "ERROR the
@@ -741,6 +749,26 @@ BANKED_ENTRY void repl_run_impl(void)
             eval_reset();
         }
         obj toks;
+        if (!started) {
+            /* STARTUP.LG next to LOGO.PRG: (LOAD "STARTUP.LG "QUIET)
+               before the first prompt, so a session starts with its
+               procedures and settings (and its STARTUP list run). An
+               error in it is reported and the prompt comes as usual. */
+            started = true;
+            /* names in this bank are copied first: the file and reader
+               code run with their own banks mapped */
+            memcpy(txt_b, BSTR("STARTUP.LG"), 11);
+            int8_t h = hal_fopen(txt_b, 'r');
+            if (h >= 0) {
+                hal_fclose(h);
+                const char *cmd = BSTR("(load \"STARTUP.LG \"quiet)");
+                uint8_t n = (uint8_t)strlen(cmd);
+                memcpy(txt_a, cmd, n);
+                reader_parse(txt_a, n, false, &toks);
+                eval_line(toks);
+                continue;
+            }
+        }
         con_more_end();   /* MORE pages up to the next prompt */
         poly_on = false;  /* FILLED stopped by an error or STOP */
         poly_pts = NIL;

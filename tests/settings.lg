@@ -14,7 +14,10 @@ show member "B "abc
 show beforep "B "a
 show substringp "A "cat
 show equalp "abc "abc
+show sort [b A a B c C Apple apple]
+show sort [[b] [B] [a]]
 make "caseignoredp "true
+show sort [b A a B c C Apple apple]
 show equalp "A "a
 show beforep "B "a
 show memberp "A "abc

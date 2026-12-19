@@ -828,3 +828,13 @@ turtles work in screen units unchanged. Differences:
   scales the font).
 - PIXEL, SETPIXEL, LINE and FILLAT are in screen pixels, unscrunched.
 
+### SORT and CASEIGNOREDP, CSEQ, STARTUP.LG (2026-12-19)
+
+- SORT (ours) now follows CASEIGNOREDP as BEFOREP does: words in
+  character-code order (capitals first) when it is FALSE.
+- CSEQ from to (library, ours, after ISEQ): the characters from one to
+  the other by code, `cseq "a "e` -> [a b c d e].
+- STARTUP.LG next to LOGO.PRG is loaded quietly before the first prompt.
+  UCBLogo loads the files named on its command line instead; there is no
+  command line on the X16.
+

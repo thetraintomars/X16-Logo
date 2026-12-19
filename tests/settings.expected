@@ -10,6 +10,9 @@ false
 true
 false
 true
+[A Apple B C a apple b c]
+[[B] [a] [b]]
+[A a Apple apple b B c C]
 true
 false
 true

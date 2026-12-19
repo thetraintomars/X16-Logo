@@ -7,6 +7,18 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-19: three small things** (Tim). (1) SORT follows
+CASEIGNOREDP: loops.c looks it up before each sort step into the
+resident sort_fold (bank 18 was full); text_cmp compares the words as
+written when it is false. (2) CSEQ in the library (from Tim's ASEQ in
+build/x16/sort.test.logo, renamed as he asked). (3) STARTUP.LG next to
+LOGO.PRG is loaded with (LOAD "STARTUP.LG "QUIET) before the first
+prompt (repl.c; the flag is static: a local set after setjmp isn't
+reliable once an error longjmps back, and an error in the file looped).
+The file name is copied to txt_b first: hal_fopen runs with bank 15
+mapped and couldn't see a BSTR in bank 7 (the host worked, the X16
+didn't find the file). Checked on x16emu with a STARTUP.LG in the root.
+
 **Done 2026-12-19: SETSCRUNCH and SCRUNCH** (Tim: "Do scrunch, then we
 will work on a few other things before more language extensions").
 prims/scrunch.c (bank 20) holds the factors and converts the resident

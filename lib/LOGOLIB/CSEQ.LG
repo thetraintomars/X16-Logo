@@ -1,0 +1,9 @@
+; CSEQ from to
+; Outputs the list of characters from FROM to TO by character code
+; (counting down if TO comes first).
+;   cseq "a "e                               -> [a b c d e]
+;   se cseq "a "z cseq "A "Z                 -> all 52 letters
+
+to cseq :cseq.from :cseq.to
+output map [char ?] iseq ascii :cseq.from ascii :cseq.to
+end

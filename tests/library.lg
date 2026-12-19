@@ -6,6 +6,9 @@ show reduce "sum [5]
 show iseq 3 7
 show iseq 7 3
 show rseq 0 1 5
+show cseq "a "e
+show cseq "e "a
+show count se cseq "a "z cseq "A "Z
 show rseq 3 5 9
 show remdup [a b a c b]
 show remdup "banana

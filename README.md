@@ -129,7 +129,7 @@ end
 | Control | `RUN RUNRESULT IF IFELSE REPEAT REPCOUNT FOREVER FOR FOREACH WHILE UNTIL DO.WHILE DO.UNTIL TEST IFTRUE/IFT IFFALSE/IFF CASE COND WAIT BYE` (`WAIT` in 60ths of a second; `case :x [[[1 2] print "small] [else print "big]]`, `cond [[[:x < 0] op "neg] [else op "pos]]`: the chosen clause runs as part of the procedure, so `OUTPUT` and `STOP` in it act for the procedure) |
 | Templates | `APPLY INVOKE`, with `[? * 2]`, `[?1 + ?2]`, `[[x] :x * 2]` or a procedure name; `#` and `?REST` in `FOREACH` and the five below |
 | Higher-order | `MAP MAP.SE FILTER FIND REDUCE CASCADE`, as UCBLogo's library has them (several data lists for `MAP` and `MAP.SE`, words as data; `CASCADE`'s several template/start pairs, final template and `#`), but built in here: about twice as fast (`CASCADE` 10 times). [examples/hof.lg](examples/hof.lg) writes them in Logo |
-| Sorting | `SORT list` (ours: UCBLogo has no SORT): numbers by value, then words (alphabetical, case ignored), then lists, then arrays, those two member by member; `(SORT list test)` with a test that says whether its first input goes first: `(sort :l [[a b] :a > :b])`. Stable: equal members keep their order. Lists nested more than 12 deep can't be compared. [examples/sort.lg](examples/sort.lg) is the same sort written in Logo |
+| Sorting | `SORT list` (ours: UCBLogo has no SORT): numbers by value, then words (alphabetical, case ignored; with `make "caseignoredp "false` by character code, capitals first, as `BEFOREP`), then lists, then arrays, those two member by member; `(SORT list test)` with a test that says whether its first input goes first: `(sort :l [[a b] :a > :b])`. Stable: equal members keep their order. Lists nested more than 12 deep can't be compared. [examples/sort.lg](examples/sort.lg) is the same sort written in Logo |
 | Errors | `CATCH THROW ERROR`; `THROW "ERROR`, `"TOPLEVEL`, `"SYSTEM` |
 | Input, output | `PRINT/PR TYPE SHOW`; `.IMPLIEDSHOW "true` (ours) shows each value a line typed at the prompt leaves over, as a Haskell prompt does, instead of "You don't say what to do with" (inside procedures and RUN it is still an error); `READLIST/RL READWORD/RW READRAWLINE READCHAR/RC READCHARS/RCS KEYP/KEY?` (`READWORD` takes a backslash as making the next character ordinary; `READRAWLINE` keeps the line as typed); `PARSE "text` gives the list READLIST would, and `RUNPARSE` that list split at operators, as before running it (`runparse "|print 3+4|` gives `[print 3 + 4]`); `CLEARTEXT/CT` clears the text, `CURSOR` and `SETCURSOR [column row]` read and move the text cursor (from the top left of the text: the whole screen, or the strip under the graphics); variables that change `PRINT TYPE SHOW`: `PRINTDEPTHLIMIT` (lists nested that deep print as `...`), `PRINTWIDTHLIMIT` (members after that many print as `...`), `FULLPRINTP "true` (bars round words that wouldn't read back as themselves, `|a b|`, `||`) |
 | Sound | `TONE hz 60ths` (PSG square wave; waits until the note ends); `BGTONE hz 60ths` (queued, plays in the background; `0` is a rest), `QUIET SOUNDP/SOUND?`; `PLAY [t120 o4 l8 c d e f g2]` (YM2151 FM, X16 BASIC `FMPLAY` notation, waits until the tune ends), `INSTRUMENT n` (ROM patch 0-162, as `FMINST`) |
@@ -143,10 +143,16 @@ end
 | Memory | `RECYCLE GC NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 
+**A start-up file:** if `STARTUP.LG` is next to `LOGO.PRG`, Logo loads it
+before the first prompt, as `(LOAD "STARTUP.LG "QUIET)`: its procedures
+and variables are there from the start, its other instructions run, and so
+does its `STARTUP` list if it makes one. An error in it is reported and
+the prompt comes as usual.
+
 **The Logo library** is loaded the first time a program uses one of its
 procedures (from `LOGOLIB/` next to `LOGO.PRG`; it costs nothing until
 then): `CROSSMAP CASCADE.2 TRANSFER REMOVE REMDUP COMBINE PICK
-ISEQ RSEQ PUSH POP QUEUE DEQUEUE`, `ARC angle radius` (an arc round
+ISEQ RSEQ CSEQ PUSH POP QUEUE DEQUEUE`, `ARC angle radius` (an arc round
 the turtle, which stays put), `FILEP name`, `NAMELIST PLLIST PON POPL SAVEL`,
 `BURYALL UNBURYALL BURYNAME UNBURYNAME`, `GLOBAL` (does nothing here:
 there is no `SETXYZ` notation), the pen's `PE PX PPT PEN SETPEN SETBG

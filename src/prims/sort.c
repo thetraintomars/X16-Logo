@@ -9,7 +9,8 @@
  *
  * Without a test the order is ORDER's in examples/sort.lg (the same sort
  * written in Logo): numbers first, by value; then words, alphabetically
- * (BEFOREP: case ignored); then lists, then arrays, those two member by
+ * (as BEFOREP: case ignored unless CASEIGNOREDP is FALSE, then by
+ * character code, capitals first); then lists, then arrays, those two member by
  * member, a shorter one first when it starts the longer. With a test,
  * (test x y) says whether x goes before y. Stable: equal members keep
  * their order.
@@ -61,14 +62,22 @@ static uint8_t rank(obj x, num *n)
     return is_wordlike(x) ? 2 : 4;
 }
 
-/* Two words' text, case ignored: their canonical (lower-case) forms,
-   compared where they're stored, 4 characters to a T_STR node (only the
-   last node is short), so it usually stops in the first node. */
+/* CASEIGNOREDP isn't FALSE: loops.c looks it up before each step (bank
+   18 is full) */
+uint8_t sort_fold;
+#define fold sort_fold
+
+/* Two words' text, case ignored (fold): their canonical (lower-case)
+   forms, else as written, compared where they're stored, 4 characters
+   to a T_STR node (only the last node is short), so it usually stops in
+   the first node. */
 static int8_t text_cmp(obj a, obj b)
 {
-    a = word_canon(a);
-    b = word_canon(b);
-    if (a == b)   /* the same word, or differing only in case */
+    if (fold) {
+        a = word_canon(a);
+        b = word_canon(b);
+    }
+    if (a == b)   /* the same word (fold: or differing only in case) */
         return 0;
     a = node_a(a);
     b = node_a(b);

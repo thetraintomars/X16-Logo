@@ -20,6 +20,8 @@ combine
 COMBINE thing1 thing2
 crossmap
 CROSSMAP template listlist   (CROSSMAP template data1 data2 ...)
+cseq
+CSEQ from to
 dequeue
 DEQUEUE queuename
 ed
