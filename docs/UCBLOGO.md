@@ -291,8 +291,8 @@ set after them. Differences:
   as input"; UCBLogo says "File a not open". Both reject lists in
   `OPENREAD`/`OPENWRITE`. Names may hold spaces (`"|my file.txt|`).
 - At most 6 files open at once, counting `LOAD`/`SAVE` and the library
-  loader (X16 logical files 4-9; our choice, not a KERNAL limit). No `OPENUPDATE`, `DRIBBLE`,
-  `ERASEFILE`.
+  loader (X16 logical files 4-9; our choice, not a KERNAL limit). No `OPENUPDATE`
+  (`DRIBBLE` and `ERASEFILE` came later; see below).
 
 ### FILL and LABEL (2026-12-11)
 
