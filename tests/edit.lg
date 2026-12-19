@@ -79,5 +79,21 @@ edit "three
 ††‡‡‰
 three
 po "three
+editfile "ef.tmp
+make "ef 1to efpprint "efpend‰
+show :ef
+efp
+editfile "ef.tmp
+junk
+(edit)
+0‰
+show :ef
+openread "ef.tmp
+setread "ef.tmp
+repeat 4 [print readrawline]
+show eofp
+setread []
+close "ef.tmp
+erasefile "ef.tmp
 edit "print
 show (list procedures)

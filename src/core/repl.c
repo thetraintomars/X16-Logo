@@ -58,6 +58,8 @@ bool edit_run(const char *msg);
 void edit_start(void);
 bool edit_room(void);
 void edit_rewind(void);
+void edit_load(int8_t h);
+bool edit_save(int8_t h);
 int  edit_readline(char *buf, uint16_t max);
 
 /* Source capture for PO and SAVE (parse.h, proc_source): while src_lb is
@@ -418,22 +420,54 @@ BANKED_ENTRY obj p_dotload(void)
    STOP leaves everything as it was. [] edits the last contents again.
 
    The text is kept in the top banks of the evaluator stack
-   (services/edbuf.c), free unless EDIT is used deep in a recursion. */
+   (services/edbuf.c), free unless EDIT is used deep in a recursion.
+
+   (.EDIT "name "file), for EDITFILE: edit the file itself (empty if it
+   isn't there yet); F2 writes the text back to the file, then reads it
+   as above. (.EDIT []) after that edits the same file again. */
 obj ed_last;   /* the last contents edited (a GC root, eval.c) */
+static bool ed_file   /* ed_last was a file: its name is in ed_fname */
+#if defined(HAL_X16)
+    __attribute__((section(".bank7.data")))
+#endif
+    ;
+static char ed_fname[HAL_NAME_MAX + 1]   /* as given, SETPREFIX applied */
+#if defined(HAL_X16)
+    __attribute__((section(".bank7.data")))
+#endif
+    ;
+
+/* open ed_fname (hal_fopen can't read bank 7's data: copy it to txt_b) */
+static int8_t ed_fopen(char mode)
+{
+    memcpy(txt_b, ed_fname, sizeof ed_fname);
+    return hal_fopen(txt_b, mode);
+}
 
 BANKED_ENTRY obj p_dotedit(void)
 {
     obj x = pargs[0];
-    if (x == NIL)
-        x = ed_last;
-    else
+    if (x != NIL) {
+        ed_file = pargc > 1;
+        if (ed_file)
+            memcpy(ed_fname, file_name_arg(0), sizeof ed_fname);
         ed_last = x;
+    }
+    x = ed_last;
     if (sp >= (uint16_t)(STACK_BANKS - ED_BANKS) * 4096u)
         err_simple(2, BSTR("Not enough room to edit here"));
     edbuf_open();
-    con_output = CON_TO_EDITOR;   /* the REPL puts it back after an error */
-    edit_fill(x);
-    con_output = -1;
+    if (ed_file) {
+        int8_t h = ed_fopen('r');
+        if (h >= 0) {
+            edit_load(h);
+            hal_fclose(h);
+        }
+    } else {
+        con_output = CON_TO_EDITOR;   /* the REPL puts it back after an error */
+        edit_fill(x);
+        con_output = -1;
+    }
 
     if (!edit_room())
         err_simple(2, BSTR("Too much to edit"));
@@ -462,6 +496,15 @@ BANKED_ENTRY obj p_dotedit(void)
             continue;
         }
         err_bank = mem_bank_get();
+        if (ed_file) {   /* write the text back (an error shows in the editor) */
+            int8_t h = ed_fopen('w');
+            if (h < 0)
+                err_cant_open(txt_b);
+            bool ok = edit_save(h);
+            hal_fclose(h);
+            if (!ok)
+                err_cant_open(txt_b);
+        }
         load_verbose = false;   /* the editor's text: nothing to report */
         obj run = read_file(IN_EDITOR, true, "");
         memcpy(err_jmp, outer, sizeof outer);

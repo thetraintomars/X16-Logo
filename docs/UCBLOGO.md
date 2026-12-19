@@ -257,8 +257,8 @@ slower on the X16 (2.09 -> 2.24 s for 1,000 rounds).
 what `PO` prints (a new procedure starts as `to name` / `end`), and on
 leaving it is read back as by `LOAD`. UCBLogo hands the text to an
 external editor; ours is built in (80x60, F2 saves; F10, Esc or STOP
-quit without saving; F1 F3 F5 F7 reserved for help, find, load,
-format). A
+quit without saving; F1 F6 F7 F8 reserved for help, find, format,
+load). A
 mistake found reading the text back (an unclosed `[`) puts you back in
 the editor with the message on its status line. `(EDIT)` with no input
 edits the same names again (UCBLogo: the same text). Errors say `in
@@ -266,6 +266,15 @@ edit` (the commands are library procedures, as `LOAD`). The text has
 to fit in 32 KB (and the clipboard, F3/F4/F5 whole lines, in 8 KB),
 and EDIT can't run deep inside a recursion (it borrows the top 5 banks
 of the evaluator stack): "Not enough room to edit here".
+
+`EDITFILE "name` (2026-12-19) edits the file itself in the same editor,
+as UCBLogo's: F2 writes the text back to the file, then reads it as
+`LOAD` does (procedures defined, other instructions run); F10, Esc or
+STOP leave the file untouched. A file that isn't there starts empty.
+`(EDIT)` afterwards edits the same file again. The file is written
+before it is read back, so a mistake that puts you back in the editor
+has already been saved. A bad name says ".edit doesn't like x as input"
+(EDITFILE is a library procedure over `.EDIT`).
 
 ### Unclosed brackets (2026-12-11)
 

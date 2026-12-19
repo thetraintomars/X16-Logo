@@ -7,6 +7,19 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-19: EDITFILE** (Tim, after using DRIBBLE to make a
+STARTUP.LG and having to edit it outside Logo: "so Logo is
+self-contained and user-friendly"). lib/LOGOLIB/EDITFILE.LG runs
+(.EDIT "name "file); repl.c p_dotedit's file mode reads the file into
+the editor's text and, on F2, writes it back before reading it as LOAD
+does. The name is kept in bank 7 data (ed_fname) and copied to txt_b for
+hal_fopen. The byte loops are editor.c ed_load / ed_save (bank 11: bank 7
+was 101 bytes over). memcpy, not strcpy: strcpy pulled 59 bytes of libc
+into resident RAM. Resident cost 45 bytes. DRIBBLE stays as UCBLogo's
+(a transcript: the prompt and NODRIBBLE go in). tools/make_edit_test.py
+was stale since the key reorder (ef43fa5 edited tests/edit.lg by hand);
+fixed, and it generates the committed test again plus EDITFILE cases.
+
 **Done 2026-12-19: three small things** (Tim). (1) SORT follows
 CASEIGNOREDP: loops.c looks it up before each sort step into the
 resident sort_fold (bank 18 was full); text_cmp compares the words as
@@ -1405,9 +1418,9 @@ About 120 real gaps (~70 features, many are aliases):
   PENSIZE SETPENSIZE PENPATTERN SETPENPATTERN`
 - *Other graphics:* `ARC TOWARDS BG BACKGROUND SETBG SETBACKGROUND PALETTE
   SETPALETTE SCRUNCH SETSCRUNCH REFRESH NOREFRESH LABELSIZE SETLABELHEIGHT`
-- *Files:* `OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS FILEQ
-  EDITFILE` (DRIBBLE NODRIBBLE READRAWLINE ERASEFILE ERF FILEP PREFIX
-  SETPREFIX done 2026-12-18)
+- *Files:* `OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS FILEQ`
+  (DRIBBLE NODRIBBLE READRAWLINE ERASEFILE ERF FILEP PREFIX SETPREFIX
+  done 2026-12-18; EDITFILE 2026-12-19)
 - *Bits:* `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT`
 - *Parsing/words:* `PARSE RUNPARSE RAWASCII BACKSLASHEDP BACKSLASHEDQ
   VBARREDP VBARRED? QREST`

@@ -14,5 +14,7 @@ void ed_start(void);                          /* cursor to the start */
 bool ed_room(void);                           /* buffer not nearly full */
 void ed_rewind(void);                         /* read from the start */
 int  ed_readline(char *buf, uint16_t max);    /* like hal_freadline */
+void ed_load(int8_t h);   /* EDITFILE: the open file's text in */
+bool ed_save(int8_t h);   /* EDITFILE: the text out; false: error */
 
 #endif

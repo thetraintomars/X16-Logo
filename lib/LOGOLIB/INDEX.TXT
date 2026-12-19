@@ -30,6 +30,8 @@ edall
 EDALL: edit everything (unburied procedures, variables, property lists).
 edit
 EDIT contents (or a name, or a list of names): edit in the full-screen
+editfile
+EDITFILE "name: edit the file itself in the full-screen editor (an
 edn
 EDN name (or list of names): edit those variables.
 edns

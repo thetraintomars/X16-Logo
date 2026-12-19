@@ -227,6 +227,8 @@ __attribute__((noinline)) bool edit_run(const char *msg) { return FAR(BANK_SOUND
 __attribute__((noinline)) void edit_start(void) { FARV(BANK_SOUND, ed_start()); }
 __attribute__((noinline)) bool edit_room(void) { return FAR(BANK_SOUND, ed_room()); }
 __attribute__((noinline)) void edit_rewind(void) { FARV(BANK_SOUND, ed_rewind()); }
+__attribute__((noinline)) void edit_load(int8_t h) { FARV(BANK_SOUND, ed_load(h)); }
+__attribute__((noinline)) bool edit_save(int8_t h) { return FAR(BANK_SOUND, ed_save(h)); }
 __attribute__((noinline)) int edit_readline(char *buf, uint16_t max)
 {
     return FAR(BANK_SOUND, ed_readline(buf, max));

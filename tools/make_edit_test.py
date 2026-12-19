@@ -8,9 +8,9 @@ file is unreadable in an editor."""
 import sys
 
 ESC, STOP, RET = '\x1b', '\x03', '\r'
-F1, F2, F3, F4, F10 = '\x85', '\x89', '\x86', '\x8a', '\x15'
-F6, F8 = '\x8b', '\x8c'
-CUT, COPY, PASTE = F4, F6, F8
+F1, F2, F3, F4, F5 = '\x85', '\x89', '\x86', '\x8a', '\x87'
+F6, F7, F8, F10 = '\x8b', '\x88', '\x8c', '\x15'
+CUT, COPY, PASTE = F3, F4, F5
 UP, DOWN, LEFT, RIGHT = '\x91', '\x11', '\x9d', '\x1d'
 HOME, END, BACK, DEL = '\x13', '\x04', '\x14', '\x19'
 PGUP, PGDN, TAB = '\x82', '\x02', '\x09'
@@ -61,18 +61,18 @@ t.append('edall\n' + keys(PGUP, F2))
 long = 'print [' + ' '.join('w%d' % i for i in range(30)) + ']'
 t.append('edit "longone\n' + keys(DOWN, long, RET, TAB, 'print 1', RET, F2))
 t.append('longone\npo "longone\n')
-# Esc and F10 quit without saving, like STOP; F1 F3 F5 F7 and the other
+# Esc and F10 quit without saving, like STOP; F1 F6 F7 F8 and the other
 # function keys only show a message, and editing goes on
 t.append('edit "sq\n' + keys('junk', RET, ESC))
 t.append('edit "sq\n' + keys('junk', RET, F10))
 t.append('po "sq\n')
-t.append('edit "sq\n' + keys(F1, F3, '\x10', DOWN, END, ' ; noted', F2))   # F9: no use
+t.append('edit "sq\n' + keys(F1, F6, '\x10', DOWN, END, ' ; noted', F2))   # F9: no use
 t.append('po "sq\n')
 # Ctrl+A and Ctrl+E: start and end of the line, as Home and End
 t.append('edit "sq\n' + keys(DOWN, CTRL_E, ' ; at end', CTRL_A, '  ', F2))
 t.append('po "sq\n')
-# F4 cuts the cursor's line (again at once: the next line too), F6
-# copies it and goes down, F8 pastes the lines above the cursor's line
+# F3 cuts the cursor's line (again at once: the next line too), F4
+# copies it and goes down, F5 pastes the lines above the cursor's line
 t.append('to three\nprint 1\nprint 2\nprint 3\nend\n')
 t.append('edit "three\n' + keys(DOWN, CUT, DOWN, PASTE, F2))       # 1 after 2
 t.append('three\n')
@@ -84,6 +84,18 @@ t.append('three\n')
 # four "print 3" lines here, not two)
 t.append('edit "three\n' + keys(DOWN, CUT, DOWN, CUT, PASTE, PASTE, F2))
 t.append('three\npo "three\n')
+# EDITFILE: a new file starts empty; F2 writes it, then reads it as LOAD
+# does (procedures defined, instructions run); F10 leaves the file as it
+# was; (EDIT) then edits the same file again
+t.append('editfile "ef.tmp\n' + keys('make "ef 1', RET, 'to efp', RET,
+                                   'print "efp', RET, 'end', F2))
+t.append('show :ef\nefp\n')
+t.append('editfile "ef.tmp\n' + keys('junk', RET, F10))
+t.append('(edit)\n' + keys(END, '0', F2))
+t.append('show :ef\n')
+t.append('openread "ef.tmp\nsetread "ef.tmp\n'
+         'repeat 4 [print readrawline]\nshow eofp\n'
+         'setread []\nclose "ef.tmp\nerasefile "ef.tmp\n')
 # primitives can't be edited
 t.append('edit "print\n')
 t.append('show (list procedures)\n')

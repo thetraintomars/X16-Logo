@@ -455,6 +455,26 @@ BANKED_ENTRY int ed_readline(char *buf, uint16_t max)
     return k;
 }
 
+/* EDITFILE: the rest of the open file h into the text (what doesn't fit
+   is dropped: ed_room then says so) */
+BANKED_ENTRY void ed_load(int8_t h)
+{
+    int c;
+    while (ed_gs < ed_ge && (c = hal_fgetc(h)) >= 0)
+        eb_set(ed_gs++, (uint8_t)c);
+}
+
+/* EDITFILE: the whole text into the open file h, ending with a new line;
+   false if writing failed */
+BANKED_ENTRY bool ed_save(int8_t h)
+{
+    uint16_t n = length();
+    for (uint16_t p = 0; p < n; ++p)
+        if (!hal_fputc(h, (char)ch(p)))
+            return false;
+    return n == 0 || ch(n - 1) == '\n' || hal_fputc(h, '\n');
+}
+
 /* the cursor to the start of the text (after EDIT has filled it) */
 BANKED_ENTRY void ed_start(void)
 {

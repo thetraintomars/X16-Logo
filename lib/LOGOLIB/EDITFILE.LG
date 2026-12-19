@@ -1,0 +1,8 @@
+; EDITFILE "name: edit the file itself in the full-screen editor (an
+; empty text if it isn't there yet). F2 writes it back to the file, then
+; reads it as LOAD does: procedures are defined and its other
+; instructions run. F10, Esc or STOP leave the file as it was. (EDIT)
+; with no input then edits the same file again. As UCBLogo's EDITFILE.
+to editfile :ed.file
+run (.edit :ed.file "file)
+end

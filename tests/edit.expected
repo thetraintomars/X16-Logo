@@ -72,6 +72,14 @@ print 2
 print 1
 end
 
+1
+efp
+10
+make "ef 10
+to efp
+print "efp
+end
+true
 print is a primitive  in edit
 [run .edit :ed.what]
-[[broken greet longone sq three]]
+[[broken efp greet longone sq three]]
