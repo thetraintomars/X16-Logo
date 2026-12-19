@@ -10,7 +10,7 @@ shows a mistake on purpose).
 A line <!-- picture: NAME --> after a block names a picture of the
 screen at that point: the chapter's blocks up to there, run in a fresh
 session, saved as docs/guide/img/NAME.png (twice size, pixels kept
-sharp). Each chapter's procedures (the blocks that start with TO) are
+sharp, every turtle hidden). Each chapter's procedures (the blocks that start with TO) are
 collected into examples/guide/NN-name.lg, so they can be LOADed.
 
 Without --write it only checks that the pictures and example files are
@@ -116,7 +116,8 @@ def main():
             for pic in b[2]:
                 with tempfile.TemporaryDirectory() as d:
                     ppm = os.path.join(d, 'screen.ppm')
-                    run(''.join(x[0] for x in runnable[:i + 1]) + 'ht\n', ppm)
+                    run(''.join(x[0] for x in runnable[:i + 1])
+                        + 'clearwhens tell iseq 1 32 ht\n', ppm)
                     update(os.path.join(IMG, pic + '.png'), png(ppm), write, stale)
         procs = [b[0] for b in blocks
                  if b[0].lstrip().lower().startswith('to ') and 'norun' not in b[1]]

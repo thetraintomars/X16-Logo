@@ -28,6 +28,8 @@ inputs.
    with IF and random music
 10. [Growing patterns](10-recursion.md): procedures that use
     themselves, spirals, trees and snowflakes
+11. [Many turtles](11-turtles.md): several turtles, turtles that move
+    by themselves, and events with WHEN
 
 ## How to read this guide
 

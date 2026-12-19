@@ -1,0 +1,29 @@
+; The procedures from the guide's chapter 11-turtles
+; (docs/guide/11-turtles.md; made by tools/check_guide.py)
+
+to mouse
+tell 1
+setpc 7 pu setxy -100 60 pd
+seth 100 setspeed 60
+end
+
+to cat
+tell 2
+setpc 2 pu setxy 100 -60 pd
+settrail [dots 6] setspeed 40
+end
+
+to caught
+print [Caught!]
+tell [1 2] setspeed 0
+tone 200 30
+clearwhens
+end
+
+to chase
+cs fence
+mouse cat
+when [edge 1] [ask 1 [rt 90 + random 90 setspeed 60]]
+when [every 10] [ask 2 [seth towards 1]]
+when [touching 1 2] [caught]
+end
