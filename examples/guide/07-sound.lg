@@ -1,0 +1,47 @@
+; The procedures from the guide's chapter 07-sound
+; (docs/guide/07-sound.md; made by tools/check_guide.py)
+
+to c
+tone 262 15
+end
+
+to d
+tone 294 15
+end
+
+to e
+tone 330 15
+end
+
+to f
+tone 349 15
+end
+
+to g
+tone 392 15
+end
+
+to a
+tone 440 15
+end
+
+to twinkle
+c c g g a a g wait 15
+f f e e d d c wait 15
+g g f f e e d wait 15
+g g f f e e d wait 15
+c c g g a a g wait 15
+f f e e d d c
+end
+
+to singing.poly :sides
+repeat :sides [fd 50 rt 360 / :sides tone 100 * :sides 10]
+end
+
+to jacques
+instrument 73
+play [t100 o4 l4 c d e c c d e c]
+play [e f g2 e f g2]
+play [l8 g a g f l4 e c l8 g a g f l4 e c]
+play [c <g >c2 c <g >c2]
+end

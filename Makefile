@@ -63,7 +63,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare
 
 all: x16 host
 
@@ -108,6 +108,13 @@ $(LIB_INDEX): $(LIB_LG) lib/LOGOLIB tools/make_lib_index.py   # the folder: a fi
 test: $(HOST_BIN) $(LIB_INDEX)
 	@tools/run_tests.sh $(HOST_BIN)
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float tools/test_float.c && $(BUILD)/host/test_float
+	@python3 tools/check_guide.py
+
+# the beginner's guide (docs/guide): every example runs without an error,
+# and its pictures and examples/guide files are up to date (--write
+# remakes them)
+check-guide: $(HOST_BIN) $(LIB_INDEX)
+	@python3 tools/check_guide.py
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
 # without PROTECT shows up as a wrong result or a "freed node" abort.

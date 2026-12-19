@@ -3,6 +3,10 @@
 Logo programs that show what X16 Logo can do, each checked against
 UCBLogo 6.2.5.
 
+`guide/` holds the procedures from each chapter of the beginner's
+guide, [Learning X16 Logo](../docs/guide/README.md), made from the
+guide's text by `tools/check_guide.py`: `LOAD "examples/guide/05-inputs.lg`.
+
 Teaching examples (Step 9: heavily commented, to read top to bottom).
 In every game Q quits; at the end of a game, a key press tidies up
 (tiles and drawing cleared, back to the text screen). The games share

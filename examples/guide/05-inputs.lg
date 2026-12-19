@@ -1,0 +1,26 @@
+; The procedures from the guide's chapter 05-inputs
+; (docs/guide/05-inputs.md; made by tools/check_guide.py)
+
+to square :size
+repeat 4 [fd :size rt 90]
+end
+
+to rectangle :height
+repeat 2 [fd :height rt 90 fd :height * 2 rt 90]
+end
+
+to poly :sides :size
+repeat :sides [fd :size rt 360 / :sides]
+end
+
+to curve :size
+repeat 9 [fd :size rt 10]
+end
+
+to petal :size
+repeat 2 [curve :size rt 90]
+end
+
+to flower :petals :size
+repeat :petals [petal :size rt 360 / :petals]
+end

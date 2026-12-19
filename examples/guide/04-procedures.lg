@@ -1,0 +1,21 @@
+; The procedures from the guide's chapter 04-procedures
+; (docs/guide/04-procedures.md; made by tools/check_guide.py)
+
+to square
+repeat 4 [fd 60 rt 90]
+end
+
+to triangle
+repeat 3 [fd 60 rt 120]
+end
+
+to house
+square
+fd 60 rt 30
+triangle
+lt 30 bk 60
+end
+
+to street
+repeat 4 [house pu rt 90 fd 75 lt 90 pd]
+end

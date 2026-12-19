@@ -19,6 +19,9 @@ list, variable and procedure primitives (UCBLogo dialect).
 > roadmap, and [docs/UCBLOGO.md](docs/UCBLOGO.md) for where X16 Logo
 > differs from UCBLogo.
 
+New to Logo or to programming? Start with the beginner's guide,
+[Learning X16 Logo](docs/guide/README.md).
+
 ## Turtle graphics
 
 ```logo

@@ -1,0 +1,17 @@
+; The procedures from the guide's chapter 06-colour
+; (docs/guide/06-colour.md; made by tools/check_guide.py)
+
+to swatch
+repeat 4 [fd 10 rt 90]
+pu rt 45 fd 3 pd fill pu bk 3 lt 45 rt 90 fd 12 lt 90 pd
+end
+
+to swatches
+ht cs
+make "colour 0
+repeat 16 [pu setxy -96 100 - 12 * repcount pd repeat 16 [setpc :colour swatch make "colour :colour + 1]]
+end
+
+to square :size
+repeat 4 [fd :size rt 90]
+end

@@ -7,6 +7,23 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Started 2026-12-19: the beginner's guide** (Tim: examples and a
+beginner's guide, graphics and sound first, drawing on the C64 Logo,
+KWWC Commodore Logo and TRS-80 Color Logo manuals in
+/Volumes/Travel SSD/ebooks/Lisp/Logo; audience older kids up to adults;
+in the repo first, then a published copy). docs/guide/README.md and
+chapters 01-07 (first steps, turtle, REPEAT, procedures, inputs, colour,
+sound). Text is new: the manuals gave the order of topics only (the
+TRS-80 manual forbids reproducing any of it). tools/check_guide.py
+(part of `make test`, also `make check-guide`) runs every ```logo block
+of a chapter in one host session with an ERRACT marker, makes the
+pictures (<!-- picture: name --> after a block; host LOGO_SCREEN, 2x
+PNG, turtle hidden) and examples/guide/NN-name.lg from the TO blocks.
+Not checked: how the sound chapter sounds (host is silent) - try it on
+the X16. Next chapters planned: where the turtle is (coordinates,
+SETXY, HEADING), random, recursion and growing patterns, several
+turtles and motion, then words and lists.
+
 **Done 2026-12-19: EDITFILE** (Tim, after using DRIBBLE to make a
 STARTUP.LG and having to edit it outside Logo: "so Logo is
 self-contained and user-friendly"). lib/LOGOLIB/EDITFILE.LG runs

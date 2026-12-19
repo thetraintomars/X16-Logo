@@ -1,0 +1,53 @@
+# Learning X16 Logo
+
+A beginner's guide to programming the Commander X16 in Logo. You don't
+need to know anything about programming to start. Each chapter builds
+on the one before, so read them in order, and type the examples in as
+you go: reading about programming is much less fun than doing it.
+
+The first part is about pictures and sound. Along the way it teaches
+the ideas every programmer uses: giving exact instructions, repeating
+them, naming them so you can use them again, and changing them with
+inputs.
+
+## Part 1: Pictures and sound
+
+1. [First steps](01-first-steps.md): typing at the prompt, mistakes
+   and how to fix them
+2. [Meet the turtle](02-turtle.md): drawing by moving
+3. [Doing it again: REPEAT](03-repeat.md): shapes, stars and circles
+4. [Your own commands: procedures](04-procedures.md): teaching Logo
+   new words, the editor, saving your work
+5. [Inputs](05-inputs.md): one procedure, many sizes
+6. [Colour](06-colour.md): pens, backgrounds, filling and writing
+7. [Sound and music](07-sound.md): beeps, notes, tunes and
+   instruments
+
+## How to read this guide
+
+Lines in boxes like this are things to type at the `?` prompt. Press
+Return at the end of each line:
+
+```logo
+print [Hello!]
+```
+
+Logo doesn't mind capitals or small letters, so `PRINT`, `print` and
+`Print` are all the same. This guide uses small letters, which are
+easier to type.
+
+Each chapter ends with **Things to try**: small puzzles that use what
+the chapter showed. There's no single right answer to most of them.
+
+Every procedure in a chapter is also in a file in `examples/guide`, so
+you can load a chapter's procedures instead of typing them (chapter 4
+explains loading).
+
+## Where this guide came from
+
+The order of topics follows the beginner's manuals written for Logo on
+home computers in the early 1980s: Commodore 64 Logo, a Commodore Logo
+book for children, and Radio Shack's Color Logo. The text and examples
+are new and written for the X16. If you want to go further after this
+guide, *Computer Science Logo Style* by Brian Harvey and the *Berkeley
+Logo User Manual* describe the same dialect of Logo in depth.
