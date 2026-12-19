@@ -25,6 +25,7 @@
 #include "hal/hal.h"
 #include "prims/prims.h"
 #include "services/motion.h"
+#include "services/turtle.h"
 
 static bool started;   /* the table is cleared and in use */
 
@@ -192,6 +193,16 @@ static fix16 get_fix16(uint8_t field)
     return v;
 }
 
+/* the velocity, in turtle steps a second, into sc_xy (SETSCRUNCH: the
+   table's is in screen units) */
+static __attribute__((noinline)) void get_velocity(void)
+{
+    sc_xy[0] = get_fix16(MT_SX0);
+    sc_xy[1] = get_fix16(MT_SY0);
+    if (scrunched)
+        scrunch_op(SC_OUT);
+}
+
 /* is the current turtle moving? (the task may have stopped it at a
    FENCE: then it isn't, from now on) */
 static bool moving(void)
@@ -214,9 +225,8 @@ obj p_setspeed(void)
     fix16 s = arg_fix16(pargs[0], pargs[0]);
     start();
     mt_xfer(CUR, MT_SPD0, 4, (uint8_t *)&s, MT_WRITE);
-    fix16 vx, vy;
-    turtle_aim(s, &vx, &vy);   /* s along the heading (bank 4: sin, cos) */
-    motion_set_impl(CUR, vx, vy, true);
+    turtle_aim(s);   /* s along the heading, into sc_xy (bank 4: sin, cos) */
+    motion_set_impl(CUR, sc_xy[0], sc_xy[1], true);
     return NOVALUE;
 }
 
@@ -228,7 +238,8 @@ obj p_speed(void)
         return mkfix(0);
     if (mt_get(MT_FLAGS, CUR) & MF_FOLLOW)
         return fix16_obj(get_fix16(MT_SPD0));
-    float x = (float)get_fix16(MT_SX0) / 65536.0f, y = (float)get_fix16(MT_SY0) / 65536.0f;
+    get_velocity();
+    float x = (float)sc_xy[0] / 65536.0f, y = (float)sc_xy[1] / 65536.0f;
     /* its length, by Newton's method from above (sqrtf would bring the
        maths library's square root into resident RAM) */
     float s = x * x + y * y, r = (x < 0 ? -x : x) + (y < 0 ? -y : y);
@@ -245,6 +256,13 @@ obj p_setvelocity(void)
     if (!is_list(l) || l == NIL || cdr(l) == NIL || cdr(cdr(l)) != NIL)
         err_bad_input(l);
     fix16 vx = arg_fix16(car(l), l), vy = arg_fix16(car(cdr(l)), l);   /* errors name the list */
+    if (scrunched) {
+        sc_xy[0] = vx;
+        sc_xy[1] = vy;
+        scrunch_op(SC_IN);
+        vx = sc_xy[0];
+        vy = sc_xy[1];
+    }
     motion_set_impl(CUR, vx, vy, false);
     return NOVALUE;
 }
@@ -254,11 +272,13 @@ obj p_velocity(void)
 {
     if (!moving())
         return cons(mkfix(0), cons(mkfix(0), NIL));
-    obj y = fix16_obj(get_fix16(MT_SY0));
+    get_velocity();
+    fix16 fx = sc_xy[0];   /* (fix16_obj may allocate: copy it first) */
+    obj y = fix16_obj(sc_xy[1]);
     PROTECT(y);
     obj l = cons(y, NIL);
     PROTECT(l);
-    obj x = fix16_obj(get_fix16(MT_SX0));
+    obj x = fix16_obj(fx);
     UNPROTECT(2);
     return cons(x, l);
 }

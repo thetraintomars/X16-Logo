@@ -22,17 +22,11 @@
 #include "core/word.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
+#include "services/turtle.h"
 
-/* [x y] in turtle coordinates for pixel (px, py) */
-static obj turtle_xy(int16_t px, int16_t py)
-{
-    /* fixnums only, so no GC worry; still one cons at a time */
-    obj l = cons(mkfix(gfx_height() / 2 - py), NIL);
-    PROTECT(l);
-    l = cons(mkfix(px - gfx_width() / 2), l);
-    UNPROTECT(1);
-    return l;
-}
+/* a pixel as [x y] in turtle steps: prims/scrunch.c pixel_pos (bank 20,
+   through far.c) */
+#define turtle_xy pixel_pos
 
 /* MOUSEPOS: where the pointer is */
 obj p_mousepos(void)

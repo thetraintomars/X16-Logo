@@ -7,6 +7,22 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-19: SETSCRUNCH and SCRUNCH** (Tim: "Do scrunch, then we
+will work on a few other things before more language extensions").
+prims/scrunch.c (bank 20) holds the factors and converts the resident
+pair sc_xy in place (scrunch_op SC_IN / SC_OUT / SC_PIX); positions stay
+in screen units as in UCBLogo. Hooks: turtle.c turtle_aim_impl (now
+outputs into sc_xy: FD, BK, SETSPEED and turning while moving),
+turtle_setxy, user_pos (turtle_x, turtle_y, turtle_pos_of: TOWARDS and
+DISTANCE), motion.c SETVELOCITY / VELOCITY / SPEED, input.c MOUSEPOS.
+tests/scrunch.lg. Resident cost about 110 bytes. MOUSEPOS's pixel conversion
+is scrunch.c pixel_pos (bank 15 was full in the test build); macro_check
+and goto_jump moved to prims/flow.c (bank 6) to make room in bank 20. Lessons: passing pointers to
+locals and copying fix16 through them cost ~200 bytes a bank on the
+6502; resident cells were far cheaper. Float maths in banked code is
+only calls (the soft-float helpers are resident); a 32-bit integer
+version of the conversion was three times the size.
+
 **Done 2026-12-19: TAG and GOTO** (Tim). TAG is a command that does
 nothing (misc.c p_tag); GOTO is CTL_STOP variant 1: eval.c calls
 goto_jump (prims/redef.c, bank 20), which finds the TAG call tree in the
@@ -235,8 +251,9 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   an llvm-mos code generation bug: the NIL test never looked at the
   argument). Rewritten as `p = bind == NIL ? NIL : node_b(bind)`, which
   compiles correctly. Worth a minimal reproduction for llvm-mos.
-- *Next (Tim's order):* macros and TAG/GOTO (done 2026-12-19), SCRUNCH;
-  file positions last.
+- *Next (Tim's order):* macros, TAG/GOTO and SCRUNCH (done 2026-12-19);
+  file positions last. Tim: other things first, before more language
+  extensions.
 - *Unexplained, once:* one 2 MB `make emu-logo-test` run had a test end
   with no @@END@@ (log ending at BASIC's READY.); three runs since, all
   71 pass. Watch for it.

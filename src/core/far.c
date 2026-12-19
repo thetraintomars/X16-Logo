@@ -94,10 +94,10 @@ void motion_stop_all_impl(void);
 __attribute__((noinline)) void motion_stop_all(void) { FARV(BANK_MOTION, motion_stop_all_impl()); }
 void motion_drain_impl(void);
 __attribute__((noinline)) void motion_drain(void) { FARV(BANK_MOTION, motion_drain_impl()); }
-void turtle_aim_impl(fix16 s, fix16 *vx, fix16 *vy);
-__attribute__((noinline)) void turtle_aim(fix16 s, fix16 *vx, fix16 *vy)
+void turtle_aim_impl(fix16 s);
+__attribute__((noinline)) void turtle_aim(fix16 s)
 {
-    FARV(BANK_TURTLE, turtle_aim_impl(s, vx, vy));
+    FARV(BANK_TURTLE, turtle_aim_impl(s));
 }
 void turtle_trail_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
 __attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c)
@@ -276,9 +276,16 @@ __attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_WHEN, pause
 __attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
 void goto_jump_impl(void);
-__attribute__((noinline)) void goto_jump(void) { FARV(BANK_EXTRA, goto_jump_impl()); }
+__attribute__((noinline)) void goto_jump(void) { FARV(BANK_DATA2, goto_jump_impl()); }
+void scrunch_op_impl(uint8_t op);
+obj scrunch_impl(bool set);
+obj pixel_pos_impl(int16_t px, int16_t py);
+__attribute__((noinline)) obj pixel_pos(int16_t px, int16_t py) { return FAR(BANK_EXTRA, pixel_pos_impl(px, py)); }
+__attribute__((noinline)) void scrunch_op(uint8_t op) { FARV(BANK_EXTRA, scrunch_op_impl(op)); }
+__attribute__((noinline)) obj p_setscrunch(void) { return FAR(BANK_EXTRA, scrunch_impl(true)); }
+__attribute__((noinline)) obj p_scrunch(void) { return FAR(BANK_EXTRA, scrunch_impl(false)); }
 void macro_check_impl(obj v);
-__attribute__((noinline)) void macro_check(obj v) { FARV(BANK_EXTRA, macro_check_impl(v)); }
+__attribute__((noinline)) void macro_check(obj v) { FARV(BANK_DATA2, macro_check_impl(v)); }
 
 void check_redefine_impl(obj name, obj bind);
 __attribute__((noinline)) void check_redefine(obj name, obj bind)

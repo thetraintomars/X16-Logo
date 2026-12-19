@@ -179,11 +179,13 @@ static __attribute__((noinline)) void motion_note(bool force)
 
 #define motion_push turtle_motion_push_impl
 
-/* s along the heading, as x and y parts (fix16) */
-BANKED_ENTRY void turtle_aim_impl(fix16 s, fix16 *vx, fix16 *vy)
+/* s along the heading, as x and y parts (fix16), into sc_xy */
+BANKED_ENTRY void turtle_aim_impl(fix16 s)
 {
-    *vx = fix16_mul(s, fix16_sin(th));
-    *vy = fix16_mul(s, fix16_cos(th));
+    sc_xy[0] = fix16_mul(s, fix16_sin(th));
+    sc_xy[1] = fix16_mul(s, fix16_cos(th));
+    if (scrunched)   /* SETSCRUNCH: in screen units (prims/scrunch.c) */
+        scrunch_op(SC_IN);
 }
 
 /* The heading changed: a turtle moving by SETSPEED turns its motion
@@ -199,9 +201,8 @@ static __attribute__((noinline)) void motion_aim(void)
     motion_drain();
     fix16 s;
     mt_xfer(i, MT_SPD0, 4, (uint8_t *)&s, MT_READ);
-    fix16 vx, vy;
-    turtle_aim_impl(s, &vx, &vy);
-    motion_set(i, vx, vy, true);
+    turtle_aim_impl(s);
+    motion_set(i, sc_xy[0], sc_xy[1], true);
 }
 
 /* the current turtle's sprite: its place and image. The turtle has
@@ -361,10 +362,34 @@ bool turtle_home(void)
 bool turtle_forward(fix16 dist)
 {
     motion_pull();
-    return move_to(tx + fix16_mul(dist, fix16_sin(th)), ty + fix16_mul(dist, fix16_cos(th)));
+    turtle_aim_impl(dist);
+    return move_to(tx + sc_xy[0], ty + sc_xy[1]);
 }
 
-bool turtle_setxy(fix16 x, fix16 y) { return move_to(x, y); }
+/* Positions are kept in screen units: SETSCRUNCH's factors times turtle
+   steps (UCBLogo does the same). Turtle steps go in here and come out of
+   turtle_x, turtle_y and turtle_pos_of (prims/scrunch.c). */
+bool turtle_setxy(fix16 x, fix16 y)
+{
+    if (scrunched) {
+        sc_xy[0] = x;
+        sc_xy[1] = y;
+        scrunch_op(SC_IN);
+        x = sc_xy[0];
+        y = sc_xy[1];
+    }
+    return move_to(x, y);
+}
+
+/* the current turtle's position in turtle steps, into sc_xy */
+static __attribute__((noinline)) void user_pos(void)
+{
+    motion_pull();
+    sc_xy[0] = tx;
+    sc_xy[1] = ty;
+    if (scrunched)
+        scrunch_op(SC_OUT);
+}
 
 void turtle_right(fix16 deg)
 {
@@ -390,24 +415,15 @@ BANKED_ENTRY void turtle_pos_of_impl(uint8_t n, fix16 *x, fix16 *y)
         n = told[0];
     if (n != was)
         turtle_select(n);
-    motion_pull();
-    *x = tx;
-    *y = ty;
+    user_pos();
+    *x = sc_xy[0];
+    *y = sc_xy[1];
     if (n != was)
         turtle_select(was);
 }
 
-fix16 turtle_x(void)
-{
-    motion_pull();
-    return tx;
-}
-
-fix16 turtle_y(void)
-{
-    motion_pull();
-    return ty;
-}
+fix16 turtle_x(void) { user_pos(); return sc_xy[0]; }
+fix16 turtle_y(void) { user_pos(); return sc_xy[1]; }
 fix16 turtle_heading(void) { return th; }
 
 void turtle_pen(bool down)

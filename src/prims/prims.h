@@ -294,6 +294,8 @@ obj p_runparse(void);
 obj p_erasefile(void);
 obj p_dribble(void);
 obj p_fulltext(void);
+obj p_setscrunch(void);
+obj p_scrunch(void);
 obj p_nodribble(void);
 obj p_error(void);
 obj p_readchar(void);

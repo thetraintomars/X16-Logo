@@ -1,0 +1,52 @@
+; SETSCRUNCH and SCRUNCH: turtle steps stretched on the screen. Programs
+; see turtle steps (POS, TOWARDS, VELOCITY ...); PIXEL shows the drawing.
+cs ht
+show scrunch
+setscrunch 2 0.5
+show scrunch
+; a square of 40 steps is 80 pixels wide and 20 high
+pd repeat 4 [fd 40 rt 90]
+print (list pixel 160 120 pixel 240 120 pixel 240 100 pixel 160 100)
+print (list pixel 200 120 pixel 240 110 pixel 200 100 pixel 160 110)
+print (list pixel 161 80 pixel 200 99)
+show pos
+pu setpos [10 10] show pos
+show towards [0 0]
+show distance [0 0]
+setxy 4 4 show pos
+setx 7 show pos
+sety -3 show pos
+home show pos
+seth 45 fd 10 show pos
+pd setpos [20 20]
+print pixel 200 110
+; the factors change the screen, not the steps already taken: the turtle
+; keeps its place on the screen
+pu setpos [10 10]
+setscrunch 1 1
+show pos
+; moving turtles: velocities in steps a second
+cs pu
+setscrunch 2 1
+setvelocity [30 0]
+show velocity
+wait 60
+show pos
+setvelocity [0 0]
+home
+seth 90
+setspeed 15
+show speed
+wait 60
+show pos
+setspeed 0
+; MOUSEPOS in turtle steps (the pointer is still at the centre)
+show mousepos
+; bad factors
+setscrunch 0 1
+setscrunch 1 200
+setscrunch "a 1
+setscrunch 1.5 0.75
+show scrunch
+setscrunch 1 1
+show scrunch

@@ -813,3 +813,18 @@ inside a procedure" at the prompt. Differences:
   there stops; UCBLogo gives an error.
 - TAG doesn't check that its input is a quoted word.
 
+### SETSCRUNCH and SCRUNCH (2026-12-19)
+
+As UCBLogo, turtles keep their positions in screen units, so programs
+see turtle steps (POS, XCOR, TOWARDS, DISTANCE, VELOCITY, SPEED and
+MOUSEPOS divide by the factors; FORWARD, SETPOS, SETSPEED and
+SETVELOCITY multiply), and changing the factors leaves the turtle where
+it is on the screen (its POS changes). WRAP, FENCE, WINDOW and moving
+turtles work in screen units unchanged. Differences:
+- Each factor must be from 0.01 to 100 (UCBLogo takes any number).
+- The factors start at 1 1 and aren't remembered between sessions
+  (UCBLogo for DOS keeps them in SCRUNCH.DAT).
+- LABEL's text size doesn't follow them (UCBLogo's wxWidgets build
+  scales the font).
+- PIXEL, SETPIXEL, LINE and FILLAT are in screen pixels, unscrunched.
+

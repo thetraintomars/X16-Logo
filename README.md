@@ -34,7 +34,10 @@ command splits it (graphics above, five text lines below).
   `TOWARDS` and `DISTANCE` (to a point `[x y]` or to a turtle number),
   `CLEARSCREEN/CS CLEAN PENUP/PU PENDOWN/PD PENDOWNP`, `SETPENCOLOR/SETPC
   PENCOLOR/PC` (0–255, the VERA palette), `SHOWTURTLE/ST HIDETURTLE/HT
-  SHOWNP`, `WRAP WINDOW FENCE`.
+  SHOWNP`, `WRAP WINDOW FENCE`; `SETSCRUNCH xscale yscale` stretches
+  turtle steps on the screen (`setscrunch 2 1`: twice as wide; positions,
+  TOWARDS and velocities stay in turtle steps), `SCRUNCH` outputs
+  `[xscale yscale]`.
 - **Pen modes and colours:** `PENPAINT/PPT` (the usual), `PENERASE/PE`
   (draws in the background) and `PENREVERSE/PX` (each pixel XORed with
   the pen colour, so the same line again takes it away) put the pen down

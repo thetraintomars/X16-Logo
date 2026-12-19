@@ -80,6 +80,17 @@ bool  turtle_home(void);                /* move to 0,0 and heading 0 */
    moving, if the move would leave the screen in FENCE mode. */
 bool  turtle_forward(fix16 dist);       /* negative = back */
 bool  turtle_setxy(fix16 x, fix16 y);
+
+/* SETSCRUNCH (prims/scrunch.c, bank 20, through far.c): scrunched is
+   set when the factors aren't 1 1. scrunch_op converts the pair in
+   sc_xy in place (resident cells: cheaper on the 6502 than pointers to
+   locals): SC_IN turtle steps to screen units (times the factors),
+   SC_OUT back, SC_PIX back for whole pixels (int16 values) */
+extern uint8_t scrunched;
+extern fix16 sc_xy[2];
+enum { SC_IN, SC_OUT, SC_PIX };
+void scrunch_op(uint8_t op);
+obj pixel_pos(int16_t px, int16_t py);   /* MOUSEPOS: a pixel as [x y] steps */
 void  turtle_right(fix16 deg);          /* negative = left */
 void  turtle_setheading(fix16 deg);
 

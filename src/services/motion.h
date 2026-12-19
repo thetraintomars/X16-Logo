@@ -172,7 +172,7 @@ void motion_stop_all(void);    /* SETRES */
 /* turtle engine (bank 4), through far.c: speed s along the current
    turtle's heading as x and y parts; and a trail line in colour c
    between pixels (WRAP, WINDOW and FENCE as a turtle's line) */
-void turtle_aim(fix16 s, fix16 *vx, fix16 *vy);
+void turtle_aim(fix16 s);   /* into sc_xy (turtle.h) */
 void turtle_trail(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
 
 #endif

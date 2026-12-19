@@ -395,6 +395,8 @@ B10("erf", p_erasefile, 1, 1, 1)
 B10("dribble", p_dribble, 1, 1, 1)
 B10("nodribble", p_nodribble, 0, 0, 0)
 B10("fulltext", p_fulltext, 1, 1, 1)
+B10("setscrunch", p_setscrunch, 2, 2, 2)   /* resident wrappers: bank 20 */
+B10("scrunch", p_scrunch, 0, 0, 0)
 B10("openwrite", p_openwrite, 1, 1, 1)
 B10("openappend", p_openappend, 1, 1, 1)
 B10("close", p_close, 1, 1, 1)
