@@ -26,6 +26,8 @@ inputs.
    graphs
 9. [Chance](09-random.md): random numbers, random walks, decisions
    with IF and random music
+10. [Growing patterns](10-recursion.md): procedures that use
+    themselves, spirals, trees and snowflakes
 
 ## How to read this guide
 
