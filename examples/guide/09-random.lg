@@ -1,0 +1,26 @@
+; The procedures from the guide's chapter 09-random
+; (docs/guide/09-random.md; made by tools/check_guide.py)
+
+to jump :x :y
+pu
+setxy :x :y
+pd
+end
+
+to star :size
+repeat 5 [fd :size rt 144]
+end
+
+to sky :stars
+cs ht
+setbg 6
+repeat :stars [jump (random -150 150) (random -110 110) setpc pick [1 7 15] star 2 + random 8]
+end
+
+to coin.walk :steps
+repeat :steps [ifelse 0 = random 2 [rt 45] [lt 45] fd 6]
+end
+
+to tinkle :notes
+repeat :notes [tone pick [262 294 330 392 440 523] pick [10 10 20]]
+end

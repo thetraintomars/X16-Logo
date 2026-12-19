@@ -24,6 +24,8 @@ inputs.
    instruments
 8. [Where is the turtle?](08-where.md): coordinates, headings and
    graphs
+9. [Chance](09-random.md): random numbers, random walks, decisions
+   with IF and random music
 
 ## How to read this guide
 
