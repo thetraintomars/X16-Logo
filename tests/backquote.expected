@@ -1,0 +1,15 @@
+[foo baz [b c] garply b c]
+[a ` [b , [1+2] , [foo 4 d] e] f]
+[a ` [b , [:x] , ["y] d] e]
+[1 [p q] p q 2]
+["x :y "p]
+[]
+[[nested x] 7]
+[a 3 5 6  7]
+localmake2 defined
+try defined
+hello
+[local "pi apply "make [pi 3.14159]]
+["a x]
+false
+true

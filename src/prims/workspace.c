@@ -1,9 +1,10 @@
-/* workspace.c — BURY UNBURY BURIEDP. Runs from code bank BANK_LOOPS.
+/* workspace.c — BURY UNBURY BURIEDP. Runs from code bank BANK_DATA2 (6;
+   moved from bank 8, BANK_LOOPS, when FOR needed its room).
    A buried procedure works as usual but is left out of listings and
    ERALL (Step 7); library procedures are buried when loaded. The flag
    is WF_BURIED on the name's canonical word. */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank8.text" rodata = ".bank8.rodata"
+#pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
 #endif
 
 #include "core/error.h"

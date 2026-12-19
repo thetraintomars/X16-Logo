@@ -1,3 +1,5 @@
+`
+` list: the list with , [instructions] replaced by their output and ,@ [instructions] by its members.
 arc
 ARC angle radius: an arc of a circle with the turtle at its centre,
 arccos

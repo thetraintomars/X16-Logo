@@ -87,5 +87,9 @@ enum {
 #define WF_BURIED 0x10  /* procedure hidden from listings (BURY, library)  */
 #define WF_TRACED 0x20  /* TRACE: calls, MAKE, PPROP reported (core/debug.c) */
 #define WF_STEPPED 0x40 /* STEP: each line shown, then waits (core/debug.c) */
+#define WF_BARRED 0x80  /* read with |...| ("|(|): RUNPARSE keeps it whole.
+                           On the interned word, so any copy of that text
+                           is kept whole while it exists (UCBLogo marks
+                           each occurrence)                              */
 
 #endif

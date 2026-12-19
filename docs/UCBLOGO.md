@@ -738,9 +738,8 @@ procedure now shows the line under it, as UCBLogo does.
   variable values and property lists (Make "x [|a b| || c]), where
   they used to drop the bars. A word read with a backslash (a\ b)
   prints with bars here, with the backslash in UCBLogo.
-- Known reader limitation (older): a barred word with a parenthesis
-  typed in an instruction ("|a(b|) gives "')' missing"; inside a list
-  ([|a(b|]) it reads correctly.
+- A barred word with a parenthesis typed in an instruction ("|a(b|)
+  used to give "')' missing"; fixed 2026-12-19 (see Macros).
 - REDEFP "TRUE lets TO, DEFINE and COPYDEF replace any primitive.
   ERASE of a replaced primitive brings it back; ERASE can't remove a
   primitive itself.
@@ -779,5 +778,21 @@ show `.macro`; "Macro returned x instead of a list" is error 29 and
   outputting [stop]) stops the procedure, as `print run [stop]` does
   here; UCBLogo says "stop didn't output to print".
 - MACROEXPAND is a primitive (a library procedure in UCBLogo).
-- Backquote (`` ` ``, the library procedure macros are often written
-  with) isn't here yet.
+
+Backquote (`` ` ``) is a library procedure, written for this Logo from
+the manual's description (UCBLogo's library is GPL): LOGOLIB/BACKQUOTE.LG,
+which autoload loads for the name `` ` ``. The manual's examples give the
+same results (tests/backquote.lg). Three cases where UCBLogo 6.2.5's
+library fails with an error work here as the manual describes: `",:v`
+or `:,:v` when v is a list (the first word is used), `",[list ...]`,
+and the empty word in the list. With it, CSLS `pascal` (compiling and
+running a Pascal program), `plot` and `streams` run as in UCBLogo.
+
+Fixed on the way (tests/compat.lg):
+- A word read with bars keeps its characters when run: `"|(|` and
+  `"|a(b|` in an instruction used to give "')' missing" (RUNPARSE split
+  them). The reader marks the word (WF_BARRED); as the mark is on the
+  word itself, the same text built another way is also kept whole
+  while the barred one exists (UCBLogo marks each occurrence).
+- FOR's control list took `:n-1` as the variable n-1; it is now
+  `:n - 1`, as in UCBLogo.

@@ -1,0 +1,61 @@
+; ` list: the list with , [instructions] replaced by their output and ,@ [instructions] by its members.
+; Written for this Logo from the UCBLogo manual's description (the file
+; is BACKQUOTE.LG: autoload maps ` to it). A word ,x is , [x] and ,@x
+; is ,@ [x]; a word ",x or :,x becomes " or : and the value of x (its
+; first word if a list). Backquotes nest: a comma belongs to the
+; backquote at its own depth; deeper ones are kept with their
+; instructions copied at one depth less.
+
+to ` :bq.list [:bq.depth 0]
+if emptyp :bq.list [output []]
+output bq.member first :bq.list bf :bq.list :bq.depth
+end
+
+; member x, followed by the members rest, at depth d
+to bq.member :bq.x :bq.rest :bq.depth
+if listp :bq.x [output fput (` :bq.x :bq.depth) (` :bq.rest :bq.depth)]
+if emptyp :bq.x [output fput :bq.x (` :bq.rest :bq.depth)]
+if equalp :bq.x "` [output fput "` bq.deeper :bq.rest :bq.depth]
+if equalp :bq.x ", [output bq.comma "false first :bq.rest bf :bq.rest :bq.depth]
+if equalp :bq.x ",@ [output bq.comma "true first :bq.rest bf :bq.rest :bq.depth]
+if equalp first :bq.x ", [output bq.comma.word bf :bq.x :bq.rest :bq.depth]
+if and (count :bq.x) > 1 (memberp first :bq.x [" :]) ~
+   [if equalp first bf :bq.x ", ~
+       [output bq.quote.comma first :bq.x bf bf :bq.x :bq.rest :bq.depth]]
+output fput :bq.x (` :bq.rest :bq.depth)
+end
+
+; a nested backquote: the member after it one depth further in
+to bq.deeper :bq.rest :bq.depth
+if emptyp :bq.rest [output []]
+output sentence (` (list first :bq.rest) :bq.depth + 1) (` bf :bq.rest :bq.depth)
+end
+
+; , or ,@ (splice true) followed by instructions code
+to bq.comma :bq.splice :bq.code :bq.rest :bq.depth
+if wordp :bq.code [make "bq.code (list :bq.code)]
+if :bq.depth > 0 ~
+   [output fput (ifelse :bq.splice [",@] [",]) ~
+                fput (` :bq.code :bq.depth - 1) (` :bq.rest :bq.depth)]
+localmake "bq.value run :bq.code
+if :bq.splice [output sentence :bq.value (` :bq.rest :bq.depth)]
+output fput :bq.value (` :bq.rest :bq.depth)
+end
+
+; a word ,x or ,@x (w is what follows the comma)
+to bq.comma.word :bq.w :bq.rest :bq.depth
+if emptyp :bq.w [output bq.comma "false first :bq.rest bf :bq.rest :bq.depth]
+if equalp first :bq.w "@ ~
+   [output bq.comma "true (list bf :bq.w) :bq.rest :bq.depth]
+output bq.comma "false (list :bq.w) :bq.rest :bq.depth
+end
+
+; a word ",x or :,x (sym " or :, w is x)
+to bq.quote.comma :bq.sym :bq.w :bq.rest :bq.depth
+if :bq.depth > 0 [output fput (word :bq.sym ", :bq.w) (` :bq.rest :bq.depth)]
+localmake "bq.value []
+ifelse emptyp :bq.w [make "bq.value run first :bq.rest make "bq.rest bf :bq.rest] ~
+   [make "bq.value run (list :bq.w)]
+if listp :bq.value [make "bq.value first :bq.value]
+output fput (word :bq.sym :bq.value) (` :bq.rest :bq.depth)
+end

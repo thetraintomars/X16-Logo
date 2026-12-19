@@ -25,6 +25,7 @@
 #include "core/stack.h"
 #include "core/word.h"
 
+static bool rd_barred;   /* read_word: the word had |...| in it */
 static const char *rp, *rend;
 static char wbuf[WORD_MAX + 1];
 
@@ -102,7 +103,10 @@ static void read_line(void)
             lb_add(&lb, ch == '(' ? w_lparen : w_rparen);
         } else {
             uint8_t n = read_word(close != 0);
-            lb_add(&lb, word_from_text(wbuf, n));
+            obj w = word_from_text(wbuf, n);
+            if (rd_barred && is_word(w) && w != w_lparen && w != w_rparen)
+                node_set_extra(w, (uint8_t)(node_extra(w) | WF_BARRED));
+            lb_add(&lb, w);
         }
     }
     rd_head = lb.head;
@@ -111,16 +115,19 @@ static void read_line(void)
     UNPROTECT(2);
 }
 
-/* Reads the characters of one word into wbuf; returns its length. */
+/* Reads the characters of one word into wbuf; returns its length.
+   rd_barred: it had |...| in it. */
 static uint8_t read_word(bool in_list)
 {
     uint8_t n = 0;
     bool bars = false;   /* inside |...|: spaces, brackets and ; are letters */
+    rd_barred = false;
     while (rp < rend && (bars || !is_delim(*rp) ||
                          (in_list && (*rp == '(' || *rp == ')')))) {
         char ch = *rp++;
         if (ch == '|') {   /* UCBLogo: |...| quotes characters; bars dropped */
             bars = !bars;
+            rd_barred = true;
             continue;
         }
         if (ch == '\\' && rp < rend)
@@ -229,7 +236,8 @@ obj runparse(obj list)
     PROTECT(list);
     for (obj l = list; l != NIL; l = cdr(l)) {
         obj x = car(l);
-        if (!is_word(x) || x == w_lparen || x == w_rparen) {
+        if (!is_word(x) || x == w_lparen || x == w_rparen ||
+            (!IS_FIX(x) && (node_extra(x) & WF_BARRED))) {
             lb_add(&lb, x);
             continue;
         }

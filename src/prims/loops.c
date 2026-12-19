@@ -117,6 +117,22 @@ static obj as_list(obj x);
 static uint8_t for_value(obj v);
 static uint8_t finish(uint8_t ph);
 
+/* a :word that is just a variable: no operator or parenthesis in it,
+   which RUNPARSE would split (:n-1 is :n - 1) */
+static bool plain_colon(obj m)
+{
+    if (!(node_extra(m) & WF_COLON))
+        return false;
+    uint8_t n = word_text(m, txt_b);
+    for (uint8_t i = 1; i < n; ++i) {
+        char c = txt_b[i];
+        if (c == '+' || c == '-' || c == '*' || c == '/' || c == '=' ||
+            c == '<' || c == '>' || c == '(' || c == ')')
+            return false;
+    }
+    return true;
+}
+
 /* The next FOR control member (start, end, step), run as UCBLogo does.
    A number or :variable is used as it is; a list is evaluated from the
    evaluator's parse cache (the member is part of the FOR line, so the
@@ -128,7 +144,7 @@ static uint8_t next_expr(void)
     put(F6, cdr(ms));
     if (IS_FIX(m) || is_tag(m, T_INT) || is_tag(m, T_FLOAT))
         return for_value(m);
-    if (is_word(m) && (node_extra(m) & WF_COLON)) {
+    if (is_word(m) && plain_colon(m)) {
         obj b = word_find_bind(node_c(m));
         if (b == NIL || node_a(b) == UNBOUND)
             err_no_value(node_c(m));

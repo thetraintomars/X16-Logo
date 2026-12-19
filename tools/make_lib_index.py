@@ -4,7 +4,8 @@
 The library's index, so LIBRARY (LOGOLIB/LIBRARY.LG) can list the
 procedures without loading them: for each NAME.LG, two lines, the name
 (lower case) and the file's first comment line (its usage, for a later
-HELP). Sorted by name. Helpers (LIB.*) are left out. The Makefile runs
+HELP). Sorted by name; BACKQUOTE.LG is listed as `, its procedure.
+Helpers (LIB.*) are left out. The Makefile runs
 this whenever a library file changes; the result is committed, as the
 host build reads lib/ directly."""
 import os
@@ -21,6 +22,9 @@ for f in sorted(os.listdir(d)):
             if line.startswith(';'):
                 first = line[1:].strip()
                 break
-    out.append((f[:-3].lower(), first))
+    name = f[:-3].lower()
+    if name == 'backquote':   # its procedure is ` (autoload maps it, repl.c)
+        name = '`'
+    out.append((name, first))
 for name, text in sorted(out):
     sys.stdout.write(name + '\n' + text + '\n')

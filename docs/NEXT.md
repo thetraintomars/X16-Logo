@@ -23,9 +23,15 @@ as UCBLogo's but for the differences in UCBLOGO.md).
 - *Resident cost:* 71 bytes (16 the table's four entries). A first
   version cost 303: list_trees was copied into the new function and an
   NIL store in err_begin went into each of its 11 inlined copies.
-- *Not done:* backquote (`` ` ``; CSLS pascal, plot and streams need
-  it with .MACRO). Its name can't be a LOGOLIB file name, so autoload
-  needs a special case.
+- *Backquote* (Tim: "Add backquote"): lib/LOGOLIB/BACKQUOTE.LG, our own
+  code from the manual (UCBLogo's library is GPL); repl.c autoload maps
+  `` ` `` to it and make_lib_index.py lists it as `` ` ``.
+  tests/backquote.lg. CSLS pascal (compile and run a Pascal program),
+  plot and streams now run as in UCBLogo.
+- *Fixed for pascal:* barred words were split again when run
+  ("|(| -> " and (): reader.c marks words read with bars WF_BARRED (the
+  last free word flag) and runparse keeps them whole; FOR took :n-1 as
+  the variable n-1 (loops.c plain_colon). tests/compat.lg.
 
 **Done 2026-12-18: speed, first part** (Tim: "work on the speed
 backlog"; his test program builds 1000 random 5-letter words with

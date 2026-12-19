@@ -167,3 +167,17 @@ run [print(sum 3 4)]
 run [show (list "x "y)]
 if "true [print (list 1 (sum 2 3))]
 print "done
+; a word read with bars stays whole when run (CSLS pascal: "|(|)
+show "|(|
+show "|a(b|
+print "|)|
+to bars
+show "|(|
+output "|a+b|
+end
+show bars
+show runparse [show "|(| "|;| :x+1]
+; FOR's control list: :n-1 is :n - 1, not the variable n-1
+make "n 3
+for [i 1 :n-1] [print :i]
+for [i :n+1 1 -2] [print :i]

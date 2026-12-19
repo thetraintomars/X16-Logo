@@ -367,6 +367,11 @@ BANKED_ENTRY obj autoload_impl(obj word)
         *p++ = *d;
     uint8_t n = word_text(word, txt_a);   /* a shared buffer, not 256
                                              bytes of C stack */
+    if (n == 1 && txt_a[0] == '`') {   /* backquote: BACKQUOTE.LG */
+        const char *b = BSTR("BACKQUOTE");
+        for (n = 0; b[n]; ++n)
+            txt_a[n] = b[n];
+    }
     if (n == 0 || n > 12)
         return NIL;
     for (uint8_t i = 0; i < n; ++i) {

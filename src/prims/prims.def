@@ -340,9 +340,9 @@ TURT("fullscreen", p_fullscreen, 0, 0, 0)
 TURT("fs", p_fullscreen, 0, 0, 0)
 
 /* workspace */
-LOOP("bury", p_bury, 1, 1, 1)
-LOOP("unbury", p_unbury, 1, 1, 1)
-LOOP("buriedp", p_buriedp, 1, 1, 1)
+DAT2("bury", p_bury, 1, 1, 1)
+DAT2("unbury", p_unbury, 1, 1, 1)
+DAT2("buriedp", p_buriedp, 1, 1, 1)
 
 /* the workspace (listing.c, bank 12) */
 WSP("procedures", p_procedures, 0, 0, 0)
@@ -404,7 +404,7 @@ B10("writer", p_writer, 0, 0, 0)
 B10("allopen", p_allopen, 0, 0, 0)
 B10("eofp", p_eofp, 0, 0, 0)
 B10("eof?", p_eofp, 0, 0, 0)
-LOOP("buried?", p_buriedp, 1, 1, 1)
+DAT2("buried?", p_buriedp, 1, 1, 1)
 PRIM("recycle", p_recycle, 0, 0, 0)
 PRIM("nodes", p_nodes, 0, 0, 0)
 PRIM("gc", p_gc, 0, 0, 1)
