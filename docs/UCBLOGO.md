@@ -796,3 +796,20 @@ Fixed on the way (tests/compat.lg):
   while the barred one exists (UCBLogo marks each occurrence).
 - FOR's control list took `:n-1` as the variable n-1; it is now
   `:n - 1`, as in UCBLogo.
+
+### TAG and GOTO (2026-12-19)
+
+As UCBLogo (tests/goto.lg): GOTO finds the TAG with the same input
+among the procedure's own instructions (not one inside a list such as
+IF's), upper and lower case alike; the input may be computed (`goto :w`);
+"goto doesn't like x as input" if there is none; "Can only use goto
+inside a procedure" at the prompt. Differences:
+- GOTO from inside REPEAT, FOR, WHILE, CATCH or a RUN list leaves them,
+  as STOP does: REPCOUNT is the caller's REPEAT's again and a FOR
+  variable gets its value back. UCBLogo 6.2.5 jumps, then goes back into
+  the REPEAT or CATCH when the rest of the body is done (`repeat 3 [goto
+  "out]` runs the code after the tag three times).
+- GOTO while an input is wanted (`print sum 1 goto "z`) jumps, as STOP
+  there stops; UCBLogo gives an error.
+- TAG doesn't check that its input is a quoted word.
+

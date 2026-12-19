@@ -7,6 +7,15 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Done 2026-12-19: TAG and GOTO** (Tim). TAG is a command that does
+nothing (misc.c p_tag); GOTO is CTL_STOP variant 1: eval.c calls
+goto_jump (prims/redef.c, bank 20), which finds the TAG call tree in the
+running procedure's parsed body, undoes loop and CATCH frames
+(unwind_to fp), resets rp from the frame (a GOTO out of REPEAT left a
+stale rp: REPCOUNT read the dead loop) and pushes the body from the TAG
+as [rest][K_SEQ_STMT]. Resident cost 51 bytes (a first version kept the
+work in the machine: 95). tests/goto.lg; differences in UCBLOGO.md.
+
 **Done 2026-12-19: macros** (Tim: "start on macros").
 `.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, tests/macros.lg (output
 as UCBLogo's but for the differences in UCBLOGO.md).
@@ -226,7 +235,7 @@ CASCADE, PICK on an array and SE). Measured on x16emu at real speed:
   an llvm-mos code generation bug: the NIL test never looked at the
   argument). Rewritten as `p = bind == NIL ? NIL : node_b(bind)`, which
   compiles correctly. Worth a minimal reproduction for llvm-mos.
-- *Next (Tim's order):* macros (done 2026-12-19), TAG/GOTO, SCRUNCH;
+- *Next (Tim's order):* macros and TAG/GOTO (done 2026-12-19), SCRUNCH;
   file positions last.
 - *Unexplained, once:* one 2 MB `make emu-logo-test` run had a test end
   with no @@END@@ (log ending at BASIC's READY.); three runs since, all

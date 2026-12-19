@@ -635,6 +635,13 @@ static obj control(uint8_t ctl)
             err_str(" inside a procedure");
             err_throw();
         }
+        if (prims[cur_prim].bank) {
+            goto_jump();   /* GOTO: on after its TAG (prims/redef.c) */
+            val = NOVALUE;
+            pargc = 0;
+            eval_mode = false;
+            return NIL;
+        }
         val = ctl == CTL_OUTPUT ? pargs[0] : NOVALUE;
         /* OUTPUT inside a ? or lambda template is OUTPUT from the
            procedure that ran it, as in UCBLogo: leave template frames.

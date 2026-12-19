@@ -275,6 +275,8 @@ __attribute__((noinline)) obj dbg_hook(uint8_t op, obj x) { return FAR(BANK_EVAL
 __attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_WHEN, pause_op_impl(op)); }
 __attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
+void goto_jump_impl(void);
+__attribute__((noinline)) void goto_jump(void) { FARV(BANK_EXTRA, goto_jump_impl()); }
 void macro_check_impl(obj v);
 __attribute__((noinline)) void macro_check(obj v) { FARV(BANK_EXTRA, macro_check_impl(v)); }
 

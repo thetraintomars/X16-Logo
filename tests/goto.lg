@@ -1,0 +1,131 @@
+; TAG and GOTO. GOTO leaves loops, RUN lists and CATCH in the procedure
+; (UCBLogo 6.2.5 goes back into a REPEAT or CATCH after the jump: t4,
+; t10); a GOTO in an input jumps (UCBLogo: an error, t9).
+to count5
+make "i 0
+tag "top
+make "i :i + 1
+print :i
+if :i < 5 [goto "top]
+print "done
+end
+count5
+to t2 :n
+if :n > 0 [goto "pos]
+print "neg
+stop
+tag "pos print "pos
+end
+t2 1
+t2 -1
+to t3
+goto "nowhere
+end
+t3
+goto "x
+to t4
+repeat 3 [print "r goto "out]
+print "no
+tag "out
+print "out
+end
+t4
+to t5
+run [goto "a]
+print "no
+tag "a
+print "a
+end
+t5
+to t6
+make "w "b
+goto :w
+tag "a print "no
+tag "b print "b
+end
+t6
+to t7
+print "x tag "mid print "y
+end
+t7
+to t8
+tag "back
+make "k :k + 1
+if :k < 3 [print :k goto "back]
+output :k
+end
+make "k 0
+print t8
+to t9
+print sum 1 goto "z
+tag "z
+end
+t9
+to t10
+catch "foo [goto "z]
+print "no
+tag "z
+print "z10
+end
+t10
+to t11
+ifelse "true [tag "inner print "i] [print "e]
+goto "inner
+end
+t11
+tag "x
+show tag "x
+to t12
+local "j make "j 0
+tag "loop
+make "j :j + 1
+if :j < 20000 [goto "loop]
+print :j
+end
+t12
+; GOTO in a procedure reached by a tail call, and recursion
+to t13 :n
+if :n = 0 [goto "end]
+print :n
+t13 :n - 1
+stop
+tag "end
+print "bottom
+end
+t13 3
+; from inside WHILE and FOR, and a number as the tag
+to t14
+make "c 0
+tag 1
+make "c :c + 1
+while ["true] [if :c < 3 [goto 1] goto "fin]
+tag "fin
+for [i 1 10] [if :i = 2 [goto "out]]
+tag "out
+print :c
+end
+t14
+; upper and lower case name the same tag
+to t15
+goto "UP
+print "no
+tag "up
+print "up
+end
+t15
+po "t15
+; leaving REPEATs: REPCOUNT is the caller's REPEAT again
+to t16
+repeat 2 [repeat 2 [goto "o]]
+tag "o
+print repcount
+end
+repeat 3 [t16]
+; leaving FOR: its variable is put back
+to t17
+make "i "before
+for [i 1 5] [if :i = 3 [goto "o]]
+tag "o
+print :i
+end
+t17

@@ -35,6 +35,10 @@
 /* K_MACRO popped, v the macro's output: error unless a list; tidies the
    stack below for RUNning it (prims/redef.c, through far.c) */
 void macro_check(obj v);
+/* GOTO pargs[0] in a procedure (prims/redef.c, through far.c): find its
+   TAG (an error if none), leave the procedure's loops, CATCH and RUN
+   lists, and put its body from the TAG on the stack to run */
+void goto_jump(void);
 /* K_ARG+i: the call tree is i+1 entries below, with inputs 0..i-1 above
    it; the value in val is input i */
 #define K_ARG0     FIXC(16)

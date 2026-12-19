@@ -102,6 +102,9 @@ obj p_name(void)
 
 obj p_ignore(void) { return NOVALUE; }
 
+/* TAG "name: does nothing; GOTO finds it (prims/redef.c goto_find) */
+obj p_tag(void) { return NOVALUE; }
+
 obj p_thing(void)
 {
     obj b = word_find_bind(pargs[0]);

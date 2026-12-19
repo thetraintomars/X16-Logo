@@ -69,3 +69,43 @@ BANKED_ENTRY void macro_check_impl(obj v)
     err_str(BSTR(" instead of a list"));
     err_throw();
 }
+
+/* GOTO tag: find TAG "tag among the instructions of the running
+   procedure's body (its parsed form: a TAG inside a list isn't one, as
+   in UCBLogo) and output those after it */
+static bool same_tag(obj a, obj b)
+{
+    if (is_word(a) && is_word(b))
+        return word_canon(a) == word_canon(b);
+    return a == b;
+}
+
+BANKED_ENTRY void goto_jump_impl(void)
+{
+    obj tag = pargs[0];
+    obj p = sget(eval_fp - F_PROC);
+    obj c = node_c(p);   /* (gen . (binds . trees)), as user_call left it */
+    if (c != NIL && !(node_extra(p) & PF_RUN))
+        for (obj t = cdr(cdr(c)); t != NIL; t = cdr(t)) {
+            obj x = car(t);
+            if (!is_tag(x, T_TCALL) || (node_extra(x) & TC_NARGS) != 1 ||
+                !IS_FIX(node_a(x)) || prims[fixval(node_a(x))].fn != p_tag)
+                continue;
+            obj a = node_b(x);   /* "word, or a number as itself */
+            if (is_tag(a, T_TCONST))
+                a = node_a(a);
+            if (same_tag(a, tag)) {
+                /* as a tail call clears the frame (eval.c user_call):
+                   loops and CATCH undone, REPEAT's register back */
+                PROTECT(t);
+                unwind_to(eval_fp);
+                sp = eval_fp + 1;
+                eval_rp = stack_dec(sget(eval_fp - F_PREV_RP));
+                spush(t);   /* from the TAG, which does nothing */
+                spush(K_SEQ_STMT);
+                UNPROTECT(1);
+                return;
+            }
+        }
+    err_bad_input(tag);
+}

@@ -1,0 +1,60 @@
+count5 defined
+1
+2
+3
+4
+5
+done
+t2 defined
+pos
+neg
+t3 defined
+goto doesn't like nowhere as input  in t3
+[goto "nowhere]
+Can only use goto inside a procedure
+t4 defined
+r
+out
+t5 defined
+a
+t6 defined
+b
+t7 defined
+x
+y
+t8 defined
+1
+2
+3
+t9 defined
+t10 defined
+z10
+t11 defined
+i
+goto doesn't like inner as input  in t11
+[goto "inner]
+tag didn't output to show
+t12 defined
+20000
+t13 defined
+3
+2
+1
+bottom
+t14 defined
+3
+t15 defined
+up
+to t15
+goto "UP
+print "no
+tag "up
+print "up
+end
+
+t16 defined
+1
+2
+3
+t17 defined
+before
