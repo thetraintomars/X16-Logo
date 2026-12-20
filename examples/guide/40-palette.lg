@@ -1,0 +1,56 @@
+; The procedures from the guide's chapter 40-palette
+; (docs/guide/40-palette.md; made by tools/check_guide.py)
+
+to sunset
+for [i 0 15] [setpalette 100 + :i (list 100 - 3 * :i round 60 - 3.5 * :i 10 + 4 * :i)]
+end
+
+to band :y :c
+setpc :c
+penup setxy -160 :y pendown
+filled :c [setxy 159 :y setxy 159 :y + 14 setxy -160 :y + 14 setxy -160 :y]
+end
+
+to night
+for [i 0 15] [setpalette 100 + :i (list 0 round :i / 3 10 + 2 * :i)]
+end
+
+to cycle :from :to
+localmake "first palette :from
+for [i :from :to - 1] [setpalette :i palette :i + 1]
+setpalette :to :first
+end
+
+to rings
+for [i 0 15] [
+  setpalette 100 + :i (list abs 100 - 12 * :i 0 100 - abs 100 - 12 * :i)
+  setpc 100 + :i
+  penup setxy 0 -6 * (:i + 1) setheading 90 pendown
+  repeat 72 [forward (:i + 1) * 6 * 0.0873 left 5]
+]
+end
+
+to waterfall
+for [i 0 7] [setpalette 100 + :i (list 0 30 + 10 * :i 60 + 5 * :i)]
+for [i 0 7] [setpalette 108 + :i palette 107 - :i]
+for [y -119 120] [
+  setpc 100 + remainder 120 - :y 16
+  penup setxy -40 :y pendown setxy 40 :y
+]
+end
+
+to keep.colours :from :to
+output map [palette ?] iseq :from :to
+end
+
+to dim :from :saved :percent
+foreach :saved [setpalette :from + # - 1 map [round ? * :percent / 100] ?]
+end
+
+to fade.out :from :saved
+for [p 100 0 -10] [dim :from :saved :p wait 2]
+end
+
+to fade.in :from :saved
+for [p 0 100 10] [dim :from :saved :p wait 2]
+end

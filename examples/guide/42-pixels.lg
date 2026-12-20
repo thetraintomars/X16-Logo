@@ -1,0 +1,64 @@
+; The procedures from the guide's chapter 42-pixels
+; (docs/guide/42-pixels.md; made by tools/check_guide.py)
+
+to axes
+(line 0 120 319 120 15)
+(line 160 0 160 239 15)
+end
+
+to plot.sine
+for [x 0 319] [(setpixel :x 120 - 100 * sin 2 * (:x - 160) 7)]
+end
+
+to chaos :dots
+localmake "corners [[160 10] [10 229] [309 229]]
+localmake "x 160
+localmake "y 120
+repeat :dots [
+  localmake "c pick :corners
+  make "x (:x + first :c) / 2
+  make "y (:y + last :c) / 2
+  (setpixel :x :y 7)
+]
+end
+
+to mandel :cr :ci
+localmake "zr 0
+localmake "zi 0
+localmake "n 0
+while [and :n < 15 (:zr * :zr + :zi * :zi) < 4] [
+  localmake "t :zr * :zr - :zi * :zi + :cr
+  make "zi 2 * :zr * :zi + :ci
+  make "zr :t
+  make "n :n + 1
+]
+output :n
+end
+
+to block :x :y :c
+repeat 4 [(line :x :y + repcount - 1 :x + 3 :y + repcount - 1 :c)]
+end
+
+to mandelbrot
+for [row 0 59] [
+  for [col 0 79] [
+    localmake "n mandel -2.2 + :col * 0.0375 -1.25 + :row * 0.0417
+    block 4 * :col 4 * :row ifelse or :n = 15 :n < 3 [0] [:n]
+  ]
+]
+end
+
+to fall :x :y
+if :y = 239 [output list :x :y]
+if 0 = pixel :x :y + 1 [output fall :x :y + 1]
+if 0 = pixel :x - 1 :y + 1 [output fall :x - 1 :y + 1]
+if 0 = pixel :x + 1 :y + 1 [output fall :x + 1 :y + 1]
+output list :x :y
+end
+
+to sand :grains
+repeat :grains [
+  localmake "spot fall 158 + random 5 0
+  (setpixel first :spot last :spot 8)
+]
+end

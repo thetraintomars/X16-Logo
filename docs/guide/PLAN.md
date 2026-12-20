@@ -93,7 +93,7 @@ Hutton, How to Design Programs):
 Files at an advanced level (records, random access) belong here: see
 the milestone below.
 
-## Part 5: Advanced graphics
+## Part 5: Advanced graphics (written, first draft: chapters 39-46)
 
 1. 640x480: HIRES, choosing the 4 colours, dithering, 80-column text,
    when to use which mode (few good examples exist for the X16).
@@ -256,7 +256,7 @@ to be discussed at the same time.
 1. Part 2, with the printed-output check in the tooling (done).
 2. Part 3 (done).
 3. Advanced file access milestone, then part 4 (done).
-4. Part 5 (with 640x480 pictures in the tooling).
+4. Part 5 (with 640x480 pictures in the tooling) (done).
 5. Sound engine design (with Tim), build; then part 6.
 6. The audit: code, docs and comments.
 7. Part 7.

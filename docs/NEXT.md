@@ -15,10 +15,21 @@ need, and two code milestones: **advanced file access before part 4**
 (OPENUPDATE, READPOS, SETREADPOS, WRITEPOS, SETWRITEPOS, binary-safe
 reading) and **the sound engine before part 6** (several voices, a
 background tracker, ZSM playback, portable split for SID or MOD ports;
-design with Tim first). Parts 1-4 written (chapters 1-38, 2026-12-20);
+design with Tim first). Parts 1-5 written (chapters 1-46, 2026-12-20);
 Tim is reviewing part 2. The advanced file access milestone is done
-(below); next in the plan: part 5 (advanced graphics), which needs the
-host build to save 640x480 pictures first.
+(below); next in the plan: the sound engine design, with Tim, before
+part 6.
+
+*Part 5's tooling (2026-12-20):* check_guide.py keeps 640x480 screens
+at their size (320x240 ones doubled); `<!-- picture: NAME turtles -->`
+keeps the turtles visible. The host's LOGO_SCREEN picture now draws
+the real sprites (turtle and triangle images from
+assets/sprites/TURTLES.BIN, PUTSH shapes) and the tiles (the host
+keeps the text layer's tile cells and glyphs), as the X16 shows them;
+neither appears in 640x480. *PENREVERSE:* every reversed turtle line
+leaves out its first pixel (GFX_XOR_TAIL, as moving trails did), so
+shapes keep their corners; `fd 10 bk 10` leaves the two ends
+(tests/penmode.lg, UCBLOGO.md).
 
 *READLIST and open parentheses (fixed 2026-12-20, found writing chapter
 38):* a line with an unclosed `(` made READLIST carry on reading the
@@ -1726,6 +1737,17 @@ prompts and has no real keys or mouse; added 2026-12-20):
       for Return (the guide's text assumes so).
 - [ ] Chapter 26: after an error with `make "erract [pause]`, is the
       prompt the procedure's name (`oops? `), as for PAUSE?
+- [ ] Part 5's moving examples, which the pictures can't show: chapter
+      40's colour cycling (rings, waterfall) and fades; chapter 41's
+      spinner and rubber band (mouse); chapter 43's flapping bird;
+      chapter 45's spinning cube (a few frames a second?); chapter 46's
+      ball with BGTONE bounces and the WHEN scene.
+- [ ] Part 5's pictures against the X16 itself: sprites and tiles are
+      drawn by the host's own code for the pictures (hal_host.c), so
+      check chapter 43's shapes and chapter 44's level look the same
+      on the X16, and that 640x480 dithering (chapter 39) matches.
+- [ ] Chapter 42's Mandelbrot: how long it really takes on the X16, so
+      the chapter can say.
 
 ## Step 5 — words, lists, arrays, property lists, Logo library
 
@@ -1879,13 +1901,14 @@ long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
 
-- *Bug (found 2026-12-19, writing guide chapter 8):* in WRAP mode a line
-  that STARTS exactly on the bottom seam (y = -120, the same pixel row as
-  y = 120) is drawn the short way: `pu setxy 0 -120 pd setxy 0 119` draws
-  2 pixels, not 240 (`pu setxy 0 -119 pd setxy 0 121` draws 240, and
-  `fd 240` from 0 is fine). The x seam (-160) looks right. Probably
-  turtle.c move_to / wrap_coord wrapping the start before the line is
-  split. The guide's AXES stops at 119 meanwhile.
+- *Not a bug (2026-12-19, re-examined 2026-12-20):* `pu setxy 0 -120 pd
+  setxy 0 119` drawing 2 pixels. The screen's rows run from y = -119 to
+  120 (py: y 0 is row 120, the row below the middle, as x 0 is the
+  column right of it), so y = -120 is one row off the bottom and WRAP
+  puts the turtle at y = 120 first. 640x480: -239 to 240. Chapter 39
+  gives these ranges. One real oddity left: FILLED with a corner on
+  y = -120 in WRAP mode leaves an unfilled sliver at the edge; keep
+  shapes on the screen.
 - *Planned (Tim, 2026-12-19):* a new default palette. Colours 0-15 are
   the X16's VERA defaults, which copy the C64's VIC-II colours (Tim never
   liked them). When it changes: the colour names in

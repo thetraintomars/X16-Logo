@@ -1,0 +1,19 @@
+; The procedures from the guide's chapter 46-animation
+; (docs/guide/46-animation.md; made by tools/check_guide.py)
+
+to ball.step
+make "vy :vy - 0.5
+make "x :x + :vx
+make "y :y + :vy
+if :y < -100 [make "y -100 make "vy (- :vy) * 0.8]
+if or :x > 150 :x < -150 [make "vx (- :vx)]
+setxy :x :y
+end
+
+to throw.ball
+make "x -150
+make "y 100
+make "vx 2
+make "vy 0
+penup setxy :x :y
+end

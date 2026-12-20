@@ -90,6 +90,25 @@ programs fast enough.
 38. [Project: a calculator](38-calculator.md): reading, understanding
     and working out a sum
 
+## Part 5: Advanced graphics
+
+39. [640 by 480](39-hires.md): HIRES, the four colour slots,
+    dithering, and choosing a mode
+40. [Changing colours without drawing](40-palette.md): SETPALETTE,
+    skies, colour cycling, water and fades
+41. [Drawing and undrawing](41-pen-modes.md): pen modes, moving shapes
+    with PENREVERSE, and a rubber band
+42. [Pixels](42-pixels.md): SETPIXEL, PIXEL, LINE and FILLAT; graphs,
+    the chaos game, the Mandelbrot set and falling sand
+43. [Turtle shapes](43-shapes.md): designing shapes, facing the right
+    way, flip-book animation, Atari shapes
+44. [Tiles](44-tiles.md): designing tiles, levels from words, and
+    which tile a turtle is on
+45. [Stretching, turning and 3D](45-geometry.md): SCRUNCH, turning
+    shapes, and wireframes in perspective
+46. [Animation](46-animation.md): frames, gravity and bouncing, sound
+    in time, and several things at once
+
 ## How to read this guide
 
 Lines in boxes like this are things to type at the `?` prompt. Press

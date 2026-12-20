@@ -1,0 +1,41 @@
+; The procedures from the guide's chapter 44-tiles
+; (docs/guide/44-tiles.md; made by tools/check_guide.py)
+
+to make.tiles
+deftile 1 [XXXXXXX. XXXXXXX. XXXXXXX. ........ XXX.XXXX XXX.XXXX XXX.XXXX ........]
+deftile 2 [........ ........ ...X.... ...X..X. X..X.X.. .X.XX..X ..XX.XX. XXXXXXXX]
+deftile 3 [........ .XX..... X..X..XX .....XX. ........ ..XX.... XX..X..X ......X.]
+deftile 4 [..XXXX.. .XXXXXX. XX.XX.XX XX.XX.XX XX.XX.XX XX.XX.XX .XXXXXX. ..XXXX..]
+end
+
+to put.letter :letter :col :row
+case :letter [
+  [[B] (settile list :col :row 1 8 2)]
+  [[G] (settile list :col :row 2 5 0)]
+  [[W] (settile list :col :row 3 14 6)]
+  [[C] (settile list :col :row 4 7 0)]
+]
+end
+
+to lay.level :rows
+cleartiles
+foreach :rows [
+  localmake "row # - 1
+  foreach ? [put.letter ? # - 1 :row]
+]
+end
+
+to cell.of :p
+output list int ((first :p) + 160) / 8 int (120 - last :p) / 8
+end
+
+to ahead :steps
+output tile cell.of list xcor + :steps * sin heading ycor + :steps * cos heading
+end
+
+to wander :moves
+repeat :moves [
+  if 1 = ahead 6 [right 90 + random 180]
+  if 1 <> ahead 6 [forward 3]
+]
+end

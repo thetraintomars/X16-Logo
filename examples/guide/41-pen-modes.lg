@@ -1,0 +1,27 @@
+; The procedures from the guide's chapter 41-pen-modes
+; (docs/guide/41-pen-modes.md; made by tools/check_guide.py)
+
+to stripes
+penpaint
+for [i 0 7] [
+  setpc 2 + :i
+  penup setxy -160 -119 + 30 * :i pendown
+  filled 2 + :i [setxy 159 -119 + 30 * :i setxy 159 -90 + 30 * :i setxy -160 -90 + 30 * :i setxy -160 -119 + 30 * :i]
+]
+end
+
+to square :size
+repeat 4 [forward :size right 90]
+end
+
+to show.square :size :wait
+square :size
+wait :wait
+square :size
+end
+
+to spinner
+penreverse
+repeat 72 [show.square 80 2 right 5]
+penpaint
+end

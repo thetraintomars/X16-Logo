@@ -1,0 +1,33 @@
+; The procedures from the guide's chapter 39-hires
+; (docs/guide/39-hires.md; made by tools/check_guide.py)
+
+to join :x1 :y1 :x2 :y2
+penup setxy :x1 :y1 pendown setxy :x2 :y2
+end
+
+to stitch :size :n
+for [i 0 :n] [
+  localmake "a :i * :size / :n
+  localmake "b :size - :a
+  join :a 0 0 :b
+  join (- :a) 0 0 :b
+  join :a 0 0 (- :b)
+  join (- :a) 0 0 (- :b)
+]
+end
+
+to coloured.stitch :size :n
+for [i 0 :n] [
+  localmake "a :i * :size / :n
+  localmake "b :size - :a
+  setpc 1 join :a 0 0 :b
+  setpc 7 join (- :a) 0 0 :b
+  setpc 13 join :a 0 0 (- :b)
+  setpc 7 join (- :a) 0 0 (- :b)
+]
+end
+
+to swatch :c
+setpc :c
+filled :c [repeat 4 [forward 60 right 90]]
+end

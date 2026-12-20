@@ -1,0 +1,30 @@
+; The procedures from the guide's chapter 43-shapes
+; (docs/guide/43-shapes.md; made by tools/check_guide.py)
+
+to show.off :name
+for [i 1 4] [
+  tell :i setsh :name showturtle
+  penup setxy -120 + 80 * (:i - 1) 0 setheading 45 * (:i - 1)
+]
+tell 1
+end
+
+to colour.of :letter
+output case :letter [
+  [[.] 0] [[W] 1] [[R] 2] [[C] 3] [[P] 4] [[G] 5] [[B] 6] [[Y] 7]
+  [[O] 8] [[N] 9] [[K] 11] [[L] 15]
+  [else 0]
+]
+end
+
+to pic :rows
+output map [map.se [colour.of ?] ?] :rows
+end
+
+to turn.right :rows
+output map [[r] reverse map [item :r ?] :rows] iseq 1 16
+end
+
+to face
+setsh 1 + remainder round heading / 90 4
+end

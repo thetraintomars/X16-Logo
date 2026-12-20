@@ -1,0 +1,40 @@
+; The procedures from the guide's chapter 45-geometry
+; (docs/guide/45-geometry.md; made by tools/check_guide.py)
+
+to circle :size
+repeat 36 [forward :size right 10]
+end
+
+to turn.point :p :angle
+localmake "x first :p
+localmake "y last :p
+output list :x * (cos :angle) + :y * (sin :angle) :y * (cos :angle) - :x * (sin :angle)
+end
+
+to turn.shape :points :angle
+output map [turn.point ? :angle] :points
+end
+
+to turn.y :p :a
+output (list (first :p) * (cos :a) + (last :p) * (sin :a) item 2 :p (last :p) * (cos :a) - (first :p) * (sin :a))
+end
+
+to turn.x :p :a
+output (list first :p (item 2 :p) * (cos :a) - (last :p) * (sin :a) (item 2 :p) * (sin :a) + (last :p) * (cos :a))
+end
+
+to flatten :p
+localmake "near 400 / (400 + last :p)
+output list (first :p) * :near (item 2 :p) * :near
+end
+
+to view :points :size :ay :ax
+output map [flatten turn.x turn.y map [? * :size] ? :ay :ax] :points
+end
+
+to wire :flat :edges
+foreach :edges [
+  penup setpos item first ? :flat
+  pendown setpos item last ? :flat
+]
+end
