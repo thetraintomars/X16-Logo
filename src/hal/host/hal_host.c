@@ -70,7 +70,7 @@ uint16_t hal_host_pal[256] = {
     0xF3C, 0x201, 0x403, 0x604, 0x806, 0xA08, 0xC09, 0xF0B,
 };
 /* turtle sprites 1..SPR_TURTLES, for the PPM's markers */
-static struct { bool visible; int16_t x, y; } spr[SPR_TURTLES + 1];
+static struct { bool visible; int16_t x, y; uint8_t k; } spr[SPR_TURTLES + 1];
 static bool trace_snd;
 
 /* Ctrl+C (SIGINT) asks the running program to stop, as the STOP key
@@ -112,6 +112,32 @@ void hal_init(void)
 }
 
 
+/* sprite image k's pixel (sx, sy): its colour, 0 transparent, or -1
+   with no images (a crude green cross instead). Turtle and triangle
+   images come from assets/sprites/TURTLES.BIN (tools/make_sprites.py;
+   LOGO_SPRITES names another), as the X16 loads them; shapes from PUTSH. */
+static uint8_t shapes[SPR_SHAPES][16][16];
+static int spr_pixel(uint8_t k, int sx, int sy)
+{
+    static uint8_t img[54 * 128];
+    static int loaded;   /* 0 not tried, 1 loaded, -1 missing */
+    if (k >= SPR_IMG_SHAPE)
+        return shapes[k - SPR_IMG_SHAPE][sy][sx];
+    if (!loaded) {
+        const char *p = getenv("LOGO_SPRITES");
+        FILE *f = fopen(p ? p : "assets/sprites/TURTLES.BIN", "rb");
+        loaded = f && fread(img, 1, sizeof img, f) == sizeof img ? 1 : -1;
+        if (f)
+            fclose(f);
+    }
+    if (loaded < 0)
+        return sx == 8 || sy == 8 ? 5 : 0;
+    uint8_t b = img[k * 128 + sy * 8 + sx / 2];
+    return sx & 1 ? b & 15 : b >> 4;
+}
+
+static uint8_t tile_pixel(int x, int y);   /* the text layer (below) */
+
 static void write_ppm(const char *path)
 {
     FILE *f = fopen(path, "wb");
@@ -126,11 +152,20 @@ static void write_ppm(const char *path)
         for (int x = 0; x < w; ++x) {
             uint8_t c = hires ? (uint8_t)(240 + ((hal_host_vram[y * 160 + x / 4] >> (2 * (3 - (x & 3)))) & 3))
                               : fb(x, y);
-            for (int n = 1; n <= SPR_TURTLES; ++n)
-                if (spr[n].visible && x >= spr[n].x - 8 && x < spr[n].x + 8 &&
-                    y >= spr[n].y - 8 && y < spr[n].y + 8 &&
-                    (x == spr[n].x || y == spr[n].y))
-                    c = 5; /* crude turtle marker: green cross */
+            if (!hires)   /* the X16 shows sprites only in 320x240 */
+                for (int n = SPR_TURTLES; n >= 1; --n) {   /* 1 on top, as VERA */
+                    int sx = x - (spr[n].x - 8), sy = y - (spr[n].y - 8);
+                    if (spr[n].visible && sx >= 0 && sx < 16 && sy >= 0 && sy < 16) {
+                        int v = spr_pixel(spr[n].k, sx, sy);
+                        if (v > 0)
+                            c = (uint8_t)v;
+                    }
+                }
+            if (!hires) {   /* the text layer, over the sprites */
+                uint8_t t = tile_pixel(x, y);
+                if (t)
+                    c = t;
+            }
             uint16_t v = hal_host_pal[c];   /* 4 bits each: 0xF -> 0xFF */
             uint8_t rgb[3] = {(uint8_t)((v >> 8 & 15) * 17), (uint8_t)((v >> 4 & 15) * 17),
                               (uint8_t)((v & 15) * 17)};
@@ -187,11 +222,35 @@ bool con_keyp(void)
     return true;
 }
 
+/* the text layer's cells and glyphs that tiles set (services/tiles.c),
+   kept only so the LOGO_SCREEN picture shows tiles as the X16 would:
+   the host's text goes to stdout, so a cell counts only while its
+   character has a glyph from con_glyph */
+static uint8_t cell_ch[30][40], cell_attr[30][40];
+static uint8_t glyph[256][8];
+static bool glyph_set[256];
+
 void con_cell(uint8_t x, uint8_t y, uint8_t ch, uint8_t attr)
 {
-    (void)x, (void)y, (void)ch, (void)attr;   /* tiles: the host has no text layer */
+    if (x < 40 && y < 30) {
+        cell_ch[y][x] = ch;
+        cell_attr[y][x] = attr;
+    }
 }
-void con_glyph(uint8_t c, const uint8_t rows[8]) { (void)c, (void)rows; }
+void con_glyph(uint8_t c, const uint8_t rows[8])
+{
+    memcpy(glyph[c], rows, 8);
+    glyph_set[c] = true;
+}
+
+/* screen pixel (x, y)'s tile colour: 0 transparent (320x240 only) */
+static uint8_t tile_pixel(int x, int y)
+{
+    uint8_t ch = cell_ch[y / 8][x / 8], attr = cell_attr[y / 8][x / 8];
+    if (!glyph_set[ch])
+        return 0;
+    return glyph[ch][y % 8] & (0x80 >> (x % 8)) ? attr & 15 : attr >> 4;
+}
 
 uint16_t con_resume;   /* (the host's prompt never returns CON_EVENT) */
 uint8_t con_wake;
@@ -638,8 +697,7 @@ bool con_set_cursor(uint16_t x, uint16_t y)
 }
 
 /* ---- sprite ---------------------------------------------------------- */
-/* shapes, so GETSH reads back what PUTSH wrote */
-static uint8_t shapes[SPR_SHAPES][16][16];
+/* shapes (above, by spr_pixel), so GETSH reads back what PUTSH wrote */
 void spr_load_images(uint8_t bank) { (void)bank; }
 void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px) { memcpy(shapes[s - 1][r], px, 16); }
 void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px) { memcpy(px, shapes[s - 1][r], 16); }
@@ -653,9 +711,9 @@ void spr_move(uint8_t n, int16_t x, int16_t y)
 
 void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 {
-    (void)k;
     if (n >= 1 && n <= SPR_TURTLES) {
         spr[n].visible = visible;
+        spr[n].k = k;
         spr[n].x = x;
         spr[n].y = y;
     }

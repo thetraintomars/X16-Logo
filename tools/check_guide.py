@@ -23,8 +23,10 @@ they're taken out, in order, before comparing.
 
 A line <!-- picture: NAME --> after a block names a picture of the
 screen at that point: the chapter's blocks up to there, run in a fresh
-session, saved as docs/guide/img/NAME.png (twice size, pixels kept
-sharp, every turtle hidden). Each chapter's procedures (the blocks that start with TO) are
+session, saved as docs/guide/img/NAME.png (640x480: a 320x240 screen
+twice size, pixels kept sharp), every turtle hidden;
+<!-- picture: NAME turtles --> leaves the turtles as they are (their
+sprites drawn as the X16 shows them, in 320x240 only). Each chapter's procedures (the blocks that start with TO) are
 collected into examples/guide/NN-name.lg, so they can be LOADed.
 
 Without --write it only checks that the pictures and example files are
@@ -40,7 +42,7 @@ EXAMPLES = os.path.join(ROOT, 'examples', 'guide')
 # an error anywhere: show the marker, then back to the prompt
 HEADER = 'make "erract [print "@@error throw "toplevel]\n'
 FENCE = re.compile(r'^```(\S*)\s*(.*)$')
-PICTURE = re.compile(r'^<!--\s*picture:\s*([\w-]+)\s*-->\s*$')
+PICTURE = re.compile(r'^<!--\s*picture:\s*([\w-]+)(\s+turtles)?\s*-->\s*$')
 INPUT = re.compile(r'^<!--\s*input:\s?(.*?)\s*-->\s*$')
 
 
@@ -82,7 +84,7 @@ def parse(path):
         if (p or i) and not blocks:
             sys.exit(f'{path}: a picture or input before any logo block')
         if p:
-            blocks[-1].pics.append(p.group(1))
+            blocks[-1].pics.append((p.group(1), bool(p.group(2))))
         elif i:
             blocks[-1].input.append(i.group(1))
         elif line.strip():
@@ -114,21 +116,23 @@ def run(text, screen=None):
 
 
 def png(ppm_path):
-    """a PPM (P6) as PNG bytes, each pixel 2x2"""
+    """a PPM (P6) as PNG bytes: a 320x240 screen with each pixel 2x2, a
+    640x480 one as it is (both come out 640x480)"""
     data = open(ppm_path, 'rb').read()
     magic, w, h, mx, px = data.split(maxsplit=4)
     w, h = int(w), int(h)
+    k = 1 if w >= 640 else 2
     rows = []
     for y in range(h):
         row = px[y * w * 3:(y + 1) * w * 3]
-        wide = b''.join(row[i:i + 3] * 2 for i in range(0, len(row), 3))
-        rows += [b'\0' + wide] * 2
+        wide = b''.join(row[i:i + 3] * k for i in range(0, len(row), 3))
+        rows += [b'\0' + wide] * k
 
     def chunk(kind, body):
         c = struct.pack('>I', len(body)) + kind + body
         return c + struct.pack('>I', zlib.crc32(kind + body))
     return (b'\x89PNG\r\n\x1a\n'
-            + chunk(b'IHDR', struct.pack('>IIBBBBB', w * 2, h * 2, 8, 2, 0, 0, 0))
+            + chunk(b'IHDR', struct.pack('>IIBBBBB', w * k, h * k, 8, 2, 0, 0, 0))
             + chunk(b'IDAT', zlib.compress(b''.join(rows), 9))
             + chunk(b'IEND', b''))
 
@@ -193,11 +197,11 @@ def main():
         else:
             print(f'ok    {name}')
         for i, b in enumerate(runnable):
-            for pic in b.pics:
+            for pic, turtles in b.pics:
                 with tempfile.TemporaryDirectory() as d:
                     ppm = os.path.join(d, 'screen.ppm')
                     run(''.join(x.session() for x in runnable[:i + 1])
-                        + 'clearwhens tell iseq 1 32 ht\n', ppm)
+                        + ('clearwhens\n' if turtles else 'clearwhens tell iseq 1 32 ht\n'), ppm)
                     update(os.path.join(IMG, pic + '.png'), png(ppm), write, stale)
         procs = [b.text for b in blocks
                  if b.text.lstrip().lower().startswith('to ') and b.run]
