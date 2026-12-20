@@ -1,0 +1,16 @@
+; The procedures from the guide's chapter 12-variables
+; (docs/guide/12-variables.md; made by tools/check_guide.py)
+
+to walk :steps
+fd :steps
+make "walked :walked + :steps
+end
+
+to fancy.square :size
+local "half
+make "half :size / 2
+repeat 4 [fd :size rt 90]
+pu rt 90 fd :half pd
+repeat 36 [fd :size * 3.14 / 36 lt 10]
+pu bk :half lt 90 pd
+end

@@ -1,0 +1,17 @@
+; The procedures from the guide's chapter 14-lists
+; (docs/guide/14-lists.md; made by tools/check_guide.py)
+
+to buy :thing
+make "shopping lput :thing :shopping
+end
+
+to check.list
+print (sentence [I need] count :shopping [things:])
+print :shopping
+end
+
+to silly.sentence
+print (sentence pick [the a] pick [turtle robot teacher dog]
+        pick [eats paints chases sings] pick [the a]
+        pick [banana song moon computer])
+end

@@ -8,7 +8,8 @@ you go: reading about programming is much less fun than doing it.
 The first part is about pictures and sound. Along the way it teaches
 the ideas every programmer uses: giving exact instructions, repeating
 them, naming them so you can use them again, and changing them with
-inputs.
+inputs. The second part is about information: words, lists, and
+programs that remember things and talk to you.
 
 ## Part 1: Pictures and sound
 
@@ -30,6 +31,12 @@ inputs.
     themselves, spirals, trees and snowflakes
 11. [Many turtles](11-turtles.md): several turtles, turtles that move
     by themselves, and events with WHEN
+
+## Part 2: Words, lists and programs that talk back
+
+12. [Boxes with names](12-variables.md): variables with MAKE and LOCAL
+13. [Words](13-words.md): taking words apart and putting them together
+14. [Lists](14-lists.md): sentences, shopping lists and random stories
 
 ## How to read this guide
 

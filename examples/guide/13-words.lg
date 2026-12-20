@@ -1,0 +1,16 @@
+; The procedures from the guide's chapter 13-words
+; (docs/guide/13-words.md; made by tools/check_guide.py)
+
+to plural :thing
+print word :thing "s
+end
+
+to initials :first.name :family.name
+print (word first :first.name ". first :family.name ".)
+end
+
+to backwards :w
+if emptyp :w [stop]
+type last :w
+backwards butlast :w
+end
