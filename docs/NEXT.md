@@ -7,6 +7,17 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-20 (late):** sound engine decisions and the ZSMKit check are in
+docs/guide/PLAN.md, with the editor milestone scoped. F6 Find is done:
+the full-screen editor (editor.c, edscreen.c) moved from bank 11 to bank
+21 to make room, which leaves bank 11 (the sound bank) 5 KB free for the
+sound engine; bank 21 has 327 bytes left. The find text sits at the end
+of the clipboard's bank (the clipboard is 40 bytes smaller). Find always
+ignores case for now; following CASEIGNOREDP, as the plan says, would
+need the setting passed in. Not yet seen on screen by Tim: the find bar
+on the X16. Next: the editor's "run Logo and come back" mechanism, then
+F8, F7, F1; or sound engine stage 1.
+
 **The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
 Seven parts (pictures and sound; words and lists; finding and fixing
 mistakes; advanced programming; advanced graphics; advanced sound;
@@ -1713,6 +1724,7 @@ read the folder instead (needs directory reading in the HAL).
 - [ ] Six files open at once on a real SD card (after Step 7, with the
       editor): `repeat 6 [openwrite word "f repcount]`, write to each,
       read them back; does CMDR-DOS hold them all?
+- [ ] F6 Find in the editor on the X16: the bar, Return/Up/Down, Esc, F6 again (2026-12-20)
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?

@@ -47,6 +47,25 @@ to sq :n
   op :n * :n + 1 ; squares ; noted ; at end
 end
 
+fnd defined
+to fnd
+print "apple1
+print "Banana
+print "apple2
+end
+
+to fnd
+print "apple1
+print "Banana3
+print "apple2
+end
+
+to fnd
+print "apple14
+print "Banana3
+print "apple2
+end
+
 three defined
 2
 1
@@ -82,4 +101,4 @@ end
 true
 print is a primitive  in edit
 [run .edit :ed.what]
-[[broken efp greet longone sq three]]
+[[broken efp fnd greet longone sq three]]

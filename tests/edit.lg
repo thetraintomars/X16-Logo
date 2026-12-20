@@ -56,11 +56,25 @@ edit "sq
 junk
 po "sq
 edit "sq
-…‹ ; noted‰
+… ; noted‰
 po "sq
 edit "sq
  ; at end  ‰
 po "sq
+to fnd
+print "apple
+print "Banana
+print "apple
+end
+edit "fnd
+‹APPLE1‹2‰
+po "fnd
+edit "fnd
+‹ban‘‘3‰
+po "fnd
+edit "fnd
+‹zzz4‰
+po "fnd
 to three
 print 1
 print 2

@@ -1,6 +1,6 @@
 /*
  * editor.c — the full-screen text editor behind EDIT. Code bank
- * BANK_SOUND (11), with the X16 editor screen (hal/x16/edscreen.c).
+ * BANK_FILES2 (21; in 11 until F6 Find, 2026-12-20), with the X16 editor screen (hal/x16/edscreen.c).
  *
  * The text is a gap buffer (edbuf.c); the cursor is always at the gap,
  * so typing and deleting cost nothing and moving the cursor moves the
@@ -26,7 +26,13 @@
  *   F5           paste the clipboard's lines above the cursor's line
  *                (whole lines, nano-style; a selection with Shift may
  *                come later, Tim 2026-12-11)
- *   F6 F7 F8     find, format, load: not yet (Tim, 2026-12-11)
+ *   F6           find: the status line becomes a find bar, holding
+ *                the last text looked for. Type the text; Return or
+ *                Down finds the next match after the cursor, Up the one
+ *                before, wrapping round the ends; Esc, F10 or F6 closes
+ *                the bar and leaves the cursor on the match. Upper and
+ *                lower case letters match each other.
+ *   F7 F8        format, load: not yet (Tim, 2026-12-11)
  *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
  *   STOP         programs; also the end of the input)
  *                Keys not there yet say so on the status line until the
@@ -40,7 +46,7 @@
  * it, the whole screen after anything that moves lines or the view.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank11.text" rodata = ".bank11.rodata"
+#pragma clang section text = ".bank21.text" rodata = ".bank21.rodata"
 #endif
 
 #include "core/bank.h"
@@ -83,13 +89,16 @@
 
 /* The status line's texts. Named arrays, not string literals: the
    compiler puts literals in resident memory whatever this file's
-   section pragma says, while named constants follow it into bank 11. */
+   section pragma says, while named constants follow it into bank 21. */
 static const char st_keys[] =
     " F1 Help  F2 Save  F3 Cut  F4 Copy  F5 Paste  F6 Find  F7 Fmt  F8 Load  F10 Quit";
 static const char st_clipfull[] = " The clipboard is full (8 KB)";
+#define FIND_MAX 40
 static const char st_noroom[] = " No room to paste";
 static const char st_f1[] = " F1 Help: not implemented yet";
-static const char st_f6[] = " F6 Find: not implemented yet";
+static const char st_find[] = " Find: ";
+static const char st_wrapped[] = "   (wrapped round)";
+static const char st_notfound[] = "   (not found)";
 static const char st_f7[] = " F7 Format: not implemented yet";
 static const char st_f8[] = " F8 Load: not implemented yet";
 static const char st_nouse[] = " That function key has no use yet";
@@ -152,16 +161,12 @@ static void draw_all(void)
         p = p <= n ? draw_line(y, p) : (ed_row(y, empty, 0, false), p);
 }
 
-/* the status line: a message, else the keys and the cursor's line */
-static void draw_status(const char *msg)
-{
-    char s[ED_COLS];
-    uint8_t k = 0;
-    const char *t = msg ? msg : st_keys;
-    while (*t && k < ED_COLS)
-        s[k++] = *t++;
-    ed_row(TEXT_ROWS, s, k, true);
-}
+/* The status line: text a, then (find bar) the text looked for, then
+   text b. One function with one row buffer for both uses: llvm-mos gives
+   locals fixed addresses, and a second 80-byte buffer cost resident RAM. */
+static uint8_t find_len;
+static void draw_bar(const char *a, bool find, const char *b);
+static void draw_status(const char *msg) { draw_bar(msg ? msg : st_keys, false, 0); }
 
 /* The function keys: 0 if k isn't one; else its message for the status
    line (the saving and quitting keys are handled before this). */
@@ -169,7 +174,6 @@ static const char *fkey_message(int k)
 {
     switch (k) {
     case K_F1: return st_f1;
-    case K_F6: return st_f6;
     case K_F7: return st_f7;
     case K_F8: return st_f8;
     case K_F9:
@@ -191,7 +195,7 @@ static bool clip_line(void)
     uint16_t ls = line_start(ed_gs), le = line_end(ls), n = length();
     if (!clip_adding)
         clip_len = 0;
-    if (clip_len + (le - ls) + 1 > ED_CLIP_SIZE)
+    if (clip_len + (le - ls) + 1 > ED_CLIP_SIZE - FIND_MAX)
         return false;
     for (uint16_t p = ls; p < le; ++p)
         eb_set((uint16_t)(ED_CLIP + clip_len++), ch(p));
@@ -238,6 +242,80 @@ static const char *paste_lines(void)
         eb_set(ed_gs++, eb_get((uint16_t)(ED_CLIP + i)));
     move_to((uint16_t)(ed_gs + back));   /* back where the cursor was */
     return 0;
+}
+
+/* ---- F6 find --------------------------------------------------------
+   The text looked for is kept at the end of the clipboard's bank, so it
+   costs no resident memory and is still there next time. */
+#define ED_FIND ((uint16_t)(ED_CLIP + ED_CLIP_SIZE - FIND_MAX))
+static uint8_t fold(uint8_t c) { return c >= 'A' && c <= 'Z' ? (uint8_t)(c | 0x20) : c; }
+
+static bool match_at(uint16_t p, uint16_t n)
+{
+    if ((uint16_t)(n - p) < find_len)
+        return false;
+    for (uint8_t i = 0; i < find_len; ++i)
+        if (fold(ch((uint16_t)(p + i))) != fold(eb_get((uint16_t)(ED_FIND + i))))
+            return false;
+    return true;
+}
+
+/* the next match after the cursor (dir 1) or before it (dir -1),
+   wrapping round; the cursor moves there. 0, wrapped or not found. */
+static const char *find_step(int8_t dir)
+{
+    uint16_t n = length(), p = ed_gs;
+    if (!find_len || n == 0)
+        return st_notfound;
+    for (uint16_t i = 0; i < n; ++i) {
+        p = dir > 0 ? (p + 1 < n ? (uint16_t)(p + 1) : 0) : (p ? (uint16_t)(p - 1) : (uint16_t)(n - 1));
+        if (match_at(p, n)) {
+            bool wrapped = dir > 0 ? p <= ed_gs : p >= ed_gs;
+            move_to(p);
+            return wrapped ? st_wrapped : 0;
+        }
+    }
+    return st_notfound;
+}
+
+static void draw_bar(const char *a, bool find, const char *b)
+{
+    char s[ED_COLS];
+    uint8_t k = 0;
+    for (; *a && k < ED_COLS; ++a)
+        s[k++] = *a;
+    for (uint8_t i = 0; find && i < find_len && k < ED_COLS; ++i)
+        s[k++] = (char)eb_get((uint16_t)(ED_FIND + i));
+    for (; b && *b && k < ED_COLS; ++b)
+        s[k++] = *b;
+    ed_row(TEXT_ROWS, s, k, true);
+}
+
+static bool place(void);
+
+/* the find bar, until Esc, F10 or F6 */
+static void find_bar(void)
+{
+    const char *note = 0;
+    for (;;) {
+        draw_bar(st_find, true, note);
+        ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
+        int k = con_getc();
+        ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, false);
+        note = 0;
+        if (k < 0 || k == K_ESC || k == K_F10 || k == K_F6 || k == K_STOP)
+            return;
+        if (k == K_RETURN || k == '\n' || k == K_DOWN || k == K_UP) {
+            note = find_step(k == K_UP ? -1 : 1);
+            place();
+            draw_all();
+        } else if (k == K_BACK || k == K_BS) {
+            if (find_len)
+                --find_len;
+        } else if (((k >= 0x20 && k < 0x7F) || k >= 0xA0) && find_len < FIND_MAX) {
+            eb_set((uint16_t)(ED_FIND + find_len++), (uint8_t)k);
+        }
+    }
 }
 
 /* keep the cursor on screen: scroll up or down a line at a time, or a
@@ -340,6 +418,10 @@ BANKED_ENTRY bool ed_run(const char *msg)
         }
         bool adding = false;   /* this key cut or copied */
         switch (k) {
+        case K_F6:
+            find_bar();
+            all = true;
+            break;
         case K_F3:
         case K_F4:
         case K_F5: {
@@ -489,6 +571,7 @@ BANKED_ENTRY void ed_start(void)
     move_to(0);
     goal = 0;
     clip_len = 0;   /* the bank may have been used since the last EDIT */
+    find_len = 0;
     clip_adding = false;
 }
 

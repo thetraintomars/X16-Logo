@@ -1,5 +1,5 @@
 /* edscreen.c — the editor's screen on the X16 (hal.h ed_*). Code bank
- * 11, with the editor (services/editor.c).
+ * 21 (moved from 11 for F6 Find, 2026-12-20), with the editor (services/editor.c).
  *
  * The console is 40x30 text over the 320x240 graphics, both doubled in
  * size (VERA scale 64). The editor shows 80x60 text at full resolution
@@ -9,7 +9,7 @@
  * console's text and the turtle's picture reappear as they were.
  */
 #if !defined(LOGO_SELFTEST)
-#pragma clang section text = ".bank11.text" rodata = ".bank11.rodata"
+#pragma clang section text = ".bank21.text" rodata = ".bank21.rodata"
 #endif
 
 #include <cx16.h>

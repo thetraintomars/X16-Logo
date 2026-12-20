@@ -66,11 +66,21 @@ t.append('longone\npo "longone\n')
 t.append('edit "sq\n' + keys('junk', RET, ESC))
 t.append('edit "sq\n' + keys('junk', RET, F10))
 t.append('po "sq\n')
-t.append('edit "sq\n' + keys(F1, F6, '\x10', DOWN, END, ' ; noted', F2))   # F9: no use
+t.append('edit "sq\n' + keys(F1, '\x10', DOWN, END, ' ; noted', F2))   # F9: no use
 t.append('po "sq\n')
 # Ctrl+A and Ctrl+E: start and end of the line, as Home and End
 t.append('edit "sq\n' + keys(DOWN, CTRL_E, ' ; at end', CTRL_A, '  ', F2))
 t.append('po "sq\n')
+# F6 finds: Return the next match (case ignored), Up the one before,
+# wrapping round; Esc leaves the cursor there to edit; F6 again keeps
+# the text, so F6 Return finds the next one
+t.append('to fnd\nprint "apple\nprint "Banana\nprint "apple\nend\n')
+t.append('edit "fnd\n' + keys(F6, 'APPLE', RET, ESC, END, '1', F6, RET, ESC, END, '2', F2))
+t.append('po "fnd\n')
+t.append('edit "fnd\n' + keys(F6, BACK*5, 'ban', UP, UP, ESC, END, '3', F2))
+t.append('po "fnd\n')
+t.append('edit "fnd\n' + keys(F6, 'zzz', RET, ESC, DOWN, END, '4', F2))
+t.append('po "fnd\n')
 # F3 cuts the cursor's line (again at once: the next line too), F4
 # copies it and goes down, F5 pastes the lines above the cursor's line
 t.append('to three\nprint 1\nprint 2\nprint 3\nend\n')
