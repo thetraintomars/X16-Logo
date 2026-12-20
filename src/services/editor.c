@@ -99,6 +99,7 @@ static const char st_f1[] = " F1 Help: not implemented yet";
 static const char st_find[] = " Find: ";
 static const char st_wrapped[] = "   (wrapped round)";
 static const char st_notfound[] = "   (not found)";
+static const char st_findhint[] = "Esc: back to editing ";
 static const char st_f7[] = " F7 Format: not implemented yet";
 static const char st_f8[] = " F8 Load: not implemented yet";
 static const char st_nouse[] = " That function key has no use yet";
@@ -288,6 +289,12 @@ static void draw_bar(const char *a, bool find, const char *b)
         s[k++] = (char)eb_get((uint16_t)(ED_FIND + i));
     for (; b && *b && k < ED_COLS; ++b)
         s[k++] = *b;
+    if (find) {   /* the way out, at the right-hand end (Tim) */
+        while (k < ED_COLS - (sizeof st_findhint - 1))
+            s[k++] = ' ';
+        for (const char *t = st_findhint; *t && k < ED_COLS; ++t)
+            s[k++] = *t;
+    }
     ed_row(TEXT_ROWS, s, k, true);
 }
 
@@ -297,10 +304,12 @@ static bool place(void);
 static void find_bar(void)
 {
     const char *note = 0;
+    int pending = -1;
     for (;;) {
         draw_bar(st_find, true, note);
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
-        int k = con_getc();
+        int k = pending >= 0 ? pending : con_getc();
+        pending = -1;
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, false);
         note = 0;
         if (k < 0 || k == K_ESC || k == K_F10 || k == K_F6 || k == K_STOP)
@@ -309,6 +318,19 @@ static void find_bar(void)
             note = find_step(k == K_UP ? -1 : 1);
             place();
             draw_all();
+            if (k == K_UP || k == K_DOWN) {
+                /* held down: about 8 matches a second, and the keys the
+                   repeat queued meanwhile are dropped, so it stops when
+                   the key is let go (Tim: too fast) */
+                hal_wait_ticks(7);
+                while (con_keyp()) {
+                    int k2 = con_getc();
+                    if (k2 != k) {
+                        pending = k2;
+                        break;
+                    }
+                }
+            }
         } else if (k == K_BACK || k == K_BS) {
             if (find_len)
                 --find_len;
@@ -420,6 +442,7 @@ BANKED_ENTRY bool ed_run(const char *msg)
         switch (k) {
         case K_F6:
             find_bar();
+            draw_status(0);   /* the key line again (Tim) */
             all = true;
             break;
         case K_F3:
