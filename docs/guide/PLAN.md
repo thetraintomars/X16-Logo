@@ -299,10 +299,41 @@ sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
 [beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with
 FM, licences checked first.
 
-## Milestone: finish the editor (Tim's note, not yet scoped)
+## Milestone: finish the editor (scoped with Tim 2026-12-20)
 
-From Tim's notes: "finish the editor". What is missing is to be agreed
-with Tim before work starts.
+The four planned keys, in this order:
+
+1. **F6 Find** (in the editor itself, so it is quick). A bar opens above
+   the key line, filled with the last search text. Enter finds the next
+   match after the cursor; while the bar is open, Down/Up go to the
+   next/previous match, wrapping round with a short message. Esc (or
+   F10) closes the bar and leaves the cursor on the match, ready to
+   edit; F6 then Enter carries on with the same text, so "edit, find
+   next, edit" takes two keys. Case follows CASEIGNOREDP. Replace comes
+   later in the same bar.
+2. **Run Logo and come back:** a key leaves the editor with a request
+   (and the cursor line), the library's `.edit` runs a Logo procedure
+   on the text, and the editor reopens with the result and the cursor
+   where it was (F2's save-load-reopen already works this way). F1, F7
+   and F8 are then library procedures, costing no code bank space.
+3. **F8 Load / Save As:** a file picker written in Logo, in the bottom
+   area (no dialog box): FILES and DIRS in a list, arrows to choose,
+   typing filters, Enter picks; folders open. F8 inserts the file at
+   the cursor; Save As uses the same picker plus a line for a new name.
+4. **F7 Format:** a formatter written in Logo, named by a variable so
+   users can swap in their own. First version re-indents only: keeps
+   the line breaks, indents inside TO...END and by open `[` depth, tidies
+   spaces, and leaves comments, bars and quoted words alone. Splitting
+   and joining instructions needs every procedure's arity and is a
+   possible later step. Slow on the X16 is fine; having it matters.
+   Also a good project example for part 4.
+5. **F1 Help:** the full "Logo by example" entry for the word under the
+   cursor, examples included, like Hoogle; also a HELP command at the
+   prompt. One large HELP.TXT plus an index (name, offset, length),
+   generated from the reference by a script: one file open, read with
+   SETREADPOS, no FAT trouble with names like `macro?` or `.macro`, and
+   no directory of hundreds of small files. Needs the reference
+   written first, so it comes last.
 
 ## Order of work
 
