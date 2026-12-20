@@ -263,6 +263,37 @@ to be discussed at the same time.
    may shrink: the code-shrinking milestone, the open PR, or parts of
    the language that can be unloaded.
 
+**ZSMKit check (2026-12-20,** github.com/mooinglemur/zsmkit, v3, last
+commit 2025-12-15): it fits.
+- **Licence:** MIT, so it can ship with us; its copyright notice goes
+  alongside the binary (e.g. in LOGOLIB or the README's credits).
+- **Form:** a prebuilt `zsmkit-a000.bin`, loaded at $A000 into two
+  adjacent RAM banks, with a jump table at $A000. Built with cc65, so
+  we ship the binary and need no change to our llvm-mos build. Its
+  llvm-mos demo is still for v1 (code at $8C00); we call the v3 jump
+  table through our own banked trampoline instead.
+- **Memory:** two banks of its own (so 312 KB becomes about 320-328 KB
+  minimum, counting our 22nd), plus a 256-byte low-RAM work area that
+  we choose (it uses about 219 bytes). Golden RAM is mostly taken, so
+  finding that 256 bytes is part of stage 3. Zero page: only $02-$03,
+  saved and restored.
+- **Interrupt:** `zsm_tick` is safe to call from an IRQ, once per
+  frame. We call it from our 60 Hz dispatcher (vsync.s) with its bank
+  mapped, rather than using its own `zsmkit_setisr`. Its callbacks run
+  inside the tick: no KERNAL calls, no screen updates, so they only set
+  a flag that WHEN reads.
+- **Sharing the chips:** 8 priority slots (0-3 FM and PSG, 4-7 PSG and
+  PCM only); a higher slot borrows channels and gives them back. For
+  our own voices, `zsm_psg_suspend` / `zsm_opm_suspend` hand a channel
+  to Logo. Per-channel and overall attenuation, loop on/off, tempo
+  (`zsm_setrate`), sync and loop callbacks exist; a fade would be ours
+  (stepping `zsm_setatten`). Songs live in banked RAM that we load
+  (no streaming from disk in v3). ZCM samples come along for free.
+- **ROM:** R44 or later; we already need R48 for file positions.
+- **Not yet read:** `src/zsmkit.inc` and the rest of the source, for
+  the exact registers each call uses and its full zero-page use. Do
+  that at the start of stage 3.
+
 Build stages: (1) voice HAL and envelopes, VOICE, ENVELOPE, NOTE, a host
 sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
 [beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with
