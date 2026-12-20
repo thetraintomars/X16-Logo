@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
+Seven parts (pictures and sound; words and lists; finding and fixing
+mistakes; advanced programming; advanced graphics; advanced sound;
+game programming) plus a "Logo by example" reference, the tooling they
+need, and two code milestones: **advanced file access before part 4**
+(OPENUPDATE, READPOS, SETREADPOS, WRITEPOS, SETWRITEPOS, binary-safe
+reading) and **the sound engine before part 6** (several voices, a
+background tracker, ZSM playback, portable split for SID or MOD ports;
+design with Tim first). Now writing part 2.
+
 **Started 2026-12-19: the beginner's guide** (Tim: examples and a
 beginner's guide, graphics and sound first, drawing on the C64 Logo,
 KWWC Commodore Logo and TRS-80 Color Logo manuals in
@@ -1442,6 +1452,7 @@ About 120 real gaps (~70 features, many are aliases):
 - *Other graphics:* `ARC TOWARDS BG BACKGROUND SETBG SETBACKGROUND PALETTE
   SETPALETTE SCRUNCH SETSCRUNCH REFRESH NOREFRESH LABELSIZE SETLABELHEIGHT`
 - *Files:* `OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS FILEQ`
+  (**milestone: finish before guide part 4**, docs/guide/PLAN.md)
   (DRIBBLE NODRIBBLE READRAWLINE ERASEFILE ERF FILEP PREFIX SETPREFIX
   done 2026-12-18; EDITFILE 2026-12-19)
 - *Bits:* `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT`

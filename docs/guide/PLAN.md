@@ -1,0 +1,223 @@
+# Plan for the guide (agreed with Tim, 2026-12-19/20)
+
+The beginner's guide, *Learning X16 Logo*, grows into seven parts plus a
+companion reference. This file records the whole plan, so later work
+follows it. It is not part of the guide itself (tools/check_guide.py
+and tools/make_guide_page.py read only README.md and NN-*.md).
+
+## Ground rules (all parts)
+
+- Audience: older kids up to adults with no programming background.
+  Plain language and short steps, not childish.
+- The text is new. Older manuals (C64 Logo, the KWWC Commodore Logo
+  book, TRS-80 Color Logo, in /Volumes/Travel SSD/ebooks/Lisp/Logo) give
+  the order of topics only; the TRS-80 manual forbids reproducing any
+  part of it. Other books Tim has (Hutton, Real World Haskell, Lisp from
+  Nothing, Practical Common Lisp, SICP, How to Design Programs, CSLS,
+  Thinking Like a Computer Scientist) give ideas, not text.
+- Every example is real: each ```logo block runs in the checker
+  (`make test`). Pictures and examples/guide files are made from the
+  chapters (`tools/check_guide.py --write`).
+- **Examples for nearly every command that takes complex input**, used
+  in practical ways, not only defined (Tim: UCBLogo's manual gives no
+  worked examples for CASE, COND, the functional-programming
+  procedures and similar). The guide uses them in programs; the
+  reference (below) gives each one its own small examples.
+- The web copy (artifact slug 1e38f382-a629-4bf2-b7c9-0376f7df2a19) is
+  rebuilt with tools/make_guide_page.py and republished as parts are
+  finished.
+
+## Part 1: Pictures and sound (written, first draft)
+
+Chapters 1-11: first steps, the turtle, REPEAT, procedures, inputs,
+colour, sound and music, coordinates, chance, recursion, many turtles.
+
+## Part 2: Words, lists and programs that talk back
+
+What every later part needs; testing and functional programming moved
+out (parts 3 and 4).
+
+| # | Chapter | Main ideas | Example programs |
+|---|---|---|---|
+| 12 | Boxes with names | MAKE, THING, `:name`, LOCAL; values that change while a program runs | a score counter; a turtle that remembers how far it walked |
+| 13 | Words | WORD, FIRST, LAST, BUTFIRST, BUTLAST, COUNT, ITEM, UPPERCASE | plurals, initials, secret codes |
+| 14 | Lists | sentences as lists; SENTENCE, LIST, FPUT, LPUT, MEMBERP, PICK | a shopping list, a random sentence maker |
+| 15 | Procedures that answer | OUTPUT; commands compared with operations; yes/no procedures (predicates) | double, average, vowelp, area |
+| 16 | Recursion with words and lists | deal with the first item, then the rest; counting, reversing, keeping some items | count the vowels, reverse a word, pig Latin |
+| 17 | Choosing what to do | IF and IFELSE again, then CASE and COND used for real | a menu, grading a mark, a tiny calculator |
+| 18 | Talking to the user | READLIST, READWORD, answers and IFELSE, RUN | a quiz, a fill-in-the-blanks story, guess the number |
+| 19 | Keys and the mouse | READCHAR, KEYP, WHEN [key], WHEN [click], MOUSEPOS | a drawing program steered by keys, then by the mouse (after the C64 manual's QUICKDRAW idea) |
+| 20 | Keeping things | arrays, property lists, writing and reading files | a high-score table on disk, a small phone book |
+
+FOREACH appears once in part 2, as "do this for each item", without the
+theory (that's part 4).
+
+## Part 3: Finding and fixing mistakes
+
+1. Reading error messages: the common ones, what they mean, where they
+   point.
+2. Testing: write the expected answers first (How to Design Programs);
+   a `check` procedure; a test file to LOAD after every change.
+3. Common bugs, explained once: `random 2 = 0`, `:n -1`, a missing stop
+   rule, a procedure that doesn't tidy up, OUTPUT compared with PRINT.
+4. Looking inside: printing values, then TRACE on a recursive procedure.
+5. Step by step: STEP, PAUSE and CONTINUE; looking at variables in the
+   middle of a procedure.
+6. When it goes wrong: ERRACT set to `[pause]`; CATCH, THROW and ERROR
+   so a program handles its own errors.
+7. Case studies: a broken tree, a quiz that scores wrongly, a game loop
+   that freezes; each found and fixed with the tools above.
+8. Is it fast enough? TIMEIT, and comparing two ways of doing a thing.
+
+## Part 4: Advanced programming
+
+**Control flow in depth:** WHILE, UNTIL, DO.WHILE, DO.UNTIL, FOR,
+FOREACH; CASE and COND in full (several matches per clause, ELSE,
+OUTPUT and STOP inside them); RUN and RUNRESULT; CATCH and THROW as an
+early way out; TAG and GOTO, honestly described. Project: a
+menu-driven program (a unit converter or a quiz manager).
+
+**Functional programming, built up step by step** (ideas from SICP,
+Hutton, How to Design Programs):
+
+1. Procedures as data: APPLY, INVOKE, templates (`?`, `?1`, `[[x] ...]`).
+2. MAP, FILTER, FIND, each beside the recursive version from part 2.
+3. REDUCE and CASCADE: folding a list into one answer; repeating a step.
+4. Writing higher-order procedures: compose, twice, count.if.
+5. Data structures: stacks and queues (PUSH, POP, QUEUE, DEQUEUE),
+   trees as nested lists, property lists as records.
+6. Macros and backquote: writing control structures (while, unless).
+7. Project: a calculator that reads expressions like `3 + 4 * 2`, a
+   small parser and evaluator.
+
+Files at an advanced level (records, random access) belong here: see
+the milestone below.
+
+## Part 5: Advanced graphics
+
+1. 640x480: HIRES, choosing the 4 colours, dithering, 80-column text,
+   when to use which mode (few good examples exist for the X16).
+2. The palette: SETPALETTE for colour cycling (animated water and fire
+   without redrawing), fades.
+3. Pen modes: PENREVERSE (XOR) to draw and undraw for animation;
+   rubber-band lines.
+4. Pixels: SETPIXEL, LINE, FILLAT, PIXEL; function plots, a Mandelbrot
+   set, reading the screen back.
+5. Turtle shapes: PUTSH, SETSH, a shape per heading, ATARI.SHAPE.
+6. Tiles in depth: DEFTILE, pictures and maps from tiles, tile
+   collisions.
+7. Geometry: SCRUNCH; 3D wireframes projected on the screen; rotation.
+8. Animation: erase and redraw, moving turtles, WHEN [every] timing,
+   sound in time with pictures.
+
+## Part 6: Advanced sound
+
+Needs the sound engine below; the chapters are written once it exists.
+
+1. What a sound is made of: waveforms, volume, envelopes (attack,
+   decay, sustain, release), panning.
+2. Several voices: chords, a melody over a bass line, both chips at
+   once.
+3. Rhythm and drums: PSG noise, the FM drum instruments (128-162).
+4. A tracker in Logo itself: a small one from lists and WHEN [every n],
+   to show patterns, rows and tempo (uses part 4's data structures and
+   higher-order procedures).
+5. The built-in tracker: the same ideas played by the native player,
+   steady even when the program is busy.
+6. Music that changes: sections, loops, transitions, layers added and
+   removed as a game gets tense.
+7. Sound effects with music: keeping voices free for effects,
+   priorities.
+8. A soundtrack for one of part 7's games; playing ZSM music files.
+
+## Part 7: Game programming
+
+One chapter per common kind of game, each a complete small game
+introducing one technique, building on parts 1-6:
+
+| Game type | Example | Technique |
+|---|---|---|
+| Turn-based board game | noughts and crosses | board as an array, rule-based computer player |
+| Puzzle with the mouse | memory cards or a sliding puzzle | clicks on a grid, shuffling |
+| Real-time arcade on tiles | worm or snake | game loop with WHEN [every], queues |
+| Physics and two players | space duel | velocity, gravity, joysticks |
+| Maze or platform | collect the gems | tile collisions, levels from data |
+| Text adventure | explore a house | property lists, a word parser |
+| Shooter with sprites | dodge and shoot | many turtles, TOUCHING, LEAD |
+| Finishing touches | | title screen, sound effects and music, a high-score file, making it fast enough on the X16 |
+
+examples/noughts.lg, worm.lg and duel.lg become the finished versions
+to compare against.
+
+## Companion: Logo by example (reference)
+
+Every command, grouped like the README's tables (control, templates,
+higher-order, words and lists, graphics, sound, files...). Each entry:
+one line on what it does, two or three small examples with their exact
+output, and links to where the guide uses it in a real program. Every
+example is run and its output checked. Built alongside the guide: each
+part adds the entries for the commands it introduces. CASE, COND, MAP,
+FILTER, REDUCE, CASCADE, APPLY, FOREACH and the other commands with
+complex inputs get full sets of examples. (Tim compared UCBLogo's
+manual unfavourably with Hoogle.)
+
+## Tooling the later parts need
+
+- **Check printed output:** when a ```text block follows a ```logo
+  block, compare Logo's real output with it (parts 2-4 and the
+  reference are mostly text).
+- **Scripted keyboard input**, so quizzes, menus and games can be run
+  by the checker (otherwise they stay `norun`).
+- **640x480 pictures:** the host's LOGO_SCREEN saves only the 320x240
+  screen; part 5 needs the hires screen saved too.
+
+## Milestone: advanced file access (before part 4)
+
+Finish the remaining file commands before part 4 is written, since
+records and random access belong there: OPENUPDATE, READPOS,
+SETREADPOS, WRITEPOS, SETWRITEPOS (UCBLogo's; NEXT.md "group 2"), and
+check binary-safe reading (every byte 0-255, including 0), which ZSM
+loading also needs. Part 2 chapter 20 uses only OPENREAD, OPENWRITE,
+READLIST and friends, which exist.
+
+## Milestone: the sound engine (before part 6)
+
+Design first, agreed with Tim, then build while parts 2-5 are written.
+What X16 Logo lacks today: several voices at once (TONE is one blocking
+PSG voice, BGTONE one background voice, PLAY waits for the ROM's FM
+player), PSG waveforms, volume, envelopes, panning, background FM
+music, patterns, looping, transitions, muting, tempo changes, fades, and
+a way for programs to follow the music.
+
+Proposed shape (a sketch to design properly):
+- Voice setup (waveform, volume, pan, envelope) for PSG voices.
+- PATTERN "name [...] from Logo lists; SONG [intro verse chorus];
+  PLAYSONG and STOPSONG play in the background from the 60 Hz interrupt.
+- LOOPSONG, NEXTSECTION, MUTE n, UNMUTE n, SETTEMPO, FADE for game music
+  (layering: quiet and busy versions of the same patterns).
+- WHEN [beat ...] or WHEN [row ...] to run game code in time with music.
+- **ZSM playback** (Tim: try for it; anything that brings in more users).
+  ZSM is the X16 community's music format; Furnace exports it. Check
+  the format and existing players (and their licences) first.
+
+**Keep it portable** (Tim: someone may port to a C64 Ultimate with
+stereo SID, or an Amiga with MOD files). Split it so:
+- the pattern and song engine, the Logo commands and their timing are
+  portable code (src/services, src/prims) that drive abstract voices;
+- the voices themselves (how many, waveforms, volume, pan, envelope,
+  note on and off) are a hal.h interface each platform implements
+  (PSG and YM2151 here; SID or Paula elsewhere);
+- file-format players are optional per-platform modules: ZSM on the
+  X16 (its data is YM2151 and VERA PSG register writes), MOD or SID
+  formats on other machines. docs/PORTING.md gets the voice interface
+  when it exists.
+
+## Order of work
+
+1. Part 2 (now), with the printed-output check in the tooling.
+2. Part 3.
+3. Advanced file access milestone, then part 4.
+4. Part 5 (with 640x480 pictures in the tooling).
+5. Sound engine design (with Tim), build; then part 6.
+6. Part 7.
+7. The reference grows alongside each part.
