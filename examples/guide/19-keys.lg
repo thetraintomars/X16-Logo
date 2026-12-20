@@ -1,0 +1,33 @@
+; The procedures from the guide's chapter 19-keys
+; (docs/guide/19-keys.md; made by tools/check_guide.py)
+
+to quickdraw
+make "key readchar
+case :key [
+  [[f] fd 10]
+  [[b] bk 10]
+  [[l] lt 15]
+  [[r] rt 15]
+  [[u] pu]
+  [[d] pd]
+  [[c] cs]
+]
+if not equalp :key "q [quickdraw]
+end
+
+to drive
+fd 2
+if keyp [steer readchar]
+drive
+end
+
+to steer :key
+if equalp :key "l [lt 30]
+if equalp :key "r [rt 30]
+end
+
+to follow
+ifelse buttonp [pd] [pu]
+setpos mousepos
+follow
+end

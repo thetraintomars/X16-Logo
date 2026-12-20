@@ -13,7 +13,9 @@ output with it, line by line (trailing spaces and blank lines ignored).
 
 Lines <!-- input: words --> after a block are typed after the block's
 last line, for programs that read the keyboard (READLIST, READWORD): put
-the instruction that reads them last in the block.
+the instruction that reads them last in the block. The X16 shows what
+is typed and the host doesn't, so a ```text block may show the typed
+lines among the output: they're taken out, in order, before comparing.
 
 A line <!-- picture: NAME --> after a block names a picture of the
 screen at that point: the chapter's blocks up to there, run in a fresh
@@ -93,11 +95,16 @@ def lines(text):
 
 
 def run(text, screen=None):
+    """run a session; files it writes go to a fresh folder (LOGO_FSROOT),
+    with the library linked in, so the guide leaves nothing behind"""
     env = dict(os.environ)
     if screen:
         env['LOGO_SCREEN'] = screen
-    r = subprocess.run([LOGO], input=(HEADER + text).encode('latin-1'),
-                       capture_output=True, env=env, cwd=ROOT, timeout=600)
+    with tempfile.TemporaryDirectory() as fs:
+        os.symlink(os.path.join(ROOT, 'lib', 'LOGOLIB'), os.path.join(fs, 'LOGOLIB'))
+        env['LOGO_FSROOT'] = fs
+        r = subprocess.run([LOGO], input=(HEADER + text).encode('latin-1'),
+                           capture_output=True, env=env, cwd=ROOT, timeout=600)
     return r.stdout.decode('latin-1') + r.stderr.decode('latin-1')
 
 
@@ -151,7 +158,18 @@ def main():
         parts = re.split(r'^@@block\.(\d+)\n', out, flags=re.M)
         got = {int(parts[k]): parts[k + 1] for k in range(1, len(parts) - 1, 2)}
         for i, b in enumerate(runnable):
-            if b.expect is not None and lines(got.get(i, '')) != lines(b.expect):
+            if b.expect is None:
+                continue
+            want, typed = lines(b.expect), list(b.input)
+            if typed:   # the typed lines, shown on the X16, not echoed here
+                kept = []
+                for l in want:
+                    if typed and l == typed[0].rstrip():
+                        typed.pop(0)
+                    else:
+                        kept.append(l)
+                want = kept
+            if lines(got.get(i, '')) != want:
                 problems.append('output of\n      ' + '\n      '.join(lines(b.text))
                                 + '\n    was\n      ' + '\n      '.join(lines(got.get(i, '')))
                                 + '\n    the guide says\n      ' + '\n      '.join(lines(b.expect)))

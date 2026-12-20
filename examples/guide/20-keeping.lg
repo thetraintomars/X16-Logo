@@ -1,0 +1,42 @@
+; The procedures from the guide's chapter 20-keeping
+; (docs/guide/20-keeping.md; made by tools/check_guide.py)
+
+to add.phone :name :number
+pprop "phone :name :number
+end
+
+to phone :name
+make "number gprop "phone :name
+ifelse emptyp :number [print sentence [I don't know] :name] [print :number]
+end
+
+to read.all
+if eofp [output []]
+output fput readlist read.all
+end
+
+to load.scores
+if not filep "hiscores.txt [make "hiscores [] stop]
+openread "hiscores.txt
+setread "hiscores.txt
+make "hiscores read.all
+setread []
+close "hiscores.txt
+end
+
+to save.scores
+openwrite "hiscores.txt
+setwrite "hiscores.txt
+foreach :hiscores [print ?]
+setwrite []
+close "hiscores.txt
+end
+
+to add.score :name :points
+make "hiscores lput list :name :points :hiscores
+save.scores
+end
+
+to show.scores
+foreach :hiscores [print ?]
+end

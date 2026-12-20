@@ -1,0 +1,59 @@
+; The procedures from the guide's chapter 17-choosing
+; (docs/guide/17-choosing.md; made by tools/check_guide.py)
+
+to sign :n
+output ifelse :n < 0 [[negative]] [[not negative]]
+end
+
+to grade :mark
+output ifelse :mark >= 90 ["A] [ifelse :mark >= 75 ["B] [ifelse :mark >= 50 ["C] ["D]]]
+end
+
+to grade :mark
+output cond [
+  [[:mark >= 90] "A]
+  [[:mark >= 75] "B]
+  [[:mark >= 50] "C]
+  [else "D]
+]
+end
+
+to keep.inside
+cond [
+  [[xcor > 140] lt 180 fd 10]
+  [[ycor > 100] rt 90 fd 10]
+  [else fd 10 rt random 30]
+]
+end
+
+to day.kind :day
+output case :day [
+  [[saturday sunday] [weekend]]
+  [[monday tuesday wednesday thursday friday] [school day]]
+  [else [not a day]]
+]
+end
+
+to calc :a :op :b
+output case :op [
+  [[+] :a + :b]
+  [[-] :a - :b]
+  [[*] :a * :b]
+  [[/] :a / :b]
+  [else [I can't do that]]
+]
+end
+
+to poly :sides :size
+repeat :sides [fd :size rt 360 / :sides]
+end
+
+to draw.shape :name
+case :name [
+  [[triangle] poly 3 80]
+  [[square box] poly 4 70]
+  [[hexagon] poly 6 40]
+  [[circle round] repeat 36 [fd 6 rt 10]]
+  [else print [I don't know that shape]]
+]
+end

@@ -1,0 +1,36 @@
+; The procedures from the guide's chapter 15-output
+; (docs/guide/15-output.md; made by tools/check_guide.py)
+
+to double :n
+output :n * 2
+end
+
+to average :a :b
+output (:a + :b) / 2
+end
+
+to square.area :side
+output :side * :side
+end
+
+to circle.area :radius
+output 3.14159 * :radius * :radius
+end
+
+to plural :thing
+output word :thing "s
+end
+
+to vowelp :letter
+output memberp :letter [a e i o u]
+end
+
+to evenp :n
+output 0 = remainder :n 2
+end
+
+to plural :thing
+if memberp last :thing [s x] [output word :thing "es]
+if equalp "ch word last butlast :thing last :thing [output word :thing "es]
+output word :thing "s
+end

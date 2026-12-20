@@ -1,0 +1,45 @@
+; The procedures from the guide's chapter 16-recursion-lists
+; (docs/guide/16-recursion-lists.md; made by tools/check_guide.py)
+
+to vowelp :letter
+output memberp :letter [a e i o u]
+end
+
+to count.vowels :w
+if emptyp :w [output 0]
+ifelse vowelp first :w [output 1 + count.vowels butfirst :w] [output count.vowels butfirst :w]
+end
+
+to total :numbers
+if emptyp :numbers [output 0]
+output (first :numbers) + total butfirst :numbers
+end
+
+to reversed :w
+if emptyp :w [output "]
+output word reversed butfirst :w first :w
+end
+
+to palindromep :w
+output equalp :w reversed :w
+end
+
+to big.ones :numbers
+if emptyp :numbers [output []]
+if (first :numbers) > 10 [output fput first :numbers big.ones butfirst :numbers]
+output big.ones butfirst :numbers
+end
+
+to double.all :numbers
+if emptyp :numbers [output []]
+output fput 2 * first :numbers double.all butfirst :numbers
+end
+
+to pig :w
+output word butfirst :w word first :w "ay
+end
+
+to pig.latin :sentence
+if emptyp :sentence [output []]
+output fput pig first :sentence pig.latin butfirst :sentence
+end

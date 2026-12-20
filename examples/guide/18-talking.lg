@@ -1,0 +1,61 @@
+; The procedures from the guide's chapter 18-talking
+; (docs/guide/18-talking.md; made by tools/check_guide.py)
+
+to hello
+print [What is your name?]
+make "name readword
+print sentence [Hello,] :name
+end
+
+to favourite
+print [What do you like doing?]
+make "answer readlist
+print (sentence [I like] :answer [too!])
+end
+
+to question :q :right
+print :q
+ifelse equalp readword :right [print [Right!] output 1] [print sentence [No, it's] :right output 0]
+end
+
+to quiz
+make "score 0
+make "score :score + question [What is 7 times 8?] 56
+make "score :score + question [What colour is colour 2?] "red
+make "score :score + question [How many sides has a hexagon?] 6
+print (sentence [You scored] :score [out of 3])
+end
+
+to guess :secret :tries
+print [Your guess?]
+make "g readword
+if :g = :secret [print (sentence [Yes! It took you] :tries [tries.]) stop]
+ifelse :g < :secret [print [Higher.]] [print [Lower.]]
+guess :secret :tries + 1
+end
+
+to guessing.game
+print [I'm thinking of a number from 1 to 100.]
+guess (random 1 100) 1
+end
+
+to ask.for :kind
+print sentence [Give me] :kind
+output readlist
+end
+
+to story
+make "animal ask.for [an animal:]
+make "food ask.for [a food:]
+make "place ask.for [a place:]
+print (sentence [Once upon a time, a] :animal [ate so much] :food
+       [that it had to lie down in] :place [for a week.])
+end
+
+to turtle.helper
+print [Tell the turtle what to do, or type done.]
+make "orders readlist
+if equalp :orders [done] [stop]
+run :orders
+turtle.helper
+end

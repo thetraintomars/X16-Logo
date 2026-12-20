@@ -37,6 +37,16 @@ programs that remember things and talk to you.
 12. [Boxes with names](12-variables.md): variables with MAKE and LOCAL
 13. [Words](13-words.md): taking words apart and putting them together
 14. [Lists](14-lists.md): sentences, shopping lists and random stories
+15. [Procedures that answer](15-output.md): OUTPUT and yes-or-no
+    questions
+16. [Recursion with words and lists](16-recursion-lists.md): counting,
+    reversing, keeping and changing items
+17. [Choosing what to do](17-choosing.md): IF, COND and CASE
+18. [Talking to the user](18-talking.md): questions, quizzes and
+    stories
+19. [Keys and the mouse](19-keys.md): drawing with keys, steering, and
+    the mouse
+20. [Keeping things](20-keeping.md): arrays, property lists and files
 
 ## How to read this guide
 
