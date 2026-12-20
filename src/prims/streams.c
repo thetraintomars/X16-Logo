@@ -11,6 +11,11 @@
  *   ALLOPEN                             the open files, newest first
  *   EOFP (EOF?)                         nothing left to read (false
  *                                       for the keyboard)
+ *   OPENUPDATE "name                    open to read and write; made if
+ *                                       it isn't there; starts at its end
+ *   READPOS WRITEPOS                    the reader's / writer's position
+ *   SETREADPOS n, SETWRITEPOS n         (bytes from 0); an update file
+ *                                       has one position for both
  *   CLOSE "name, CLOSEALL
  *
  * Files are named by the word they were opened with (case ignored).
@@ -29,6 +34,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/number.h"
 #include "core/printer.h"
 #include "core/word.h"
 #include "hal/hal.h"
@@ -128,6 +134,41 @@ obj p_nodribble(void)
     return NOVALUE;
 }
 obj p_openappend(void) { return open_file('a'); }
+obj p_openupdate(void) { return open_file('u'); }
+
+/* READPOS ... : the file being read or written; an error for the
+   keyboard or the screen, or a file whose position can't be known (the
+   cartridge's library) */
+static int8_t pos_file(int8_t h, bool reading)
+{
+    if (h < 0)
+        err_simple(4, reading ? BSTR("Not reading from a file")
+                              : BSTR("Not writing to a file"));
+    return h;
+}
+
+static obj tell(int8_t h)
+{
+    uint32_t pos;
+    if (!hal_ftell(h, &pos))
+        err_simple(4, BSTR("Can't tell the file's position"));
+    return num_from_i32((int32_t)pos);
+}
+
+static obj seek(int8_t h)
+{
+    int32_t pos = arg_int(0);
+    if (pos < 0)
+        err_bad_input(pargs[0]);
+    if (!hal_fseek(h, (uint32_t)pos))
+        err_simple(4, BSTR("Can't set the file's position"));
+    return NOVALUE;
+}
+
+obj p_readpos(void) { return tell(pos_file(stream_reader, true)); }
+obj p_writepos(void) { return tell(pos_file(con_output, false)); }
+obj p_setreadpos(void) { return seek(pos_file(stream_reader, true)); }
+obj p_setwritepos(void) { return seek(pos_file(con_output, false)); }
 
 static void close_stream(int8_t h)
 {

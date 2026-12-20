@@ -56,6 +56,7 @@ static uint16_t rgb_of(uint8_t c)
 
 /* how far a mix (in sixteenths) is from the target (in sixteenths):
    squared, weighted for the eye (green most, blue least) */
+__attribute__((noinline))   /* once, not inlined three times: bank 15's room */
 static uint32_t dist(int16_t dr, int16_t dg, int16_t db)
 {
     /* squares in 32 bits: up to 240 * 240, past a 16-bit int (the

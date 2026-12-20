@@ -16,8 +16,31 @@ need, and two code milestones: **advanced file access before part 4**
 reading) and **the sound engine before part 6** (several voices, a
 background tracker, ZSM playback, portable split for SID or MOD ports;
 design with Tim first). Parts 1-3 written (chapters 1-28, 2026-12-20);
-Tim is reviewing part 2. Next in the plan: the advanced file access
-milestone, then part 4.
+Tim is reviewing part 2. The advanced file access milestone is done
+(below); next in the plan: part 4.
+
+**File positions (2026-12-20): the milestone before part 4.**
+OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS (prims/streams.c;
+HAL hal_ftell/hal_fseek and mode 'u'). X16: OPENUPDATE opens ",S,M";
+positions use CMDR-DOS's "P" and "T" commands on the command channel
+(x16/filepos.c, new **code bank 21**; minimum RAM 304 KB, gc-stress
+LOGO_BANKS 40). CMDR-DOS (and x16emu) close a file's channel once its
+last byte is read, so filepos.c keeps each file's name and mode and
+opens it again before a seek or tell; a seek at or past the end sets
+at_eof (the ROM's DOS gave a stray byte there, x16emu none). READCHAR
+is now binary-safe (no CR->LF); READLIST/READWORD and the editor take
+CR, LF or CR LF as a line end (the X16 used to make CR LF two lines).
+tests/filepos.lg passes on the host, x16emu's host folder, and the
+ROM's own DOS on a FAT32 SD card image (hdiutil create -fs "MS-DOS
+FAT32" -layout MBRSPUD; x16emu -sdcard; see the open checks). Room:
+bank 15 was full, so hires.c's dist() is kept out of line (it was
+inlined three times); the mouse/joystick moves tried on the way didn't
+fit. Writing a file read to its end reopens it first (hal_fputc asks
+its position), so the bytes go on the end instead of being lost; that
+cost resident RAM (test build C stack room 1424 -> 1366). FILE? is
+still missing (bank 7 had no room for the autoloader to map a trailing
+? to P).
+
 
 **Part 3 (2026-12-20):** chapters 21-28. check_guide.py gained
 ```logo error blocks (must stop with an error; the message is part of
@@ -1462,10 +1485,10 @@ About 120 real gaps (~70 features, many are aliases):
   PENSIZE SETPENSIZE PENPATTERN SETPENPATTERN`
 - *Other graphics:* `ARC TOWARDS BG BACKGROUND SETBG SETBACKGROUND PALETTE
   SETPALETTE SCRUNCH SETSCRUNCH REFRESH NOREFRESH LABELSIZE SETLABELHEIGHT`
-- *Files:* `OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS FILEQ`
-  (**milestone: finish before guide part 4**, docs/guide/PLAN.md)
+- *Files:* `FILE?` (FAT can't name its library file; bank 7 full)
   (DRIBBLE NODRIBBLE READRAWLINE ERASEFILE ERF FILEP PREFIX SETPREFIX
-  done 2026-12-18; EDITFILE 2026-12-19)
+  done 2026-12-18; EDITFILE 2026-12-19; OPENUPDATE READPOS SETREADPOS
+  WRITEPOS SETWRITEPOS 2026-12-20)
 - *Bits:* `BITAND BITOR BITXOR BITNOT ASHIFT LSHIFT`
 - *Parsing/words:* `PARSE RUNPARSE RAWASCII BACKSLASHEDP BACKSLASHEDQ
   VBARREDP VBARRED? QREST`
@@ -1674,6 +1697,10 @@ read the folder instead (needs directory reading in the HAL).
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?
+- [ ] File positions on a real SD card: copy tests/filepos.lg to the
+      card as TEST.LG next to the test build (build/x16test), or type
+      parts of it. Passed 2026-12-20 with the ROM's own DOS on an SD
+      card image in x16emu; needs ROM R48 or later (P and T commands).
 
 Guide checks (the host build that checks the guide is silent, shows no
 prompts and has no real keys or mouse; added 2026-12-20):

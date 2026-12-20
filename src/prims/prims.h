@@ -366,6 +366,11 @@ extern int8_t stream_reader;         /* SETREAD's file, -1: keyboard */
 obj p_openread(void);
 obj p_openwrite(void);
 obj p_openappend(void);
+obj p_openupdate(void);
+obj p_readpos(void);
+obj p_writepos(void);
+obj p_setreadpos(void);
+obj p_setwritepos(void);
 obj p_close(void);
 obj p_closeall(void);
 obj p_setread(void);

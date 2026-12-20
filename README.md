@@ -142,7 +142,7 @@ end
 | Paging | `MORE` before anything long pages its output: `more print primitives`, `more poall`, `more dir`. At `-- more --`, Space shows a page more, Return a line more, STOP (or Esc, Q) stops |
 | Prompt | Up and Down bring back the last 20 lines typed; Left/Right, Home/End (or Ctrl+A/Ctrl+E), Backspace and Delete edit the line |
 | Disk | `DIR` prints the folders (ending in `/`) and files; `FILES` and `DIRS` output them as sorted lists; each takes an optional pattern with `*` and `?`, case ignored, maybe in a folder: `(dir "*.lg)`, `(files "LOGOLIB/ARC*)`. `FILTER` narrows further: `filter [memberp "test ?] files` |
-| Files | `SAVE "name` (everything `POALL` prints; says `x saved` for each procedure), `LOAD "name` (defines its procedures, saying `x defined`, runs its instructions, then `STARTUP`); `(SAVE "name "quiet)`, `(LOAD "name "quiet)` say nothing; streams `OPENREAD OPENWRITE OPENAPPEND CLOSE CLOSEALL SETREAD SETWRITE READER WRITER ALLOPEN EOFP/EOF?`, `ERASEFILE/ERF "name`, `SAVEL contents "name` (only those procedures, variables and property lists), `DRIBBLE "name` copies what is typed and shown into a file until `NODRIBBLE`, `SETPREFIX "folder` makes file names given to these commands relative to that folder (`PREFIX` outputs it; `setprefix []` for none; a name starting with `/` isn't changed) (up to 6 files open; `READLIST READWORD READCHAR READCHARS KEYP` read the `SETREAD` file, `PRINT TYPE SHOW PO` write to the `SETWRITE` file) |
+| Files | `SAVE "name` (everything `POALL` prints; says `x saved` for each procedure), `LOAD "name` (defines its procedures, saying `x defined`, runs its instructions, then `STARTUP`); `(SAVE "name "quiet)`, `(LOAD "name "quiet)` say nothing; streams `OPENREAD OPENWRITE OPENAPPEND OPENUPDATE CLOSE CLOSEALL SETREAD SETWRITE READER WRITER ALLOPEN EOFP/EOF?`, `ERASEFILE/ERF "name`; `OPENUPDATE "name` opens a file to read and write (making it if it isn't there) with its position at the end, `READPOS WRITEPOS` output the position of the `SETREAD`/`SETWRITE` file in bytes from 0 and `SETREADPOS n SETWRITEPOS n` move it (an update file has one position for both; at or past the end there's nothing to read); `READCHAR READCHARS` give every byte as it is (0-255), so binary files can be read, while `READLIST READWORD` end a line at CR, LF or CR LF; `SAVEL contents "name` (only those procedures, variables and property lists), `DRIBBLE "name` copies what is typed and shown into a file until `NODRIBBLE`, `SETPREFIX "folder` makes file names given to these commands relative to that folder (`PREFIX` outputs it; `setprefix []` for none; a name starting with `/` isn't changed) (up to 6 files open; `READLIST READWORD READCHAR READCHARS KEYP` read the `SETREAD` file, `PRINT TYPE SHOW PO` write to the `SETWRITE` file) |
 | Memory | `RECYCLE GC NODES` |
 | Turtle graphics | see [above](#turtle-graphics) |
 
@@ -269,8 +269,8 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
-library. At least 256 KB of banked RAM is needed;
-512 KB or more gives the full 256 KB heap. Or use a cartridge (below).
+library. At least 304 KB of banked RAM is needed (every X16 has
+512 KB); 512 KB or more gives the full 256 KB heap. Or use a cartridge (below).
 
 ### Running from a cartridge
 
@@ -294,7 +294,7 @@ into memory, which takes a fraction of a second. Library files
 card. A copy on the SD card comes first, so a changed library file there
 replaces the cartridge's. `LOAD`, `SAVE` and the other file commands
 use the SD card as usual. `FILES` and `DIR` list only the SD card. The
-cartridge needs the same 256 KB of banked RAM or more.
+cartridge needs the same 304 KB of banked RAM or more.
 
 ### Host build environment variables
 

@@ -1,0 +1,109 @@
+; File positions and update mode (UCBLogo 6.2.5): OPENUPDATE READPOS
+; SETREADPOS WRITEPOS SETWRITEPOS; READCHAR reads every byte as it is
+; (binary files); CR LF, CR and LF all end lines for READWORD/READLIST
+openwrite "r.txt
+setwrite "r.txt
+print "hello
+type "ab
+make "wp writepos
+setwrite []
+show :wp
+close "r.txt
+openupdate "r.txt
+setread "r.txt
+show readpos
+setreadpos 0
+show readword
+show readpos
+setwrite "r.txt
+setwritepos 1
+type "E
+make "wp writepos
+setwrite []
+show :wp
+show readpos
+setreadpos 0
+show readword
+show readchars 2
+show readchar
+show eofp
+setreadpos 3
+show readchar
+setreadpos 100
+show readchar
+show eofp
+setreadpos -1
+setread []
+close "r.txt
+; read an update file to its end, then write: it goes on the end
+openupdate "r.txt
+setread "r.txt
+setreadpos 0
+show readword
+show readword
+show eofp
+setwrite "r.txt
+print "more
+setwrite []
+setreadpos 0
+show readlist
+show readlist
+show readlist
+setread []
+close "r.txt
+openupdate "new.txt
+setwrite "new.txt
+make "wp writepos
+print "x
+setwrite []
+show :wp
+close "new.txt
+; WRITEPOS/READPOS are for files only
+readpos
+setwritepos 0
+; an update file is made if it isn't there, and starts at its end
+erasefile "r.txt
+erasefile "new.txt
+; every byte value, written and read back with READCHAR
+openwrite "b.bin
+setwrite "b.bin
+for [i 0 255] [type char :i]
+make "wp writepos
+setwrite []
+close "b.bin
+show :wp
+openread "b.bin
+setread "b.bin
+make "bad []
+for [i 0 255] [make "c readchar if not equalp ascii :c :i [make "bad lput (list :i ascii :c) :bad]]
+show :bad
+show eofp
+setreadpos 65
+show readchars 3
+show readpos
+; at the end: nothing to read, and READPOS is the size
+setreadpos 256
+show readchar
+show eofp
+show readpos
+setreadpos 255
+show ascii readchar
+setread []
+close "b.bin
+erasefile "b.bin
+; lines ended by "\r\n" (a PC), "\r" and "\n"
+openwrite "crlf.txt
+setwrite "crlf.txt
+(type "one char 13 char 10 "two char 13 "three char 10 "four char 13 char 10)
+setwrite []
+close "crlf.txt
+openread "crlf.txt
+setread "crlf.txt
+show readword
+show readword
+show readword
+show readword
+show readword
+setread []
+close "crlf.txt
+erasefile "crlf.txt

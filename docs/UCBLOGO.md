@@ -300,8 +300,32 @@ set after them. Differences:
   as input"; UCBLogo says "File a not open". Both reject lists in
   `OPENREAD`/`OPENWRITE`. Names may hold spaces (`"|my file.txt|`).
 - At most 6 files open at once, counting `LOAD`/`SAVE` and the library
-  loader (X16 logical files 4-9; our choice, not a KERNAL limit). No `OPENUPDATE`
-  (`DRIBBLE` and `ERASEFILE` came later; see below).
+  loader (X16 logical files 4-9; our choice, not a KERNAL limit).
+  (`DRIBBLE` and `ERASEFILE` came later; see below.)
+- File positions (2026-12-20): `OPENUPDATE READPOS SETREADPOS WRITEPOS
+  SETWRITEPOS`, as UCBLogo (one position per file, counted in bytes
+  from 0; an update file starts at its end). Differences:
+  - `OPENUPDATE` makes the file if it isn't there; UCBLogo says "I
+    can't open file x".
+  - `READPOS`, `WRITEPOS`, `SETREADPOS`, `SETWRITEPOS` with the
+    keyboard or the screen say "Not reading from a file" / "Not writing
+    to a file"; UCBLogo uses its standard input or output.
+  - After `SETREADPOS` at or past the end, `READCHAR` gives `[]` and
+    `EOFP` is true; reading past the end can't be undone except by
+    another `SETREADPOS`.
+  - No `SETWRITEPOS` is needed between reading an update file and
+    writing it (UCBLogo asks for one); after reading to the end, writing
+    adds to the end (on the X16 the file is opened again first, below).
+  - On the X16, CMDR-DOS closes a file once its last byte is read; X16
+    Logo opens it again by itself when its position is next asked for or
+    set, so this doesn't show (x16/filepos.c). The `P` and `T` drive
+    commands need ROM R48 or later.
+  - `FILE?` (UCBLogo's other name for `FILEP`) is missing: the library
+    file would need a `?` in its name, which FAT doesn't allow, and the
+    autoloader's bank had no room to map it.
+- `READCHAR`/`READCHARS` from a file give every byte as it is,
+  including 13 (CR) and 0: binary files can be read. `READLIST`,
+  `READWORD` and the editor take CR, LF or CR LF as the end of a line.
 
 ### FILL and LABEL (2026-12-11)
 

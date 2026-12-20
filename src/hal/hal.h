@@ -98,7 +98,11 @@ bool con_set_cursor(uint16_t x, uint16_t y);
  * Names are relative to the program's directory, e.g. "LOGOLIB/MAP.LG"
  * (X16: next to LOGO.PRG, at most HAL_NAME_MAX characters; host: under
  * $LOGO_FSROOT, default "lib"). Mode 'r' reads, 'w' writes (replacing
- * the file), 'a' adds to its end. X16 cartridge build: a file to read
+ * the file), 'a' adds to its end, 'u' reads and writes (OPENUPDATE: the
+ * file is made if it isn't there, and the position starts at its end).
+ * A file has one position, counted in bytes from 0, for reading and
+ * writing alike. Bytes are read as they are (hal_fgetc: any of 0-255);
+ * hal_freadline ends a line at '\n' or '\r'. X16 cartridge build: a file to read
  * that isn't on the drive may come from the cartridge (x16/file.c). */
 #define HAL_FILES    6   /* Tim, 2026-12-11; X16: logical files 4-9 */
 #define HAL_NAME_MAX 40
@@ -109,6 +113,8 @@ bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
 void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */
 void   hal_fdelete(const char *name); /* ERASEFILE; nothing if not there  */
+bool   hal_ftell(int8_t h, uint32_t *pos); /* false: not known (cartridge) */
+bool   hal_fseek(int8_t h, uint32_t pos);  /* false: can't (cartridge)     */
 
 /* Directory listings (DIR, FILES, DIRS), one at a time: hal_dir_open
    lists folder `path` ("" for the program's folder) with names matching

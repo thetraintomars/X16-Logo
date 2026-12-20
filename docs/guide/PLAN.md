@@ -171,7 +171,7 @@ manual unfavourably with Hoogle.)
 - **640x480 pictures:** the host's LOGO_SCREEN saves only the 320x240
   screen; part 5 needs the hires screen saved too.
 
-## Milestone: advanced file access (before part 4)
+## Milestone: advanced file access (before part 4) — done 2026-12-20
 
 Finish the remaining file commands before part 4 is written, since
 records and random access belong there: OPENUPDATE, READPOS,

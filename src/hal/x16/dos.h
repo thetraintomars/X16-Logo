@@ -11,7 +11,7 @@
 #define DRIVE   8
 
 /* the drive's status code (00 = OK, 62 = file not found, ...) */
-static BANKED uint8_t dos_status(void)
+static BANKED __attribute__((unused)) uint8_t dos_status(void)
 {
     cbm_k_setnam("");
     cbm_k_setlfs(CMD_LFN, DRIVE, 15);

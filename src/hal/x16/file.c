@@ -10,8 +10,15 @@
    is 15. Every read or write selects its channel (CHKIN/CHKOUT ... CLRCHN),
    so open files never get in each other's way.
 
-   Lines are read up to '\n' or '\r' (either ends a line); written lines
-   end with '\n', so files can be edited on a PC.
+   Lines are read up to '\n', '\r' or "\r\n"; written lines end with
+   '\n', so files can be edited on a PC. hal_fgetc gives the bytes as
+   they are (READCHAR: binary files).
+
+   OPENUPDATE opens with ",S,M" (read and write; CMDR-DOS makes the file
+   if it isn't there), then goes to the end. Positions use CMDR-DOS's
+   command channel: "P" ch p0 p1 p2 p3 sets one, "T" ch answers
+   "07,pppppppp ssssssss,00,00" (position and size in hex; ROM R48 and
+   later). ch is the file's secondary address (FIRST_LFN + h).
 
    Low RAM: opening, reading and closing run from code bank BANK_FILES
    (15), behind small resident wrappers at the end of this file;
@@ -34,14 +41,16 @@
 #endif
 
 #include "dos.h"
-
-#define FIRST_LFN 4
+#include "file.h"
 
 /* in_use: 0 free, IN_DRIVE a file on the drive, IN_CART one in the
    cartridge */
-enum { IN_DRIVE = 1, IN_CART };
-static uint8_t in_use[HAL_FILES];
-static bool at_eof[HAL_FILES];
+/* in_use and at_eof are shared with filepos.c (file.h) */
+uint8_t in_use[HAL_FILES];
+bool at_eof[HAL_FILES];
+/* a line ended with '\r': a '\n' straight after it belongs to it
+   (cleared by a seek: filepos.c) */
+bool after_cr[HAL_FILES];
 
 /* ---- the cartridge's library -----------------------------------------
    The cartridge build (tools/make_cart.py, cart/boot.s) keeps the
@@ -163,7 +172,7 @@ static BANKED int8_t fopen_b(const char *name, char mode)
     if (h == HAL_FILES)
         return -1;   /* all in use */
     /* writing: "@:" replaces an existing file, ",S,W" opens it to
-       write; appending: ",S,A" */
+       write; appending: ",S,A"; update: ",S,M" */
     char wname[HAL_NAME_MAX + 7];   /* briefly, on the C stack */
     const char *dname = name;
     if (mode != 'r') {
@@ -177,7 +186,7 @@ static BANKED int8_t fopen_b(const char *name, char mode)
         *p++ = ',';
         *p++ = 'S';
         *p++ = ',';
-        *p++ = mode == 'w' ? 'W' : 'A';
+        *p++ = mode == 'w' ? 'W' : mode == 'a' ? 'A' : 'M';
         *p = 0;
         dname = wname;
     }
@@ -197,7 +206,8 @@ static BANKED int8_t fopen_b(const char *name, char mode)
         return -1;
     in_use[h] = where;
     at_eof[h] = false;
-    return h;
+    after_cr[h] = false;
+    return h;   /* update mode: hal_fopen goes to the end (filepos.c) */
 }
 
 static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
@@ -207,15 +217,22 @@ static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
     uint16_t n = 0;
     bool got_line = false;
     chan_in(h);
+    bool cr = after_cr[h];
     while (!got_line && !at_eof[h]) {
         int c = next_byte(h);
         if (c < 0)
             break;
-        if (c == '\n' || c == '\r')
+        if (c == '\n' && cr) {   /* the rest of a "\r\n" */
+            cr = false;
+            continue;
+        }
+        cr = c == '\r';
+        if (c == '\n' || cr)
             got_line = true;
         else if (n + 1 < max)
             buf[n++] = (char)c;
     }
+    after_cr[h] = cr;
     chan_done(h);
     buf[n] = 0;
     if (at_eof[h] && n == 0 && !got_line)
@@ -230,7 +247,8 @@ static BANKED int fgetc_b(int8_t h)
     chan_in(h);
     int c = next_byte(h);
     chan_done(h);
-    return c == '\r' ? '\n' : c;
+    after_cr[h] = false;
+    return c;
 }
 
 bool hal_feof(int8_t h) { return at_eof[h]; }
@@ -238,9 +256,15 @@ bool hal_feof(int8_t h) { return at_eof[h]; }
 /* CHKOUT makes the drive listen on the file's channel; CIOUT then sends
    the byte, as CHROUT would, but without passing through CHROUT itself,
    which x16emu -echo copies to the test log (the file's contents would
-   show up as console output in the emulator tests). */
+   show up as console output in the emulator tests). A file read to its
+   end has been closed by the drive (filepos.c): asking its position
+   opens it again, at its end, so writing adds to it. */
 bool hal_fputc(int8_t h, char c)
 {
+    if (at_eof[h]) {
+        uint32_t end;
+        hal_ftell(h, &end);
+    }
     cbm_k_chkout((uint8_t)(FIRST_LFN + h));
     cbm_k_ciout((uint8_t)c);
     uint8_t st = cbm_k_readst();
@@ -261,7 +285,10 @@ static BANKED void fclose_b(int8_t h)
 
 __attribute__((noinline)) int8_t hal_fopen(const char *name, char mode)
 {
-    return FAR(BANK_FILES, fopen_b(name, mode));
+    int8_t h = FAR(BANK_FILES, fopen_b(name, mode));
+    if (h >= 0)
+        file_opened(h, name, mode);   /* filepos.c */
+    return h;
 }
 
 __attribute__((noinline)) int hal_fgetc(int8_t h) { return FAR(BANK_FILES, fgetc_b(h)); }
@@ -272,3 +299,4 @@ __attribute__((noinline)) int hal_freadline(int8_t h, char *buf, uint16_t max)
 }
 
 __attribute__((noinline)) void hal_fclose(int8_t h) { FARV(BANK_FILES, fclose_b(h)); }
+

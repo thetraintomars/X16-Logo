@@ -1,0 +1,37 @@
+8
+8
+hello
+6
+2
+2
+hEllo
+ab
+[]
+true
+l
+[]
+true
+setreadpos doesn't like -1 as input
+hEllo
+ab
+true
+[hEllo]
+[abmore]
+
+0
+Not reading from a file
+Not writing to a file
+256
+[]
+true
+ABC
+68
+[]
+true
+256
+255
+one
+two
+three
+four
+[]

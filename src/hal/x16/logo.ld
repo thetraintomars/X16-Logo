@@ -57,6 +57,8 @@ SECTIONS {
         .bank19 { *(.bank19.text .bank19.text.* .bank19.rodata .bank19.rodata.* .bank19.data .bank19.data.*) }
         /* bank 20: the line editor (x16/console.c) */
         .bank20 { *(.bank20.text .bank20.text.* .bank20.rodata .bank20.rodata.* .bank20.data .bank20.data.*) }
+        /* bank 21: file positions (x16/filepos.c) */
+        .bank21 { *(.bank21.text .bank21.text.* .bank21.rodata .bank21.rodata.* .bank21.data .bank21.data.*) }
     } >bankwin
 }
 
@@ -80,6 +82,7 @@ ASSERT(SIZEOF(.bank17) <= 0x1ffc, "code bank 17 is full")
 ASSERT(SIZEOF(.bank18) <= 0x1ffc, "code bank 18 is full")
 ASSERT(SIZEOF(.bank19) <= 0x1ffc, "code bank 19 is full")
 ASSERT(SIZEOF(.bank20) <= 0x1ffc, "code bank 20 is full")
+ASSERT(SIZEOF(.bank21) <= 0x1ffc, "code bank 21 is full")
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

@@ -220,6 +220,16 @@ bool con_interactive(void) { return isatty(0); }
 /* ---- files ----------------------------------------------------------- */
 
 static FILE *files[HAL_FILES];
+/* C needs an fseek between reading and writing the same file (update
+   mode): the last thing done to each, 'r' or 'w' */
+static char last_op[HAL_FILES];
+
+static void switch_to(int8_t h, char op)
+{
+    if (last_op[h] && last_op[h] != op)
+        fseek(files[h], 0, SEEK_CUR);
+    last_op[h] = op;
+}
 
 int8_t hal_fopen(const char *name, char mode)
 {
@@ -231,7 +241,15 @@ int8_t hal_fopen(const char *name, char mode)
     const char *root = getenv("LOGO_FSROOT");
     char path[512];
     snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
-    files[h] = fopen(path, mode == 'w' ? "w" : mode == 'a' ? "a" : "r");
+    if (mode == 'u') {   /* read and write; made if missing; at its end */
+        files[h] = fopen(path, "r+b");
+        if (!files[h])
+            files[h] = fopen(path, "w+b");
+        if (files[h])
+            fseek(files[h], 0, SEEK_END);
+    } else
+        files[h] = fopen(path, mode == 'w' ? "wb" : mode == 'a' ? "ab" : "rb");
+    last_op[h] = 0;
     return files[h] ? h : -1;
 }
 
@@ -247,9 +265,17 @@ int hal_freadline(int8_t h, char *buf, uint16_t max)
 {
     uint16_t n = 0;
     int c;
-    while ((c = fgetc(files[h])) != EOF && c != '\n')
-        if (c != '\r' && n + 1 < max)
+    switch_to(h, 'r');
+    while ((c = fgetc(files[h])) != EOF && c != '\n') {
+        if (c == '\r') {   /* \r, \r\n or \n ends a line, as on the X16 */
+            int d = fgetc(files[h]);
+            if (d != '\n' && d != EOF)
+                ungetc(d, files[h]);
+            break;
+        }
+        if (n + 1 < max)
             buf[n++] = (char)c;
+    }
     buf[n] = 0;
     if (c == EOF && n == 0)
         return -1;
@@ -258,12 +284,14 @@ int hal_freadline(int8_t h, char *buf, uint16_t max)
 
 int hal_fgetc(int8_t h)
 {
+    switch_to(h, 'r');
     int c = fgetc(files[h]);
-    return c == EOF ? -1 : c == '\r' ? '\n' : c;
+    return c == EOF ? -1 : c;
 }
 
 bool hal_feof(int8_t h)
 {
+    switch_to(h, 'r');
     int c = fgetc(files[h]);
     if (c == EOF)
         return true;
@@ -314,7 +342,26 @@ void hal_dir_close(void)
     dir = NULL;
 }
 
-bool hal_fputc(int8_t h, char c) { return fputc(c, files[h]) != EOF; }
+bool hal_fputc(int8_t h, char c)
+{
+    switch_to(h, 'w');
+    return fputc(c, files[h]) != EOF;
+}
+
+bool hal_ftell(int8_t h, uint32_t *pos)
+{
+    long p = ftell(files[h]);
+    if (p < 0)
+        return false;
+    *pos = (uint32_t)p;
+    return true;
+}
+
+bool hal_fseek(int8_t h, uint32_t pos)
+{
+    last_op[h] = 0;   /* a seek also allows the switch */
+    return fseek(files[h], (long)pos, SEEK_SET) == 0;
+}
 
 void hal_fclose(int8_t h)
 {

@@ -456,12 +456,20 @@ BANKED_ENTRY int ed_readline(char *buf, uint16_t max)
 }
 
 /* EDITFILE: the rest of the open file h into the text (what doesn't fit
-   is dropped: ed_room then says so) */
+   is dropped: ed_room then says so); lines may end "\r\n" or "\r" (a
+   file from a PC), made '\n' here */
 BANKED_ENTRY void ed_load(int8_t h)
 {
     int c;
-    while (ed_gs < ed_ge && (c = hal_fgetc(h)) >= 0)
-        eb_set(ed_gs++, (uint8_t)c);
+    bool cr = false;
+    while (ed_gs < ed_ge && (c = hal_fgetc(h)) >= 0) {
+        if (c == '\n' && cr) {
+            cr = false;
+            continue;
+        }
+        cr = c == '\r';
+        eb_set(ed_gs++, cr ? '\n' : (uint8_t)c);
+    }
 }
 
 /* EDITFILE: the whole text into the open file h, ending with a new line;
