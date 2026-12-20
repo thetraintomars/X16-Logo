@@ -17,7 +17,10 @@
  *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
  *   (in numeric order, related keys together; F2 and F10 kept: Tim,
  *   2026-12-18)
- *   F1           help: not yet
+ *   F1 F7 F8     help, format, load: leave the editor with the key's
+ *                number; EDIT (lib/LOGOLIB/EDIT.LG) runs the Logo
+ *                procedure EDIT.F1, EDIT.F7 or EDIT.F8 on the text and
+ *                opens it again with the cursor on the same line
  *   F2           save: keep the changes and leave
  *   F3           cut the cursor's line into the clipboard; again at
  *                once: add the next line too (several lines at a time)
@@ -32,7 +35,6 @@
  *                before, wrapping round the ends; Esc, F10 or F6 closes
  *                the bar and leaves the cursor on the match. Upper and
  *                lower case letters match each other.
- *   F7 F8        format, load: not yet (Tim, 2026-12-11)
  *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
  *   STOP         programs; also the end of the input)
  *                Keys not there yet say so on the status line until the
@@ -95,13 +97,10 @@ static const char st_keys[] =
 static const char st_clipfull[] = " The clipboard is full (8 KB)";
 #define FIND_MAX 40
 static const char st_noroom[] = " No room to paste";
-static const char st_f1[] = " F1 Help: not implemented yet";
 static const char st_find[] = " Find: ";
 static const char st_wrapped[] = "   (wrapped round)";
 static const char st_notfound[] = "   (not found)";
 static const char st_findhint[] = "Esc: back to editing ";
-static const char st_f7[] = " F7 Format: not implemented yet";
-static const char st_f8[] = " F8 Load: not implemented yet";
 static const char st_nouse[] = " That function key has no use yet";
 static const char empty[] = "";
 
@@ -174,9 +173,6 @@ static void draw_status(const char *msg) { draw_bar(msg ? msg : st_keys, false, 
 static const char *fkey_message(int k)
 {
     switch (k) {
-    case K_F1: return st_f1;
-    case K_F7: return st_f7;
-    case K_F8: return st_f8;
     case K_F9:
     case K_F11:
     case K_F12: return st_nouse;
@@ -402,14 +398,17 @@ static void down_lines(uint8_t n)
     to_column(ls);
 }
 
-BANKED_ENTRY bool ed_run(const char *msg)
+static uint16_t req_line;   /* the cursor's line (from 1) when F1/F7/F8 left */
+
+static uint8_t ed_run(const char *msg)
 {
     ed_screen(true);
     top = left = 0;
     place();
     draw_all();
     draw_status(msg);
-    bool accepted = true, flash = false;
+    uint8_t result = ED_SAVE;
+    bool flash = false;
     for (;;) {
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
         int k = msg || flash ? con_getc_wait(MSG_TICKS) : con_getc();
@@ -429,7 +428,14 @@ BANKED_ENTRY bool ed_run(const char *msg)
         if (k == K_F2)
             break;   /* save */
         if (k < 0 || k == K_ESC || k == K_F10 || k == K_STOP) {
-            accepted = false;   /* quit */
+            result = ED_QUIT;
+            break;
+        }
+        if (k == K_F1 || k == K_F7 || k == K_F8) {   /* Logo's turn */
+            result = k == K_F1 ? 1 : k == K_F7 ? 7 : 8;
+            req_line = 1;
+            for (uint16_t p = 0; p < ed_gs; ++p)
+                req_line += ch(p) == '\n';
             break;
         }
         const char *fk = fkey_message(k);
@@ -535,16 +541,40 @@ BANKED_ENTRY bool ed_run(const char *msg)
         }
     }
     ed_screen(false);
-    return accepted;
+    return result;
+}
+
+/* the cursor's line when F1, F7 or F8 left the editor */
+static uint16_t ed_cur_line(void) { return req_line; }
+
+/* .EDLINES: one more line at the cursor (the end, while filling) */
+static void ed_put_line(const char *s, uint8_t n)
+{
+    for (uint8_t i = 0; i < n && ed_gs < ed_ge; ++i)
+        eb_set(ed_gs++, (uint8_t)s[i]);
+    if (ed_gs < ed_ge)
+        eb_set(ed_gs++, '\n');
+}
+
+/* the cursor to the start of line n (from 1), after ed_start */
+static void ed_goto_line(uint16_t n)
+{
+    uint16_t len = length();
+    while (--n && ed_ge < ED_SIZE) {
+        uint16_t le = line_end(ed_gs);
+        if (le >= len)
+            break;
+        move_to((uint16_t)(le + 1));
+    }
 }
 
 /* ---- reading the text back (repl.c, through far.c) --------------------
    One line at a time from the start, as a file is read. */
 static uint16_t rpos;
 
-BANKED_ENTRY void ed_rewind(void) { rpos = 0; }
+static void ed_rewind(void) { rpos = 0; }
 
-BANKED_ENTRY int ed_readline(char *buf, uint16_t max)
+static int ed_readline(char *buf, uint16_t max)
 {
     uint16_t n = length(), k = 0;
     if (rpos >= n)
@@ -563,7 +593,7 @@ BANKED_ENTRY int ed_readline(char *buf, uint16_t max)
 /* EDITFILE: the rest of the open file h into the text (what doesn't fit
    is dropped: ed_room then says so); lines may end "\r\n" or "\r" (a
    file from a PC), made '\n' here */
-BANKED_ENTRY void ed_load(int8_t h)
+static void ed_load(int8_t h)
 {
     int c;
     bool cr = false;
@@ -579,7 +609,7 @@ BANKED_ENTRY void ed_load(int8_t h)
 
 /* EDITFILE: the whole text into the open file h, ending with a new line;
    false if writing failed */
-BANKED_ENTRY bool ed_save(int8_t h)
+static bool ed_save(int8_t h)
 {
     uint16_t n = length();
     for (uint16_t p = 0; p < n; ++p)
@@ -589,7 +619,7 @@ BANKED_ENTRY bool ed_save(int8_t h)
 }
 
 /* the cursor to the start of the text (after EDIT has filled it) */
-BANKED_ENTRY void ed_start(void)
+static void ed_start(void)
 {
     move_to(0);
     goal = 0;
@@ -599,4 +629,22 @@ BANKED_ENTRY void ed_start(void)
 }
 
 /* room for more text: false when the buffer is (nearly) full */
-BANKED_ENTRY bool ed_room(void) { return ed_ge - ed_gs > 256; }
+static bool ed_room(void) { return ed_ge - ed_gs > 256; }
+
+/* the one entry from other banks (editor.h) */
+BANKED_ENTRY int ed_op(uint8_t op, char *p, uint16_t n)
+{
+    switch (op) {
+    case ED_OP_RUN: return ed_run(p);
+    case ED_OP_START: ed_start(); break;
+    case ED_OP_ROOM: return ed_room();
+    case ED_OP_REWIND: ed_rewind(); break;
+    case ED_OP_READLINE: return ed_readline(p, n);
+    case ED_OP_LOAD: ed_load((int8_t)n); break;
+    case ED_OP_SAVE: return ed_save((int8_t)n);
+    case ED_OP_CURLINE: return (int)ed_cur_line();
+    case ED_OP_PUTLINE: ed_put_line(p, (uint8_t)n); break;
+    case ED_OP_GOTO: ed_goto_line(n); break;
+    }
+    return 0;
+}

@@ -81,6 +81,18 @@ t.append('edit "fnd\n' + keys(F6, BACK*5, 'ban', UP, UP, ESC, END, '3', F2))
 t.append('po "fnd\n')
 t.append('edit "fnd\n' + keys(F6, 'zzz', RET, ESC, DOWN, END, '4', F2))
 t.append('po "fnd\n')
+# F1, F7, F8 hand the text to EDIT.F1/F7/F8 and come back on the same
+# line: no such procedure says so; one that works changes the text; one
+# with a mistake shows it and keeps the text
+t.append('edit "fnd\n' + keys(DOWN, DOWN, F7, END, '5', F2))
+t.append('po "fnd\n')
+t.append('to edit.f7 :lines :line\noutput fput (word "|; line | :line) :lines\nend\n')
+t.append('edit "fnd\n' + keys(DOWN, DOWN, F7, END, '6', F2))
+t.append('po "fnd\n')
+t.append('to edit.f8 :lines :line\noutput first []\nend\n')
+t.append('edit "fnd\n' + keys(F8, DOWN, END, '7', F2))
+t.append('po "fnd\n')
+t.append('erase "edit.f7 erase "edit.f8\n')
 # F3 cuts the cursor's line (again at once: the next line too), F4
 # copies it and goes down, F5 pastes the lines above the cursor's line
 t.append('to three\nprint 1\nprint 2\nprint 3\nend\n')

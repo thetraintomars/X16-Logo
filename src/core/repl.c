@@ -28,6 +28,8 @@
 #include "core/eval.h"
 #include "core/evalint.h"
 #include "core/heap.h"
+#include "core/number.h"
+#include "services/editor.h"
 #include "core/history.h"
 #include "core/parse.h"
 #include "core/printer.h"
@@ -54,13 +56,7 @@ static bool load_verbose;   /* LOAD says "x defined" (not (LOAD "f "QUIET), EDIT
 
 /* far.c wrappers for EDIT's other banks */
 void edit_fill(obj x);
-bool edit_run(const char *msg);
-void edit_start(void);
-bool edit_room(void);
-void edit_rewind(void);
-void edit_load(int8_t h);
-bool edit_save(int8_t h);
-int  edit_readline(char *buf, uint16_t max);
+extern uint8_t ed_keep;   /* prims/edhook.c */
 
 /* Source capture for PO and SAVE (parse.h, proc_source): while src_lb is
    set, read_instruction adds the text of every physical line it reads,
@@ -457,6 +453,11 @@ BANKED_ENTRY obj p_dotedit(void)
         ed_last = x;
     }
     x = ed_last;
+    const char *msg = ed_keep == 2 ? err_msg : NULL;
+    if (ed_keep) {   /* .EDLINES filled it: open it as it is */
+        ed_keep = 0;
+        goto run;
+    }
     if (sp >= (uint16_t)(STACK_BANKS - ED_BANKS) * 4096u)
         err_simple(2, BSTR("Not enough room to edit here"));
     edbuf_open();
@@ -475,13 +476,15 @@ BANKED_ENTRY obj p_dotedit(void)
     if (!edit_room())
         err_simple(2, BSTR("Too much to edit"));
     edit_start();
-
-    const char *msg = NULL;
+run:
     for (;;) {
-        if (!edit_run(msg)) {
+        uint8_t r = edit_run(msg);
+        if (r == ED_QUIT) {
             hal_stop_key();   /* forget the STOP that cancelled */
             return NIL;
         }
+        if (r != ED_SAVE)   /* F1, F7, F8: EDIT runs EDIT.Fn, then .EDLINES */
+            return num_from_i32(r);
         edit_rewind();
         jmp_buf outer;
         uint8_t outer_bank = err_bank;

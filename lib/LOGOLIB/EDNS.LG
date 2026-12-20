@@ -1,4 +1,4 @@
 ; EDNS: edit all the variables.
 to edns
-run .edit names
+run .edit.loop .edit names
 end

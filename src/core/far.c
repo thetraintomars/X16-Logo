@@ -227,16 +227,7 @@ bool test_get_impl(void);   /* prims/control.c */
    editor itself (services/editor.c, bank 11) */
 void edit_fill_impl(obj x);
 __attribute__((noinline)) void edit_fill(obj x) { FARV(BANK_WORKSPACE, edit_fill_impl(x)); }
-__attribute__((noinline)) bool edit_run(const char *msg) { return FAR(BANK_FILES2, ed_run(msg)); }
-__attribute__((noinline)) void edit_start(void) { FARV(BANK_FILES2, ed_start()); }
-__attribute__((noinline)) bool edit_room(void) { return FAR(BANK_FILES2, ed_room()); }
-__attribute__((noinline)) void edit_rewind(void) { FARV(BANK_FILES2, ed_rewind()); }
-__attribute__((noinline)) void edit_load(int8_t h) { FARV(BANK_FILES2, ed_load(h)); }
-__attribute__((noinline)) bool edit_save(int8_t h) { return FAR(BANK_FILES2, ed_save(h)); }
-__attribute__((noinline)) int edit_readline(char *buf, uint16_t max)
-{
-    return FAR(BANK_FILES2, ed_readline(buf, max));
-}
+__attribute__((noinline)) int edit_op(uint8_t op, char *p, uint16_t n) { return FAR(BANK_FILES2, ed_op(op, p, n)); }
 
 void turtle_outline_impl(uint16_t base, uint16_t n);
 __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)

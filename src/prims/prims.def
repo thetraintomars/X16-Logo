@@ -387,6 +387,8 @@ WSP("dirs", p_dirs, 0, 0, 1)
 WSP("dir", p_dir, 0, 0, 1)
 REPL(".load", p_dotload, 1, 1, 2)   /* LOAD is lib/LOGOLIB/LOAD.LG */
 REPL(".edit", p_dotedit, 1, 1, 2)   /* EDIT, ED, EDALL ...: lib/LOGOLIB */
+SND(".edtext", p_edtext, 0, 0, 0)    /* the editor's F1/F7/F8 round trip */
+SND(".edlines", p_edlines, 2, 2, 3)  /* (prims/edhook.c, EDIT.LG) */
 
 /* streams (streams.c, bank 10) */
 B10("openread", p_openread, 1, 1, 1)

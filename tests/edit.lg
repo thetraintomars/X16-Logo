@@ -75,6 +75,22 @@ po "fnd
 edit "fnd
 ‹zzz4‰
 po "fnd
+edit "fnd
+ˆ5‰
+po "fnd
+to edit.f7 :lines :line
+output fput (word "|; line | :line) :lines
+end
+edit "fnd
+ˆ6‰
+po "fnd
+to edit.f8 :lines :line
+output first []
+end
+edit "fnd
+Œ7‰
+po "fnd
+erase "edit.f7 erase "edit.f8
 to three
 print 1
 print 2

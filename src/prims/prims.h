@@ -359,6 +359,8 @@ obj p_dirs(void);
 obj p_dir(void);
 obj p_dotload(void);   /* repl.c */
 obj p_dotedit(void);   /* repl.c; EDIT is lib/LOGOLIB/EDIT.LG */
+obj p_edtext(void);    /* edhook.c */
+obj p_edlines(void);
 extern obj ed_last;
 /* streams.c (bank 10) */
 extern obj stream_name[HAL_FILES];   /* GC roots, marked in eval.c */

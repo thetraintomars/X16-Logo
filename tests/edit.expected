@@ -66,6 +66,26 @@ print "Banana3
 print "apple2
 end
 
+to fnd
+print "apple14
+print "Banana35
+print "apple2
+end
+
+edit.f7 defined
+to fnd
+print "apple146
+print "Banana35
+print "apple2
+end
+
+edit.f8 defined
+to fnd
+print "apple1467
+print "Banana35
+print "apple2
+end
+
 three defined
 2
 1
@@ -100,5 +120,5 @@ print "efp
 end
 true
 print is a primitive  in edit
-[run .edit :ed.what]
+[run .edit.loop .edit :ed.what]
 [[broken efp fnd greet longone sq three]]

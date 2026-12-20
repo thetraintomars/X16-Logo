@@ -1,4 +1,4 @@
 ; EDPLS: edit all the property lists.
 to edpls
-run .edit plists
+run .edit.loop .edit plists
 end

@@ -15,8 +15,16 @@ sound engine. Then file positions (x16/filepos.c, with its .bank11.data tables) 
 of the clipboard's bank (the clipboard is 40 bytes smaller). Find always
 ignores case for now; following CASEIGNOREDP, as the plan says, would
 need the setting passed in. Not yet seen on screen by Tim: the find bar
-on the X16. Next: the editor's "run Logo and come back" mechanism, then
-F8, F7, F1; or sound engine stage 1.
+on the X16. Then file positions moved to bank 11 (their .bank11.data tables
+needed logo.ld's bank 11 line to take .data). Then the round trip: F1,
+F7, F8 leave the editor with the key's number; EDIT.LG's .EDIT.LOOP runs
+EDIT.F1/F7/F8 (text as a list of lines, cursor line) under CATCH, puts
+the result back with .EDLINES (prims/edhook.c, bank 11) and reopens with
+.EDIT []. Every ED*/EDITFILE form goes through .EDIT.LOOP. The editor's
+ten far.c wrappers became one, edit_op (editor.h macros), which paid
+for the new primitives and left resident code 100 bytes smaller. Test
+build bank 7 has only 44 bytes free. Next: EDIT.F8 (the file picker),
+EDIT.F7 (the formatter), then F1 after the reference; or sound stage 1.
 
 **The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
 Seven parts (pictures and sound; words and lists; finding and fixing
