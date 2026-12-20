@@ -212,6 +212,32 @@ stereo SID, or an Amiga with MOD files). Split it so:
   formats on other machines. docs/PORTING.md gets the voice interface
   when it exists.
 
+## Bonus project: drawing SVG files (outside the main sequence)
+
+Tim, 2026-12-20: a bonus project, not one of the numbered parts. A
+converter from SVG to Logo drawing instructions, in two versions:
+
+- **tools/svg2logo.py** (Python): paths, lines, polygons, polylines,
+  rectangles, circles and transforms; curves flattened to short lines;
+  scaled to 640x480; stroke colours mapped to the 4 hires colours.
+  Writes a .lg file of `pu setxy ... pd setxy ...`. It also makes the
+  sample 640x480 pictures for part 5 (own or CC0 artwork only). Shipped
+  with the project for readers to compare with, or to use as a template
+  on a more powerful machine.
+- **The same in X16 Logo:** read with READCHAR (path data is longer
+  than a 255-character word), drawing as it reads. A tokenizer like
+  chapter 38's (numbers without spaces, repeated commands), curves
+  split recursively, transforms with MAP and templates, one-character
+  lookahead with a variable and with SETREADPOS. A subset only: no
+  arcs, CSS, gradients, text or fills. Macros left out (they don't fit
+  naturally). Slow on the X16, which links back to chapter 28.
+  Possibly two chapters: (1) the file, tags, attributes, polygons and
+  polylines; (2) paths, curves and transforms.
+
+Lines and circles end as pixels on the screen; the .lg file keeps them
+as instructions, so a picture can be scaled before drawing. Circles are
+drawn as many short lines.
+
 ## Milestone: the audit (after the sound engine and part 6)
 
 Tim, 2026-12-20: once the sound system is expanded and the advanced
