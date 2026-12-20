@@ -2,7 +2,9 @@ paint
 [5 paint]
 [0 erase true]
 [5 reverse]
-[0 0]
+[0 5]
+[5 5 5 5]
+[0 0 0 0]
 paint
 reverse
 erase

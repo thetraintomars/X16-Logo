@@ -43,7 +43,8 @@ command splits it (graphics above, five text lines below).
   `[xscale yscale]`.
 - **Pen modes and colours:** `PENPAINT/PPT` (the usual), `PENERASE/PE`
   (draws in the background) and `PENREVERSE/PX` (each pixel XORed with
-  the pen colour, so the same line again takes it away) put the pen down
+  the pen colour, so the same shape again takes it away; each line
+  leaves out its first pixel, so a shape keeps its corners) put the pen down
   in that mode; `PENMODE` says which; `PEN` and `SETPEN` save and restore
   the pen. `SETBACKGROUND/SETBG colour` (a number or `[r g b]` in
   percent) changes the background at once, drawings kept;

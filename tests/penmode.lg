@@ -10,7 +10,15 @@ show (list pixel 160 110 penmode pendownp)
 penreverse rt 90 fd 10
 show (list pixel 165 120 penmode)
 bk 10
+; each reversed line leaves out its first pixel, so going back along it
+; leaves its two ends: (160, 120) here
 show (list pixel 165 120 pixel 160 120)
+; ... and a closed shape keeps its corners; the same shape again takes
+; it all away
+cs ht penreverse setpc 5 repeat 4 [fd 20 rt 90]
+show (list pixel 160 120 pixel 160 100 pixel 180 100 pixel 180 120)
+repeat 4 [fd 20 rt 90]
+show (list pixel 160 120 pixel 160 100 pixel 180 100 pixel 160 110)
 penpaint show penmode
 ; the library's short names
 px show penmode pe show penmode ppt show penmode

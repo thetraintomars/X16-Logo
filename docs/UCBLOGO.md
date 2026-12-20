@@ -661,10 +661,12 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   (`[100 50 0]` comes back `[100 53 0]`). SETPALETTE takes any colour
   0-255 (UCBLogo: 8 and up).
 - PENREVERSE XORs the pen colour's number into each pixel (640x480: the
-  pixel's 2-bit value with the colour's pattern). A moving turtle's
-  trail leaves out the first pixel of each piece, which the last piece
-  ended on. Lines drawn one after another XOR the pixel they share
-  twice, as in UCBLogo.
+  pixel's 2-bit value with the colour's pattern). Every reversed line
+  (the turtle's, and a moving turtle's trail) leaves out its first
+  pixel, which the last line ended on, so a shape keeps its corners;
+  drawing the same shape again takes it all away. In UCBLogo the shared
+  pixel is XORed twice, so corners vanish. The price: `fd 10 bk 10` in
+  reverse leaves the two ends (changed 2026-12-20, guide chapter 41).
 - tests/penmode.lg.
 
 ### CASE and COND (2026-12-18)

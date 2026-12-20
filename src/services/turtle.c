@@ -288,7 +288,7 @@ static __attribute__((noinline)) bool move_to(fix16 nx, fix16 ny)
         /* a line on the screen is the HAL's; one past an edge is drawn
            wrapped or clipped by services/lines.c (bank 16) */
         uint8_t c = turtle_ink();
-        gfx_xor = pmode == PM_REVERSE;
+        gfx_xor = pmode == PM_REVERSE ? GFX_XOR_TAIL : 0;   /* a shape's corners: each line starts where the last ended */
         if (mode == TURTLE_WRAP && !on)
             turtle_line(x0, y0, x1, y1, c, LINE_WRAPPED);
         else if (mode == TURTLE_WINDOW)
