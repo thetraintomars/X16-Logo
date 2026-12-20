@@ -32,6 +32,8 @@ edall
 EDALL: edit everything (unburied procedures, variables, property lists).
 edit
 EDIT contents (or a name, or a list of names): edit in the full-screen
+edit.f7
+EDIT.F7 lines line: F7 in the editor: tidy the text: indent procedure bodies and open brackets by 2, one space between words.
 edit.f8
 EDIT.F8 lines line: F8 in the editor: choose a file (CHOOSE.FILE) and put its lines in above the cursor's line.
 edit.f9

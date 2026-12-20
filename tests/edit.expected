@@ -86,6 +86,15 @@ print "Banana35
 print "apple2
 end
 
+messy defined
+to messy
+  print [a b]
+  repeat 2 [
+    print "x9
+  ]
+  print "|a   b| ; keep   this
+end
+
 to fnd
 print "apple1467
 print "one
@@ -144,4 +153,4 @@ end
 true
 print is a primitive  in edit
 [run lib.edloop .edit :ed.what]
-[[broken efp fnd greet longone sq three]]
+[[broken efp fnd greet longone messy sq three]]

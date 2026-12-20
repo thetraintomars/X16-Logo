@@ -86,7 +86,7 @@ t.append('po "fnd\n')
 # F1, F7, F8 hand the text to EDIT.F1/F7/F8 and come back on the same
 # line: no such procedure says so; one that works changes the text; one
 # with a mistake shows it and keeps the text
-t.append('edit "fnd\n' + keys(DOWN, DOWN, F7, END, '5', F2))
+t.append('edit "fnd\n' + keys(DOWN, DOWN, F1, END, '5', F2))   # F1: no EDIT.F1 yet
 t.append('po "fnd\n')
 t.append('to edit.f7 :lines :line\noutput fput (word "|; line | :line) :lines\nend\n')
 t.append('edit "fnd\n' + keys(DOWN, DOWN, F7, END, '6', F2))
@@ -95,6 +95,12 @@ t.append('to edit.f8 :lines :line\noutput first []\nend\n')
 t.append('edit "fnd\n' + keys(F8, DOWN, END, '7', F2))
 t.append('po "fnd\n')
 t.append('erase "edit.f7 erase "edit.f8\n')
+# F7: the library's EDIT.F7 tidies: indents bodies and open brackets,
+# one space between words, bars and comments kept; the cursor stays on
+# its line (here the 4th, where 9 is typed)
+t.append('to messy\n   print    [a   b]  \nrepeat 2 [\nprint "x\n]\nprint "|a   b| ; keep   this\nend\n')
+t.append('edit "messy\n' + keys(DOWN, DOWN, DOWN, F7, END, '9', F2))
+t.append('po "messy\n')
 # F8: EDIT.F8 (library) lets you choose a file with CHOOSE.FILE (typing
 # narrows the list, Return chooses) and puts its lines in above the
 # cursor's line; Esc in the chooser changes nothing

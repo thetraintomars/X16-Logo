@@ -78,7 +78,7 @@ edit "fnd
 ‹zzz4‰
 po "fnd
 edit "fnd
-ˆ5‰
+…5‰
 po "fnd
 to edit.f7 :lines :line
 output fput (word "|; line | :line) :lines
@@ -93,6 +93,16 @@ edit "fnd
 Œ7‰
 po "fnd
 erase "edit.f7 erase "edit.f8
+to messy
+   print    [a   b]  
+repeat 2 [
+print "x
+]
+print "|a   b| ; keep   this
+end
+edit "messy
+ˆ9‰
+po "messy
 openwrite "ins.txt setwrite "ins.txt print [print "one] print [print "two] setwrite [] close "ins.txt
 edit "fnd
 Œins.t‰

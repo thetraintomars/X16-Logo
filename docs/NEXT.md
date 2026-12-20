@@ -35,6 +35,10 @@ line leaves out F1 and F7 until they work (with F9 it was 82 columns).
 FULLSCREEN now stays while the prompt waits, until the first key
 (console.c con_readline_impl), not as UCBLogo. Next: EDIT.F7 (the
 formatter), then F1 after the reference; or sound.
+Then F7: EDIT.F7.LG re-indents (2 per TO body and per open [ or {, a
+leading ] or } comes back out), collapses spaces, keeps bars, comments
+and backslashed characters; one line in, one out. Slow on the X16 for
+long texts (Logo, a character at a time); speed it up only if it hurts.
 
 **The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
 Seven parts (pictures and sound; words and lists; finding and fixing
@@ -1742,6 +1746,7 @@ read the folder instead (needs directory reading in the HAL).
 - [ ] Six files open at once on a real SD card (after Step 7, with the
       editor): `repeat 6 [openwrite word "f repcount]`, write to each,
       read them back; does CMDR-DOS hold them all?
+- [ ] F7 Format on the X16: the result, and how long a long procedure takes (2026-12-20)
 - [ ] F9 Save As on the X16; FULLSCREEN staying until a key at the prompt (2026-12-20)
 - [ ] F8 in the editor on the X16: the file chooser's screen, arrows, typing, folders and ../ (2026-12-20)
 - [ ] F6 Find in the editor on the X16: the bar, Return/Up/Down, Esc, F6 again (2026-12-20)

@@ -1,0 +1,89 @@
+; EDIT.F7 lines line: F7 in the editor: tidy the text: indent procedure bodies and open brackets by 2, one space between words.
+; Called by the editor's round trip (LIB.EDLOOP.LG) with the text as a
+; list of lines and the cursor's line number; outputs the new lines.
+; Each line stays a line, so the cursor keeps its place. Lines between
+; TO (or .MACRO) and END are indented by 2, and by 2 more for each [ or
+; { still open from the lines above; a line starting with ] or } comes
+; back out. Runs of spaces become one and spaces at the ends go, but
+; text in |bars|, after a backslash, and comments after ; stay as they
+; are. Replace it with your own EDIT.F7 to format another way.
+to edit.f7 :ed.lines :ed.line
+localmake "ed.in.proc "false
+localmake "ed.depth 0
+output map [edit.f7.line ?] :ed.lines
+end
+
+; one line, with ed.in.proc and ed.depth from the lines above
+to edit.f7.line :ed.l
+localmake "ed.s edit.f7.scan :ed.l
+localmake "ed.t first :ed.s
+if emptyp :ed.t [output "]
+localmake "ed.w lowercase edit.f7.first :ed.t
+if or equalp :ed.w "to equalp :ed.w ".macro [make "ed.in.proc "true make "ed.depth 0 output :ed.t]
+if equalp :ed.w "end [make "ed.in.proc "false make "ed.depth 0 output :ed.t]
+localmake "ed.n (ifelse :ed.in.proc [2] [0]) + 2 * edit.f7.max0 :ed.depth - item 3 :ed.s
+make "ed.depth edit.f7.max0 :ed.depth + item 2 :ed.s
+output word edit.f7.spaces :ed.n :ed.t
+end
+
+; [tidied text, brackets opened minus closed, ] or } before anything else]
+to edit.f7.scan :ed.l
+localmake "ed.out "
+localmake "ed.net 0
+localmake "ed.lead 0
+localmake "ed.front "true
+localmake "ed.bar "false
+localmake "ed.gap "false
+localmake "ed.i 1
+localmake "ed.n count :ed.l
+while [:ed.i <= :ed.n] [
+  localmake "ed.c item :ed.i :ed.l
+  localmake "ed.a ascii :ed.c
+  ifelse :ed.bar [
+    make "ed.out word :ed.out :ed.c
+    if :ed.a = 124 [make "ed.bar "false]
+  ] [
+    ifelse :ed.a = 32 [make "ed.gap "true] [
+      if and :ed.gap not emptyp :ed.out [make "ed.out word :ed.out "| |]
+      make "ed.gap "false
+      ifelse :ed.a = 59 [
+        ; a comment: the rest of the line as it is
+        while [:ed.i <= :ed.n] [make "ed.out word :ed.out item :ed.i :ed.l make "ed.i :ed.i + 1]
+      ] [
+        make "ed.out word :ed.out :ed.c
+        if :ed.a = 124 [make "ed.bar "true]
+        if and :ed.a = 92 :ed.i < :ed.n [make "ed.i :ed.i + 1 make "ed.out word :ed.out item :ed.i :ed.l]
+        if or :ed.a = 91 :ed.a = 123 [make "ed.net :ed.net + 1]
+        ifelse or :ed.a = 93 :ed.a = 125 [
+          make "ed.net :ed.net - 1
+          if :ed.front [make "ed.lead :ed.lead + 1]
+        ] [make "ed.front "false]
+      ]
+    ]
+  ]
+  make "ed.i :ed.i + 1
+]
+output (list :ed.out :ed.net :ed.lead)
+end
+
+; the line's first word: up to the first space
+to edit.f7.first :ed.t
+localmake "ed.w "
+localmake "ed.i 1
+while [:ed.i <= count :ed.t] [
+  if equalp item :ed.i :ed.t "| | [output :ed.w]
+  make "ed.w word :ed.w item :ed.i :ed.t
+  make "ed.i :ed.i + 1
+]
+output :ed.w
+end
+
+to edit.f7.max0 :n
+output ifelse :n < 0 [0] [:n]
+end
+
+to edit.f7.spaces :n
+localmake "ed.sp "
+repeat :n [make "ed.sp word :ed.sp "| |]
+output :ed.sp
+end

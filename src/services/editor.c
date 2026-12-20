@@ -92,10 +92,10 @@
 /* The status line's texts. Named arrays, not string literals: the
    compiler puts literals in resident memory whatever this file's
    section pragma says, while named constants follow it into bank 21. */
-/* F1 Help and F7 Format join the list when they are done (with F9 the
-   full list is wider than the screen: Tim, 2026-12-20) */
+/* F1 Help joins the list when it is done (single spaces: the full list
+   is close to the screen's 80 columns, Tim 2026-12-20) */
 static const char st_keys[] =
-    " F2 Save  F3 Cut  F4 Copy  F5 Paste  F6 Find  F8 Load  F9 Save as  F10 Quit";
+    " F2 Save F3 Cut F4 Copy F5 Paste F6 Find F7 Format F8 Load F9 Save as F10 Quit";
 static const char st_clipfull[] = " The clipboard is full (8 KB)";
 #define FIND_MAX 40
 static const char st_noroom[] = " No room to paste";
