@@ -5,7 +5,7 @@ abc
 [7 6 5 4 3]
 [0 0.25 0.5 0.75 1]
 [a b c d e]
-0 seconds, 0 ms each
+[seconds, ms each]
 1
 [e d c b a]
 52

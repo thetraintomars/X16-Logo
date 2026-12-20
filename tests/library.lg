@@ -7,8 +7,20 @@ show iseq 3 7
 show iseq 7 3
 show rseq 0 1 5
 show cseq "a "e
-; TIMEIT runs its list and reports (the host clock: 0 seconds)
+; TIMEIT runs its list and reports; the times vary on the X16, so its
+; line goes to a file and only the words are checked
+openwrite "timeit.txt
+setwrite "timeit.txt
 (timeit [make "tx 1] 10)
+setwrite []
+close "timeit.txt
+openread "timeit.txt
+setread "timeit.txt
+make "tl readlist
+setread []
+close "timeit.txt
+erasefile "timeit.txt
+show (list item 2 :tl item 4 :tl item 5 :tl)
 show :tx
 show cseq "e "a
 show count se cseq "a "z cseq "A "Z
