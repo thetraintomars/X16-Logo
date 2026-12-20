@@ -251,13 +251,36 @@ possible, not counting the editor. This comes with planning the
 cartridge packaging. The open pull request on the GitHub repository is
 to be discussed at the same time.
 
+**Decisions (Tim, 2026-12-20):**
+1. ZSM through **ZSMKit** if its licence and memory layout allow, to
+   be part of the wider X16 community. Check both before building.
+2. **PSG first**; FM voices (NOTE and patterns on YM2151 channels with
+   ROM patches) are a second step.
+3. Pitch as **both** note names (`c4`, sharps `c+4` as in PLAY) and Hz.
+4. Patterns written as **Logo lists**, not PLAY-style strings: no
+   markup language inside Logo unless it is really better.
+5. A **22nd code bank** is fine (minimum 312 KB). Later the footprint
+   may shrink: the code-shrinking milestone, the open PR, or parts of
+   the language that can be unloaded.
+
+Build stages: (1) voice HAL and envelopes, VOICE, ENVELOPE, NOTE, a host
+sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
+[beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with
+FM, licences checked first.
+
+## Milestone: finish the editor (Tim's note, not yet scoped)
+
+From Tim's notes: "finish the editor". What is missing is to be agreed
+with Tim before work starts.
+
 ## Order of work
 
 1. Part 2, with the printed-output check in the tooling (done).
 2. Part 3 (done).
 3. Advanced file access milestone, then part 4 (done).
 4. Part 5 (with 640x480 pictures in the tooling) (done).
-5. Sound engine design (with Tim), build; then part 6.
+5. Sound engine (design agreed 2026-12-20), build in stages; then part 6.
+   Finish the editor: scope with Tim, then fit it in.
 6. The audit: code, docs and comments.
 7. Part 7.
 8. The reference grows alongside each part.
