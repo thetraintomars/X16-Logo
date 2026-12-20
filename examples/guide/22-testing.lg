@@ -1,0 +1,34 @@
+; The procedures from the guide's chapter 22-testing
+; (docs/guide/22-testing.md; made by tools/check_guide.py)
+
+to check :expr :want
+localmake "got run :expr
+ifelse equalp :got :want [print se [ok:] :expr] [(print [WRONG:] :expr [gave] :got [instead of] :want)]
+end
+
+to bigger :a :b
+if :a > :b [output :a]
+output :b
+end
+
+to largest :nums
+if emptyp :nums [output 0]
+output bigger first :nums largest butfirst :nums
+end
+
+to largest :nums
+if emptyp butfirst :nums [output first :nums]
+output bigger first :nums largest butfirst :nums
+end
+
+to test.largest
+check [largest [3 9 4]] 9
+check [largest [7]] 7
+check [largest [-5 -2 -9]] -2
+check [largest [4 4 1]] 4
+end
+
+to test.all
+test.largest
+check [bigger 2 1] 2
+end

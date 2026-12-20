@@ -1,0 +1,65 @@
+; The procedures from the guide's chapter 27-case-studies
+; (docs/guide/27-case-studies.md; made by tools/check_guide.py)
+
+to tree :size
+if :size < 5 [stop]
+fd :size
+lt 30 tree :size * 0.7
+rt 60 tree :size * 0.7
+bk :size
+end
+
+to tree :size
+if :size < 5 [stop]
+fd :size
+lt 30 tree :size * 0.7
+rt 60 tree :size * 0.7
+lt 30 bk :size
+end
+
+to question :q :right
+print :q
+localmake "answer readlist
+ifelse :answer = :right [print [Right!] output 1] [print [Sorry.] output 0]
+end
+
+to question :q :right
+print :q
+localmake "answer readlist
+print :answer
+ifelse :answer = :right [print [Right!] output 1] [print [Sorry.] output 0]
+end
+
+to question :q :right
+print :q
+localmake "answer readlist
+show :answer
+ifelse :answer = :right [print [Right!] output 1] [print [Sorry.] output 0]
+end
+
+to question :q :right
+print :q
+localmake "answer readword
+ifelse :answer = :right [print [Right!] output 1] [print [Sorry.] output 0]
+end
+
+to dodge
+make "lives 3
+make "rounds 0
+while [:lives > 0] [make "rounds :rounds + 1 if 0 = random 3 [make "live :lives - 1]]
+(print [Game over after] :rounds [rounds])
+end
+
+to dodge
+make "lives 3
+make "rounds 0
+while [:lives > 0] [make "rounds :rounds + 1 if :rounds = 11 [pause] if 0 = random 3 [make "live :lives - 1]]
+(print [Game over after] :rounds [rounds])
+end
+
+to dodge
+make "lives 3
+make "rounds 0
+while [:lives > 0] [make "rounds :rounds + 1 if 0 = random 3 [make "lives :lives - 1]]
+(print [Game over after] :rounds [rounds])
+end

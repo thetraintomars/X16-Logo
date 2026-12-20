@@ -15,7 +15,18 @@ need, and two code milestones: **advanced file access before part 4**
 (OPENUPDATE, READPOS, SETREADPOS, WRITEPOS, SETWRITEPOS, binary-safe
 reading) and **the sound engine before part 6** (several voices, a
 background tracker, ZSM playback, portable split for SID or MOD ports;
-design with Tim first). Now writing part 2.
+design with Tim first). Parts 1-3 written (chapters 1-28, 2026-12-20);
+Tim is reviewing part 2. Next in the plan: the advanced file access
+milestone, then part 4.
+
+**Part 3 (2026-12-20):** chapters 21-28. check_guide.py gained
+```logo error blocks (must stop with an error; the message is part of
+the output), ERRACT reset before every block, and typed lines after a
+PAUSE prompt ("spiral? show :size"). Chapter 28's TIMEIT numbers were
+measured on the emulator at real speed (not checked automatically;
+remeasure if the interpreter gets much faster). Not yet seen on the
+X16: the PAUSE prompt after an ERRACT pause is assumed to show the
+procedure's name ("oops? "), as for PAUSE.
 
 **Started 2026-12-19: the beginner's guide** (Tim: examples and a
 beginner's guide, graphics and sound first, drawing on the C64 Logo,

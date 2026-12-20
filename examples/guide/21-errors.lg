@@ -1,0 +1,15 @@
+; The procedures from the guide's chapter 21-errors
+; (docs/guide/21-errors.md; made by tools/check_guide.py)
+
+to square :size
+repeat 4 [fd :sise rt 90]
+end
+
+to square :size
+repeat 4 [fd :size rt 90]
+end
+
+to house :size
+square :size
+triangel :size
+end

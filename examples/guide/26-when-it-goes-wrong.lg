@@ -1,0 +1,35 @@
+; The procedures from the guide's chapter 26-when-it-goes-wrong
+; (docs/guide/26-when-it-goes-wrong.md; made by tools/check_guide.py)
+
+to oops :x
+print 10 / :x
+print [All done.]
+end
+
+to safe.divide :a :b
+catch "error [output :a / :b]
+print [Can't divide by zero, so I'll use 0.]
+output 0
+end
+
+to divide.ten :n
+print 10 / :n
+end
+
+to ask.number :question
+print :question
+localmake "answer readword
+if numberp :answer [output :answer]
+print [That's not a number. Try again.]
+output ask.number :question
+end
+
+to set.age :n
+if :n < 0 [(throw "error [An age can't be negative.])]
+make "age :n
+end
+
+to first.big :nums
+foreach :nums [if ? > 100 [(throw "found ?)]]
+output "none
+end

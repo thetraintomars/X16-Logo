@@ -1,0 +1,44 @@
+; The procedures from the guide's chapter 24-looking-inside
+; (docs/guide/24-looking-inside.md; made by tools/check_guide.py)
+
+to total :nums
+if emptyp :nums [output 1]
+output (first :nums) + total butfirst :nums
+end
+
+to total :nums
+(print [total of] :nums)
+if emptyp :nums [output 1]
+output (first :nums) + total butfirst :nums
+end
+
+to total :nums
+if emptyp :nums [output 1]
+localmake "answer (first :nums) + total butfirst :nums
+(print [total of] :nums [is] :answer)
+output :answer
+end
+
+to total :nums
+if emptyp :nums [output 1]
+output (first :nums) + total butfirst :nums
+end
+
+to total :nums
+if emptyp :nums [output 0]
+output (first :nums) + total butfirst :nums
+end
+
+to square :size
+repeat 4 [fd :size rt 90]
+end
+
+to two.squares
+square 20
+square 40
+end
+
+to walk :steps
+make "distance :steps * 10
+fd :distance
+end

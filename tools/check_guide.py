@@ -4,8 +4,11 @@
 Checks the beginner's guide (docs/guide/NN-*.md) against the host build
 (build/host/logo): every ```logo block of a chapter is run, in order, in
 one Logo session, and any error fails the check. A block fenced as
-```logo norun is shown but not run (one that waits for keys, or that
-shows a mistake on purpose).
+```logo norun is shown but not run (one that waits for keys). A block
+fenced as ```logo error shows a mistake on purpose: it must stop with an
+error, and the error is part of its output. The checker sets ERRACT to
+its own list before every block, so a block may change ERRACT for
+itself.
 
 A ```text block straight after a ```logo block (only blank lines
 between) is what that block prints: the checker compares Logo's real
@@ -15,7 +18,8 @@ Lines <!-- input: words --> after a block are typed after the block's
 last line, for programs that read the keyboard (READLIST, READWORD): put
 the instruction that reads them last in the block. The X16 shows what
 is typed and the host doesn't, so a ```text block may show the typed
-lines among the output: they're taken out, in order, before comparing.
+lines among the output, alone or after a PAUSE prompt ("fact? show :n"):
+they're taken out, in order, before comparing.
 
 A line <!-- picture: NAME --> after a block names a picture of the
 screen at that point: the chapter's blocks up to there, run in a fresh
@@ -45,6 +49,7 @@ class Block:
         self.text, self.opts = text, opts
         self.pics, self.input, self.expect = [], [], None
         self.run = 'norun' not in opts
+        self.error = 'error' in opts
 
     def session(self):
         return self.text + ''.join(l + '\n' for l in self.input)
@@ -147,16 +152,22 @@ def main():
         name = os.path.basename(path)[:-3]
         blocks = parse(path)
         runnable = [b for b in blocks if b.run]
-        out = run(''.join(f'print "@@block.{i}\n' + b.session()
+        out = run(''.join(HEADER + f'print "@@block.{i}\n' + b.session()
                           for i, b in enumerate(runnable)))
         problems = []
-        if '@@error' in out:
-            ls = out.splitlines()
-            for i, l in enumerate(ls):
-                if '@@error' in l:
-                    problems.append('error:\n      ' + '\n      '.join(ls[max(0, i - 3):i]))
         parts = re.split(r'^@@block\.(\d+)\n', out, flags=re.M)
         got = {int(parts[k]): parts[k + 1] for k in range(1, len(parts) - 1, 2)}
+        for i, b in enumerate(runnable):
+            seg = got.get(i, '')
+            if b.error:
+                if '@@error' not in seg:
+                    problems.append('no error from\n      ' + '\n      '.join(lines(b.text)))
+                got[i] = '\n'.join(l for l in seg.split('\n') if l != '@@error')
+            elif '@@error' in seg:
+                ls = seg.splitlines()
+                for k, l in enumerate(ls):
+                    if '@@error' in l:
+                        problems.append('error:\n      ' + '\n      '.join(ls[max(0, k - 3):k]))
         for i, b in enumerate(runnable):
             if b.expect is None:
                 continue
@@ -164,7 +175,8 @@ def main():
             if typed:   # the typed lines, shown on the X16, not echoed here
                 kept = []
                 for l in want:
-                    if typed and l == typed[0].rstrip():
+                    if typed and (l == typed[0].rstrip()
+                                  or l.endswith('? ' + typed[0].rstrip())):
                         typed.pop(0)
                     else:
                         kept.append(l)

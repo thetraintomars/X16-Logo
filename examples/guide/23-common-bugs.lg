@@ -1,0 +1,31 @@
+; The procedures from the guide's chapter 23-common-bugs
+; (docs/guide/23-common-bugs.md; made by tools/check_guide.py)
+
+to countdown :n
+if :n = 0 [stop]
+print :n
+countdown :n -1
+end
+
+to spiral :size
+fd :size rt 90
+spiral :size + 5
+end
+
+to petal.untidy
+repeat 9 [fd 6 rt 10]
+rt 90
+repeat 9 [fd 6 rt 10]
+end
+
+to petal
+repeat 2 [repeat 9 [fd 6 rt 10] rt 90]
+end
+
+to double :n
+print :n * 2
+end
+
+to setup
+localmake "lives 3
+end

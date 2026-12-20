@@ -1,0 +1,21 @@
+; The procedures from the guide's chapter 25-step-by-step
+; (docs/guide/25-step-by-step.md; made by tools/check_guide.py)
+
+to flag
+fd 60
+repeat 4 [fd 20 rt 90]
+bk 60
+end
+
+to spiral :size
+if :size > 100 [stop]
+if :size = 50 [pause]
+fd :size rt 90
+spiral :size + 10
+end
+
+to average :a :b
+localmake "sum :a + :b
+pause
+output :sum / 2
+end

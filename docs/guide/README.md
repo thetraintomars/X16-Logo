@@ -9,7 +9,9 @@ The first part is about pictures and sound. Along the way it teaches
 the ideas every programmer uses: giving exact instructions, repeating
 them, naming them so you can use them again, and changing them with
 inputs. The second part is about information: words, lists, and
-programs that remember things and talk to you.
+programs that remember things and talk to you. The third part is about
+finding and fixing mistakes: testing, the debugging tools, and making
+programs fast enough.
 
 ## Part 1: Pictures and sound
 
@@ -47,6 +49,24 @@ programs that remember things and talk to you.
 19. [Keys and the mouse](19-keys.md): drawing with keys, steering, and
     the mouse
 20. [Keeping things](20-keeping.md): arrays, property lists and files
+
+## Part 3: Finding and fixing mistakes
+
+21. [Reading error messages](21-errors.md): what each one means and
+    where it points
+22. [Testing: knowing it works](22-testing.md): answers first, and a
+    `check` procedure
+23. [Mistakes everyone makes](23-common-bugs.md): brackets, quotes,
+    minus signs, stop rules and more
+24. [Looking inside a program](24-looking-inside.md): printing values
+    and TRACE
+25. [Step by step](25-step-by-step.md): STEP, PAUSE and CONTINUE
+26. [When things go wrong](26-when-it-goes-wrong.md): ERRACT, CATCH,
+    THROW and ERROR
+27. [Three bugs, found and fixed](27-case-studies.md): a tree, a quiz
+    and a game
+28. [Is it fast enough?](28-speed.md): TIMEIT, and choosing the faster
+    way
 
 ## How to read this guide
 
