@@ -7,6 +7,14 @@ one Logo session, and any error fails the check. A block fenced as
 ```logo norun is shown but not run (one that waits for keys, or that
 shows a mistake on purpose).
 
+A ```text block straight after a ```logo block (only blank lines
+between) is what that block prints: the checker compares Logo's real
+output with it, line by line (trailing spaces and blank lines ignored).
+
+Lines <!-- input: words --> after a block are typed after the block's
+last line, for programs that read the keyboard (READLIST, READWORD): put
+the instruction that reads them last in the block.
+
 A line <!-- picture: NAME --> after a block names a picture of the
 screen at that point: the chapter's blocks up to there, run in a fresh
 session, saved as docs/guide/img/NAME.png (twice size, pixels kept
@@ -27,11 +35,24 @@ EXAMPLES = os.path.join(ROOT, 'examples', 'guide')
 HEADER = 'make "erract [print "@@error throw "toplevel]\n'
 FENCE = re.compile(r'^```(\S*)\s*(.*)$')
 PICTURE = re.compile(r'^<!--\s*picture:\s*([\w-]+)\s*-->\s*$')
+INPUT = re.compile(r'^<!--\s*input:\s?(.*?)\s*-->\s*$')
+
+
+class Block:
+    def __init__(self, text, opts):
+        self.text, self.opts = text, opts
+        self.pics, self.input, self.expect = [], [], None
+        self.run = 'norun' not in opts
+
+    def session(self):
+        return self.text + ''.join(l + '\n' for l in self.input)
 
 
 def parse(path):
-    """the chapter's blocks: [(text, options, [picture names])]"""
+    """the chapter's ```logo blocks, with their pictures, typed input and
+    expected output"""
     blocks, cur, lang, opts = [], None, None, ''
+    adjacent = False   # only blank lines since the last logo block ended
     for line in open(path, encoding='utf-8'):
         line = line.rstrip('\n')
         m = FENCE.match(line)
@@ -39,19 +60,36 @@ def parse(path):
             cur, lang, opts = [], m.group(1), m.group(2)
             continue
         if cur is not None and line.startswith('```'):
+            text = '\n'.join(cur) + '\n'
             if lang == 'logo':
-                blocks.append(['\n'.join(cur) + '\n', opts.split(), []])
+                blocks.append(Block(text, opts.split()))
+            elif lang == 'text' and adjacent and blocks[-1].run:
+                blocks[-1].expect = text
+            adjacent = lang == 'logo'
             cur = None
             continue
         if cur is not None:
             cur.append(line)
             continue
-        p = PICTURE.match(line)
+        p, i = PICTURE.match(line), INPUT.match(line)
+        if (p or i) and not blocks:
+            sys.exit(f'{path}: a picture or input before any logo block')
         if p:
-            if not blocks:
-                sys.exit(f'{path}: picture {p.group(1)} before any logo block')
-            blocks[-1][2].append(p.group(1))
+            blocks[-1].pics.append(p.group(1))
+        elif i:
+            blocks[-1].input.append(i.group(1))
+        elif line.strip():
+            adjacent = False
     return blocks
+
+
+def lines(text):
+    out = [l.rstrip() for l in text.split('\n')]
+    while out and not out[-1]:
+        out.pop()
+    while out and not out[0]:
+        out.pop(0)
+    return out
 
 
 def run(text, screen=None):
@@ -101,26 +139,38 @@ def main():
     for path in sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md'))):
         name = os.path.basename(path)[:-3]
         blocks = parse(path)
-        runnable = [b for b in blocks if 'norun' not in b[1]]
-        out = run(''.join(b[0] for b in runnable))
+        runnable = [b for b in blocks if b.run]
+        out = run(''.join(f'print "@@block.{i}\n' + b.session()
+                          for i, b in enumerate(runnable)))
+        problems = []
         if '@@error' in out:
+            ls = out.splitlines()
+            for i, l in enumerate(ls):
+                if '@@error' in l:
+                    problems.append('error:\n      ' + '\n      '.join(ls[max(0, i - 3):i]))
+        parts = re.split(r'^@@block\.(\d+)\n', out, flags=re.M)
+        got = {int(parts[k]): parts[k + 1] for k in range(1, len(parts) - 1, 2)}
+        for i, b in enumerate(runnable):
+            if b.expect is not None and lines(got.get(i, '')) != lines(b.expect):
+                problems.append('output of\n      ' + '\n      '.join(lines(b.text))
+                                + '\n    was\n      ' + '\n      '.join(lines(got.get(i, '')))
+                                + '\n    the guide says\n      ' + '\n      '.join(lines(b.expect)))
+        if problems:
             failed = True
             print(f'FAIL  {name}')
-            lines = out.splitlines()
-            for i, l in enumerate(lines):
-                if '@@error' in l:
-                    print('      ' + '\n      '.join(lines[max(0, i - 3):i]))
+            for pr in problems:
+                print('    ' + pr)
         else:
             print(f'ok    {name}')
         for i, b in enumerate(runnable):
-            for pic in b[2]:
+            for pic in b.pics:
                 with tempfile.TemporaryDirectory() as d:
                     ppm = os.path.join(d, 'screen.ppm')
-                    run(''.join(x[0] for x in runnable[:i + 1])
+                    run(''.join(x.session() for x in runnable[:i + 1])
                         + 'clearwhens tell iseq 1 32 ht\n', ppm)
                     update(os.path.join(IMG, pic + '.png'), png(ppm), write, stale)
-        procs = [b[0] for b in blocks
-                 if b[0].lstrip().lower().startswith('to ') and 'norun' not in b[1]]
+        procs = [b.text for b in blocks
+                 if b.text.lstrip().lower().startswith('to ') and b.run]
         if procs:
             text = (f'; The procedures from the guide\'s chapter {name}\n'
                     f'; (docs/guide/{name}.md; made by tools/check_guide.py)\n\n'
