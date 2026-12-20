@@ -1,0 +1,17 @@
+; The procedures from the guide's chapter 34-reduce-cascade
+; (docs/guide/34-reduce-cascade.md; made by tools/check_guide.py)
+
+to total :list
+if emptyp butfirst :list [output first :list]
+output (first :list) + total butfirst :list
+end
+
+to bigger :a :b
+if :a > :b [output :a]
+output :b
+end
+
+to grow :len
+forward :len right 89
+output :len * 1.1
+end

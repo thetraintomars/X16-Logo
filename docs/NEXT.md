@@ -15,9 +15,17 @@ need, and two code milestones: **advanced file access before part 4**
 (OPENUPDATE, READPOS, SETREADPOS, WRITEPOS, SETWRITEPOS, binary-safe
 reading) and **the sound engine before part 6** (several voices, a
 background tracker, ZSM playback, portable split for SID or MOD ports;
-design with Tim first). Parts 1-3 written (chapters 1-28, 2026-12-20);
+design with Tim first). Parts 1-4 written (chapters 1-38, 2026-12-20);
 Tim is reviewing part 2. The advanced file access milestone is done
-(below); next in the plan: part 4.
+(below); next in the plan: part 5 (advanced graphics), which needs the
+host build to save 640x480 pictures first.
+
+*READLIST and open parentheses (fixed 2026-12-20, found writing chapter
+38):* a line with an unclosed `(` made READLIST carry on reading the
+next lines into the same list (`2 + (3` swallowed everything after
+it). Only `[`, `{` and `~` carry a READLIST line on now, as in
+UCBLogo; typed instructions still continue over an open `(`.
+read_instruction takes a `data` flag (repl.c). Test in compat.lg.
 
 **File positions (2026-12-20): the milestone before part 4.**
 OPENUPDATE READPOS SETREADPOS WRITEPOS SETWRITEPOS (prims/streams.c;

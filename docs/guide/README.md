@@ -68,6 +68,28 @@ programs fast enough.
 28. [Is it fast enough?](28-speed.md): TIMEIT, and choosing the faster
     way
 
+## Part 4: Advanced programming
+
+29. [Loops of every kind](29-loops.md): REPEAT, WHILE, UNTIL, FOR,
+    FOREACH and FOREVER, and which to choose
+30. [More ways to choose](30-choosing-more.md): CASE and COND in depth,
+    RUN, RUNRESULT, and TAG and GOTO
+31. [Project: a unit converter](31-converter.md): a menu program built
+    in small pieces
+32. [Procedures as data](32-procedures-as-data.md): APPLY, INVOKE and
+    templates
+33. [MAP, FILTER and FIND](33-map-filter.md): the patterns from chapter
+    16, built in
+34. [REDUCE and CASCADE](34-reduce-cascade.md): boiling a list down,
+    and doing a job again and again
+35. [Writing your own](35-writing-your-own.md): procedures that take
+    procedures, and procedures that make them
+36. [Organising data](36-data.md): stacks, queues, records, trees, and
+    files you can jump around in
+37. [Making your own control words](37-macros.md): macros and backquote
+38. [Project: a calculator](38-calculator.md): reading, understanding
+    and working out a sum
+
 ## How to read this guide
 
 Lines in boxes like this are things to type at the `?` prompt. Press

@@ -1,0 +1,35 @@
+; The procedures from the guide's chapter 35-writing-your-own
+; (docs/guide/35-writing-your-own.md; made by tools/check_guide.py)
+
+to count.if :test :list
+output count filter :test :list
+end
+
+to all.p :test :list
+if emptyp :list [output "true]
+if not invoke :test first :list [output "false]
+output all.p :test butfirst :list
+end
+
+to my.map :f :list
+if emptyp :list [output []]
+output fput invoke :f first :list my.map :f butfirst :list
+end
+
+to settle :f :x
+localmake "next invoke :f :x
+if equalp :next :x [output :x]
+output settle :f :next
+end
+
+to apply.all :jobs :x
+output map [invoke ? :x] :jobs
+end
+
+to times :n
+output (list "? "* :n)
+end
+
+to then :f :g
+output (list "invoke :g "invoke :f "?)
+end

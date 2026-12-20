@@ -1,0 +1,83 @@
+; The procedures from the guide's chapter 38-calculator
+; (docs/guide/38-calculator.md; made by tools/check_guide.py)
+
+to split :w
+localmake "out []
+localmake "num "
+foreach :w [
+  ifelse memberp ? "0123456789. [make "num word :num ?] [
+    if not emptyp :num [queue "out :num make "num "]
+    queue "out ?
+  ]
+]
+if not emptyp :num [queue "out :num]
+output :out
+end
+
+to tokens :line
+output map.se "split :line
+end
+
+to peek
+if emptyp :toks [output "end]
+output first :toks
+end
+
+to take
+localmake "t peek
+if not emptyp :toks [make "toks butfirst :toks]
+output :t
+end
+
+to expression
+localmake "left term
+while [memberp peek [+ -]] [make "left (list take :left term)]
+output :left
+end
+
+to term
+localmake "left factor
+while [memberp peek [* /]] [make "left (list take :left factor)]
+output :left
+end
+
+to factor
+localmake "t take
+if numberp :t [output :t]
+if :t = "- [output list "- factor]
+if :t = "|(| [
+  localmake "inside expression
+  if not equalp take "|)| [(throw "calc [a ( is missing its )])]
+  output :inside
+]
+(throw "calc (sentence [I didn't expect] :t))
+end
+
+to tree :line
+make "toks tokens :line
+localmake "result expression
+if not emptyp :toks [(throw "calc (sentence [I didn't expect] first :toks))]
+output :result
+end
+
+to value :t
+if numberp :t [output :t]
+if 2 = count :t [output minus value last :t]
+localmake "a value item 2 :t
+localmake "b value item 3 :t
+case first :t [
+  [[+] output :a + :b]
+  [[-] output :a - :b]
+  [[*] output :a * :b]
+  [[/] output :a / :b]
+]
+end
+
+to calculator
+print [Type a sum, or quit.]
+forever [
+  localmake "line readlist
+  if equalp :line [quit] [stop]
+  if not emptyp :line [print catch "calc [value tree :line]]
+]
+end

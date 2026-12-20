@@ -1,0 +1,57 @@
+; The procedures from the guide's chapter 36-data
+; (docs/guide/36-data.md; made by tools/check_guide.py)
+
+to play.all :name
+if emptyp thing :name [stop]
+tone dequeue :name 10
+play.all :name
+end
+
+to tree.add :n :tree
+if emptyp :tree [output (list :n [] [])]
+if :n < first :tree [output (list first :tree tree.add :n item 2 :tree item 3 :tree)]
+output (list first :tree item 2 :tree tree.add :n item 3 :tree)
+end
+
+to tree.from :list
+localmake "tree []
+foreach :list [make "tree tree.add ? :tree]
+output :tree
+end
+
+to tree.list :tree
+if emptyp :tree [output []]
+output (sentence tree.list item 2 :tree first :tree tree.list item 3 :tree)
+end
+
+to pad :word :size
+if (count :word) >= :size [output :word]
+output pad word :word ". :size
+end
+
+to save.scores :file :records
+openwrite :file
+setwrite :file
+foreach :records [type pad first ? 9 type last ?]
+setwrite []
+close :file
+end
+
+to record :file :n
+openread :file
+setread :file
+setreadpos (:n - 1) * 11
+localmake "r readchars 11
+setread []
+close :file
+output :r
+end
+
+to new.score :file :n :score
+openupdate :file
+setwrite :file
+setwritepos (:n - 1) * 11 + 9
+type :score
+setwrite []
+close :file
+end

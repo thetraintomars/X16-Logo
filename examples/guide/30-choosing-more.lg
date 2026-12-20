@@ -1,0 +1,47 @@
+; The procedures from the guide's chapter 30-choosing-more
+; (docs/guide/30-choosing-more.md; made by tools/check_guide.py)
+
+to describe :animal
+case :animal [
+  [[cat dog hamster] print [a pet] print [it lives in a house]]
+  [[lion tiger] print [a big cat] stop]
+  [else print [I don't know that one]]
+]
+print [Thank you!]
+end
+
+to rps.winner :a :b
+output cond [
+  [[:a = :b] "draw]
+  [[(or (and :a = "rock :b = "scissors) (and :a = "paper :b = "rock) (and :a = "scissors :b = "paper))] "first]
+  [else "second]
+]
+end
+
+to beats :a
+output case :a [[[rock] "scissors] [[paper] "rock] [[scissors] "paper]]
+end
+
+to winner :a :b
+if :a = :b [output "draw]
+if :b = beats :a [output "first]
+output "second
+end
+
+to safe.ratio :a :b
+if and [:b <> 0] [:a / :b > 1] [output "bigger]
+output "not.bigger
+end
+
+to try :instr
+localmake "r runresult :instr
+ifelse emptyp :r [print [(no answer)]] [(print [answer:] first :r)]
+end
+
+to countdown :n
+tag "again
+print :n
+make "n :n - 1
+if :n > 0 [goto "again]
+print [Lift off!]
+end

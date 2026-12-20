@@ -69,7 +69,7 @@ theory (that's part 4).
    that freezes; each found and fixed with the tools above.
 8. Is it fast enough? TIMEIT, and comparing two ways of doing a thing.
 
-## Part 4: Advanced programming
+## Part 4: Advanced programming (written, first draft: chapters 29-38)
 
 **Control flow in depth:** WHILE, UNTIL, DO.WHILE, DO.UNTIL, FOR,
 FOREACH; CASE and COND in full (several matches per clause, ELSE,

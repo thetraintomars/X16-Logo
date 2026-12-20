@@ -1,0 +1,13 @@
+; The procedures from the guide's chapter 29-loops
+; (docs/guide/29-loops.md; made by tools/check_guide.py)
+
+to collatz :n
+make "steps 0
+while [:n > 1] [ifelse 0 = remainder :n 2 [make "n :n / 2] [make "n 3 * :n + 1] make "steps :steps + 1]
+output :steps
+end
+
+to first.big :list
+foreach :list [if ? > 100 [output ?]]
+output "none
+end

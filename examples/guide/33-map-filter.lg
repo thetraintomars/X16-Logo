@@ -1,0 +1,32 @@
+; The procedures from the guide's chapter 33-map-filter
+; (docs/guide/33-map-filter.md; made by tools/check_guide.py)
+
+to double.all :list
+if emptyp :list [output []]
+output fput 2 * first :list double.all butfirst :list
+end
+
+to evens :list
+if emptyp :list [output []]
+if 0 = remainder first :list 2 [output fput first :list evens butfirst :list]
+output evens butfirst :list
+end
+
+to vowelp :letter
+output memberp :letter "aeiou
+end
+
+to bigger :a :b
+if :a > :b [output :a]
+output :b
+end
+
+to bar :height
+repeat 2 [forward :height right 90 forward 20 right 90]
+right 90 forward 25 left 90
+end
+
+to chart :values
+localmake "biggest reduce "bigger :values
+foreach map [? * 150 / :biggest] :values [bar ?]
+end

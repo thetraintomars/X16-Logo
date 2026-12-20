@@ -1,0 +1,42 @@
+; The procedures from the guide's chapter 31-converter
+; (docs/guide/31-converter.md; made by tools/check_guide.py)
+
+to find.rule :from :to
+output find [and (first ?) = :from (item 2 ?) = :to] :rules
+end
+
+to to.2dp :x
+output (round :x * 100) / 100
+end
+
+to convert :amount :from :to
+localmake "rule find.rule :from :to
+if emptyp :rule [output []]
+output to.2dp invoke last :rule :amount
+end
+
+to convert.line :line
+if not equalp count :line 3 [print [Please type an amount and two units, like: 10 cm in] stop]
+localmake "amount first :line
+if not numberp :amount [(print :amount [isn't a number.]) stop]
+localmake "answer convert :amount item 2 :line item 3 :line
+if emptyp :answer [(print [I can't change] item 2 :line [into] item 3 :line) stop]
+(print :amount item 2 :line [=] :answer item 3 :line)
+end
+
+to show.units
+foreach :rules [(print first ? [to] item 2 ?)]
+end
+
+to converter
+print [Type an amount and two units (10 cm in),]
+print [units to see them all, or quit to stop.]
+forever [
+  localmake "line readlist
+  if not emptyp :line [case first :line [
+    [[quit] print [Goodbye!] stop]
+    [[units] show.units]
+    [else convert.line :line]
+  ]]
+]
+end

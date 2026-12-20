@@ -1,0 +1,20 @@
+; The procedures from the guide's chapter 37-macros
+; (docs/guide/37-macros.md; made by tools/check_guide.py)
+
+to unless.proc :test :instructions
+if not run :test [run :instructions]
+end
+
+to check :n
+unless.proc [:n > 0] [output "small]
+output "big
+end
+
+to check2 :n
+unless [:n > 0] [output "small]
+output "big
+end
+
+to times :n
+output `[? * ,:n]
+end
