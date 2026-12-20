@@ -1,4 +1,4 @@
 ; ED: short for EDIT.
 to ed [:ed.what []] 1
-run .edit.loop .edit :ed.what
+run lib.edloop .edit :ed.what
 end

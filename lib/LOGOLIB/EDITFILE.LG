@@ -4,5 +4,5 @@
 ; instructions run. F10, Esc or STOP leave the file as it was. (EDIT)
 ; with no input then edits the same file again. As UCBLogo's EDITFILE.
 to editfile :ed.file
-run .edit.loop (.edit :ed.file "file)
+run lib.edloop (.edit :ed.file "file)
 end

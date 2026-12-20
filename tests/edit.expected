@@ -120,5 +120,5 @@ print "efp
 end
 true
 print is a primitive  in edit
-[run .edit.loop .edit :ed.what]
+[run lib.edloop .edit :ed.what]
 [[broken efp fnd greet longone sq three]]

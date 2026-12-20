@@ -1,4 +1,4 @@
 ; EDNS: edit all the variables.
 to edns
-run .edit.loop .edit names
+run lib.edloop .edit names
 end

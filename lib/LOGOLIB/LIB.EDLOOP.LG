@@ -1,0 +1,24 @@
+; LIB.EDLOOP: the editor's round trip to Logo, for EDIT, ED, EDALL,
+; EDN, EDNS, EDPL, EDPLS, EDPS and EDITFILE.
+; F1, F7 and F8 leave the editor with the key's number: run EDIT.F1,
+; EDIT.F7 or EDIT.F8 on the text and open it again, until the editing
+; ends; output what .EDIT output then. EDIT.Fn takes the text (a list of
+; words, one per line) and the cursor's line, and outputs the new text.
+; Each is a library procedure, so it can be replaced. A mistake in it
+; shows on the editor's status line, with the text as it was.
+to lib.edloop :ed.out
+while [numberp :ed.out] [lib.edkey :ed.out make "ed.out .edit []]
+output :ed.out
+end
+
+to lib.edkey :ed.key
+localmake "ed.text .edtext
+localmake "ed.proc word "edit.f :ed.key
+localmake "ed.new []
+if not procedurep :ed.proc [(.edlines last :ed.text first :ed.text (word "F :ed.key "| is not ready yet|)) stop]
+catch "error [make "ed.new (invoke :ed.proc last :ed.text first :ed.text)]
+localmake "ed.err error
+if not emptyp :ed.err [(.edlines last :ed.text first :ed.text (word "|EDIT.F| :ed.key "|: | item 2 :ed.err)) stop]
+if not listp :ed.new [(.edlines last :ed.text first :ed.text (word "|EDIT.F| :ed.key "| didn't output a list|)) stop]
+.edlines :ed.new first :ed.text
+end

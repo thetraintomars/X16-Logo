@@ -1,4 +1,4 @@
 ; EDALL: edit everything (unburied procedures, variables, property lists).
 to edall
-run .edit.loop .edit contents
+run lib.edloop .edit contents
 end

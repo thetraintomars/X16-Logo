@@ -2,6 +2,8 @@
 to sq :n
 output :n * :n ; squares
 end
+ed "sq
+
 edit "sq
  + 1‰
 print sq 3
