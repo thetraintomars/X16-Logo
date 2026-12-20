@@ -17,7 +17,7 @@ BURYNAME name(s): bury the variables (BURY NAMELIST).
 cascade.2
 CASCADE.2 endtest template1 start1 template2 start2
 choose.file
-CHOOSE.FILE prompt: let the user pick a file; outputs its name (with its folder), or the empty word if Esc.
+CHOOSE.FILE prompt (new): let the user pick a file; outputs its name (with its folder), or the empty word if Esc.
 combine
 COMBINE thing1 thing2
 crossmap
@@ -34,6 +34,8 @@ edit
 EDIT contents (or a name, or a list of names): edit in the full-screen
 edit.f8
 EDIT.F8 lines line: F8 in the editor: choose a file (CHOOSE.FILE) and put its lines in above the cursor's line.
+edit.f9
+EDIT.F9 lines line: F9 in the editor: save the text as a file (CHOOSE.FILE: type a new name or choose one); asks before replacing a file.
 editfile
 EDITFILE "name: edit the file itself in the full-screen editor (an
 edn

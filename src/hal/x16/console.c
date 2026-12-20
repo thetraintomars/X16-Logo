@@ -493,8 +493,10 @@ LINE_EDIT static void redraw(const char *buf, uint16_t from, uint16_t len)
 
 LINE_EDIT BANKED_ENTRY int con_readline_impl(char *buf, uint16_t max)
 {
-    if (mode == SCREEN_FULL)
-        screen_set(SCREEN_SPLIT);
+    /* FULLSCREEN: the picture stays whole while the prompt waits; the
+       first key brings the text strip back (Tim; UCBLogo switches as
+       soon as it prompts) */
+    bool full = mode == SCREEN_FULL;
     ex = cx;
     ey = cy;
     uint16_t len = con_resume, pos = len;   /* a line WHEN interrupted: its text */
@@ -503,7 +505,8 @@ LINE_EDIT BANKED_ENTRY int con_readline_impl(char *buf, uint16_t max)
     bool stopped = false;
     fit_line(len);
     redraw(buf, 0, len);
-    show_cursor(pos, true);
+    if (!full)
+        show_cursor(pos, true);
     for (;;) {
         uint8_t k;
         while (!(k = cbm_k_getin())) {
@@ -520,6 +523,10 @@ LINE_EDIT BANKED_ENTRY int con_readline_impl(char *buf, uint16_t max)
                 con_resume = len;
                 return CON_EVENT;
             }
+        }
+        if (full) {
+            full = false;
+            screen_set(SCREEN_SPLIT);
         }
         show_cursor(pos, false);
         if (k == K_RETURN) {

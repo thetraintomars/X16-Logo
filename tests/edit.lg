@@ -58,7 +58,7 @@ edit "sq
 junk
 po "sq
 edit "sq
-… ; noted‰
+… ; noted‰
 po "sq
 edit "sq
  ; at end  ‰
@@ -101,6 +101,16 @@ edit "fnd
 Œzz8‰
 po "fnd
 erasefile "ins.txt
+edit "fnd
+copy.txt
+openread "copy.txt setread "copy.txt repeat 3 [print readrawline] setread [] close "copy.txt
+edit "sq
+copy.txtn
+openread "copy.txt setread "copy.txt print readrawline setread [] close "copy.txt
+edit "sq
+copy.txty
+openread "copy.txt setread "copy.txt print readrawline setread [] close "copy.txt
+erasefile "copy.txt
 to three
 print 1
 print 2

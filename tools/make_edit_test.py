@@ -9,7 +9,7 @@ import sys
 
 ESC, STOP, RET = '\x1b', '\x03', '\r'
 F1, F2, F3, F4, F5 = '\x85', '\x89', '\x86', '\x8a', '\x87'
-F6, F7, F8, F10 = '\x8b', '\x88', '\x8c', '\x15'
+F6, F7, F8, F9, F10 = '\x8b', '\x88', '\x8c', '\x10', '\x15'
 CUT, COPY, PASTE = F3, F4, F5
 UP, DOWN, LEFT, RIGHT = '\x91', '\x11', '\x9d', '\x1d'
 HOME, END, BACK, DEL = '\x13', '\x04', '\x14', '\x19'
@@ -68,7 +68,7 @@ t.append('longone\npo "longone\n')
 t.append('edit "sq\n' + keys('junk', RET, ESC))
 t.append('edit "sq\n' + keys('junk', RET, F10))
 t.append('po "sq\n')
-t.append('edit "sq\n' + keys(F1, '\x10', DOWN, END, ' ; noted', F2))   # F9: no use
+t.append('edit "sq\n' + keys(F1, '\x16', DOWN, END, ' ; noted', F2))   # F9: no use
 t.append('po "sq\n')
 # Ctrl+A and Ctrl+E: start and end of the line, as Home and End
 t.append('edit "sq\n' + keys(DOWN, CTRL_E, ' ; at end', CTRL_A, '  ', F2))
@@ -104,6 +104,16 @@ t.append('po "fnd\n')
 t.append('edit "fnd\n' + keys(F8, 'zz', ESC, DOWN, END, '8', F2))
 t.append('po "fnd\n')
 t.append('erasefile "ins.txt\n')
+# F9: EDIT.F9 saves a copy under a new name typed in CHOOSE.FILE (the
+# text and the procedure stay as they were); a name that is there
+# already asks first (N keeps the file)
+t.append('edit "fnd\n' + keys(F9, 'copy.txt', RET, F10))
+t.append('openread "copy.txt setread "copy.txt repeat 3 [print readrawline] setread [] close "copy.txt\n')
+t.append('edit "sq\n' + keys(F9, 'copy.txt', RET, 'n', F10))
+t.append('openread "copy.txt setread "copy.txt print readrawline setread [] close "copy.txt\n')
+t.append('edit "sq\n' + keys(F9, 'copy.txt', RET, 'y', F10))
+t.append('openread "copy.txt setread "copy.txt print readrawline setread [] close "copy.txt\n')
+t.append('erasefile "copy.txt\n')
 # F3 cuts the cursor's line (again at once: the next line too), F4
 # copies it and goes down, F5 pastes the lines above the cursor's line
 t.append('to three\nprint 1\nprint 2\nprint 3\nend\n')

@@ -10,7 +10,7 @@
 enum {
     ED_OP_RUN,       /* edit the text on the editor screen, p the status
                         line message (or 0): ED_QUIT, ED_SAVE, or 1, 7, 8
-                        for F1, F7, F8 (EDIT runs EDIT.Fn, edhook.c) */
+                        for F1, F7, F8, F9 (EDIT runs EDIT.Fn) */
     ED_OP_START,     /* cursor to the start (after filling) */
     ED_OP_ROOM,      /* buffer not nearly full */
     ED_OP_REWIND,    /* read from the start */

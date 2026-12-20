@@ -102,6 +102,13 @@ print "Banana35
 print "apple2
 end
 
+to fnd
+print "apple14678
+print "one
+Replace copy.txt? (Y/N) n
+to fnd
+Replace copy.txt? (Y/N) y
+to sq :n
 three defined
 2
 1

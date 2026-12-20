@@ -17,9 +17,9 @@
  *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
  *   (in numeric order, related keys together; F2 and F10 kept: Tim,
  *   2026-12-18)
- *   F1 F7 F8     help, format, load: leave the editor with the key's
- *                number; EDIT (lib/LOGOLIB/EDIT.LG) runs the Logo
- *                procedure EDIT.F1, EDIT.F7 or EDIT.F8 on the text and
+ *   F1 F7 F8 F9  help, format, load, save as: leave the editor with
+ *                the key's number; EDIT (lib/LOGOLIB/LIB.EDLOOP.LG) runs
+ *                the Logo procedure EDIT.F1, F7, F8 or F9 on the text and
  *                opens it again with the cursor on the same line
  *   F2           save: keep the changes and leave
  *   F3           cut the cursor's line into the clipboard; again at
@@ -38,7 +38,7 @@
  *   F10, Esc,    quit: throw the changes away and leave (Esc as in DOS
  *   STOP         programs; also the end of the input)
  *                Keys not there yet say so on the status line until the
- *                next key; F9 F11 F12 say they have no use yet
+ *                next key; F11 F12 say they have no use yet
  *
  * A message on the status line (a function key's, or a mistake found
  * reading the text back) goes after MSG_TICKS (3 seconds), and
@@ -92,8 +92,10 @@
 /* The status line's texts. Named arrays, not string literals: the
    compiler puts literals in resident memory whatever this file's
    section pragma says, while named constants follow it into bank 21. */
+/* F1 Help and F7 Format join the list when they are done (with F9 the
+   full list is wider than the screen: Tim, 2026-12-20) */
 static const char st_keys[] =
-    " F1 Help  F2 Save  F3 Cut  F4 Copy  F5 Paste  F6 Find  F7 Fmt  F8 Load  F10 Quit";
+    " F2 Save  F3 Cut  F4 Copy  F5 Paste  F6 Find  F8 Load  F9 Save as  F10 Quit";
 static const char st_clipfull[] = " The clipboard is full (8 KB)";
 #define FIND_MAX 40
 static const char st_noroom[] = " No room to paste";
@@ -173,7 +175,6 @@ static void draw_status(const char *msg) { draw_bar(msg ? msg : st_keys, false, 
 static const char *fkey_message(int k)
 {
     switch (k) {
-    case K_F9:
     case K_F11:
     case K_F12: return st_nouse;
     }
@@ -431,8 +432,8 @@ static uint8_t ed_run(const char *msg)
             result = ED_QUIT;
             break;
         }
-        if (k == K_F1 || k == K_F7 || k == K_F8) {   /* Logo's turn */
-            result = k == K_F1 ? 1 : k == K_F7 ? 7 : 8;
+        if (k == K_F1 || k == K_F7 || k == K_F8 || k == K_F9) {   /* Logo's turn */
+            result = k == K_F1 ? 1 : k == K_F7 ? 7 : k == K_F8 ? 8 : 9;
             req_line = 1;
             for (uint16_t p = 0; p < ed_gs; ++p)
                 req_line += ch(p) == '\n';

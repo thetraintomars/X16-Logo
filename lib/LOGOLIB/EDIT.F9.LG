@@ -1,0 +1,22 @@
+; EDIT.F9 lines line: F9 in the editor: save the text as a file (CHOOSE.FILE: type a new name or choose one); asks before replacing a file.
+; Called by the editor's round trip (LIB.EDLOOP.LG) with the text as a
+; list of lines and the cursor's line number; outputs the text unchanged.
+; F2 still saves the text as before (defining procedures, or writing the
+; EDITFILE file); F9 only writes a copy. Replace it with your own
+; EDIT.F9 to make F9 do something else.
+to edit.f9 :ed.lines :ed.line
+localmake "ed.file (choose.file [Save the text as: type a new name, or choose a file] "true)
+if emptyp :ed.file [output :ed.lines]
+if filep :ed.file [
+  type (word "|Replace | :ed.file "|? (Y/N) |)
+  localmake "ed.yes readchar
+  print :ed.yes
+  if not memberp :ed.yes [y Y] [output :ed.lines]
+]
+openwrite :ed.file
+setwrite :ed.file
+foreach :ed.lines [print ?]
+setwrite []
+close :ed.file
+output :ed.lines
+end

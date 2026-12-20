@@ -455,6 +455,14 @@ original plan's name SETSCREENMODE became SETRES (Tim's choice, with
 HIRES/LORES); UCBLogo's SETPALETTE n [r g b] (one palette entry) is a
 different thing, so ours is SETHIRESCOLORS.
 
+### FULLSCREEN at the prompt (2026-12-20)
+
+UCBLogo switches from FULLSCREEN to SPLITSCREEN whenever it prints,
+the prompt included, so FULLSCREEN typed at the prompt flips straight
+back. Ours keeps the picture whole while the prompt waits (anything
+printed meanwhile goes into the hidden strip) and brings the strip back
+at the first key typed (Tim).
+
 ### The text window and BURIED (2026-12-16)
 
 `CLEARTEXT`/`CT`, `CURSOR`, `SETCURSOR [column row]` as UCBLogo:

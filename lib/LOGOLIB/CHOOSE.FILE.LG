@@ -1,10 +1,12 @@
-; CHOOSE.FILE prompt: let the user pick a file; outputs its name (with its folder), or the empty word if Esc.
+; CHOOSE.FILE prompt (new): let the user pick a file; outputs its name (with its folder), or the empty word if Esc.
 ; The files and folders (folders end in /) are listed under the prompt.
 ; Up and Down move the marker, typing narrows the list to names that
 ; contain what was typed (Backspace takes a letter off), Return chooses
 ; (a folder opens; ../ goes back up), Esc or STOP gives up. The text
-; screen is cleared. EDIT.F8 (F8 in the editor) uses it.
-to choose.file :cf.prompt
+; screen is cleared. (CHOOSE.FILE prompt "true) also offers what was
+; typed as a new name, first in the list, when no file has that name.
+; EDIT.F8 and EDIT.F9 (F8 and F9 in the editor) use it.
+to choose.file :cf.prompt [:cf.new "false]
 localmake "cf.dir "
 localmake "cf.filter "
 localmake "cf.at 1
@@ -29,6 +31,7 @@ forever [
   if or :cf.k = 20 :cf.k = 8 [if not emptyp :cf.filter [make "cf.filter butlast :cf.filter make "cf.at 1]]
   if and :cf.k > 31 :cf.k < 127 [make "cf.filter word :cf.filter char :cf.k make "cf.at 1]
   make "cf.shown ifelse emptyp :cf.filter [:cf.all] [filter [substringp :cf.filter ?] :cf.all]
+  if and :cf.new not emptyp :cf.filter [if not memberp :cf.filter :cf.shown [make "cf.shown fput :cf.filter :cf.shown]]
   if :cf.at > count :cf.shown [make "cf.at cf.max1 count :cf.shown]
 ]
 end

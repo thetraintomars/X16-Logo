@@ -29,7 +29,12 @@ test output doesn't list the disk). Round-trip helpers are LIB.EDLOOP.LG
 (lib.edloop, lib.edkey: autoload names are at most 12 characters); an
 EDIT.Fn that isn't there is found by its "I don't know how to" error, so
 library ones autoload. Not seen on the X16 yet: the chooser's screen.
-Next: EDIT.F7 (the formatter), then F1 after the reference; or sound.
+Then F9 Save As (EDIT.F9.LG; CHOOSE.FILE's optional
+"new" input offers the typed name; asks before replacing). The key
+line leaves out F1 and F7 until they work (with F9 it was 82 columns).
+FULLSCREEN now stays while the prompt waits, until the first key
+(console.c con_readline_impl), not as UCBLogo. Next: EDIT.F7 (the
+formatter), then F1 after the reference; or sound.
 
 **The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
 Seven parts (pictures and sound; words and lists; finding and fixing
@@ -1737,6 +1742,7 @@ read the folder instead (needs directory reading in the HAL).
 - [ ] Six files open at once on a real SD card (after Step 7, with the
       editor): `repeat 6 [openwrite word "f repcount]`, write to each,
       read them back; does CMDR-DOS hold them all?
+- [ ] F9 Save As on the X16; FULLSCREEN staying until a key at the prompt (2026-12-20)
 - [ ] F8 in the editor on the X16: the file chooser's screen, arrows, typing, folders and ../ (2026-12-20)
 - [ ] F6 Find in the editor on the X16: the bar, Return/Up/Down, Esc, F6 again (2026-12-20)
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
