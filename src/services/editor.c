@@ -103,6 +103,7 @@ static const char st_find[] = " Find: ";
 static const char st_wrapped[] = "   (wrapped round)";
 static const char st_notfound[] = "   (not found)";
 static const char st_findhint[] = "Esc: back to editing ";
+static const char st_working[] = " Working, please wait...";
 static const char st_nouse[] = " That function key has no use yet";
 static const char empty[] = "";
 
@@ -437,7 +438,10 @@ static uint8_t ed_run(const char *msg)
             req_line = 1;
             for (uint16_t p = 0; p < ed_gs; ++p)
                 req_line += ch(p) == '\n';
-            break;
+            /* the editor stays up while Logo works, saying so; the
+               console comes back if Logo prints or reads a key */
+            draw_status(st_working);
+            return result;
         }
         const char *fk = fkey_message(k);
         if (fk) {   /* until the next key */

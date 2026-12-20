@@ -28,8 +28,15 @@ static uint16_t saved_hscroll, saved_vscroll;
 
 static uint32_t cell(uint8_t x, uint8_t y) { return ED_MAP + (uint32_t)y * ED_STRIDE + 2u * x; }
 
+/* the editor screen is showing (console.c brings the console back when
+   Logo prints or reads a key while F1/F7/F8/F9 left it up) */
+uint8_t ed_up;
+
 void ed_screen(bool on)
 {
+    if (on == ed_up)   /* up already (back from F7...), or down already */
+        return;
+    ed_up = on;
     VERA.control = 0;   /* DCSEL 0: video, scales */
     if (on) {
         saved_video = VERA.display.video;

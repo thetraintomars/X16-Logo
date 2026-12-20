@@ -228,6 +228,9 @@ bool test_get_impl(void);   /* prims/control.c */
 void edit_fill_impl(obj x);
 __attribute__((noinline)) void edit_fill(obj x) { FARV(BANK_WORKSPACE, edit_fill_impl(x)); }
 __attribute__((noinline)) int edit_op(uint8_t op, char *p, uint16_t n) { return FAR(BANK_FILES2, ed_op(op, p, n)); }
+#if defined(HAL_X16)
+__attribute__((noinline)) void edit_hide(void) { FARV(BANK_FILES2, ed_screen(false)); }
+#endif
 
 void turtle_outline_impl(uint16_t base, uint16_t n);
 __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)

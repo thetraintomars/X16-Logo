@@ -17,10 +17,34 @@
 
 void turtle_start(void);   /* far.c */
 
+#if defined(HAL_X16)
+#include <cbm.h>
+/* Read the drive's status once. At power-on it holds a message (73,
+   CMDR-DOS ...) that the first DOS command could read as an error:
+   loading LOGO.PRG from the SD card reads it, starting from the
+   cartridge doesn't. A precaution (2026-12-20): the FILES failure seen
+   on the cartridge then was an empty listing's status (x16/dir.c). */
+static void drive_status_clear(void)
+{
+    cbm_k_setnam("");
+    cbm_k_setlfs(15, 8, 15);
+    if (cbm_k_open())
+        return;
+    cbm_k_chkin(15);
+    while (!(cbm_k_readst() & 0x40) && cbm_k_chrin() != 0x0D)
+        ;
+    cbm_k_clrch();
+    cbm_k_close(15);
+}
+#endif
+
 BANKED_ENTRY void logo_setup_impl(void)
 {
     eval_init();
     words_init();
     prims_init();
     turtle_start();
+#if defined(HAL_X16)
+    drive_status_clear();
+#endif
 }

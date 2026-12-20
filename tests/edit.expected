@@ -87,7 +87,6 @@ print "apple2
 end
 
 messy defined
-Tidying the text: line 0 of 8   Tidying the text: line 8 of 8   
 to messy
   print [a b]
   repeat 2 [

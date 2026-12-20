@@ -146,6 +146,10 @@ static BANKED bool dir_next_b(char *name, uint8_t max, bool *is_dir)
 static BANKED void dir_close_b(void)
 {
     cbm_k_close(DIR_LFN);
+    /* read the status: a listing that found nothing leaves an error
+       there, which the next listing's open would take as its own (DIRS
+       in a folder without folders, then FILES, failed: 2026-12-20) */
+    (void)dos_status();
     dir_close_cd();
 }
 

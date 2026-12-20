@@ -6,32 +6,17 @@
 ; { still open from the lines above; a line starting with ] or } comes
 ; back out. Runs of spaces become one and spaces at the ends go, but
 ; text in |bars|, after a backslash, and comments after ; stay as they
-; are. While it works, the text screen counts the lines done (it can
+; are. While it works the editor says so on its bottom line (it can
 ; take a while on the X16). Replace it with your own EDIT.F7 to format
 ; another way.
 to edit.f7 :ed.lines :ed.line
 localmake "ed.in.proc "false
 localmake "ed.depth 0
-localmake "ed.done 0
-localmake "ed.total count :ed.lines
-localmake "ed.where cursor
-edit.f7.show
-localmake "ed.new map [edit.f7.line ?] :ed.lines
-edit.f7.show
-print "
-output :ed.new
-end
-
-; how far it has got, on the same row each time
-to edit.f7.show
-setcursor :ed.where
-type (word "|Tidying the text: line | :ed.done "| of | :ed.total "|   |)
+output map [edit.f7.line ?] :ed.lines
 end
 
 ; one line, with ed.in.proc and ed.depth from the lines above
 to edit.f7.line :ed.l
-make "ed.done :ed.done + 1
-if 0 = remainder :ed.done 10 [edit.f7.show]
 localmake "ed.s edit.f7.scan :ed.l
 localmake "ed.t first :ed.s
 if emptyp :ed.t [output "]

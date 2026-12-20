@@ -263,6 +263,12 @@ void con_init_x16(void)
     clear_rows(0, ROWS, ATTR_TEXT);
 }
 
+/* edscreen.c: the editor screen left up while Logo works; edit_hide
+   (far.c) brings the console back. Not through edit_op: that reaches
+   ed_run, and llvm-mos would count its locals on every print's path. */
+extern uint8_t ed_up;
+void edit_hide(void);
+
 /* ---- output ------------------------------------------------------------ */
 
 #if defined(LOGO_TEST_FILE)
@@ -282,6 +288,8 @@ void con_putc(char c)
         return;
     if (!con_more_pass(c))   /* MORE: paused, or stopped */
         return;
+    if (ed_up)   /* F7 & co. left the editor showing: the console back */
+        edit_hide();
     put_char(c);
 #if defined(LOGO_TEST_FILE)
     cbm_k_chkout(TEST_OUT);
@@ -294,6 +302,8 @@ void con_putc(char c)
 
 int con_poll(void)
 {
+    if (ed_up)
+        edit_hide();
     uint8_t c = cbm_k_getin();
     if (!c)
         return -1;

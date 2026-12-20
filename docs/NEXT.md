@@ -39,6 +39,19 @@ Then F7: EDIT.F7.LG re-indents (2 per TO body and per open [ or {, a
 leading ] or } comes back out), collapses spaces, keeps bars, comments
 and backslashed characters; one line in, one out. Slow on the X16 for
 long texts (Logo, a character at a time); speed it up only if it hurts.
+While any EDIT.Fn runs, the editor screen stays up with "Working,
+please wait..." (Tim: F7 looked like a crash); x16/edscreen.c ed_up
+marks it, and console.c con_putc/con_poll bring the console back
+through edit_hide (its own far.c wrapper: going through edit_op made
+llvm-mos count ed_run's locals on every print's path, 234 bytes).
+Cartridge fixes: F8/F9 failed there because a DIRS or FILES listing
+that finds nothing left an error status unread, and the next listing's
+open read it as its own (x16/dir.c dir_close_b now reads it; a general
+bug, hidden in the disk tests because a folder path sends CD first,
+which reads the status). setup.c also reads the drive's power-on status
+once at start-up, as a precaution for the cartridge. Note: three
+earlier cartridge runs today printed nothing and were wrongly taken as
+passes (a pipe's exit status is tail's); check for the summary line.
 
 **The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
 Seven parts (pictures and sound; words and lists; finding and fixing
