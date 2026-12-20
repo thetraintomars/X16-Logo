@@ -212,12 +212,28 @@ stereo SID, or an Amiga with MOD files). Split it so:
   formats on other machines. docs/PORTING.md gets the voice interface
   when it exists.
 
+## Milestone: the audit (after the sound engine and part 6)
+
+Tim, 2026-12-20: once the sound system is expanded and the advanced
+sound part is written, audit the code, the docs and the comments
+(stale comments, docs that no longer match the code, dead code).
+
+## Milestone: code shrinking and cartridge packaging (later)
+
+Tim, 2026-12-20: discuss ways to get the code in memory below 256 KB if
+possible, not counting the editor. This comes with planning the
+cartridge packaging. The open pull request on the GitHub repository is
+to be discussed at the same time.
+
 ## Order of work
 
-1. Part 2 (now), with the printed-output check in the tooling.
-2. Part 3.
-3. Advanced file access milestone, then part 4.
+1. Part 2, with the printed-output check in the tooling (done).
+2. Part 3 (done).
+3. Advanced file access milestone, then part 4 (done).
 4. Part 5 (with 640x480 pictures in the tooling).
 5. Sound engine design (with Tim), build; then part 6.
-6. Part 7.
-7. The reference grows alongside each part.
+6. The audit: code, docs and comments.
+7. Part 7.
+8. The reference grows alongside each part.
+9. Later: code shrinking below 256 KB (without the editor), cartridge
+   packaging and the open pull request, discussed together.
