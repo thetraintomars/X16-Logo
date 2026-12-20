@@ -93,6 +93,14 @@ edit "fnd
 Œ7‰
 po "fnd
 erase "edit.f7 erase "edit.f8
+openwrite "ins.txt setwrite "ins.txt print [print "one] print [print "two] setwrite [] close "ins.txt
+edit "fnd
+Œins.t‰
+po "fnd
+edit "fnd
+Œzz8‰
+po "fnd
+erasefile "ins.txt
 to three
 print 1
 print 2

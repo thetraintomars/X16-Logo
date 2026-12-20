@@ -15,9 +15,10 @@ to lib.edkey :ed.key
 localmake "ed.text .edtext
 localmake "ed.proc word "edit.f :ed.key
 localmake "ed.new []
-if not procedurep :ed.proc [(.edlines last :ed.text first :ed.text (word "F :ed.key "| is not ready yet|)) stop]
 catch "error [make "ed.new (invoke :ed.proc last :ed.text first :ed.text)]
 localmake "ed.err error
+; no EDIT.Fn here or in the library: not a mistake, just not there yet
+if equalp :ed.err (list 13 (word "|I don't know how to | :ed.proc) [] []) [(.edlines last :ed.text first :ed.text (word "F :ed.key "| is not ready yet|)) stop]
 if not emptyp :ed.err [(.edlines last :ed.text first :ed.text (word "|EDIT.F| :ed.key "|: | item 2 :ed.err)) stop]
 if not listp :ed.new [(.edlines last :ed.text first :ed.text (word "|EDIT.F| :ed.key "| didn't output a list|)) stop]
 .edlines :ed.new first :ed.text

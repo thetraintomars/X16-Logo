@@ -1,0 +1,74 @@
+; CHOOSE.FILE prompt: let the user pick a file; outputs its name (with its folder), or the empty word if Esc.
+; The files and folders (folders end in /) are listed under the prompt.
+; Up and Down move the marker, typing narrows the list to names that
+; contain what was typed (Backspace takes a letter off), Return chooses
+; (a folder opens; ../ goes back up), Esc or STOP gives up. The text
+; screen is cleared. EDIT.F8 (F8 in the editor) uses it.
+to choose.file :cf.prompt
+localmake "cf.dir "
+localmake "cf.filter "
+localmake "cf.at 1
+localmake "cf.top 1
+localmake "cf.all cf.list :cf.dir
+localmake "cf.shown :cf.all
+localmake "cf.k 0
+forever [
+  if not keyp [cf.draw]   ; keys typed ahead: no slow redraw in between
+  make "cf.k ascii readchar
+  if or :cf.k = 27 :cf.k = 3 [output "]
+  if :cf.k = 145 [if :cf.at > 1 [make "cf.at :cf.at - 1]]
+  if :cf.k = 17 [if :cf.at < count :cf.shown [make "cf.at :cf.at + 1]]
+  if and or :cf.k = 13 :cf.k = 10 not emptyp :cf.shown [
+    localmake "cf.item item :cf.at :cf.shown
+    if not equalp last :cf.item "/ [output word :cf.dir :cf.item]
+    make "cf.dir ifelse equalp :cf.item "../ [cf.up :cf.dir] [word :cf.dir :cf.item]
+    make "cf.all cf.list :cf.dir
+    make "cf.filter "
+    make "cf.at 1
+  ]
+  if or :cf.k = 20 :cf.k = 8 [if not emptyp :cf.filter [make "cf.filter butlast :cf.filter make "cf.at 1]]
+  if and :cf.k > 31 :cf.k < 127 [make "cf.filter word :cf.filter char :cf.k make "cf.at 1]
+  make "cf.shown ifelse emptyp :cf.filter [:cf.all] [filter [substringp :cf.filter ?] :cf.all]
+  if :cf.at > count :cf.shown [make "cf.at cf.max1 count :cf.shown]
+]
+end
+
+; the folders (ending in /, with ../ first below the top) and files of
+; folder d ("" for the top, else ending in /)
+to cf.list :d
+localmake "cf.ds map [word ? "/] ifelse emptyp :d [dirs] [(dirs word :d "*)]
+localmake "cf.fs ifelse emptyp :d [files] [(files word :d "*)]
+if not emptyp :d [make "cf.ds fput "../ :cf.ds]
+output se :cf.ds :cf.fs
+end
+
+; the folder above d: "A/B/ gives "A/, "A/ gives "
+to cf.up :d
+make "d butlast :d
+while [and not emptyp :d not equalp last :d "/] [make "d butlast :d]
+output :d
+end
+
+to cf.max1 :n
+output ifelse :n < 1 [1] [:n]
+end
+
+; the prompt, the folder and filter, and up to 22 names around the marker
+to cf.draw
+if :cf.at < :cf.top [make "cf.top :cf.at]
+if :cf.at > :cf.top + 21 [make "cf.top :cf.at - 21]
+ct
+print :cf.prompt
+print (word "|Folder: /| :cf.dir)
+print (word "|Find: | :cf.filter)
+localmake "cf.i :cf.top
+repeat 22 [
+  if :cf.i <= count :cf.shown [
+    type ifelse :cf.i = :cf.at ["|> |] ["|  |]
+    print item :cf.i :cf.shown
+  ]
+  make "cf.i :cf.i + 1
+]
+if emptyp :cf.shown [print "|  (nothing)|]
+print "|Up/Down, Return: choose  Esc: cancel|
+end

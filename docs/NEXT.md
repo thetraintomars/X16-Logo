@@ -23,8 +23,13 @@ the result back with .EDLINES (prims/edhook.c, bank 11) and reopens with
 .EDIT []. Every ED*/EDITFILE form goes through .EDIT.LOOP. The editor's
 ten far.c wrappers became one, edit_op (editor.h macros), which paid
 for the new primitives and left resident code 100 bytes smaller. Test
-build bank 7 has only 44 bytes free. Next: EDIT.F8 (the file picker),
-EDIT.F7 (the formatter), then F1 after the reference; or sound stage 1.
+build bank 7 has only 44 bytes free. Then F8: EDIT.F8.LG and CHOOSE.FILE.LG (library; the
+chooser skips redrawing while KEYP, so typing ahead is quick and the
+test output doesn't list the disk). Round-trip helpers are LIB.EDLOOP.LG
+(lib.edloop, lib.edkey: autoload names are at most 12 characters); an
+EDIT.Fn that isn't there is found by its "I don't know how to" error, so
+library ones autoload. Not seen on the X16 yet: the chooser's screen.
+Next: EDIT.F7 (the formatter), then F1 after the reference; or sound.
 
 **The guide's plan: docs/guide/PLAN.md** (agreed with Tim 2026-12-20).
 Seven parts (pictures and sound; words and lists; finding and fixing
@@ -1732,6 +1737,7 @@ read the folder instead (needs directory reading in the HAL).
 - [ ] Six files open at once on a real SD card (after Step 7, with the
       editor): `repeat 6 [openwrite word "f repcount]`, write to each,
       read them back; does CMDR-DOS hold them all?
+- [ ] F8 in the editor on the X16: the file chooser's screen, arrows, typing, folders and ../ (2026-12-20)
 - [ ] F6 Find in the editor on the X16: the bar, Return/Up/Down, Esc, F6 again (2026-12-20)
 - [ ] Library autoload from a real SD card: does `LOGOLIB/NAME.LG` open
       (tested with x16emu's host filesystem only), and how long does a

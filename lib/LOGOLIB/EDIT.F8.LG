@@ -1,0 +1,23 @@
+; EDIT.F8 lines line: F8 in the editor: choose a file (CHOOSE.FILE) and put its lines in above the cursor's line.
+; Called by the editor's round trip (LIB.EDLOOP.LG) with the text as a
+; list of lines and the cursor's line number; outputs the new text.
+; Replace it with your own EDIT.F8 to make F8 do something else.
+to edit.f8 :ed.lines :ed.line
+localmake "ed.file choose.file [Put which file in above the cursor's line?]
+if emptyp :ed.file [output :ed.lines]
+localmake "ed.before []
+localmake "ed.rest :ed.lines
+repeat :ed.line - 1 [if not emptyp :ed.rest [make "ed.before fput first :ed.rest :ed.before make "ed.rest butfirst :ed.rest]]
+output (sentence reverse :ed.before edit.f8.read :ed.file :ed.rest)
+end
+
+; the lines of file f, as typed
+to edit.f8.read :f
+localmake "ed.r []
+openread :f
+setread :f
+while [not eofp] [make "ed.r fput readrawline :ed.r]
+setread []
+close :f
+output reverse :ed.r
+end

@@ -95,6 +95,15 @@ t.append('to edit.f8 :lines :line\noutput first []\nend\n')
 t.append('edit "fnd\n' + keys(F8, DOWN, END, '7', F2))
 t.append('po "fnd\n')
 t.append('erase "edit.f7 erase "edit.f8\n')
+# F8: EDIT.F8 (library) lets you choose a file with CHOOSE.FILE (typing
+# narrows the list, Return chooses) and puts its lines in above the
+# cursor's line; Esc in the chooser changes nothing
+t.append('openwrite "ins.txt setwrite "ins.txt print [print "one] print [print "two] setwrite [] close "ins.txt\n')
+t.append('edit "fnd\n' + keys(DOWN, DOWN, F8, 'ins.t', RET, F2))
+t.append('po "fnd\n')
+t.append('edit "fnd\n' + keys(F8, 'zz', ESC, DOWN, END, '8', F2))
+t.append('po "fnd\n')
+t.append('erasefile "ins.txt\n')
 # F3 cuts the cursor's line (again at once: the next line too), F4
 # copies it and goes down, F5 pastes the lines above the cursor's line
 t.append('to three\nprint 1\nprint 2\nprint 3\nend\n')
