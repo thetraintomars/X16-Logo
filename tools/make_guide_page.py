@@ -150,7 +150,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Learning X16 Logo</title>
-<meta name="claude:search" content="A beginner's guide to programming the Commander X16 computer in Logo, first draft. Eleven chapters take the reader from typing at the prompt to turtle drawings, colour, sound and music, recursion and moving turtles, with every example shown as code to type and pictures of the results. A retro computer tutorial in the style of an 1980s home-computer manual.">
+<meta name="claude:search" content="A beginner's guide to programming the Commander X16 computer in Logo, first draft. Twenty chapters take the reader from typing at the prompt to turtle drawings, colour, sound and music, recursion, moving turtles, words and lists, quizzes and saved files, with every example shown as code to type and pictures of the results. A retro computer tutorial in the style of an 1980s home-computer manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -205,7 +205,7 @@ footer{max-width:820px;margin:0 auto;padding:0 20px 60px;color:var(--soft);font-
 <span class="draft">First draft</span>
 <h1>Learning X16 Logo</h1>
 <p>Programming the Commander X16 from the first <code>?</code> prompt to drawings, colour, music and turtles that move by themselves.</p>
-<p>Part 1: pictures and sound, in eleven chapters.</p>
+<p>Part 1: pictures and sound. Part 2: words, lists and programs that talk back.</p>
 </div>
 <div class="monitor"><img src="img/colour-tree.png" alt="A tree drawn by the turtle, brown branches ending in green twigs"><div></div></div>
 </div>
