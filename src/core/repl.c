@@ -123,7 +123,9 @@ void history_add(const char *s, uint16_t n)
     node_set_b(l, NIL);   /* forget the oldest */
 }
 
-static bool read_instruction(const char *prompt, obj *out)
+/* data (READLIST): only an open [ or { (or a ~) carries on to the next
+   line, as in UCBLogo; an open ( is just a word in the data */
+static bool read_instruction(const char *prompt, obj *out, bool data)
 {
     bool more = false;   /* continuing an instruction from the last line */
     inst_lines = 0;
@@ -205,7 +207,8 @@ static bool read_instruction(const char *prompt, obj *out)
         bool tilde = e > 0 && line[e - 1] == '~';
         if (tilde)
             line[e - 1] = ' ';
-        if (reader_parse(line, (uint16_t)n, more, out) == 0 && !tilde)
+        int8_t r = reader_parse(line, (uint16_t)n, more, out);
+        if ((r == 0 || (r == 2 && data)) && !tilde)
             return true;
         more = true;
     }
@@ -270,7 +273,7 @@ static void define_procedure(obj toks)
     for (;;) {
         obj l;
         obj before = sl.tail;   /* the source so far, without this line */
-        if (!read_instruction(BSTR("> "), &l))
+        if (!read_instruction(BSTR("> "), &l, false))
             break;   /* end of input acts as END */
         if (l != NIL && is_word(car(l)) && word_canon(car(l)) == w_end) {
             /* the END line isn't kept: PO prints its own */
@@ -331,7 +334,7 @@ static obj read_file(int8_t h, bool load, const char *name)
     loading = load;
     obj toks = NIL;
     PROTECT(toks);
-    while (read_instruction("", &toks)) {
+    while (read_instruction("", &toks, false)) {
         if (toks == NIL)
             continue;
         obj first = car(toks);
@@ -540,7 +543,7 @@ BANKED_ENTRY obj p_readlist(void)
     int8_t outer = in_file;
     if (stream_reader >= 0)
         in_file = stream_reader;   /* the REPL resets it after an error */
-    bool got = read_instruction("", &out);
+    bool got = read_instruction("", &out, true);
     in_file = outer;
     if (!got)
         return word_from_text("", 0);
@@ -708,23 +711,11 @@ obj p_prefix(void)
     return n ? intern(txt_a, n) : NIL;
 }
 
-/* a variable Logo sets at start-up, buried as UCBLogo has them */
-static void special_var(const char *name, obj v)
-{
-    PROTECT(v);
-    obj w = word_canon(intern_cstr(name));
-    PROTECT(w);
-    node_set_a(word_bind(w), v);
-    node_set_extra(w, node_extra(w) | WF_BURIED);
-    UNPROTECT(2);
-}
-
 BANKED_ENTRY void repl_run_impl(void)
 {
     interactive = con_interactive();
     logo_quit = false;
-    special_var(BSTR("logoversion"), word_from_text(BSTR("0.3"), 3));
-    special_var(BSTR("caseignoredp"), w_true);
+    start_vars();   /* LOGOVERSION, CASEIGNOREDP (startvars.c) */
     if (interactive)
         banner();
 
@@ -837,7 +828,7 @@ BANKED_ENTRY void repl_run_impl(void)
                 prompt = pprompt;
             }
         }
-        if (!read_instruction(prompt, &toks))
+        if (!read_instruction(prompt, &toks, false))
             break;
         if (toks == NIL)
             continue;

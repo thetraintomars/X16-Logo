@@ -152,6 +152,10 @@ __attribute__((noinline)) obj vararg_setup(obj proc)
     return FAR(BANK_LOOPS, vararg_setup_impl(proc));
 }
 
+/* the variables set at start-up (startvars.c) */
+void start_vars_impl(void);
+__attribute__((noinline)) void start_vars(void) { FARV(BANK_FILES2, start_vars_impl()); }
+
 /* library autoload (repl.c): the procedure for word, or NIL */
 obj autoload_impl(obj word);
 __attribute__((noinline)) obj proc_autoload(obj word)

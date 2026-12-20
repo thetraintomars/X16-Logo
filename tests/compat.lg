@@ -159,6 +159,12 @@ show readword
   two  words here
 show readlist
 
+; an open ( in a line READLIST reads doesn't carry on to the next line
+show readlist
+2 + (3
+show readlist
+(a [b
+c] d
 ; parentheses inside a list are characters until the list is run
 show [Your square (1-9)?]
 print count [(sum 1 2)]

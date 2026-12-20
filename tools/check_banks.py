@@ -24,7 +24,7 @@ ALLOWED = {"treeify_list", "macro_check", "goto_jump", "scrunch_op", "pixel_pos"
            "proc_autoload", "vararg_setup",
            "test_get", "catch_start", "unwind_to", "throw_find", "catch_error", "catch_wanted",
            "err_stopped", "snd_shutdown_x16", "check_redefine",
-           "hal_fopen", "hal_freadline", "hal_fclose", "hal_fgetc", "hal_ftell", "hal_fseek", "file_opened",
+           "hal_fopen", "hal_freadline", "hal_fclose", "hal_fgetc", "hal_ftell", "hal_fseek", "file_opened", "start_vars",
            "hal_dir_open", "hal_dir_next", "hal_dir_close", "hal_fdelete",
            "logo_setup", "err_where", "err_obj", "err_prim_name",
            "turtle_pixel", "turtle_select", "turtle_each", "turtle_resize",
