@@ -11,7 +11,7 @@
    So a file read to its end is opened again before its position is set
    or told: each file's name and mode are kept here for that.
 
-   Code bank 21 (BANK_FILES2): banks 15 and 20 had no room. */
+   Code bank 11 (BANK_SOUND; in 21 until 2026-12-20, when the editor needed 21). */
 #include <cbm.h>
 
 #include "core/bank.h"
@@ -21,9 +21,9 @@
 #define BANKED
 #define BANKED_DATA
 #else
-#define BANKED __attribute__((section(".bank21.text"), noinline))
-#define BANKED_DATA __attribute__((section(".bank21.data")))
-#pragma clang section rodata = ".bank21.rodata"
+#define BANKED __attribute__((section(".bank11.text"), noinline))
+#define BANKED_DATA __attribute__((section(".bank11.data")))
+#pragma clang section rodata = ".bank11.rodata"
 #endif
 
 #include "dos.h"
@@ -173,15 +173,15 @@ static BANKED void opened_b(int8_t h, const char *name, char mode)
 
 __attribute__((noinline)) void file_opened(int8_t h, const char *name, char mode)
 {
-    FARV(BANK_FILES2, opened_b(h, name, mode));
+    FARV(BANK_SOUND, opened_b(h, name, mode));
 }
 
 __attribute__((noinline)) bool hal_ftell(int8_t h, uint32_t *pos)
 {
-    return FAR(BANK_FILES2, tell_b(h, pos));
+    return FAR(BANK_SOUND, tell_b(h, pos));
 }
 
 __attribute__((noinline)) bool hal_fseek(int8_t h, uint32_t pos)
 {
-    return FAR(BANK_FILES2, seek_b(h, pos));
+    return FAR(BANK_SOUND, seek_b(h, pos));
 }

@@ -11,7 +11,7 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 docs/guide/PLAN.md, with the editor milestone scoped. F6 Find is done:
 the full-screen editor (editor.c, edscreen.c) moved from bank 11 to bank
 21 to make room, which leaves bank 11 (the sound bank) 5 KB free for the
-sound engine; bank 21 has only 28 bytes left (release build). The find text sits at the end
+sound engine. Then file positions (x16/filepos.c, with its .bank11.data tables) moved from 21 to 11, so the release build has bank 21 1,823 bytes free for the editor and bank 11 3,383 for sound. The find text sits at the end
 of the clipboard's bank (the clipboard is 40 bytes smaller). Find always
 ignores case for now; following CASEIGNOREDP, as the plan says, would
 need the setting passed in. Not yet seen on screen by Tim: the find bar

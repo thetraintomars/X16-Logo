@@ -39,7 +39,9 @@ SECTIONS {
         /* bank 9 also holds a little data (.bank9.data: core/unwind.c) */
         .bank9 { *(.bank9.text .bank9.text.* .bank9.rodata .bank9.rodata.* .bank9.data .bank9.data.*) }
         .bank10 { *(.bank10.text .bank10.text.* .bank10.rodata .bank10.rodata.*) }
-        .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.*) }
+        /* bank 11 also holds data written at run time (.bank11.data: the
+           names and modes files were opened with, x16/filepos.c) */
+        .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.* .bank11.data .bank11.data.*) }
         .bank12 { *(.bank12.text .bank12.text.* .bank12.rodata .bank12.rodata.*) }
         .bank13 { *(.bank13.text .bank13.text.* .bank13.rodata .bank13.rodata.*) }
         /* bank 14 also holds data written at run time (.bank14.data:

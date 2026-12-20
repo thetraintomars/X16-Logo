@@ -75,8 +75,9 @@
                            (prims/redef.c); primitives here need resident
                            wrappers (far.c), as the table can't name it */
 #define BANK_LINEEDIT BANK_EXTRA
-#define BANK_FILES2 21  /* (2026-12-20) file positions (x16/filepos.c):
-                           banks 15 and 20 were full */
+#define BANK_FILES2 21  /* (2026-12-20) the full-screen editor (editor.c,
+                           x16/edscreen.c) and the start-up variables;
+                           file positions were here, now in BANK_SOUND */
 #define CODE_BANKS 21   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
