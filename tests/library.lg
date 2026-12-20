@@ -7,6 +7,9 @@ show iseq 3 7
 show iseq 7 3
 show rseq 0 1 5
 show cseq "a "e
+; TIMEIT runs its list and reports (the host clock: 0 seconds)
+(timeit [make "tx 1] 10)
+show :tx
 show cseq "e "a
 show count se cseq "a "z cseq "A "Z
 show rseq 3 5 9

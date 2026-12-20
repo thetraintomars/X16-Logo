@@ -122,8 +122,11 @@ static uint8_t read_word(bool in_list)
     uint8_t n = 0;
     bool bars = false;   /* inside |...|: spaces, brackets and ; are letters */
     rd_barred = false;
+    /* in a list ( and ) are letters, except after a |...| part: there
+       they end the word, so [(word "|x y|)] runs with its ) (the word is
+       kept whole when run: WF_BARRED, runparse) */
     while (rp < rend && (bars || !is_delim(*rp) ||
-                         (in_list && (*rp == '(' || *rp == ')')))) {
+                         (in_list && !rd_barred && (*rp == '(' || *rp == ')')))) {
         char ch = *rp++;
         if (ch == '|') {   /* UCBLogo: |...| quotes characters; bars dropped */
             bars = !bars;

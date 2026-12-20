@@ -803,6 +803,10 @@ Fixed on the way (tests/compat.lg):
   them). The reader marks the word (WF_BARRED); as the mark is on the
   word itself, the same text built another way is also kept whole
   while the barred one exists (UCBLogo marks each occurrence).
+  In a list, a ( or ) straight after the bars ends the word
+  (2026-12-20: `[type (word "a "|x y|)]` gave "')' missing" when run,
+  which broke TIMEIT), so as data `[a "|x y|)]` has 3 members here and
+  2 in UCBLogo.
 - FOR's control list took `:n-1` as the variable n-1; it is now
   `:n - 1`, as in UCBLogo.
 

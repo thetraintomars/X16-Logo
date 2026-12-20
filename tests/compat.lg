@@ -181,3 +181,10 @@ show runparse [show "|(| "|;| :x+1]
 make "n 3
 for [i 1 :n-1] [print :i]
 for [i :n+1 1 -2] [print :i]
+; a barred word then ) in a list that is run: the ) closes the brackets
+; (TIMEIT's "| ms each|) broke when barred words were kept whole)
+to barparen
+if 1 = 1 [type (word "a "|x y|)]
+print "
+end
+barparen
