@@ -1675,6 +1675,23 @@ read the folder instead (needs directory reading in the HAL).
       (tested with x16emu's host filesystem only), and how long does a
       load take (instant in the emulator)?
 
+Guide checks (the host build that checks the guide is silent, shows no
+prompts and has no real keys or mouse; added 2026-12-20):
+- [ ] Chapter 7 (sound) by ear: the tunes (Twinkle, Twinkle; Frère
+      Jacques), the instrument numbers in its table, and which
+      instrument PLAY uses before any INSTRUMENT (the chapter always
+      sets one, as this wasn't confirmed).
+- [ ] Chapter 9's random music and chapter 11's bouncing beep (BGTONE).
+- [ ] Chapter 11: do the moving turtles (spaceship, bouncing, cat and
+      mouse) look smooth at real speed?
+- [ ] Chapter 19's examples that are shown but not run: the keyboard
+      drawing program, steering with KEYP and WHEN [key], and following
+      the mouse.
+- [ ] Chapter 25: STEP shows each line on a line of its own, then waits
+      for Return (the guide's text assumes so).
+- [ ] Chapter 26: after an error with `make "erract [pause]`, is the
+      prompt the procedure's name (`oops? `), as for PAUSE?
+
 ## Step 5 — words, lists, arrays, property lists, Logo library
 
 Already built: `FIRST BUTFIRST/BF LAST BUTLAST/BL FPUT LPUT LIST SENTENCE/SE
