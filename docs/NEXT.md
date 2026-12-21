@@ -40,8 +40,11 @@ leading ] or } comes back out), collapses spaces, keeps bars, comments
 and backslashed characters; one line in, one out. Slow on the X16 for
 long texts (Logo, a character at a time); speed it up only if it hurts.
 While any EDIT.Fn runs, the editor screen stays up with "Working,
-please wait..." (Tim: F7 looked like a crash); x16/edscreen.c ed_up
-marks it, and console.c con_putc/con_poll bring the console back
+please wait..." (Tim: F7 looked like a crash); editor.c ed_parked
+marks it (not ed_up: the editor reads its own keys through con_poll,
+so testing ed_up hid the editor at its first key, 7ef4499, and EDIT
+showed nothing; the test builds read keys from a file and can't see
+that), and console.c con_putc/con_poll bring the console back
 through edit_hide (its own far.c wrapper: going through edit_op made
 llvm-mos count ed_run's locals on every print's path, 234 bytes).
 Cartridge fixes: F8/F9 failed there because a DIRS or FILES listing

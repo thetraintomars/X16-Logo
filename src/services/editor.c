@@ -401,9 +401,14 @@ static void down_lines(uint8_t n)
 }
 
 static uint16_t req_line;   /* the cursor's line (from 1) when F1/F7/F8 left */
+/* F1/F7/F8/F9 left the editor screen up while Logo works: the X16
+   console (con_putc, con_poll) brings the console back if Logo prints
+   or reads a key. Only then: the editor reads its keys there too. */
+uint8_t ed_parked;
 
 static uint8_t ed_run(const char *msg)
 {
+    ed_parked = 0;   /* back from Logo, or a new edit */
     ed_screen(true);
     top = left = 0;
     place();
@@ -441,6 +446,7 @@ static uint8_t ed_run(const char *msg)
             /* the editor stays up while Logo works, saying so; the
                console comes back if Logo prints or reads a key */
             draw_status(st_working);
+            ed_parked = 1;
             return result;
         }
         const char *fk = fkey_message(k);
