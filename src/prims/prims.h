@@ -416,6 +416,7 @@ obj p_polyend(void);
 obj p_label(void);
 obj p_play(void);
 obj p_instrument(void);
+obj p_bgplay(void);
 obj p_bye(void);
 obj p_recycle(void);
 obj p_nodes(void);

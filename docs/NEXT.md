@@ -7,6 +7,21 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-21:** BGPLAY: PLAY's notation worked out in C (sound.c
+p_bgplay) and queued as YM2151 key codes in a 128-entry ring in bank 11
+(sndbank.c fmq_*); the 60 Hz dispatcher's new fm_task (sndirq.s) plays
+it on FM channel 1, writing the chip directly (the ROM's ym_write turns
+interrupts off, so the two can't interleave). Each note is let go on its
+last tick so repeats are heard. INSTRUMENT now loads channel 1 too;
+without one BGPLAY loads patch 0. QUIET/STOP and SOUNDP cover both
+queues. Built as the first piece of the engine's FM voice layer. Watch:
+a divide in bank code pulls a runtime routine (`__udivqi3`, ~100 bytes)
+into resident RAM, and LLVM turns a subtract loop back into one; the
+octave is folded with single tests instead. Bank 11 now has 363 bytes
+free in the test build, so the sound engine starts in a new bank 22.
+Tim wants the full engine (stages 1-3) by 2026-12-24 for a Christmas
+demo.
+
 **2026-12-20 (late):** sound engine decisions and the ZSMKit check are in
 docs/guide/PLAN.md, with the editor milestone scoped. F6 Find is done:
 the full-screen editor (editor.c, edscreen.c) moved from bank 11 to bank
@@ -1715,6 +1730,10 @@ read the folder instead (needs directory reading in the HAL).
 - The build fails if C stack room drops under 1 KB (now 1,199 bytes).
 
 ## Open checks (need a person at the emulator / real X16)
+
+- [ ] BGPLAY by ear (2026-12-21): `bgplay [t120 o4 l4 c c g g a a g2]`
+      then draw something; repeated notes heard separately; INSTRUMENT
+      changes it; QUIET and STOP silence it; PLAY and BGPLAY together.
 
 - [x] The editor at the keyboard (`make run`): `edit "anything`, typing,
       arrows, Home/End, PgUp/PgDn, Backspace/Del, F2 saves, F10/Esc/STOP

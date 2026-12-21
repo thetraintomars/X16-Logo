@@ -777,8 +777,58 @@ bool snd_bg_add(uint16_t hz, uint16_t ticks)
 
 bool snd_bg_busy(void) { return bgq_head != bgq_tail || bg_busy; }
 
+/* BGPLAY's queue, the same way */
+static uint8_t fmq_kc[FM_BG_QUEUE];
+static uint16_t fmq_ticks[FM_BG_QUEUE];
+static uint8_t fmq_head, fmq_tail;
+static uint16_t fm_ticks;
+static bool fm_busy;
+
+bool fm_bg_add(uint8_t kc, uint16_t ticks)
+{
+    uint8_t next = (uint8_t)((fmq_tail + 1) % FM_BG_QUEUE);
+    if (next == fmq_head)
+        return false;
+    fmq_kc[fmq_tail] = kc;
+    fmq_ticks[fmq_tail] = ticks;
+    fmq_tail = next;
+    return true;
+}
+
+bool fm_bg_busy(void) { return fmq_head != fmq_tail || fm_busy; }
+
+void fm_bg_patch(uint8_t patch)
+{
+    if (trace_snd)
+        printf("[fmbg patch %u]\n", patch);
+}
+
+static void fm_bg_tick(void)
+{
+    if (fm_ticks && --fm_ticks)
+        return;
+    if (fmq_head != fmq_tail) {
+        if (trace_snd) {
+            if (fmq_kc[fmq_head] == FM_REST)
+                printf("[fmbg rest ticks=%u]\n", fmq_ticks[fmq_head]);
+            else
+                printf("[fmbg kc=%02X ticks=%u]\n", fmq_kc[fmq_head], fmq_ticks[fmq_head]);
+        }
+        fm_ticks = fmq_ticks[fmq_head];
+        fm_busy = true;
+        fmq_head = (uint8_t)((fmq_head + 1) % FM_BG_QUEUE);
+    } else if (fm_busy) {
+        if (trace_snd)
+            printf("[fmbg off]\n");
+        fm_busy = false;
+    }
+}
+
 void snd_quiet(void)
 {
+    fmq_head = fmq_tail;
+    fm_ticks = 0;
+    fm_busy = false;
     bgq_head = bgq_tail;
     bg_ticks = 0;
     bg_busy = false;
@@ -787,6 +837,7 @@ void snd_quiet(void)
 
 static void snd_bg_tick(void)
 {
+    fm_bg_tick();
     if (bg_ticks && --bg_ticks)
         return;
     if (bgq_head != bgq_tail) {

@@ -233,6 +233,22 @@ This tries a tune on each of the first 20 instruments:
 repeat 20 [print repcount - 1 instrument repcount - 1 play [l16 c e g >c]]
 ```
 
+## Music in the background
+
+`play` waits until the tune has finished. `bgplay` reads the same letters
+and numbers but hands the tune over and carries on straight away, so the
+turtle can draw while the music plays:
+
+```logo
+instrument 11
+bgplay [t100 o4 l4 c c g g a a g2 f f e e d d c2]
+repeat 36 [repeat 4 [fd 60 rt 90] rt 10]
+```
+
+`soundp` says `true` while there's music still to come, and `quiet`
+stops it, the same as for `bgtone`. Tempo, octave and length carry on
+from one `bgplay` to the next, so a long tune can be split over several.
+
 ## Things to try
 
 - Finish *Twinkle, Twinkle* with `play` and an instrument you like.
@@ -242,3 +258,5 @@ repeat 20 [print repcount - 1 instrument repcount - 1 play [l16 c e g >c]]
 - Draw a picture that plays a note each time a part of it is finished.
 - Make a doorbell: two notes, high then low, on the vibraphone.
 - Use `bgtone` to play a tune while a spiral is drawn.
+- Play *Frère Jacques* with `bgplay` while the turtle draws a row of
+  houses.

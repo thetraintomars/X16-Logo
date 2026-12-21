@@ -294,6 +294,10 @@ commit 2025-12-15): it fits.
   the exact registers each call uses and its full zero-page use. Do
   that at the start of stage 3.
 
+BGPLAY (2026-12-21) is in: PLAY's notation queued for FM channel 1 and
+played by fm_task in the 60 Hz dispatcher; its key-code table, queue and
+note on/off writes are the start of stage 1's FM voice layer.
+
 Build stages: (1) voice HAL and envelopes, VOICE, ENVELOPE, NOTE, a host
 sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
 [beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with

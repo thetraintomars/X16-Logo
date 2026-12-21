@@ -23,7 +23,18 @@
  * see the X16 Programmer's Reference Guide), played by the ROM's own
  * player. Letters are made capitals for it. Up to 255 characters.
  * INSTRUMENT n loads ROM instrument n (0-162, as BASIC's FMINST) for
- * PLAY. Both are ours (UCBLogo has no FM).
+ * PLAY and BGPLAY. Both are ours (UCBLogo has no FM).
+ *
+ * BGPLAY notes is PLAY in the background, as BGTONE is TONE: the notes
+ * are worked out here and queued (hal.h fm_bg_add), and the 60 Hz
+ * interrupt plays them on FM channel 1 while the program runs on. Up to
+ * 127 notes wait; when the queue is full BGPLAY waits for room. QUIET
+ * and STOP empty it, SOUNDP is TRUE while it plays. It reads the same
+ * notation as PLAY: notes A-G with + (sharp) or - (flat), a length
+ * (1 whole ... 64) and dots, R rests, O octave 0-7, < and >, L default
+ * length, T tempo (quarter notes a minute); anything else is skipped.
+ * Tempo, octave and length carry on from one BGPLAY to the next. Middle
+ * C is O4 C, as in PLAY. Without an INSTRUMENT first it uses 0 (piano).
  *
  * TONE and WAIT wait a tick at a time and check the STOP key at each, so a long
  * WAIT or TONE can be stopped; TONE turns its voice off first.
@@ -132,7 +143,12 @@ obj p_quiet(void)
     return NOVALUE;
 }
 
-obj p_soundp(void) { return truth_obj(snd_bg_busy()); }
+obj p_soundp(void) { return truth_obj(snd_bg_busy() || fm_bg_busy()); }
+
+#if defined(HAL_X16)
+__attribute__((section(".bank11.data.bgplay")))
+#endif
+static uint8_t bg_patched = 0;   /* 1 once FM channel 1 has an instrument */
 
 /* add word w's text to PLAY's string at len, in capitals; the new length */
 static uint16_t play_add(char *buf, uint16_t len, obj w)
@@ -148,7 +164,8 @@ static uint16_t play_add(char *buf, uint16_t len, obj w)
     return len + n;
 }
 
-obj p_play(void)
+/* PLAY's and BGPLAY's input as text in fm_text, in capitals; its length */
+static uint16_t play_text(void)
 {
     char *buf = fm_text();
     uint16_t len = 0;
@@ -171,6 +188,12 @@ obj p_play(void)
     }
     if (len > FM_TEXT_MAX)
         err_bad_input(pargs[0]);
+    return len;
+}
+
+obj p_play(void)
+{
+    uint16_t len = play_text();
     if (len == 0)
         return NOVALUE;
     fm_play((uint8_t)len);
@@ -187,5 +210,114 @@ obj p_instrument(void)
     if (n < 0 || n >= FM_PATCHES)
         err_bad_input(pargs[0]);
     fm_patch_load((uint8_t)n);
+    fm_bg_patch((uint8_t)n);
+    bg_patched = 1;
+    return NOVALUE;
+}
+
+/* BGPLAY's settings, kept from one BGPLAY to the next (in this bank:
+   resident RAM is short) */
+#if defined(HAL_X16)
+#define BANKDATA __attribute__((section(".bank11.data.bgplay")))
+#else
+#define BANKDATA
+#endif
+static BANKDATA uint8_t bp_oct = 4, bp_len = 4, bp_tempo = 120;
+
+/* the number at text[*i] (digits), or -1 if there is none */
+static int16_t bp_num(const char *t, uint16_t *i, uint16_t len)
+{
+    int16_t n = -1;
+    while (*i < len && t[*i] >= '0' && t[*i] <= '9') {
+        n = (int16_t)((n < 0 ? 0 : n) * 10 + (t[*i] - '0'));
+        if (n > 999)
+            n = 999;
+        ++*i;
+    }
+    return n;
+}
+
+obj p_bgplay(void)
+{
+    /* semitones above C for A..G; YM2151 note codes for C#..B (C is
+       code 14 of the octave below) */
+    static const uint8_t semi[7] = {9, 11, 0, 2, 4, 5, 7};
+    static const uint8_t code[12] = {14, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13};
+    uint16_t len = play_text();
+    const char *t = fm_text();
+    if (!bg_patched) {
+        fm_bg_patch(0);
+        bg_patched = 1;
+    }
+    for (uint16_t i = 0; i < len;) {
+        char c = t[i++];
+        int16_t n;
+        if ((c >= 'A' && c <= 'G') || c == 'R') {
+            int16_t s = c == 'R' ? 0 : semi[c - 'A'];
+            while (i < len && (t[i] == '+' || t[i] == '-'))
+                s += t[i++] == '+' ? 1 : -1;
+            n = bp_num(t, &i, len);
+            uint8_t l = n >= 1 && n <= 64 ? (uint8_t)n : bp_len;
+            /* length in half ticks: a whole note is 4 quarters of
+               3600/tempo ticks; each dot adds half of what it adds last */
+            uint16_t half = 28800u / (uint16_t)(bp_tempo * l);   /* <= 28800 */
+            uint16_t h2 = half;
+            while (i < len && t[i] == '.') {
+                half /= 2;
+                h2 += half;   /* < 2 * 28800 */
+                ++i;
+            }
+            uint16_t ticks = (uint16_t)((h2 + 1) / 2);
+            if (ticks == 0)
+                ticks = 1;
+            uint8_t kc = FM_REST;
+            if (c != 'R') {
+                /* octave and semitone without dividing (a divide pulls a
+                   runtime routine into resident RAM): the letter's
+                   semitone plus sharps and flats, folded once each way */
+                int8_t o = (int8_t)bp_oct;
+                if (s >= 12) {
+                    s -= 12;
+                    ++o;
+                }
+                if (s < 0) {
+                    s += 12;
+                    --o;
+                }
+                if (s < 0 || s > 11)
+                    s = s < 0 ? 0 : 11;   /* a dozen sharps: give up */
+                if (o > 7) {
+                    o = 7;
+                    s = 11;
+                }
+                if (o < 0 || (o == 0 && s == 0)) {
+                    o = 0;
+                    s = 1;   /* C0 has no key code: C#0 */
+                }
+                kc = s ? (uint8_t)(o << 4 | code[s]) : (uint8_t)((o - 1) << 4 | 14);
+            }
+            while (!fm_bg_add(kc, ticks))
+                if (wait_ticks(1))   /* queue full: wait for room */
+                    err_stopped();
+        } else if (c == 'O') {
+            n = bp_num(t, &i, len);
+            if (n >= 0 && n <= 7)
+                bp_oct = (uint8_t)n;
+        } else if (c == 'L') {
+            n = bp_num(t, &i, len);
+            if (n >= 1 && n <= 64)
+                bp_len = (uint8_t)n;
+        } else if (c == 'T') {
+            n = bp_num(t, &i, len);
+            if (n >= 1 && n <= 255)
+                bp_tempo = (uint8_t)n;
+        } else if (c == '>') {
+            if (bp_oct < 7)
+                ++bp_oct;
+        } else if (c == '<') {
+            if (bp_oct > 0)
+                --bp_oct;
+        }
+    }
     return NOVALUE;
 }

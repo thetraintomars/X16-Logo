@@ -16,5 +16,13 @@ bgtone doesn't like 24412 as input
 bgtone doesn't like 65536 as input
 bgtone doesn't like 440.5 as input
 bgtone doesn't like a as input
+true
+false
+true
+false
+true
+false
+false
+bgplay doesn't like [c [d]] as input
 screen 3be0079d
-sound 0b000161
+sound 108a0163

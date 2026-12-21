@@ -384,6 +384,22 @@ void fm_play(uint8_t len);
 void fm_patch_load(uint8_t patch);
 void fm_stop(void);
 
+/* BGPLAY's queue: YM2151 key codes (octave in bits 6-4, note code in
+   3-0, as register $28) played one after another on FM_BG_CHANNEL by
+   the 60 Hz interrupt while the program runs on, each let go one tick
+   before its end so repeated notes are heard. fm_bg_add queues kc
+   (FM_REST: a rest) for ticks (>= 1) 60ths, false if the queue is
+   full; fm_bg_busy is true until the last note has ended; fm_bg_patch
+   loads a ROM instrument into the channel. snd_quiet empties this queue
+   too. X16: code bank 11. Host: played while hal_wait_ticks waits,
+   logged with LOGO_TRACE_SND. */
+#define FM_BG_CHANNEL 1
+#define FM_BG_QUEUE   128   /* entries (one is always left free) */
+#define FM_REST       0xFF
+bool fm_bg_add(uint8_t kc, uint16_t ticks);
+bool fm_bg_busy(void);
+void fm_bg_patch(uint8_t patch);
+
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);
 /* VERA firmware version, or 0.0.0 on host; returns true if FX available */

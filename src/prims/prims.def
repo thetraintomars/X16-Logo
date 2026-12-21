@@ -252,6 +252,7 @@ SND("soundp", p_soundp, 0, 0, 0)
 SND("sound?", p_soundp, 0, 0, 0)
 SND("play", p_play, 1, 1, 1)
 SND("instrument", p_instrument, 1, 1, 1)
+SND("bgplay", p_bgplay, 1, 1, 1)
 PRIM("bye", p_bye, 0, 0, 0)
 PRIM("more", p_more, 0, 0, 0)
 

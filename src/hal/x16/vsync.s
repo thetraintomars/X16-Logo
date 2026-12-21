@@ -166,4 +166,5 @@ vs_tick:
         jsr mouse_task          ; first, so a click's position is this
                                 ; frame's (it returns at once if off)
         jsr snd_task
+        jsr fm_task             ; BGPLAY (sndirq.s)
 1:      rts

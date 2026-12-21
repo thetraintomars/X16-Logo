@@ -48,6 +48,11 @@ snd_task_reset:
         stz bg_ticks
         stz bg_ticks+1
         stz bg_busy
+        stz fmq_head            ; and BGPLAY's queue
+        stz fmq_tail
+        stz fm_ticks
+        stz fm_ticks+1
+        stz fm_busy
         rts
 
 ; snd_task: one frame. Count down the note playing; when it ends, start
@@ -106,4 +111,84 @@ idle:   lda bg_busy
         stz VERA_DATA0
         jsr vera_restore
         stz bg_busy
+        rts
+
+; ---- BGPLAY: FM channel 1 ----------------------------------------------
+; The same pattern as snd_task, for the queue of YM2151 key codes in
+; sndbank.c (fmq_kc/tl/th, a ring of 128 in this bank). A note is let go
+; on its last tick, so the next one, even the same pitch, starts afresh.
+; Writes go straight to the chip: the ROM's own ym_write turns
+; interrupts off around each write, so this can't land between its
+; register and data bytes.
+
+YM_REG      = $9F40
+YM_DATA     = $9F41             ; status when read: bit 7 busy
+FM_CH       = 1                 ; hal.h FM_BG_CHANNEL
+FMQMASK     = 127               ; hal.h FM_BG_QUEUE - 1
+        .globl fm_task, fm_keyoff
+
+fm_task:
+        lda fm_ticks
+        ora fm_ticks+1
+        beq fnext               ; nothing playing: try the queue
+        lda fm_ticks            ; fm_ticks -= 1 (16-bit)
+        bne 1f
+        dec fm_ticks+1
+1:      dec fm_ticks
+        lda fm_ticks+1
+        bne fdone               ; plenty left
+        lda fm_ticks
+        beq fnext               ; ended: the next one
+        cmp #1
+        bne fdone
+        jmp fm_keyoff           ; its last tick: let go
+fnext:  ldx fmq_head
+        cpx fmq_tail
+        beq fidle               ; queue empty
+        lda fmq_tl,x            ; how long
+        sta fm_ticks
+        lda fmq_th,x
+        sta fm_ticks+1
+        lda fmq_kc,x            ; which note, kept while the entry
+        pha                     ; is handed back to C
+        inx
+        txa
+        and #FMQMASK
+        sta fmq_head
+        lda #1
+        sta fm_busy
+        jsr fm_keyoff           ; the last note off
+        pla
+        cmp #$FF                ; a rest: stay quiet
+        beq fdone
+        ldx #$28+FM_CH          ; key code
+        jsr ym_put
+        lda #0
+        ldx #$30+FM_CH          ; no fraction
+        jsr ym_put
+        lda #$78+FM_CH          ; key on, all four operators
+        ldx #$08
+        jmp ym_put
+fdone:  rts
+fidle:  lda fm_busy
+        beq fdone               ; already quiet
+        stz fm_busy
+        ; fall through: let go
+
+; fm_keyoff: let go of channel 1's note (also from C, interrupts off).
+; Uses A and X.
+fm_keyoff:
+        lda #FM_CH
+        ldx #$08
+        ; fall through
+
+; ym_put: write A to YM2151 register X, once the chip isn't busy.
+ym_put:
+1:      bit YM_DATA
+        bmi 1b
+        stx YM_REG
+        nop                     ; give the chip a moment between the two
+        nop
+        nop
+        sta YM_DATA
         rts

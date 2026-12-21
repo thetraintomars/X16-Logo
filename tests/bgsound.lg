@@ -48,3 +48,28 @@ bgtone 440 65536
 bgtone 440.5 5
 bgtone "a 5
 quiet
+; BGPLAY: PLAY's notation, worked out and queued for FM channel 1, played
+; by the same interrupt
+bgplay [t120 o4 l4 c e g]
+print soundp
+wait 100
+print soundp
+; a tune longer than its queue (127 notes): BGPLAY waits for room
+repeat 20 [bgplay [l64 c d e f g a b]]
+print soundp
+wait 300
+print soundp
+; rests count as playing; QUIET empties both queues
+bgplay "r2
+bgtone 440 600
+print soundp
+quiet
+print soundp
+; characters it doesn't use are skipped
+bgplay "xyz#!
+print soundp
+; drawing while it plays
+bgplay [l8 c d e f g a b >c<]
+repeat 36 [fd 60 bk 60 rt 10]
+quiet
+bgplay [c [d]]
