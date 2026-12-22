@@ -14,7 +14,8 @@
  *   arrows       move           Home/End   start/end of the line
  *                               (also Ctrl+A/Ctrl+E: not every keyboard
  *                               has Home and End, Tim)
- *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 4
+ *   PgUp/PgDn    a screen up/down           Tab   spaces to a multiple of 2
+ *                (the indent F7's EDIT.F7 uses: Tim, 2026-12-22)
  *   (in numeric order, related keys together; F2 and F10 kept: Tim,
  *   2026-12-18)
  *   F1 F7 F8 F9  help, format, load, save as: leave the editor with
@@ -531,7 +532,7 @@ static uint8_t ed_run(const char *msg)
             do {
                 if (ed_gs < ed_ge)
                     eb_set(ed_gs++, ' ');
-            } while ((ed_gs - line_start(ed_gs)) % 4 && ed_gs < ed_ge);
+            } while ((ed_gs - line_start(ed_gs)) % 2 && ed_gs < ed_ge);
             break;
         default:
             if (((k >= 0x20 && k < 0x7F) || k >= 0xA0) && ed_gs < ed_ge)

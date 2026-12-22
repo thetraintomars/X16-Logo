@@ -103,6 +103,20 @@ end
 edit "messy
 ˆ9‰
 po "messy
+to ops-x :a :b
+print 5+ 2
+print :a*:b-1
+print (list 5 -2 3*-1 -:a 1e-5+1 (2)-1)
+if :a<=:b [print [well-known 5+2]]
+make "x "a-b
+show (list 1~
+2)~
+print 1 ; x+y
+print 7 -
+end
+edit "ops-x
+ˆ‰
+po "ops-x
 openwrite "ins.txt setwrite "ins.txt print [print "one] print [print "two] setwrite [] close "ins.txt
 edit "fnd
 Œins.t‰

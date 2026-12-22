@@ -14,8 +14,12 @@ localmake "cf.top 1
 localmake "cf.all cf.list :cf.dir
 localmake "cf.shown :cf.all
 localmake "cf.k 0
+localmake "cf.full "true   ; the whole screen to draw, not just the marker
+localmake "cf.was 1        ; where the marker is on the screen
+localmake "cf.row0 0       ; the screen row of the first name shown
 forever [
-  if not keyp [cf.draw]   ; keys typed ahead: no slow redraw in between
+  ; keys typed ahead: no slow redraw in between
+  if not keyp [ifelse :cf.full [cf.draw] [cf.mark]]
   make "cf.k ascii readchar
   if or :cf.k = 27 :cf.k = 3 [output "]
   if :cf.k = 145 [if :cf.at > 1 [make "cf.at :cf.at - 1]]
@@ -27,13 +31,32 @@ forever [
     make "cf.all cf.list :cf.dir
     make "cf.filter "
     make "cf.at 1
+    make "cf.shown :cf.all
+    make "cf.full "true
   ]
-  if or :cf.k = 20 :cf.k = 8 [if not emptyp :cf.filter [make "cf.filter butlast :cf.filter make "cf.at 1]]
-  if and :cf.k > 31 :cf.k < 127 [make "cf.filter word :cf.filter char :cf.k make "cf.at 1]
-  make "cf.shown ifelse emptyp :cf.filter [:cf.all] [filter [substringp :cf.filter ?] :cf.all]
-  if and :cf.new not emptyp :cf.filter [if not memberp :cf.filter :cf.shown [make "cf.shown fput :cf.filter :cf.shown]]
+  if or :cf.k = 20 :cf.k = 8 [if not emptyp :cf.filter [
+    make "cf.filter butlast :cf.filter
+    make "cf.at 1
+    make "cf.shown cf.find :cf.all
+  ]]
+  if and :cf.k > 31 :cf.k < 127 [
+    ; a letter more: only names already shown can still match
+    make "cf.filter word :cf.filter char :cf.k
+    make "cf.at 1
+    make "cf.shown cf.find :cf.shown
+  ]
   if :cf.at > count :cf.shown [make "cf.at cf.max1 count :cf.shown]
 ]
+end
+
+; the names in list l that contain the filter; for a new name, the
+; filter itself first if no name is that
+to cf.find :l
+make "cf.full "true
+if emptyp :cf.filter [output :cf.all]
+localmake "cf.l filter [substringp :cf.filter ?] :l
+if and :cf.new not memberp :cf.filter :cf.l [output fput :cf.filter :cf.l]
+output :cf.l
 end
 
 ; the folders (ending in /, with ../ first below the top) and files of
@@ -64,14 +87,34 @@ ct
 print :cf.prompt
 print (word "|Folder: /| :cf.dir)
 print (word "|Find: | :cf.filter)
+make "cf.row0 last cursor
+localmake "cf.l :cf.shown
+repeat :cf.top - 1 [make "cf.l butfirst :cf.l]
 localmake "cf.i :cf.top
 repeat 22 [
-  if :cf.i <= count :cf.shown [
+  if not emptyp :cf.l [
     type ifelse :cf.i = :cf.at ["|> |] ["|  |]
-    print item :cf.i :cf.shown
+    print first :cf.l
+    make "cf.l butfirst :cf.l
   ]
   make "cf.i :cf.i + 1
 ]
 if emptyp :cf.shown [print "|  (nothing)|]
 print "|Up/Down, Return: choose  Esc: cancel|
+make "cf.was :cf.at
+make "cf.full "false
+end
+
+; Up or Down moved the marker: move it on the screen, or draw it all
+; again if the marker went past the names shown
+to cf.mark
+if or :cf.at < :cf.top :cf.at > :cf.top + 21 [cf.draw stop]
+if :cf.at = :cf.was [stop]
+localmake "cf.end cursor
+setcursor list 0 :cf.row0 + :cf.was - :cf.top
+type "|  |
+setcursor list 0 :cf.row0 + :cf.at - :cf.top
+type "|> |
+setcursor :cf.end
+make "cf.was :cf.at
 end

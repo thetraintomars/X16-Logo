@@ -7,6 +7,27 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-22 (editor items from Tim):** Tab puts spaces to a multiple
+of 2, the indent EDIT.F7 uses (editor.c). EDIT.F7 spaces operators
+outside [ ] and { } (inside, 5+2 is one word of data, in UCBLogo too),
+keeps a minus that belongs to what follows (after a space with
+something straight after it, after ( [ { or an operator, in 1e-5) or
+comes straight after ) (here `(2)-1` reads as 2 and -1, UCBLogo's as
+1: not changed, so F7 keeps either meaning), skips quoted words and TO
+lines (`to a-b` names a-b), and puts a space before a ~ at the end of
+a line. AND and OR evaluate both inputs, so tests that guard ITEM or
+LAST are nested IFs. Not faster or slower: 15.5 s for 30 lines of
+worm.lg at real speed. Found: EDIT.F7 (old and new) runs out of nodes
+on 80 lines of worm.lg, a fixed limit (also at 2 MB): to investigate.
+CHOOSE.FILE: Up/Down move just the marker (SETCURSOR, 16 ms; a whole
+redraw is 294 ms), typing narrows the names already shown, and the
+redraw walks the list with BUTFIRST instead of ITEM. Still to ask Tim:
+what "doesn't work in all graphics modes" looks like, and whether
+EDPS/EDALL are what he means by opening all procedures. Also found:
+tests/edit.lg fails on the emulator test build with "stack too deep"
+(C stack 1104 of 1344, 256 spare wanted), the same before these
+changes.
+
 **2026-12-22:** FOREACH on arrays (Tim: an extension; UCBLogo refuses
 them). loops.c turns an array input into a list of its members as
 FOREACH starts (array.c array_to_list_impl, shared with ARRAYTOLIST,

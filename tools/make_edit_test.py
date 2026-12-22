@@ -59,7 +59,7 @@ t.append('edpl "pl\n' + keys(END, '0', F2))
 t.append('show gprop "pl "k\n')
 t.append('edns\n' + keys(F2) + 'edpls\n' + keys(F2) + 'edps\n' + keys(F2))
 t.append('edall\n' + keys(PGUP, F2))
-# a long line scrolls sideways; Tab puts spaces to a multiple of 4
+# a long line scrolls sideways; Tab puts spaces to a multiple of 2
 long = 'print [' + ' '.join('w%d' % i for i in range(30)) + ']'
 t.append('edit "longone\n' + keys(DOWN, long, RET, TAB, 'print 1', RET, F2))
 t.append('longone\npo "longone\n')
@@ -101,6 +101,14 @@ t.append('erase "edit.f7 erase "edit.f8\n')
 t.append('to messy\n   print    [a   b]  \nrepeat 2 [\nprint "x\n]\nprint "|a   b| ; keep   this\nend\n')
 t.append('edit "messy\n' + keys(DOWN, DOWN, DOWN, F7, END, '9', F2))
 t.append('po "messy\n')
+# F7 spaces operators outside brackets (5+ 2 is 5 + 2), but keeps
+# minus signs that belong to what follows (5 -2, 3*-1 is 3 * -1, -:a,
+# 1e-5, after a parenthesis), data in brackets, quoted words, names on
+# TO lines and comments; a ~ at the end gets a space before it
+t.append('to ops-x :a :b\nprint 5+ 2\nprint :a*:b-1\nprint (list 5 -2 3*-1 -:a 1e-5+1 (2)-1)\n' +
+         'if :a<=:b [print [well-known 5+2]]\nmake "x "a-b\nshow (list 1~\n2)~\nprint 1 ; x+y\nprint 7 -\nend\n')
+t.append('edit "ops-x\n' + keys(F7, F2))
+t.append('po "ops-x\n')
 # F8: EDIT.F8 (library) lets you choose a file with CHOOSE.FILE (typing
 # narrows the list, Return chooses) and puts its lines in above the
 # cursor's line; Esc in the chooser changes nothing

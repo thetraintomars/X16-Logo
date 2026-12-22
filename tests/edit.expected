@@ -32,7 +32,7 @@ w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w2
 1
 to longone
 print [w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29]
-    print 1
+  print 1
 end
 
 to sq :n
@@ -95,6 +95,19 @@ to messy
   print "|a   b| ; keep   this
 end
 
+ops-x defined
+to ops-x :a :b
+  print 5 + 2
+  print :a * :b - 1
+  print (list 5 -2 3 * -1 -:a 1e-5 + 1 (2)-1)
+  if :a <= :b [print [well-known 5+2]]
+  make "x "a-b
+  show (list 1 ~
+  2) ~
+  print 1 ; x+y
+  print 7 -
+end
+
 to fnd
 print "apple1467
 print "one
@@ -153,4 +166,4 @@ end
 true
 print is a primitive  in edit
 [run lib.edloop .edit :ed.what]
-[[broken efp fnd greet longone messy sq three]]
+[[broken efp fnd greet longone messy ops-x sq three]]

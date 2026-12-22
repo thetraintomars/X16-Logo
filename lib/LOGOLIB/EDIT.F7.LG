@@ -1,4 +1,4 @@
-; EDIT.F7 lines line: F7 in the editor: tidy the text: indent procedure bodies and open brackets by 2, one space between words.
+; EDIT.F7 lines line: F7 in the editor: tidy the text: indent procedure bodies and open brackets by 2, one space between words and around operators.
 ; Called by the editor's round trip (LIB.EDLOOP.LG) with the text as a
 ; list of lines and the cursor's line number; outputs the new lines.
 ; Each line stays a line, so the cursor keeps its place. Lines between
@@ -6,7 +6,12 @@
 ; { still open from the lines above; a line starting with ] or } comes
 ; back out. Runs of spaces become one and spaces at the ends go, but
 ; text in |bars|, after a backslash, and comments after ; stay as they
-; are. While it works the editor says so on its bottom line (it can
+; are. Outside [ ] and { }, the operators + - * / = < > <= >= <> get a
+; space on each side (5+ 2 becomes 5 + 2), except a minus sign that
+; belongs to what follows it (-:x, 5 -2, 3 * -1, (-:x), 1e-5) or comes
+; straight after ), which stays as it is, and except in quoted words
+; and TO lines; inside brackets 5+2 is a word of data, so it stays. A ~
+; at the end of a line gets a space before it. While it works the editor says so on its bottom line (it can
 ; take a while on the X16). Replace it with your own EDIT.F7 to format
 ; another way.
 to edit.f7 :ed.lines :ed.line
@@ -17,11 +22,16 @@ end
 
 ; one line, with ed.in.proc and ed.depth from the lines above
 to edit.f7.line :ed.l
+localmake "ed.ops "true
 localmake "ed.s edit.f7.scan :ed.l
 localmake "ed.t first :ed.s
 if emptyp :ed.t [output "]
 localmake "ed.w lowercase edit.f7.first :ed.t
-if or equalp :ed.w "to equalp :ed.w ".macro [make "ed.in.proc "true make "ed.depth 0 output :ed.t]
+if or equalp :ed.w "to equalp :ed.w ".macro [
+  ; a TO line again without operator spaces: a name like a-b stays
+  make "ed.ops "false
+  make "ed.in.proc "true make "ed.depth 0 output first edit.f7.scan :ed.l
+]
 if equalp :ed.w "end [make "ed.in.proc "false make "ed.depth 0 output :ed.t]
 localmake "ed.n (ifelse :ed.in.proc [2] [0]) + 2 * edit.f7.max0 :ed.depth - item 3 :ed.s
 make "ed.depth edit.f7.max0 :ed.depth + item 2 :ed.s
@@ -36,6 +46,8 @@ localmake "ed.lead 0
 localmake "ed.front "true
 localmake "ed.bar "false
 localmake "ed.gap "false
+localmake "ed.q "false
+localmake "ed.cmt "false
 localmake "ed.i 1
 localmake "ed.n count :ed.l
 while [:ed.i <= :ed.n] [
@@ -45,15 +57,20 @@ while [:ed.i <= :ed.n] [
     make "ed.out word :ed.out :ed.c
     if :ed.a = 124 [make "ed.bar "false]
   ] [
-    ifelse :ed.a = 32 [make "ed.gap "true] [
+    ifelse :ed.a = 32 [make "ed.gap "true make "ed.q "false] [
+      ; an operator to space: outside brackets, not in a quoted word
+      ifelse (and :ed.ops not :ed.q memberp :ed.c "|+-*/=<>| :ed.depth + :ed.net < 1) [edit.f7.op] [
       if and :ed.gap not emptyp :ed.out [make "ed.out word :ed.out "| |]
       make "ed.gap "false
       ifelse :ed.a = 59 [
         ; a comment: the rest of the line as it is
+        make "ed.cmt "true
         while [:ed.i <= :ed.n] [make "ed.out word :ed.out item :ed.i :ed.l make "ed.i :ed.i + 1]
       ] [
         make "ed.out word :ed.out :ed.c
         if :ed.a = 124 [make "ed.bar "true]
+        if :ed.a = 34 [make "ed.q "true]
+        if memberp :ed.c "|()[]{}| [make "ed.q "false]
         if and :ed.a = 92 :ed.i < :ed.n [make "ed.i :ed.i + 1 make "ed.out word :ed.out item :ed.i :ed.l]
         if or :ed.a = 91 :ed.a = 123 [make "ed.net :ed.net + 1]
         ifelse or :ed.a = 93 :ed.a = 125 [
@@ -61,11 +78,68 @@ while [:ed.i <= :ed.n] [
           if :ed.front [make "ed.lead :ed.lead + 1]
         ] [make "ed.front "false]
       ]
+      ]
     ]
   ]
   make "ed.i :ed.i + 1
 ]
+if and not :ed.cmt not :ed.bar [
+  ; a ~ at the end: a space before it
+  if (count :ed.out) > 1 [
+    if equalp last :ed.out "~ [
+      if not memberp ascii last butlast :ed.out [32 92] [make "ed.out word butlast :ed.out "| ~|]
+    ]
+  ]
+]
 output (list :ed.out :ed.net :ed.lead)
+end
+
+; put the operator ed.c with a space on each side (<= >= <> together),
+; or a minus sign that belongs to what follows as it is
+to edit.f7.op
+localmake "ed.p ifelse emptyp :ed.out ["] [last :ed.out]
+make "ed.front "false
+if ifelse equalp :ed.c "- [edit.f7.unary] ["false] [
+  if and :ed.gap not emptyp :ed.out [make "ed.out word :ed.out "| |]
+  make "ed.gap "false
+  make "ed.out word :ed.out :ed.c
+  stop
+]
+if not emptyp :ed.out [make "ed.out word :ed.out "| |]
+make "ed.out word :ed.out :ed.c
+if :ed.i < :ed.n [
+  localmake "ed.nx item :ed.i + 1 :ed.l
+  if or and equalp :ed.c "< memberp :ed.nx "|=>| and equalp :ed.c "> equalp :ed.nx "= [
+    make "ed.out word :ed.out :ed.nx
+    make "ed.i :ed.i + 1
+  ]
+]
+make "ed.gap "true
+end
+
+; is the minus sign ed.c (after ed.p) one to leave as it is?
+to edit.f7.unary
+if emptyp :ed.out [output "true]
+if :ed.gap [
+  ; after a space: a sign if something follows straight after it
+  if :ed.i = :ed.n [output "false]
+  output not equalp item :ed.i + 1 :ed.l "| |
+]
+if memberp :ed.p "|()[{+-*/=<>| [output "true]
+if memberp :ed.p "eE [output numberp word edit.f7.tok "0]
+output "false
+end
+
+; the end of ed.out after its last space or bracket (1e of 1e-5)
+to edit.f7.tok
+localmake "ed.k "
+localmake "ed.j count :ed.out
+while [:ed.j > 0] [
+  if memberp item :ed.j :ed.out "|()[]{} | [output :ed.k]
+  make "ed.k word item :ed.j :ed.out :ed.k
+  make "ed.j :ed.j - 1
+]
+output :ed.k
 end
 
 ; the line's first word: up to the first space
