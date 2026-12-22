@@ -55,3 +55,25 @@ type :score
 setwrite []
 close :file
 end
+
+to zero.first :a
+setitem 1 :a 0
+end
+
+to drop.first :l
+make "l butfirst :l
+end
+
+to drop.first.of :name
+make :name butfirst thing :name
+end
+
+to add.one
+make "total :total + 1
+end
+
+to count.three
+localmake "total 0
+add.one add.one add.one
+print :total
+end

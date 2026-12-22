@@ -4,7 +4,8 @@ Every program keeps information somewhere. A good arrangement makes
 the program short and clear; a poor one makes every procedure fight
 it. This chapter shows five arrangements and a job each one suits:
 stacks, queues, lists of records, trees, and files you can jump around
-in.
+in. Then it explains how a procedure can change data that isn't its
+own.
 
 ## Stacks: last in, first out
 
@@ -287,6 +288,144 @@ Bob......81
 
 The score must still be two digits. A three-digit score would run into
 the next record, which is the price of fixed-size records.
+
+## Changing data from inside a procedure
+
+PUSH and QUEUE change a variable without outputting anything. How does
+a procedure change data that belongs to someone else? It depends on
+what the data is, and Logo has four answers.
+
+### An array is shared
+
+A procedure given an array gets that same array, not a copy. So
+`setitem` inside the procedure changes the array everywhere:
+
+```logo
+to zero.first :a
+setitem 1 :a 0
+end
+```
+
+```logo
+make "counts {5 6 7}
+zero.first :counts
+show :counts
+```
+
+```text
+{0 6 7}
+```
+
+Two names can share one array outside procedures too. After `make
+"copy :counts`, `copy` and `counts` are two names for one array, so a
+`setitem` on either changes both. For a real copy, make a new array
+from its items: `listtoarray arraytolist :counts`.
+
+### A list is never changed
+
+`fput`, `lput`, `butfirst` and the other list operations never change
+the list they're given. They build a new one. So this procedure
+changes nothing outside itself:
+
+```logo
+to drop.first :l
+make "l butfirst :l
+end
+```
+
+```logo
+make "pets [cat dog fish]
+drop.first :pets
+show :pets
+```
+
+```text
+[cat dog fish]
+```
+
+`make "l` changes the procedure's own box `l`. The caller's `pets`
+still holds the old list. An input is a local box (chapter 12), and
+`make` on an input never reaches the caller, even when the input is
+an array. Only `setitem` changes the array itself.
+
+To change a list, either OUTPUT the new list and let the caller
+`make` it, or use the next answer.
+
+### Pass the name, not the value
+
+This is what PUSH, QUEUE and PLAY.ALL do. The procedure is given the
+*name* of a variable, with a quote. `thing` reads the variable, and
+`make` with the name changes it:
+
+```logo
+to drop.first.of :name
+make :name butfirst thing :name
+end
+```
+
+```logo
+drop.first.of "pets
+show :pets
+```
+
+```text
+[dog fish]
+```
+
+Note `make :name`, with a colon: it makes the variable whose name is
+*in* `name`, which is `pets`.
+
+### A procedure can see its caller's boxes
+
+When Logo looks for a variable, it looks first in the procedure that's
+running, then in the procedure that called it, and so on out to the
+global variables. So a procedure can read and change a box that
+belongs to whoever called it:
+
+```logo
+to add.one
+make "total :total + 1
+end
+
+to count.three
+localmake "total 0
+add.one add.one add.one
+print :total
+end
+```
+
+```logo
+count.three
+```
+
+```text
+3
+```
+
+`add.one` has no `total` of its own, so it changes the one belonging
+to `count.three`. This is called **dynamic scope**. It's handy, but
+`add.one` can't be understood without knowing who calls it. OUTPUT,
+or passing a name, says what's changing out loud.
+
+### Coming from C or Haskell
+
+- **C:** an array works like a pointer to its first element. The
+  procedure and the caller see the same items, and assigning a new
+  array to the input doesn't reach the caller. A list is a value:
+  there's no `&` to pass one by reference, and passing the name
+  takes its place. Dynamic scope has no C equivalent. C looks a name
+  up in the code around it (where the procedure is written), and
+  Logo looks it up among the procedures running at that moment
+  (who called it).
+- **Haskell:** lists are immutable, as in Haskell, and list
+  operations share the parts they don't change. Arrays, `make` and
+  `setitem` are side effects with no IO to mark them, so any
+  procedure may have them.
+- Logo also has `.setfirst`, `.setbf` and `.setitem`, which change a
+  list in place. The dot warns that they're dangerous. Every name
+  that shares the list sees the change, and a list typed inside a
+  procedure is part of that procedure, so changing it changes the
+  procedure. Use arrays when you need something to change in place.
 
 ## Which one?
 
