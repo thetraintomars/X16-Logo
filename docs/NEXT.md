@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-22:** FOREACH on arrays (Tim: an extension; UCBLogo refuses
+them). loops.c turns an array input into a list of its members as
+FOREACH starts (array.c array_to_list_impl, shared with ARRAYTOLIST,
+through a far.c wrapper: bank 8 had no room for the loop), and `#`
+counts from the first input's origin, so `foreach :a [setitem # :a
+...]` works for arrays from 0 too (f8, free in FOREACH's frame; MAP ...
+use it to collect, and still refuse arrays). tests/loops.lg, guide 29,
+UCBLOGO.md. Found on the way: `make x16`'s SELFTEST.PRG doesn't link
+(edit_hide, ed_parked undefined), already so before this change.
+
 **2026-12-21:** BGPLAY: PLAY's notation worked out in C (sound.c
 p_bgplay) and queued as YM2151 key codes in a 128-entry ring in bank 11
 (sndbank.c fmq_*); the 60 Hz dispatcher's new fm_task (sndirq.s) plays

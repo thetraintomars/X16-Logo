@@ -155,6 +155,24 @@ HELLO
 Use FOREACH whenever you want to do something with every item of a
 list. It's shorter and clearer than counting through it with `item`.
 
+FOREACH goes through an array (chapter 20) too. There `#` is the
+item's number in the array, the one `setitem` takes, so a FOREACH can
+change every item in place:
+
+```logo
+make "prices {10 25 40}
+foreach :prices [setitem # :prices ? * 2]
+show :prices
+```
+
+```text
+{20 50 80}
+```
+
+FOREACH reads the array's items when it starts, so `?` is always the
+item as it was then, even after a `setitem` changes it. An array that
+counts from 0, like `(array 9 0)`, has a `#` that counts from 0 too.
+
 ## Leaving a loop early
 
 Inside a procedure, `output` and `stop` leave the procedure, and so

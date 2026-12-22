@@ -137,6 +137,7 @@ static __attribute__((noinline)) void turtle_first(void)
    literals for the reader */
 obj array_item_impl(obj arr, uint16_t i);
 obj list_to_array_impl(obj list, int16_t origin);
+obj array_to_list_impl(obj arr);
 __attribute__((noinline)) obj array_item(obj arr, uint16_t i)
 {
     return FAR(BANK_DATA2, array_item_impl(arr, i));
@@ -144,6 +145,10 @@ __attribute__((noinline)) obj array_item(obj arr, uint16_t i)
 __attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
 {
     return FAR(BANK_DATA2, list_to_array_impl(list, origin));
+}
+__attribute__((noinline)) obj array_to_list(obj arr)
+{
+    return FAR(BANK_DATA2, array_to_list_impl(arr));
 }
 
 obj vararg_setup_impl(obj proc);

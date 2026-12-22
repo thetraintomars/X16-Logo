@@ -612,6 +612,13 @@ for the first told turtle, as POS does. `LEAD n speed` (library,
   doesn't like 1 as input", UCBLogo's "if doesn't like 1 as input in
   filter"; `map [print ?] [1 2]` is "[print ?] didn't output to map",
   UCBLogo's "apply didn't output to combine in map1".
+- FOREACH on an array (2026-12-22): not in UCBLogo, which refuses
+  arrays ("bfs doesn't like {1 2 3} as input in foreach1"). The
+  members as FOREACH starts (a SETITEM inside it changes the array but
+  not the `?`s still to come), `?REST` a list of the rest, and `#` the
+  index SETITEM takes: it counts from the first input's origin if that
+  is an array, else from 1. MAP, FILTER and the others still refuse
+  arrays, as UCBLogo does.
 - `SORT list` and `(SORT list test)`: not in UCBLogo. The default order
   is numbers, then words (case ignored, as BEFOREP), then lists, then
   arrays; stable.

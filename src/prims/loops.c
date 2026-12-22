@@ -37,9 +37,12 @@
  *   FOREACH: f1 template, f2 data lists (a private list of lists),
  *            f3 count (#), f4 binding of #, f5 its old value, f6 n,
  *            f0 binding of ?REST (the rest of the first data list; a
- *            list of characters for a word), f7 its old value; MAP
- *            MAP.SE FILTER FIND REDUCE (hof.c): f6 also the variant,
- *            f8 what they have collected
+ *            list of characters for a word, of members for an array),
+ *            f7 its old value; FOREACH alone: f8 what # adds to the
+ *            count (the first input's origin - 1 if it's an array, so
+ *            # is the index SETITEM takes; else NIL); MAP MAP.SE
+ *            FILTER FIND REDUCE (hof.c): f6 also the variant, f8 what
+ *            they have collected
  *   SORT:    sort.c's fields (the merge's queue and runs); f1 the test
  *   IF IFELSE AND OR NOT TEST with a list as a condition: cond.c
  *   ASK, EACH (Step 8c; several turtles): f1 the told turtles before
@@ -383,6 +386,8 @@ BANKED_ENTRY uint8_t loop_step_impl(obj v)
         pargc = n;
         obj count = mkfix((int16_t)(fixval(get(F3)) + 1));
         put(F3, count);
+        if (f6 < 256)   /* FOREACH: # from the array's origin (f8) */
+            count = mkfix((int16_t)(fixval(count) + fixval(get(F8))));
         node_set_a(get(F4), count);              /* # */
         node_set_a(get(F0), car(get(F2)));       /* ?REST */
         if (f6 >= 256)   /* MAP ...: its inputs (REDUCE gives 2) */
@@ -459,6 +464,12 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
                     lb_add(&cl, word_from_text(txt_a + k, 1));
                 UNPROTECT(1);
                 d = cl.head;
+            } else if (is_array(d) && !k) {
+                /* FOREACH on an array (an extension: UCBLogo refuses
+                   arrays): its members as they are now, as a list */
+                if (i == 0)
+                    put(F8, mkfix((int16_t)(fixval(node_b(d)) - 1)));
+                d = array_to_list(d);
             } else if (!is_list(d)) {
                 err_bad_input(d);
             }
@@ -467,6 +478,8 @@ BANKED_ENTRY uint8_t loop_start_impl(uint8_t ctl)
         put(F2, lb.head);
         UNPROTECT(1);
         put(F1, pargs[n]);
+        if (!k && get(F8) == NIL)   /* FOREACH: # counts from 1 */
+            put(F8, mkfix(0));
     hash:;
         obj hash = word_bind(intern(BSTR("#"), 1));
         put(F4, hash);

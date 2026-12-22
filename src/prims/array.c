@@ -190,9 +190,10 @@ obj p_mdarray(void)
 
 obj p_listtoarray(void) { return list_to_array_impl(arg_list(0), arg_origin(1)); }
 
-obj p_arraytolist(void)
+/* an array's members as a new list (ARRAYTOLIST; FOREACH on an array,
+   loops.c, through far.c array_to_list) */
+BANKED_ENTRY obj array_to_list_impl(obj a)
 {
-    obj a = arg_array(0);
     lbuild lb;
     lb_init(&lb);
     PROTECT(lb.head);
@@ -201,6 +202,8 @@ obj p_arraytolist(void)
     UNPROTECT(1);
     return lb.head;
 }
+
+obj p_arraytolist(void) { return array_to_list_impl(arg_array(0)); }
 
 /* "{": the evaluator's copy of an array literal (see parse.c) */
 obj p_arraylit(void)

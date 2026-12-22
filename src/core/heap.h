@@ -49,6 +49,7 @@ static inline bool is_wordlike(obj o)
    far.c so the printer and reader can use them. i counts from 0. */
 obj array_item(obj arr, uint16_t i);
 obj list_to_array(obj list, int16_t origin);
+obj array_to_list(obj arr);
 
 #define car(x) node_a(x)
 #define cdr(x) node_b(x)

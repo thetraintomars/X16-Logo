@@ -128,3 +128,14 @@ for [i 1 2 0.5] [type :i type "| |] print "
 make "n 0 repeat 16390 [make "n :n + 1] print :n
 make "n 0 catch "x [forever [make "n :n + 1 if :n = 16390 [throw "x]]] print :n
 make "n 0 repeat 0 [make "n 1] print :n
+; FOREACH on an array (an extension): its members as FOREACH starts, #
+; the index SETITEM takes (the first input's origin), ?REST a list
+foreach {10 20 30} [print (list # ?)]
+make "a {1 2 3} foreach :a [setitem # :a ? * 10] show :a
+make "a (array 3 0) foreach :a [setitem # :a #] show :a
+make "a {1 2} foreach :a [if # = 1 [setitem 2 :a 99] print ?] show :a
+(foreach {1 2} [a b] [print (list # ?1 ?2)])
+(foreach [a b] (listtoarray [1 2] 0) [print (list # ?1 ?2)])
+foreach {} [print "never]
+foreach {x y z} [show ?rest]
+catch "error [show map [?] {1}] show item 2 error

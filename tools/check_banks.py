@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ALLOWED = {"treeify_list", "macro_check", "goto_jump", "scrunch_op", "pixel_pos", "p_setscrunch", "p_scrunch", "p_fulltext", "p_arity", "con_readline", "prefix_apply", "fixed_primitive", "proc_cache", "repl_run", "prim_call", "turtle_start",
-           "array_item", "list_to_array", "reader_parse", "proc_define",
+           "array_item", "list_to_array", "array_to_list", "reader_parse", "proc_define",
            "template_setup", "print_obj",
            "loop_start", "loop_step",
            "num_parse", "num_format",
