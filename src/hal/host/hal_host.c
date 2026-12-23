@@ -832,6 +832,9 @@ static void fm_bg_tick(void)
 static uint8_t v_phase[VOICES], v_peak[VOICES], v_sus[VOICES], v_last[VOICES];
 static uint8_t fv_state[FM_VOICES];   /* the FM voices (below) */
 static uint16_t fv_tk[FM_VOICES];
+/* the FM voices' attenuation: SETVOLUME's, and the carriers' now (as
+   x16/voices.c's fm_att, fm_cur: a song's note may have its own) */
+static uint8_t fm_att[FM_VOICES], fm_cur[FM_VOICES];
 static uint8_t v_pan[VOICES] = {
     0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
     0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0};
@@ -875,14 +878,15 @@ void voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack,
     t_rr[v] = release;
 }
 
-/* a note from voice v's envelope (NOTE's, and the song's: voice_event) */
-static void v_go(uint8_t v, uint16_t freq, uint16_t ticks)
+/* a note from voice v's envelope (NOTE's, and the song's: voice_event),
+   d quieter (a song's step with a volume) */
+static void v_go(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t d)
 {
+    v_peak[v] = t_peak[v] > d ? (uint8_t)(t_peak[v] - d) : 0;
+    v_sus[v] = t_sus[v] > d ? (uint8_t)(t_sus[v] - d) : 0;
     if (trace_snd)
         printf("[voice %u note freq=%u ticks=%u peak=%u sus=%u rates=%u,%u,%u]\n",
-               v + 1, freq, ticks, t_peak[v], t_sus[v], t_ar[v], t_dr[v], t_rr[v]);
-    v_peak[v] = t_peak[v];
-    v_sus[v] = t_sus[v];
+               v + 1, freq, ticks, v_peak[v], v_sus[v], t_ar[v], t_dr[v], t_rr[v]);
     v_ar[v] = t_ar[v];
     v_dr[v] = t_dr[v];
     v_rr[v] = t_rr[v];
@@ -894,7 +898,7 @@ static void v_go(uint8_t v, uint16_t freq, uint16_t ticks)
 
 void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
 {
-    v_go(v, freq, ticks);
+    v_go(v, freq, ticks, 0);
     snd_sum(v);
     snd_sum((uint8_t)freq);
     snd_sum((uint8_t)(freq >> 8));
@@ -928,19 +932,22 @@ void voices_quiet(void)
 
 /* a song's note (song.c song_tick, or MUTE ...): as x16/voiceirq.s's
    events, at once; not in the checksum, as there */
-void voice_event(uint8_t v, uint8_t lo, uint8_t hi)
+void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d)
 {
     uint8_t r = v & 0x80;
     v &= 0x7F;
     if (v >= VOICES) {
         uint8_t ch = (uint8_t)(v - VOICES);
+        if (!r)   /* as voiceirq.s: the voice's attenuation + d */
+            fm_cur[ch] = fm_att[ch] == 0x7F ? 0x7F : (uint8_t)(fm_att[ch] + d);
         if (trace_snd && (!r || fv_state[ch]))
-            printf(r ? "[voice %u fm off]\n" : "[voice %u fm kc=%02X kf=%02X]\n", v + 1, lo, hi & 0xFC);
+            printf(r ? "[voice %u fm off]\n" : "[voice %u fm kc=%02X kf=%02X atten=%u]\n", v + 1, lo,
+                   hi & 0xFC, fm_cur[ch]);
         fv_state[ch] = r ? 0 : 2;
     } else if (r) {
         voice_release(v);
     } else {
-        v_go(v, (uint16_t)(lo | hi << 8), 0);
+        v_go(v, (uint16_t)(lo | hi << 8), 0, d);
     }
 }
 
@@ -950,12 +957,21 @@ void fmv_instrument(uint8_t ch, uint8_t patch)
 {
     if (trace_snd)
         printf("[voice %u instrument %u]\n", VOICES + ch + 1, patch);
+    fm_cur[ch] = fm_att[ch];
 }
 
 void fmv_volume(uint8_t ch, uint8_t volume)
 {
+    fm_att[ch] = fm_cur[ch] = volume ? (uint8_t)(63 - volume) : 0x7F;
     if (trace_snd)
-        printf("[voice %u atten=%u]\n", VOICES + ch + 1, volume ? 63 - volume : 0x7F);
+        printf("[voice %u atten=%u]\n", VOICES + ch + 1, fm_att[ch]);
+}
+
+void fmv_levels(void) {}
+
+uint8_t fmv_level(uint8_t ch)
+{
+    return fv_state[ch] ? (uint8_t)(fm_cur[ch] >= 63 ? 0 : 63 - fm_cur[ch]) : 0;
 }
 
 void fmv_pan(uint8_t ch, uint8_t pan)
@@ -970,6 +986,7 @@ void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
         printf("[voice %u fm note=%u frac=%u ticks=%u]\n", VOICES + ch + 1, midi, frac, ticks);
     fv_tk[ch] = ticks;
     fv_state[ch] = ticks ? 1 : 2;
+    fm_cur[ch] = fm_att[ch];   /* as x16/voices.c puts it back */
     /* the YM2151's key code and fraction, as the X16's checksum reads
        them back: octave (C# to the next C) and note code */
     static const uint8_t code[12] = {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14};

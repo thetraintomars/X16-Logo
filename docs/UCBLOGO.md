@@ -917,9 +917,11 @@ C#0 to C8 (18 to 4186 Hz).
 
 Songs (also 2026-12-23): `PATTERN "name [tracks]` (a track is a voice
 and its steps, a step a quarter beat: a pitch, `-` to hold, `.` for
-silence), `PLAYSONG [names]`, `LOOPSONG [names]`, `STOPSONG`,
+silence, or `[pitch volume]` for a note with a volume of its own,
+0-63, below the voice's), `PLAYSONG [names]`, `LOOPSONG [names]`, `STOPSONG`,
 `SONGP/SONG?`, `SETTEMPO bpm`, `MUTE v`, `UNMUTE v`, `NEXTPATTERN`,
 `CURRENTPATTERN`, `BEATNUMBER` and `WHEN [beat]` play music in the
 background from the 60 Hz interrupt (code bank 23; minimum RAM 320 KB).
 A PLAYSONG or LOOPSONG while a song plays starts when the pattern
-playing ends. Each pattern's voices are let go at its end.
+playing ends. At a pattern's end the voices the next one doesn't use
+are let go; a voice it uses carries on, so a `-` holds its note across.

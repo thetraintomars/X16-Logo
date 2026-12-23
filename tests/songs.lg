@@ -33,11 +33,31 @@ quiet show songp
 ; redefining the pattern playing starts it again
 playsong [verse] wait 20 pattern "verse [[3 a4 - - -]] wait 10 show (list currentpattern beatnumber voicep 3)
 stopsong
+; a step's own volume: [pitch volume], below the voice's own (PSG
+; levels; an FM voice's is its volume while a note sounds)
+settempo 120 setenvelope 1 [0 0 63 0]
+setvolume 18 50
+pattern "loud [[1 [c4 63] [e4 40] g4 .] [18 [c3 63] [c3 20] c3 .]]
+playsong [loud]
+wait 1 show (list .voicelevel 1 .voicelevel 18)
+wait 8 show (list .voicelevel 1 .voicelevel 18)
+wait 8 show (list .voicelevel 1 .voicelevel 18)
+wait 20 show (list songp .voicelevel 18)
+setvolume 18 63
+; a - at the start of the next pattern holds the note across; a voice
+; the next pattern doesn't have is let go
+pattern "one [[1 c4 - - -] [2 e4 - - -] [17 c3 - - -]]
+pattern "two [[1 - - . .] [17 . . . .]]
+playsong [one two]
+wait 31 show (list currentpattern voicep 1 voicep 2 voicep 17)
+wait 15 show (list currentpattern voicep 1 voicep 2 voicep 17)
+wait 30 show (list songp voicep 1)
 ; mistakes
 make "bad [[pattern "x []] [pattern "x [[1]]] [pattern "x [[0 c4]]] [pattern "x [[25 c4]]]
   [pattern "x [[1 c4 d4] [2 c4]]] [pattern "x [[1 c4] [1 d4]]] [pattern "x [[1 h4]]]
   [pattern "x [[17 c0]]] [pattern "x [[1 c4] [2 c4] [3 c4] [4 c4] [5 c4] [6 c4] [7 c4] [8 c4] [9 c4]]]
   [pattern "abcdefghijklmnop [[1 c4]]] [pattern [x] [[1 c4]]] [pattern "x [1 c4]]
+  [pattern "x [[1 [c4]]]] [pattern "x [[1 [c4 64]]]] [pattern "x [[1 [- 40]]]] [pattern "x [[1 [c4 40 1]]]]
   [playsong [nothing]] [playsong []] [settempo 19] [settempo 301] [mute 0] [unmute 25]]
 foreach :bad [catch "error [run ?] show item 2 error]
 show songp

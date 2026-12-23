@@ -1,5 +1,6 @@
 ; songdemo.lg: a short tune for the sound engine's songs (2026-12-23).
-; LOAD "songdemo.lg, then DEMO. QUIET or STOP ends it.
+; LOAD "songdemo.lg, then DEMO. QUIET or STOP ends it. The hi-hat's
+; off-beats are softer ([c6 45]: a step with its own volume).
 to demo
 setinstrument 17 0        ; piano tune
 setinstrument 20 33       ; bass
@@ -8,14 +9,14 @@ setwave 1 "triangle       ; a soft PSG counter-melody
 setenvelope 1 [2 10 30 12]
 setwave 2 "noise          ; hi-hat
 setenvelope 2 [0 4 0 2]
-setvolume 2 30
+setvolume 2 40
 pattern "a [[17 c4 - e4 - g4 - e4 - f4 - a4 - g4 - e4 -]
             [20 c2 - - - - - - - f1 - - - g1 - - -]
-            [2  c6 . c6 . c6 . c6 . c6 . c6 . c6 . c6 .]]
+            [2  c6 . [c6 45] . c6 . [c6 45] . c6 . [c6 45] . c6 . [c6 45] .]]
 pattern "b [[17 e4 - d4 - c4 - d4 - e4 - - - . . . .]
             [20 a1 - - - g1 - - - c2 - - - . . . .]
             [1  . . c5 . . . b4 . . . c5 . . . . .]
-            [2  c6 . c6 . c6 . c6 . c6 . c6 . c6 . c6 .]]
+            [2  c6 . [c6 45] . c6 . [c6 45] . c6 . [c6 45] . c6 . [c6 45] .]]
 settempo 100
 loopsong [a a b]
 when [beat] [if beatnumber = 1 [setpc 1 + remainder :bars 15 make "bars :bars + 1]]

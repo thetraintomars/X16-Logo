@@ -463,7 +463,10 @@ void voices_quiet(void);   /* the FM voices' notes too */
  * until the note is let go (its instrument's release may sound on). On
  * the X16: the YM2151's channels through the ROM's audio bank
  * (x16/voicefm.s), the note's end by voiceirq.s. PLAY and BGPLAY have
- * channels of their own: FM_CHANNEL, FM_BG_CHANNEL. */
+ * channels of their own: FM_CHANNEL, FM_BG_CHANNEL. fmv_levels: before
+ * a song plays, note each instrument's own levels, so the song's notes
+ * can have volumes of their own. fmv_level: the volume the note
+ * sounding has (0-63; 0 when none), for tests. */
 #define FM_VOICES   8
 #define FM_MIDI_LO  13    /* C#0: the YM2151's lowest key code */
 #define FM_MIDI_HI  108   /* C8 */
@@ -473,6 +476,8 @@ void fmv_pan(uint8_t ch, uint8_t pan);
 void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks);
 void fmv_release(uint8_t ch);
 bool fmv_busy(uint8_t ch);
+void fmv_levels(void);
+uint8_t fmv_level(uint8_t ch);
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

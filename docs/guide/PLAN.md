@@ -320,7 +320,8 @@ board; no wavetable board ordered). Decisions:
 
 Build stages: (1) voice HAL and envelopes, VOICE, ENVELOPE, NOTE, a host
 sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
-[beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with
+[beat]; (3) ZSM, deferred until after the first public release (Tim,
+2026-12-23); (4) part 6. Free FM patch sets (MT-32, SEGA) come with
 FM, licences checked first.
 
 **Stage 2 decisions (Tim, 2026-12-23):** a pattern step is a quarter of

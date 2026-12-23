@@ -46,7 +46,7 @@ noteon 20 "e3 wait 50 show voicep 20 noteoff 20 show voicep 20
 noteon 21 "g4 quiet show voicep 21
 note 17 "c4 0 show voicep 17
 make "bad [[setinstrument 16 0] [setinstrument 17 163] [setinstrument 17 -1]
-  [setwave 17 "saw] [setpulse 17 10] [setenvelope 17 [1 2 3 4]] [.voicelevel 17]
+  [setwave 17 "saw] [setpulse 17 10] [setenvelope 17 [1 2 3 4]] [.voicelevel 25]
   [note 17 "c0 10] [note 17 "c+8 10] [note 17 17 10] [note 17 4200 10]
   [note 24 "q4 0] [setvolume 17 64] [setpan 17 "up]]
 foreach :bad [catch "error [run ?] show item 2 error]

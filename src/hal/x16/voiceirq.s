@@ -165,9 +165,15 @@ fnext:  dex
         rts
 
 ; events: start or let go of the notes in the mailbox (mb_n bytes in mb,
-; 3 a note: song.h), the song player's and song.c's, and empty it. A
+; 4 a note: song.h), the song player's and song.c's, and empty it. A
 ; PSG note takes the voice's envelope (t_*, voice_shape) as voice_start
-; does, an FM one is held until let go. Uses A and X; keeps Y.
+; does, an FM one is held until let go. The 4th byte, d, makes the note
+; quieter than the voice's volume (2026-12-23, a step's own volume): a
+; PSG note's peak and sustain are d lower (the volume register counts
+; in steps of loudness, so lower is quieter by the same at any level);
+; an FM note's carriers get d more attenuation, written here (voices.c
+; fm_*: the ROM can't be called from the interrupt), as the ROM's own
+; attenuation adds. Uses A and X; keeps Y.
 events:
         phy
         jsr vera_save
@@ -176,15 +182,27 @@ eloop:  cpy mb_n
         bcc 1f
         jmp edone
 1:      lda mb,y
-        bmi erel
+        bpl 3f
+        jmp erel
+3:
         cmp #NVOICES
         bcc 2f
         jmp efm
 2:      tax                     ; a PSG note: its envelope ...
-        lda t_peak,x
-        sta v_peak,x
-        lda t_sus,x
-        sta v_sus,x
+        lda mb+3,y
+        sta e_d
+        lda t_peak,x            ; peak - d, not below 0
+        sec
+        sbc e_d
+        bcs 1f
+        lda #0
+1:      sta v_peak,x
+        lda t_sus,x             ; sustain - d
+        sec
+        sbc e_d
+        bcs 1f
+        lda #0
+1:      sta v_sus,x
         lda t_ar_lo,x
         sta v_ar_lo,x
         lda t_ar_hi,x
@@ -227,23 +245,62 @@ eloop:  cpy mb_n
         jmp enext
 erel:   and #$7F                ; let go
         cmp #NVOICES
-        bcs efmrel
+        bcc 3f
+        jmp efmrel
+3:
         tax
         lda v_phase,x           ; sounding, not releasing yet?
-        beq enext
+        beq 3f
         cmp #4
-        bcs enext
+        bcs 3f
         lda #4
         sta v_phase,x
         stz v_tk_lo,x
         stz v_tk_hi,x
-        bra enext
+3:      jmp enext
 efm:    sec                     ; an FM note on channel A - 16
         sbc #NVOICES
         sta e_ch
         tax
         lda #2                  ; held
         sta fv_state,x
+        lda fm_att,x            ; its attenuation: the voice's + d
+        cmp #$7F                ; (silent stays silent; at most 63 + 62)
+        beq 4f
+        clc
+        adc mb+3,y
+4:      cmp fm_cur,x            ; in the chip already?
+        beq 6f
+        sta fm_cur,x
+        sta e_d
+        lda fm_car,x
+        sta e_car
+        phy
+        txa                     ; fm_base's 4 bytes, ch * 4 ...
+        asl
+        asl
+        tay
+        txa                     ; ... and the TL registers, $60 + ch, + 8 each
+        clc
+        adc #$60
+        tax
+5:      lsr e_car               ; a carrier: its own level + attenuation
+        bcc 7f
+        lda fm_base,y
+        clc
+        adc e_d
+        bpl 8f
+        lda #$7F
+8:      jsr fv_put
+7:      iny
+        txa
+        clc
+        adc #8
+        tax
+        cmp #$80
+        bcc 5b
+        ply
+6:
         lda e_ch                ; key code
         clc
         adc #$28
@@ -276,6 +333,7 @@ efmrel: sec
 enext:  iny
         iny
         iny
+        iny
         jmp eloop
 edone:  stz mb_n
         jsr vera_restore
@@ -297,3 +355,5 @@ fv_put:
 
         .section .bank22.data.voiceirq,"aw",@progbits
 e_ch:   .byte 0
+e_d:    .byte 0                 ; the note's d; for FM, then its attenuation
+e_car:  .byte 0                 ; carriers left to write

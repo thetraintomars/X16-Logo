@@ -97,8 +97,8 @@ fv_rom_release:
         jmp leave
 
 ; uint8_t fv_rom_read(uint8_t reg /*A*/): a YM2151 register as the ROM
-; last wrote it (its copy in RAM bank 0; the chip can't be read): for
-; the test checksum
+; last wrote it (its copy in RAM bank 0; the chip can't be read), with
+; no attenuation added: for fmv_levels and the test checksum
         .globl fv_rom_read
 fv_rom_read:
         tax

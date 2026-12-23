@@ -45,7 +45,7 @@ setinstrument doesn't like -1 as input
 setwave doesn't like 17 as input
 setpulse doesn't like 17 as input
 setenvelope doesn't like 17 as input
-.voicelevel doesn't like 17 as input
+.voicelevel doesn't like 25 as input
 note doesn't like c0 as input
 note doesn't like c+8 as input
 note doesn't like 17 as input

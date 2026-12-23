@@ -280,7 +280,13 @@ obj p_voicep(void)
     return truth_obj(v >= VOICES ? fmv_busy((uint8_t)(v - VOICES)) : voice_busy(v));
 }
 
-obj p_dotvoicelevel(void) { return mkfix(voice_level(arg_psg(0))); }
+/* .VOICELEVEL voice: a PSG voice's level now; an FM voice's volume, if a
+   note sounds (for tests) */
+obj p_dotvoicelevel(void)
+{
+    uint8_t v = arg_voice(0);
+    return mkfix(v < VOICES ? voice_level(v) : fmv_level((uint8_t)(v - VOICES)));
+}
 
 obj p_setinstrument(void)
 {
@@ -294,8 +300,17 @@ obj p_setinstrument(void)
 /* the songs' primitives (prims/song.c, bank 23): stubs here, as the
    primitive table can't name bank 23 */
 obj p_pattern(void) { return song_op(SOP_PATTERN); }
-obj p_playsong(void) { return song_op(SOP_PLAYSONG); }
-obj p_loopsong(void) { return song_op(SOP_LOOPSONG); }
+/* (the FM instruments' levels first, for the steps' volumes) */
+obj p_playsong(void)
+{
+    fmv_levels();
+    return song_op(SOP_PLAYSONG);
+}
+obj p_loopsong(void)
+{
+    fmv_levels();
+    return song_op(SOP_LOOPSONG);
+}
 obj p_stopsong(void) { return song_op(SOP_STOPSONG); }
 obj p_songp(void) { return song_op(SOP_SONGP); }
 obj p_settempo(void) { return song_op(SOP_SETTEMPO); }

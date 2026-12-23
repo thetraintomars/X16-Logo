@@ -2,7 +2,7 @@
 ; patterns and prims/song.c's sg_* state): counts down to each step,
 ; moves through the song's patterns, and hands each step's notes to the
 ; voices' task (voiceirq.s, bank 22, run just after this) through golden
-; RAM: mb_n bytes in mb, 3 a note (song.h). vsync.s's vs_irq calls
+; RAM: mb_n bytes in mb, 4 a note (song.h). vsync.s's vs_irq calls
 ; song_task with bank 23 mapped, interrupts off; the rules for tasks are
 ; in vsync.s. song.c's song_tick does the same on the host, step for
 ; step: keep the two alike.
@@ -16,8 +16,8 @@
 sg_on       = $04A0             ; memmap.h: 1 while a song plays
 sg_beats    = $04A1             ; its beats so far, for WHEN [beat]
 mb_n        = $04A5             ; bytes of notes in mb
-mb          = $04A6             ; [16][3]: voice (+$80: let go), lo, hi
-MB_SIZE     = 48
+mb          = $04A6             ; [16][4]: voice (+$80: let go), lo, hi, d
+MB_SIZE     = 64
 
         .section .bank23.text.songirq,"ax",@progbits
         .globl song_task, sg_load
@@ -47,13 +47,20 @@ step:   clc                     ; acc += a step's length
         cmp sg_nsteps
         beq advance
         lda sg_next             ; NEXTPATTERN, at a beat?
-        beq row
+        beq 8f
         lda sg_step
         and #3
-        bne row
+        beq advance
+8:      jmp row
 advance:
-        jsr release_all
-        stz sg_next
+        ldx sg_ntr              ; the voices playing, to let go of those
+        stx o_ntr               ; the next pattern doesn't have (a voice
+1:      dex                     ; it has holds its note on a -)
+        bmi 1f
+        lda sg_vc,x
+        sta o_vc,x
+        bra 1b
+1:      stz sg_next
         lda sg_pend             ; a song waiting?
         beq 2f
         ldx sg_pn
@@ -74,12 +81,27 @@ advance:
         bcc load
         lda sg_loop
         bne 3f
-        stz sg_on               ; the song's end
+        jsr release_all         ; the song's end
+        stz sg_on
         rts
 3:      stz sg_ent
 load:   ldx sg_ent
         lda sg_list,x
         jsr sg_load
+        stz sg_d                ; (a let go has no volume)
+        ldy o_ntr               ; let go of the old voices not in it
+4:      dey
+        bmi row
+        lda o_vc,y
+        ldx sg_ntr
+5:      dex
+        bmi 6f
+        cmp sg_vc,x
+        bne 5b
+        bra 4b                  ; in it: its first step says
+6:      ora #$80
+        jsr post
+        bra 4b
 row:    lda sg_step             ; a beat?
         and #3
         bne 1f
@@ -89,11 +111,13 @@ row:    lda sg_step             ; a beat?
 1:      lda sg_ptr_lo           ; the row's address into the loads
         sta rd_lo+1
         sta rd_hi+1
+        sta rd_d+1
         lda sg_ptr_hi
         sta rd_lo+2
         sta rd_hi+2
+        sta rd_d+2
         ldx #0                  ; track
-        ldy #0                  ; its 2 bytes in the row
+        ldy #0                  ; its 2 or 3 bytes in the row
 tloop:  cpx sg_ntr
         beq tdone
 rd_lo:  lda $FFFF,y             ; (address written above)
@@ -102,6 +126,13 @@ rd_lo:  lda $FFFF,y             ; (address written above)
 rd_hi:  lda $FFFE,y
         sta sg_hi
         iny
+        stz sg_d                ; a volume? (a pattern with any is 3 a step)
+        lda sg_w
+        beq 1f
+rd_d:   lda $FFFD,y
+        sta sg_d
+        iny
+1:      lda sg_hi
         and sg_lo               ; hold ($FF $FF): nothing to do
         cmp #$FF
         beq tnext
@@ -145,8 +176,8 @@ is_muted:
         and t_b
         rts
 
-; post: a note for the voices' task: voice byte A, then sg_lo, sg_hi
-; (dropped if the mailbox is full). Keeps X and Y.
+; post: a note for the voices' task: voice byte A, then sg_lo, sg_hi,
+; sg_d (dropped if the mailbox is full). Keeps X and Y.
 post:
         phy
         ldy mb_n
@@ -157,15 +188,18 @@ post:
         sta mb+1,y
         lda sg_hi
         sta mb+2,y
+        lda sg_d
+        sta mb+3,y
         tya
         clc
-        adc #3
+        adc #4
         sta mb_n
 1:      ply
         rts
 
 ; release_all: let go of the pattern's voices. Uses A and X.
 release_all:
+        stz sg_d
         ldx #0
 1:      cpx sg_ntr
         beq 2f
@@ -185,6 +219,8 @@ sg_load:
         sta sg_ntr
         lda pd_steps,x
         sta sg_nsteps
+        lda pd_w,x
+        sta sg_w
         clc                     ; its table's address: the store + offset
         lda pd_lo,x
         adc #<__song_store
@@ -215,7 +251,7 @@ bits:   .byte 1, 2, 4, 8, 16, 32, 64, 128
 ; The player's state, used by song.c too (see there). Here, not there,
 ; so SELFTEST.PRG (this task, without song.c) links.
         .section .bank23.data.songirq,"aw",@progbits
-        .globl pd_lo, pd_hi, pd_ntr, pd_steps
+        .globl pd_lo, pd_hi, pd_ntr, pd_steps, pd_w, sg_w, sg_d
         .globl sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc, sg_pat
         .globl sg_ent, sg_n, sg_loop, sg_list, sg_pend, sg_pn, sg_ploop
         .globl sg_plist, sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo, sg_len_hi
@@ -227,6 +263,11 @@ pd_lo:      .fill PAT_MAX, 1, 0
 pd_hi:      .fill PAT_MAX, 1, 0
 pd_ntr:     .fill PAT_MAX, 1, 0
 pd_steps:   .fill PAT_MAX, 1, 0
+pd_w:       .fill PAT_MAX, 1, 0  ; 1: its steps have volumes (3 bytes)
+sg_w:       .byte 0             ; the pattern playing's pd_w
+sg_d:       .byte 0             ; the step's volume drop (63 - volume)
+o_ntr:      .byte 0             ; the pattern before's voices (advance)
+o_vc:       .fill TRK_MAX, 1, 0
 sg_ptr_lo:  .byte 0
 sg_ptr_hi:  .byte 0
 sg_step:    .byte 0

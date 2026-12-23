@@ -9,10 +9,14 @@
  * up to 8 tracks, each a voice (1-24) and then its steps, all tracks the
  * same number of steps (1-255). A step is a pitch (a note name such as
  * c4 or f+3, or Hz), - to hold the note going, or . to let it go and be
- * silent. A step is a quarter of a beat. The voices play as for NOTE:
- * the PSG's with their wave and envelope, FM ones their instrument.
+ * silent; or a list of a pitch and its volume, 0-63, for a note louder
+ * or softer than the rest (2026-12-23): [c4 63] is the voice's own
+ * volume (SETVOLUME's), [c4 40] 23 steps quieter. A step is a quarter
+ * of a beat. The voices play as for NOTE: the PSG's with their wave and
+ * envelope, FM ones their instrument.
  *
  *   pattern "verse [[17 c4 - e4 - g4 - e4 -] [20 c2 - - - g1 - - -]]
+ *   pattern "drums [[1 [c2 63] . [c2 30] . [c2 45] . [c2 30] .]]
  *
  * PLAYSONG [names] plays the patterns in order in the background, once;
  * LOOPSONG [names] over and over. Either, while a song plays, starts
@@ -23,13 +27,17 @@
  * pattern at the next beat. CURRENTPATTERN is the name of the pattern
  * playing ([] if none), BEATNUMBER its beat, from 1 (0 if none).
  *
- * At the end of a pattern its voices are let go, so a - at the start of
- * the next is silence. A voice used by a song and by NOTE as well is cut
- * by each.
+ * At the end of a pattern the voices the next pattern doesn't use are let
+ * go; one it uses carries on, so a - at the start of the next holds the
+ * note across (2026-12-23; before, every voice was let go). The song's
+ * end lets them all go. A voice used by a song and by NOTE as well is
+ * cut by each.
  *
  * How it plays: PATTERN turns the lists into a table here (a step is 2
  * bytes: PSG frequency word, or FM key code and fraction; 0 0 a rest,
- * $FF $FF a hold), so the interrupt never reads Logo's lists. Up to 16
+ * $FF $FF a hold; then, in a pattern with any volumes, a third, d: 63 -
+ * the volume, 0 for a step without one), so the interrupt never reads
+ * Logo's lists. Up to 16
  * patterns, in the store after this bank's code (most of 6 KB).
  */
 #if defined(HAL_X16)
@@ -73,7 +81,8 @@
 #define SONG_MAX  32   /* patterns in a song */
 
 /* the patterns: pd_steps 0 for a free slot; the table at offset pd_lo/hi
-   in the store, pd_ntr voices, then pd_steps rows of pd_ntr steps */
+   in the store, pd_ntr voices, then pd_steps rows of pd_ntr steps, each
+   2 bytes, or 3 if pd_w (its steps have volumes) */
 static SDATA char pd_name[PAT_MAX][PAT_NAME + 1] = {{0}};
 static SDATA uint16_t used = 0;   /* bytes of the store in use */
 
@@ -92,7 +101,8 @@ static SDATA uint16_t used = 0;   /* bytes of the store in use */
 #define SONGVAR volatile uint8_t
 #define INIT(x) = x
 #endif
-SONGVAR pd_lo[PAT_MAX], pd_hi[PAT_MAX], pd_ntr[PAT_MAX], pd_steps[PAT_MAX];
+SONGVAR pd_lo[PAT_MAX], pd_hi[PAT_MAX], pd_ntr[PAT_MAX], pd_steps[PAT_MAX],
+    pd_w[PAT_MAX], sg_w, sg_d, o_ntr, o_vc[TRK_MAX];
 SONGVAR sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc[TRK_MAX], sg_pat,
     sg_ent, sg_n, sg_loop, sg_list[SONG_MAX], sg_pend, sg_pn, sg_ploop,
     sg_plist[SONG_MAX], sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo INIT(0x80),
@@ -113,32 +123,34 @@ static uint8_t store[6144];
 #define PTR(off)   ((uint16_t)(off))
 #define SEI()      ((void)0)
 #define CLI()      ((void)0)
-volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 3];
+volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 4];
 #endif
 
 static uint16_t off_of(uint8_t p) { return (uint16_t)(pd_lo[p] | pd_hi[p] << 8); }
 
-/* a note for the voices: v (0-23, +$80 to let go), sg_lo, sg_hi */
+/* a note for the voices: v (0-23, +$80 to let go), sg_lo, sg_hi, sg_d */
 static void post(uint8_t v)
 {
 #if defined(HAL_X16)
     SEI();
     uint8_t n = mb_n;
-    if (n < SONG_MB * 3) {
+    if (n < SONG_MB * 4) {
         mb[n] = v;
         mb[n + 1] = sg_lo;
         mb[n + 2] = sg_hi;
-        mb_n = (uint8_t)(n + 3);
+        mb[n + 3] = sg_d;
+        mb_n = (uint8_t)(n + 4);
     }
     CLI();
 #else
-    voice_event(v, sg_lo, sg_hi);
+    voice_event(v, sg_lo, sg_hi, sg_d);
 #endif
 }
 
 /* let go of the pattern's voices (interrupts off) */
 static void release_all(void)
 {
+    sg_d = 0;
     for (uint8_t t = 0; t < sg_ntr; ++t)
         post((uint8_t)(sg_vc[t] | 0x80));
 }
@@ -153,6 +165,7 @@ static void load(uint8_t p)
     sg_pat = p;
     sg_ntr = pd_ntr[p];
     sg_nsteps = pd_steps[p];
+    sg_w = pd_w[p];
     for (uint8_t t = 0; t < sg_ntr; ++t)
         sg_vc[t] = STORE[off + t];
     off = (uint16_t)(off + sg_ntr);
@@ -199,9 +212,27 @@ static int32_t int_of(obj x, int32_t lo, int32_t hi)
     return v;
 }
 
-/* step x of a track on voice v (0-23): its 2 bytes in sg_lo, sg_hi */
+static SDATA bool wide;   /* a step had a volume (tracks' first pass) */
+
+/* step x of a track on voice v (0-23): its 2 bytes in sg_lo, sg_hi, and
+   its volume's d in sg_d */
 static void step_of(obj x, uint8_t v)
 {
+    sg_d = 0;
+    if (is_list(x)) {   /* [pitch volume] */
+        if (x == NIL || cdr(x) == NIL || cdr(cdr(x)) != NIL || is_list(car(x)))
+            err_bad_input(x);
+        sg_d = (uint8_t)(63 - int_of(car(cdr(x)), 0, 63));
+        uint8_t d = sg_d;
+        x = car(x);
+        if (is_word(x) && !num_is_number_obj(x) && obj_text(x, txt_a) == 1 &&
+            (txt_a[0] == '-' || txt_a[0] == '.'))
+            err_bad_input(x);   /* a volume is a note's */
+        wide = true;
+        step_of(x, v);
+        sg_d = d;
+        return;
+    }
     if (is_word(x) && !num_is_number_obj(x)) {
         uint8_t n = obj_text(x, txt_a);
         if (n == 1 && txt_a[0] == '-') {
@@ -230,8 +261,9 @@ static void step_of(obj x, uint8_t v)
 }
 
 /* PATTERN's tracks: checked (and every step worked out) when out is
-   false; written to the store at off when true. The number of steps. */
-static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off)
+   false, wide set if any has a volume; written to the store at off when
+   true, w bytes a step. The number of steps. */
+static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off, uint8_t w)
 {
     uint8_t steps = 0;
     uint8_t t = 0;
@@ -245,7 +277,7 @@ static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off)
                 if (int_of(car(car(u)), 1, VOICES + FM_VOICES) - 1 == v)
                     err_bad_input(tr);
         uint8_t n = 0;
-        uint16_t p = (uint16_t)(off + ntr + t * 2);
+        uint16_t p = (uint16_t)(off + ntr + t * w);
         for (obj s = cdr(tr); s != NIL; s = cdr(s)) {
             if (n == 255)
                 err_bad_input(tr);
@@ -253,7 +285,9 @@ static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off)
             if (out) {
                 STORE[p] = sg_lo;
                 STORE[p + 1] = sg_hi;
-                p = (uint16_t)(p + ntr * 2);
+                if (w == 3)
+                    STORE[p + 2] = sg_d;
+                p = (uint16_t)(p + ntr * w);
             }
             ++n;
         }
@@ -278,11 +312,13 @@ static obj op_pattern(void)
     for (obj t = l; t != NIL; t = cdr(t))
         if (++ntr > TRK_MAX)
             err_bad_input(l);
-    uint8_t steps = tracks(l, ntr, false, 0);   /* every mistake first */
-    uint16_t size = (uint16_t)(ntr + (uint16_t)steps * ntr * 2);
+    wide = false;
+    uint8_t steps = tracks(l, ntr, false, 0, 0);   /* every mistake first */
+    uint8_t w = wide ? 3 : 2;
+    uint16_t size = (uint16_t)(ntr + (uint16_t)steps * ntr * w);
     n = name_text(pargs[0]);   /* (the steps used txt_a) */
     uint8_t p = find(n);
-    uint16_t old = p < PAT_MAX ? (uint16_t)(pd_ntr[p] + (uint16_t)pd_steps[p] * pd_ntr[p] * 2) : 0;
+    uint16_t old = p < PAT_MAX ? (uint16_t)(pd_ntr[p] + (uint16_t)pd_steps[p] * pd_ntr[p] * (pd_w[p] ? 3 : 2)) : 0;
     if (used - old + size > STORE_SIZE)
         err_simple(0, BSTR("No room for that pattern"));
     if (p == PAT_MAX) {
@@ -317,7 +353,7 @@ static obj op_pattern(void)
         pd_steps[p] = 0;   /* free while it is written */
     }
     CLI();
-    tracks(l, ntr, true, used);
+    tracks(l, ntr, true, used, w);
     n = name_text(pargs[0]);
     for (uint8_t k = 0; k <= n; ++k)
         pd_name[p][k] = k < n ? txt_a[k] : 0;
@@ -326,6 +362,7 @@ static obj op_pattern(void)
     pd_hi[p] = (uint8_t)(used >> 8);
     pd_ntr[p] = ntr;
     pd_steps[p] = steps;
+    pd_w[p] = (uint8_t)(w == 3);
     used = (uint16_t)(used + size);
     if (playing)
         load(p);   /* it starts again, as it is now */
@@ -483,7 +520,9 @@ void song_tick(void)
     sg_acc_lo = (uint8_t)acc;
     sg_acc_hi = (uint8_t)(acc >> 8);
     if (sg_step == sg_nsteps || (sg_next && (sg_step & 3) == 0)) {
-        release_all();
+        o_ntr = sg_ntr;   /* to let go of those the next doesn't have */
+        for (uint8_t t = 0; t < sg_ntr; ++t)
+            o_vc[t] = sg_vc[t];
         sg_next = 0;
         if (sg_pend) {
             for (uint8_t k = 0; k < sg_pn; ++k)
@@ -494,21 +533,31 @@ void song_tick(void)
             sg_ent = 0;
         } else if (++sg_ent == sg_n) {
             if (!sg_loop) {
+                release_all();
                 sg_on = 0;
                 return;
             }
             sg_ent = 0;
         }
         load(sg_list[sg_ent]);
+        sg_d = 0;
+        for (uint8_t o = 0; o < o_ntr; ++o) {
+            uint8_t t = 0;
+            while (t < sg_ntr && sg_vc[t] != o_vc[o])
+                ++t;
+            if (t == sg_ntr)
+                post((uint8_t)(o_vc[o] | 0x80));
+        }
     }
     if ((sg_step & 3) == 0) {
         ++sg_beats;
         ev_any = 1;
     }
     uint16_t p = (uint16_t)(sg_ptr_lo | sg_ptr_hi << 8);
-    for (uint8_t t = 0; t < sg_ntr; ++t, p = (uint16_t)(p + 2)) {
+    for (uint8_t t = 0; t < sg_ntr; ++t, p = (uint16_t)(p + 2 + sg_w)) {
         sg_lo = STORE[p];
         sg_hi = STORE[p + 1];
+        sg_d = sg_w ? STORE[p + 2] : 0;
         uint8_t v = sg_vc[t];
         if ((sg_lo == 0xFF && sg_hi == 0xFF) || muted(v))
             continue;

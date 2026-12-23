@@ -16,6 +16,13 @@ chorus
 2
 false
 [verse 1 true]
+[63 50]
+[40 7]
+[63 50]
+[false 0]
+[two true false false]
+[two false false false]
+[false false]
 pattern doesn't like [] as input
 pattern doesn't like [1] as input
 pattern doesn't like 0 as input
@@ -28,6 +35,10 @@ pattern doesn't like [[1 c4] [2 c4] [3 c4] [4 c4] [5 c4] [6 c4] [7 c4] [8 c4] [9
 pattern doesn't like abcdefghijklmnop as input
 pattern doesn't like [x] as input
 pattern doesn't like 1 as input
+pattern doesn't like [c4] as input
+pattern doesn't like 64 as input
+pattern doesn't like - as input
+pattern doesn't like [c4 40 1] as input
 playsong doesn't like nothing as input
 playsong doesn't like [] as input
 settempo doesn't like 19 as input

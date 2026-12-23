@@ -58,12 +58,23 @@ VDATA uint8_t t_peak[VOICES] = V16(63), t_sus[VOICES] = V16(63),
 VDATA volatile uint8_t fv_state[FM_VOICES] = {0}, fv_tl[FM_VOICES] = {0},
     fv_th[FM_VOICES] = {0};
 VDATA uint8_t fv_kf = 0;
+
+/* FM levels for the song's notes (2026-12-23), which voiceirq.s writes
+   to the chip itself (the interrupt can't call the ROM): base, the four
+   operators' TL registers as the instrument has them (M1 M2 C1 C2, from
+   the ROM's copy, which leaves the volume out); car, which of the four
+   are carriers (bit k), the ones a volume changes; att, SETVOLUME's
+   attenuation (0 loud .. $7F silent); cur, the attenuation the carriers
+   have in the chip now. fmv_levels reads base and car. */
+VDATA volatile uint8_t fm_base[FM_VOICES * 4] = {0}, fm_car[FM_VOICES] = {0},
+    fm_att[FM_VOICES] = {0}, fm_cur[FM_VOICES] = {0};
 VDATA uint8_t fv_pan[FM_VOICES] = {3, 3, 3, 3, 3, 3, 3, 3};
 void fv_rom_play(uint8_t ch, uint8_t midi);   /* voicefm.s */
 void fv_rom_patch(uint8_t ch, uint8_t patch);
 void fv_rom_atten(uint8_t ch, uint8_t atten);
 void fv_rom_pan(uint8_t ch, uint8_t pan);
 void fv_rom_release(uint8_t ch);
+uint8_t fv_rom_read(uint8_t reg);
 void fv_put(uint8_t data, uint8_t reg);       /* voiceirq.s */
 
 #if defined(LOGO_TEST_FILE)
@@ -82,7 +93,6 @@ static void v_sum_regs(uint8_t voice, uint8_t first, uint8_t n)
 /* an FM note: the voice (17-24 as 16-23), then its key code and
    fraction registers as the ROM wrote them (its copy: the chip can't
    be read back) */
-uint8_t fv_rom_read(uint8_t reg);   /* voicefm.s */
 static void fv_sum(uint8_t ch, uint8_t midi, uint8_t frac)
 {
     (void)midi;
@@ -181,15 +191,54 @@ uint8_t voice_level(uint8_t v) { return v_phase[v] ? v_lvl_hi[v] : 0; }
 
 /* ---- FM voices ---- */
 
+/* channel ch's levels (fm_base, fm_car) from the ROM's copy of the chip:
+   the carriers by the connection, the low 3 bits of $20+ch */
+static void levels(uint8_t ch)
+{
+    static const uint8_t carriers[8] = {8, 8, 8, 8, 12, 14, 14, 15};
+    uint8_t car = carriers[fv_rom_read((uint8_t)(0x20 + ch)) & 7];
+    uint8_t b[4];
+    for (uint8_t k = 0; k < 4; ++k)
+        b[k] = fv_rom_read((uint8_t)(0x60 + k * 8 + ch)) & 0x7F;
+    SEI();
+    for (uint8_t k = 0; k < 4; ++k)
+        fm_base[ch * 4 + k] = b[k];
+    fm_car[ch] = car;
+    CLI();
+}
+
+/* noinline: from the stubs of PLAYSONG and LOOPSONG (prims/voices.c),
+   as PLAY and BGPLAY load instruments without fmv_instrument */
+__attribute__((noinline)) void fmv_levels(void)
+{
+    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
+        levels(ch);
+}
+
 void fmv_instrument(uint8_t ch, uint8_t patch)
 {
-    fv_rom_patch(ch, patch);
+    fv_rom_patch(ch, patch);   /* the ROM adds its attenuation, fm_att */
     fv_rom_pan(ch, fv_pan[ch]);
+    fm_cur[ch] = fm_att[ch];
+    levels(ch);
+}
+
+/* the ROM writes the carriers with attenuation a */
+static void atten(uint8_t ch, uint8_t a)
+{
+    fv_rom_atten(ch, a);
+    fm_cur[ch] = a;
 }
 
 void fmv_volume(uint8_t ch, uint8_t volume)
 {
-    fv_rom_atten(ch, volume ? (uint8_t)(63 - volume) : 0x7F);
+    fm_att[ch] = volume ? (uint8_t)(63 - volume) : 0x7F;
+    atten(ch, fm_att[ch]);
+}
+
+uint8_t fmv_level(uint8_t ch)
+{
+    return fv_state[ch] ? (uint8_t)(fm_cur[ch] >= 63 ? 0 : 63 - fm_cur[ch]) : 0;
 }
 
 void fmv_pan(uint8_t ch, uint8_t pan)
@@ -202,6 +251,8 @@ void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
 {
     vs_start();
     fv_state[ch] = 0;   /* the task leaves it alone meanwhile */
+    if (fm_cur[ch] != fm_att[ch])   /* a song's note had its own volume */
+        atten(ch, fm_att[ch]);
     fv_kf = (uint8_t)(frac << 2);
     fv_rom_play(ch, midi);
     SEI();

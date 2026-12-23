@@ -62,7 +62,7 @@ table's 4-bit bank field has no code left. PATTERN compiles the lists
 into a table (2 bytes a step) in the store after bank 23's code
 (logo.ld __song_store, 2.5 KB in the test build); x16/songirq.s plays
 it from the dispatcher (bank 23 mapped before 22) and hands notes to
-voice_task through golden RAM ($04A0-$04D5: sg_on, sg_beats, a 16-note
+voice_task through golden RAM ($04A0-$04E5: sg_on, sg_beats, a 16-note
 mailbox), so neither bank calls the other. The player's state is
 defined in songirq.s so SELFTEST.PRG links; song.c's song_tick is the
 host's copy, step for step. The voices' envelopes are now kept ready
@@ -78,9 +78,27 @@ Two bugs found on the way:
   table with BGPLAY's), so bank 23 read bank 22's addresses: tables
   shared across banks need a section of their own. tools/check_banks.py
   now fails on banked code reading another bank's data.
-Not done yet: FADE (FM needs TL writes the interrupt can't make through
-the ROM; PSG could fade in voice_task), notes held across patterns,
-volume per step. Not heard by Tim yet.
+Not done yet: FADE (PSG could fade in voice_task; FM now can too, with
+the TL writes below), vibrato and the LFO, a drum-kit voice. Not heard
+by Tim yet.
+
+**2026-12-23 (evening):** a step's own volume and notes held across
+patterns (Tim). A step `[pitch volume]` (0-63) plays that much below
+the voice's volume: PSG peak and sustain lowered by d = 63 - volume
+(the VERA volume steps are logarithmic, so lowering is the same at any
+level), FM carriers' attenuation raised by d. A pattern with any
+volumes stores 3 bytes a step (pd_w), the rest 2; the mailbox notes
+are 4 bytes (golden $04A0-$04E5). FM levels: the ROM can't be called
+from the interrupt, so voiceirq.s writes the carriers' TL registers
+itself (fv_put): fmv_levels, from the PLAYSONG and LOOPSONG stubs,
+reads each instrument's TLs and connection from the ROM's copy, which
+leaves the attenuation out (checked in X16 BASIC: FMVOL 42 left the
+copy at 0 and the cooked read at 21); fm_cur is what the chip has, and
+NOTE puts SETVOLUME's back through the ROM first if a song left it
+different. At a pattern's end only the voices the next pattern lacks
+are let go; the song's end lets all go. .VOICELEVEL takes FM voices
+(their volume while sounding), for tests. Not heard by Tim yet: the
+FM TL writes are only checked through fm_cur.
 
 **2026-12-23 (later):** FM voices, Logo's 17-24, behind hal.h fmv_*
 (MIDI note + 64ths of a semitone, so MIDI voices can share it).
@@ -188,7 +206,8 @@ game programming) plus a "Logo by example" reference, the tooling they
 need, and two code milestones: **advanced file access before part 4**
 (OPENUPDATE, READPOS, SETREADPOS, WRITEPOS, SETWRITEPOS, binary-safe
 reading) and **the sound engine before part 6** (several voices, a
-background tracker, ZSM playback, portable split for SID or MOD ports;
+background tracker, ZSM playback (deferred until after the first public
+release, Tim 2026-12-23), portable split for SID or MOD ports;
 design with Tim first). Parts 1-5 written (chapters 1-46, 2026-12-20);
 Tim is reviewing part 2. The advanced file access milestone is done
 (below); next in the plan: the sound engine design, with Tim, before
