@@ -835,6 +835,21 @@ static uint16_t fv_tk[FM_VOICES];
 /* the FM voices' attenuation: SETVOLUME's, and the carriers' now (as
    x16/voices.c's fm_att, fm_cur: a song's note may have its own) */
 static uint8_t fm_att[FM_VOICES], fm_cur[FM_VOICES];
+/* FADE, as x16/voices.c: a voice's note is the song's; an FM note's own
+   attenuation; the fade fm_fade last saw */
+static uint8_t v_song[VOICES], fm_song[FM_VOICES], fm_na[FM_VOICES], f_last;
+
+/* an FM note's attenuation a, with the fade if the song's (voiceirq.s
+   fm_set) */
+static void fm_set(uint8_t ch, uint8_t a)
+{
+    if (a != 0x7F && fm_song[ch]) {
+        a = (uint8_t)(a + sg_fade);
+        if (a > 0x7F)
+            a = 0x7F;
+    }
+    fm_cur[ch] = a;
+}
 static uint8_t v_pan[VOICES] = {
     0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
     0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0};
@@ -899,6 +914,7 @@ static void v_go(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t d)
 void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
 {
     v_go(v, freq, ticks, 0);
+    v_song[v] = 0;
     snd_sum(v);
     snd_sum((uint8_t)freq);
     snd_sum((uint8_t)(freq >> 8));
@@ -915,7 +931,13 @@ void voice_release(uint8_t v)
 
 bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
 
-uint8_t voice_level(uint8_t v) { return v_phase[v] ? (uint8_t)(v_lvl[v] >> 8) : 0; }
+uint8_t voice_level(uint8_t v)
+{
+    uint8_t l = v_phase[v] ? (uint8_t)(v_lvl[v] >> 8) : 0;
+    if (v_song[v])
+        l = l > sg_fade ? (uint8_t)(l - sg_fade) : 0;
+    return l;
+}
 
 void voices_quiet(void)
 {
@@ -928,6 +950,7 @@ void voices_quiet(void)
     for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
         fv_state[ch] = 0;
     sg_on = 0;   /* no song (prims/song.c) */
+    sg_fade = 0;
 }
 
 /* a song's note (song.c song_tick, or MUTE ...): as x16/voiceirq.s's
@@ -938,16 +961,23 @@ void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d)
     v &= 0x7F;
     if (v >= VOICES) {
         uint8_t ch = (uint8_t)(v - VOICES);
-        if (!r)   /* as voiceirq.s: the voice's attenuation + d */
-            fm_cur[ch] = fm_att[ch] == 0x7F ? 0x7F : (uint8_t)(fm_att[ch] + d);
+        if (!r) {   /* as voiceirq.s: the voice's attenuation + d */
+            fm_na[ch] = fm_att[ch] == 0x7F ? 0x7F : (uint8_t)(fm_att[ch] + d);
+            fm_song[ch] = 1;
+            fm_set(ch, fm_na[ch]);
+        }
         if (trace_snd && (!r || fv_state[ch]))
             printf(r ? "[voice %u fm off]\n" : "[voice %u fm kc=%02X kf=%02X atten=%u]\n", v + 1, lo,
                    hi & 0xFC, fm_cur[ch]);
         fv_state[ch] = r ? 0 : 2;
+    } else if (r && d == 0xFF) {   /* cut: FADE's end */
+        v_phase[v] = 0;
+        v_lvl[v] = 0;
     } else if (r) {
         voice_release(v);
     } else {
         v_go(v, (uint16_t)(lo | hi << 8), 0, d);
+        v_song[v] = 1;
     }
 }
 
@@ -987,6 +1017,7 @@ void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
     fv_tk[ch] = ticks;
     fv_state[ch] = ticks ? 1 : 2;
     fm_cur[ch] = fm_att[ch];   /* as x16/voices.c puts it back */
+    fm_song[ch] = 0;
     /* the YM2151's key code and fraction, as the X16's checksum reads
        them back: octave (C# to the next C) and note code */
     static const uint8_t code[12] = {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14};
@@ -1006,6 +1037,12 @@ bool fmv_busy(uint8_t ch) { return fv_state[ch] != 0; }
 
 static void voice_tick(void)
 {
+    if (sg_fade != f_last) {   /* the song's FM notes sounding: faded */
+        f_last = sg_fade;
+        for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
+            if (fm_song[ch] && fv_state[ch])
+                fm_set(ch, fm_na[ch]);
+    }
     for (int8_t ch = FM_VOICES - 1; ch >= 0; --ch)
         if (fv_state[ch] == 1 && --fv_tk[ch] == 0) {
             fv_state[ch] = 0;
@@ -1048,7 +1085,10 @@ static void voice_tick(void)
                 break;
             }
             v_lvl[v] = (uint16_t)l;
-            out = v_phase[v] ? (uint8_t)(v_pan[v] | (l >> 8)) : 0;
+            uint8_t lv = (uint8_t)(l >> 8);
+            if (v_song[v])   /* less the fade */
+                lv = lv > sg_fade ? (uint8_t)(lv - sg_fade) : 0;
+            out = v_phase[v] ? (uint8_t)(v_pan[v] | lv) : 0;
         }
         if (out != v_last[v]) {
             v_last[v] = out;

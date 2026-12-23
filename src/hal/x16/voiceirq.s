@@ -20,6 +20,7 @@ NFM         = 8                 ; hal.h FM_VOICES
 V_REWRITE   = $01               ; hal.h: write the volume next frame
 mb_n        = $04A5             ; the song's notes (songirq.s, song.h)
 mb          = $04A6
+sg_fade     = $04E6             ; FADE (songirq.s): the song's notes this much quieter
 YM_REG      = $9F40
 YM_DATA     = $9F41             ; status when read: bit 7 busy
 
@@ -34,7 +35,11 @@ voice_task:
 1:      lda mb_n                ; the song's notes (songirq.s), first
         beq 2f
         jsr events
-2:      lda v_on
+2:      lda sg_fade             ; the fade changed: the song's FM notes
+        cmp f_last
+        beq 3f
+        jsr fm_fade
+3:      lda v_on
         beq 9b                  ; no note yet: nothing to do
         phy
         ldy #0                  ; VERA not saved yet
@@ -115,7 +120,13 @@ relend: stz v_lvl_hi,x          ; silent: the voice is free
         lda #0
         jmp vwrite
 vout:   lda v_lvl_hi,x          ; speakers + volume
-        ora v_pan,x
+        bit v_song,x            ; (a song's note: less the fade)
+        bpl 2f
+        sec
+        sbc sg_fade
+        bcs 2f
+        lda #0
+2:      ora v_pan,x
 vwrite: cmp v_last,x            ; A: the volume register's new value
         beq vnext
         sta v_last,x
@@ -221,6 +232,8 @@ eloop:  cpy mb_n
         stz v_lvl_hi,x
         lda #V_REWRITE          ; the volume: written by the steps below
         sta v_last,x
+        lda #$80                ; the song's
+        sta v_song,x
         lda #1
         sta v_phase,x
         sta v_on
@@ -249,7 +262,14 @@ erel:   and #$7F                ; let go
         jmp efmrel
 3:
         tax
-        lda v_phase,x           ; sounding, not releasing yet?
+        lda mb+3,y              ; d $FF: cut, silent at once (FADE's end)
+        cmp #$FF
+        bne 4f
+        stz v_phase,x
+        stz v_lvl_hi,x
+        stz v_lvl_lo,x
+        bra 3f
+4:      lda v_phase,x           ; sounding, not releasing yet?
         beq 3f
         cmp #4
         bcs 3f
@@ -269,38 +289,11 @@ efm:    sec                     ; an FM note on channel A - 16
         beq 4f
         clc
         adc mb+3,y
-4:      cmp fm_cur,x            ; in the chip already?
-        beq 6f
-        sta fm_cur,x
-        sta e_d
-        lda fm_car,x
-        sta e_car
-        phy
-        txa                     ; fm_base's 4 bytes, ch * 4 ...
-        asl
-        asl
-        tay
-        txa                     ; ... and the TL registers, $60 + ch, + 8 each
-        clc
-        adc #$60
-        tax
-5:      lsr e_car               ; a carrier: its own level + attenuation
-        bcc 7f
-        lda fm_base,y
-        clc
-        adc e_d
-        bpl 8f
-        lda #$7F
-8:      jsr fv_put
-7:      iny
-        txa
-        clc
-        adc #8
-        tax
-        cmp #$80
-        bcc 5b
-        ply
-6:
+4:      sta fm_na,x
+        lda #$80                ; the song's
+        sta fm_song,x
+        lda fm_na,x
+        jsr fm_set
         lda e_ch                ; key code
         clc
         adc #$28
@@ -340,6 +333,69 @@ edone:  stz mb_n
         ply
         rts
 
+; fm_fade: the fade is now A: the song's FM notes sounding get it.
+; Uses A and X; keeps Y.
+fm_fade:
+        sta f_last
+        ldx #NFM-1
+1:      bit fm_song,x
+        bpl 2f
+        lda fv_state,x
+        beq 2f
+        lda fm_na,x
+        jsr fm_set
+2:      dex
+        bpl 1b
+        rts
+
+; fm_set: FM channel X's note attenuation A (0 loud .. $7F silent): with
+; the fade if it is the song's, into its carriers' TL registers (each
+; the instrument's own level + it, at most $7F), if not there already.
+; Keeps X and Y.
+fm_set:
+        cmp #$7F
+        beq 1f
+        bit fm_song,x
+        bpl 1f
+        clc
+        adc sg_fade
+        bpl 1f
+        lda #$7F
+1:      cmp fm_cur,x
+        beq 9f
+        sta fm_cur,x
+        sta e_d
+        lda fm_car,x
+        sta e_car
+        phx
+        phy
+        txa                     ; fm_base's 4 bytes, ch * 4 ...
+        asl
+        asl
+        tay
+        txa                     ; ... and the TL registers, $60 + ch, + 8 each
+        clc
+        adc #$60
+        tax
+5:      lsr e_car               ; a carrier: its own level + attenuation
+        bcc 7f
+        lda fm_base,y
+        clc
+        adc e_d
+        bpl 8f
+        lda #$7F
+8:      jsr fv_put
+7:      iny
+        txa
+        clc
+        adc #8
+        tax
+        cmp #$80
+        bcc 5b
+        ply
+        plx
+9:      rts
+
 ; void fv_put(uint8_t data /*A*/, uint8_t reg /*X*/): write a YM2151
 ; register once the chip isn't busy (from C with interrupts off, too)
         .globl fv_put
@@ -357,3 +413,4 @@ fv_put:
 e_ch:   .byte 0
 e_d:    .byte 0                 ; the note's d; for FM, then its attenuation
 e_car:  .byte 0                 ; carriers left to write
+f_last: .byte 0                 ; sg_fade as fm_fade last saw it

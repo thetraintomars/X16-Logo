@@ -12,9 +12,9 @@
    $047D-$0490  turtle motion and WHEN: flags, the task's temporaries,
                 the mouse's press count (x16/motion.s; services/motion.h)
    $0494-$049F  pushbuf: up to 6 entries for stack_pushv (stack.h)
-   $04A0-$04E5  songs (2026-12-23): sg_on, sg_beats, and the notes the
+   $04A0-$04E6  songs (2026-12-23): sg_on, sg_beats, and the notes the
                 song player (x16/songirq.s, bank 23) hands to the voice
-                task (voiceirq.s, bank 22): mb_n, then mb[16][4]
+                task (voiceirq.s, bank 22): mb_n, then mb[16][4]; sg_fade
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;

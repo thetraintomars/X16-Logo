@@ -68,6 +68,12 @@ VDATA uint8_t fv_kf = 0;
    have in the chip now. fmv_levels reads base and car. */
 VDATA volatile uint8_t fm_base[FM_VOICES * 4] = {0}, fm_car[FM_VOICES] = {0},
     fm_att[FM_VOICES] = {0}, fm_cur[FM_VOICES] = {0};
+
+/* FADE (voiceirq.s): $80 while a voice's note is the song's, which
+   sg_fade makes quieter (a PSG level less it; FM: fm_na, the note's
+   attenuation, plus it) */
+VDATA volatile uint8_t v_song[VOICES] = {0}, fm_song[FM_VOICES] = {0},
+    fm_na[FM_VOICES] = {0};
 VDATA uint8_t fv_pan[FM_VOICES] = {3, 3, 3, 3, 3, 3, 3, 3};
 void fv_rom_play(uint8_t ch, uint8_t midi);   /* voicefm.s */
 void fv_rom_patch(uint8_t ch, uint8_t patch);
@@ -169,6 +175,7 @@ void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
     v_lvl_hi[v] = 0;
     v_last[v] = V_REWRITE;
     v_phase[v] = 1;
+    v_song[v] = 0;   /* NOTE's, not the song's */
     v_on = 1;
     CLI();
     v_sum_regs(v, 0, 2);
@@ -187,7 +194,13 @@ void voice_release(uint8_t v)
 
 bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
 
-uint8_t voice_level(uint8_t v) { return v_phase[v] ? v_lvl_hi[v] : 0; }
+uint8_t voice_level(uint8_t v)
+{
+    uint8_t l = v_phase[v] ? v_lvl_hi[v] : 0;
+    if (v_song[v])   /* less the fade, as voiceirq.s writes it */
+        l = l > sg_fade ? (uint8_t)(l - sg_fade) : 0;
+    return l;
+}
 
 /* ---- FM voices ---- */
 
@@ -251,6 +264,7 @@ void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
 {
     vs_start();
     fv_state[ch] = 0;   /* the task leaves it alone meanwhile */
+    fm_song[ch] = 0;
     if (fm_cur[ch] != fm_att[ch])   /* a song's note had its own volume */
         atten(ch, fm_att[ch]);
     fv_kf = (uint8_t)(frac << 2);
@@ -278,6 +292,7 @@ __attribute__((noinline)) void voices_quiet(void)
     SEI();
     sg_on = 0;   /* no song (song.c), its notes not played */
     mb_n = 0;
+    sg_fade = 0;
     for (uint8_t ch = 0; ch < FM_VOICES; ++ch) {
         fv_state[ch] = 0;
         fv_put(ch, 0x08);   /* key off */

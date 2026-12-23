@@ -1,7 +1,7 @@
 /*
  * song.c — songs, the sound engine's stage 2 (2026-12-23): PATTERN
  * PLAYSONG LOOPSONG STOPSONG SONGP/SONG? SETTEMPO MUTE UNMUTE NEXTPATTERN
- * CURRENTPATTERN BEATNUMBER (WHEN [beat] is when.c's). Code bank 23
+ * CURRENTPATTERN BEATNUMBER FADE (WHEN [beat] is when.c's). Code bank 23
  * (BANK_SONG), with the patterns; reached through song_op (song.h).
  * Ours: UCBLogo has no music.
  *
@@ -26,6 +26,14 @@
  * voice's track until UNMUTE voice. NEXTPATTERN moves on to the next
  * pattern at the next beat. CURRENTPATTERN is the name of the pattern
  * playing ([] if none), BEATNUMBER its beat, from 1 (0 if none).
+ *
+ * FADE 60ths (2026-12-23) fades the song out over that time, then stops
+ * it (FADE 0: at once); a FADE while fading fades the rest over the new
+ * time. Only the song's notes fade (a PSG level and an FM attenuation
+ * lowered by the same, 0 to 63, as a step's volume). A PLAYSONG or
+ * LOOPSONG meanwhile waits for the fade's end and then starts at full
+ * volume: fade one tune out, the next comes in. SONGP is TRUE until
+ * the end.
  *
  * At the end of a pattern the voices the next pattern doesn't use are let
  * go; one it uses carries on, so a - at the start of the next holds the
@@ -106,7 +114,8 @@ SONGVAR pd_lo[PAT_MAX], pd_hi[PAT_MAX], pd_ntr[PAT_MAX], pd_steps[PAT_MAX],
 SONGVAR sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc[TRK_MAX], sg_pat,
     sg_ent, sg_n, sg_loop, sg_list[SONG_MAX], sg_pend, sg_pn, sg_ploop,
     sg_plist[SONG_MAX], sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo INIT(0x80),
-    sg_len_hi INIT(0x07), sg_mute[3], sg_lo, sg_hi;
+    sg_len_hi INIT(0x07), sg_mute[3], sg_lo, sg_hi, fd_on, fd_acc_lo, fd_acc_hi,
+    fd_st_lo, fd_st_hi;
 
 #if defined(HAL_X16)
 extern uint8_t __song_store[];   /* logo.ld: after this bank's code */
@@ -123,7 +132,7 @@ static uint8_t store[6144];
 #define PTR(off)   ((uint16_t)(off))
 #define SEI()      ((void)0)
 #define CLI()      ((void)0)
-volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 4];
+volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 4], sg_fade;
 #endif
 
 static uint16_t off_of(uint8_t p) { return (uint16_t)(pd_lo[p] | pd_hi[p] << 8); }
@@ -203,7 +212,7 @@ static uint8_t find(uint8_t n)
 }
 
 /* a whole number lo..hi, else x is the mistake */
-static int32_t int_of(obj x, int32_t lo, int32_t hi)
+__attribute__((noinline)) static int32_t int_of(obj x, int32_t lo, int32_t hi)
 {
     num nv;
     int32_t v;
@@ -216,31 +225,24 @@ static SDATA bool wide;   /* a step had a volume (tracks' first pass) */
 
 /* step x of a track on voice v (0-23): its 2 bytes in sg_lo, sg_hi, and
    its volume's d in sg_d */
-static void step_of(obj x, uint8_t v)
+__attribute__((noinline)) static void step_of(obj x, uint8_t v)
 {
+    obj step = x;
+    bool vol = is_list(x);
     sg_d = 0;
-    if (is_list(x)) {   /* [pitch volume] */
-        if (x == NIL || cdr(x) == NIL || cdr(cdr(x)) != NIL || is_list(car(x)))
+    if (vol) {   /* [pitch volume] */
+        if (x == NIL || cdr(x) == NIL || cdr(cdr(x)) != NIL)
             err_bad_input(x);
         sg_d = (uint8_t)(63 - int_of(car(cdr(x)), 0, 63));
-        uint8_t d = sg_d;
         x = car(x);
-        if (is_word(x) && !num_is_number_obj(x) && obj_text(x, txt_a) == 1 &&
-            (txt_a[0] == '-' || txt_a[0] == '.'))
-            err_bad_input(x);   /* a volume is a note's */
         wide = true;
-        step_of(x, v);
-        sg_d = d;
-        return;
     }
     if (is_word(x) && !num_is_number_obj(x)) {
         uint8_t n = obj_text(x, txt_a);
-        if (n == 1 && txt_a[0] == '-') {
-            sg_lo = sg_hi = 0xFF;
-            return;
-        }
-        if (n == 1 && txt_a[0] == '.') {
-            sg_lo = sg_hi = 0;
+        if (n == 1 && (txt_a[0] == '-' || txt_a[0] == '.')) {
+            if (vol)
+                err_bad_input(step);   /* a volume is a note's */
+            sg_lo = sg_hi = txt_a[0] == '-' ? 0xFF : 0;
             return;
         }
     }
@@ -403,6 +405,8 @@ static obj op_song(bool loop)
         sg_ent = 0;
         sg_pend = 0;
         sg_next = 0;
+        fd_on = 0;
+        sg_fade = 0;
         load(list[0]);
         sg_acc_lo = sg_acc_hi = 0;   /* its first step in the next frame */
         sg_on = 1;
@@ -415,9 +419,10 @@ static obj op_stop(void)
 {
     SEI();
     if (sg_on)
-        release_all();
+        release_all();   /* (faded still, if fading: sg_fade stays) */
     sg_on = 0;
     sg_pend = 0;
+    fd_on = 0;
     CLI();
     return NOVALUE;
 }
@@ -446,6 +451,31 @@ static obj op_mute(bool mute)
     } else {
         sg_mute[v >> 3] &= (uint8_t)~bit;
     }
+    CLI();
+    return NOVALUE;
+}
+
+static obj op_fade(void)
+{
+    uint16_t t = (uint16_t)int_of(pargs[0], 0, 32767);
+    if (!sg_on)
+        return NOVALUE;
+    SEI();
+    uint16_t acc = fd_on ? (uint16_t)(fd_acc_lo | fd_acc_hi << 8) : 0;
+    CLI();
+    /* the rest of the way, to 63 * 256, in t frames (at least 1 a frame) */
+    uint16_t st = (uint16_t)(63 * 256 - acc);
+    if (t)
+        st = (uint16_t)(st / t);
+    if (!st)
+        st = 1;
+    SEI();
+    if (!fd_on) {
+        fd_acc_lo = fd_acc_hi = 0;
+        fd_on = 1;
+    }
+    fd_st_lo = (uint8_t)st;
+    fd_st_hi = (uint8_t)(st >> 8);
     CLI();
     return NOVALUE;
 }
@@ -495,6 +525,8 @@ BANKED_ENTRY obj song_dispatch(uint8_t op)
         return NOVALUE;
     case SOP_CURRENT:
         return op_current();
+    case SOP_FADE:
+        return op_fade();
     default:
         return op_beat();
     }
@@ -505,10 +537,49 @@ BANKED_ENTRY obj song_dispatch(uint8_t op)
    step (hal_host.c calls it before the voices' frame, as vs_irq does) */
 static bool muted(uint8_t v) { return sg_mute[v >> 3] & (1u << (v & 7)); }
 
+/* FADE's end: the voices cut, the song waiting started or the song
+   stopped (songirq.s fd_end) */
+static void take_pend(void)
+{
+    for (uint8_t k = 0; k < sg_pn; ++k)
+        sg_list[k] = sg_plist[k];
+    sg_n = sg_pn;
+    sg_loop = sg_ploop;
+    sg_pend = 0;
+    sg_ent = 0;
+}
+
+static void fd_end(void)
+{
+    sg_d = 0xFF;
+    for (uint8_t t = 0; t < sg_ntr; ++t)
+        post((uint8_t)(sg_vc[t] | 0x80));
+    fd_on = 0;
+    sg_fade = 0;
+    if (!sg_pend) {
+        sg_on = 0;
+        return;
+    }
+    take_pend();
+    sg_acc_lo = sg_acc_hi = 0;
+    load(sg_list[0]);
+}
+
 void song_tick(void)
 {
     if (!sg_on)
         return;
+    if (fd_on) {
+        uint16_t f = (uint16_t)(fd_acc_lo | fd_acc_hi << 8);
+        uint32_t n = (uint32_t)f + (uint16_t)(fd_st_lo | fd_st_hi << 8);
+        if (n >= 63 * 256) {
+            fd_end();
+            return;
+        }
+        fd_acc_lo = (uint8_t)n;
+        fd_acc_hi = (uint8_t)(n >> 8);
+        sg_fade = fd_acc_hi;
+    }
     uint16_t acc = (uint16_t)(sg_acc_lo | sg_acc_hi << 8);
     acc = (uint16_t)(acc - 0x100);
     if ((int16_t)acc > 0) {
@@ -524,15 +595,14 @@ void song_tick(void)
         for (uint8_t t = 0; t < sg_ntr; ++t)
             o_vc[t] = sg_vc[t];
         sg_next = 0;
-        if (sg_pend) {
-            for (uint8_t k = 0; k < sg_pn; ++k)
-                sg_list[k] = sg_plist[k];
-            sg_n = sg_pn;
-            sg_loop = sg_ploop;
-            sg_pend = 0;
-            sg_ent = 0;
+        if (sg_pend && !fd_on) {
+            take_pend();
         } else if (++sg_ent == sg_n) {
             if (!sg_loop) {
+                if (fd_on) {
+                    fd_end();
+                    return;
+                }
                 release_all();
                 sg_on = 0;
                 return;

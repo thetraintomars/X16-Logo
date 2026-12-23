@@ -319,3 +319,4 @@ obj p_unmute(void) { return song_op(SOP_UNMUTE); }
 obj p_nextpattern(void) { return song_op(SOP_NEXTPATTERN); }
 obj p_currentpattern(void) { return song_op(SOP_CURRENT); }
 obj p_beatnumber(void) { return song_op(SOP_BEATNUMBER); }
+obj p_fade(void) { return song_op(SOP_FADE); }

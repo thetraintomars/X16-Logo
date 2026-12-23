@@ -1,6 +1,7 @@
 ; songdemo.lg: a short tune for the sound engine's songs (2026-12-23).
-; LOAD "songdemo.lg, then DEMO. QUIET or STOP ends it. The hi-hat's
-; off-beats are softer ([c6 45]: a step with its own volume).
+; LOAD "songdemo.lg, then DEMO. QUIET or STOP ends it, FADE 120 ends it
+; gently. The hi-hat's off-beats are softer ([c6 45]: a step with its
+; own volume).
 to demo
 setinstrument 17 0        ; piano tune
 setinstrument 20 33       ; bass

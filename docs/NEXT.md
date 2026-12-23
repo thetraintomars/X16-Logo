@@ -78,9 +78,7 @@ Two bugs found on the way:
   table with BGPLAY's), so bank 23 read bank 22's addresses: tables
   shared across banks need a section of their own. tools/check_banks.py
   now fails on banked code reading another bank's data.
-Not done yet: FADE (PSG could fade in voice_task; FM now can too, with
-the TL writes below), vibrato and the LFO, a drum-kit voice. Not heard
-by Tim yet.
+Not done yet: vibrato and the LFO, a drum-kit voice. FADE: below.
 
 **2026-12-23 (evening):** a step's own volume and notes held across
 patterns (Tim). A step `[pitch volume]` (0-63) plays that much below
@@ -98,7 +96,20 @@ NOTE puts SETVOLUME's back through the ROM first if a song left it
 different. At a pattern's end only the voices the next pattern lacks
 are let go; the song's end lets all go. .VOICELEVEL takes FM voices
 (their volume while sounding), for tests. Not heard by Tim yet: the
-FM TL writes are only checked through fm_cur.
+FM TL writes are only checked through fm_cur. (Tim: all work.)
+
+**2026-12-23 (night):** FADE 60ths (Tim). songirq.s steps fd_acc by
+(63 * 256 - so far) / 60ths a frame into golden sg_fade ($04E6); the
+voices mark a song's notes (v_song, fm_song) and voiceirq.s takes
+sg_fade off a PSG level as it writes it, and adds it to an FM note's
+attenuation (fm_na), rewriting the carriers when it changes (fm_fade,
+fm_set). At the end the pattern's voices are cut (a let go with d $FF:
+silent at once, as a release would sound at full volume once sg_fade
+is back to 0) and a song waiting starts; while fading, a waiting song
+doesn't start at a pattern's end. NOTE clears its voice's mark. Bank
+23 was 40 bytes over its 2 KB pattern reserve: step_of and int_of
+noinline (LTO had inlined them) brought it to 6106 bytes. Resident: 11
+bytes (FADE's table entry). Not heard by Tim yet.
 
 **2026-12-23 (later):** FM voices, Logo's 17-24, behind hal.h fmv_*
 (MIDI note + 64ths of a semitone, so MIDI voices can share it).

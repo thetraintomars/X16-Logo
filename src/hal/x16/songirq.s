@@ -12,9 +12,10 @@
 ;
 ; Uses A, X and Y (vs_irq saves them).
 
-        .globl sg_on, sg_beats, mb_n, mb
+        .globl sg_on, sg_beats, mb_n, mb, sg_fade
 sg_on       = $04A0             ; memmap.h: 1 while a song plays
 sg_beats    = $04A1             ; its beats so far, for WHEN [beat]
+sg_fade     = $04E6             ; FADE: how much quieter its notes are, 0-63
 mb_n        = $04A5             ; bytes of notes in mb
 mb          = $04A6             ; [16][4]: voice (+$80: let go), lo, hi, d
 MB_SIZE     = 64
@@ -30,7 +31,22 @@ song_task:
         lda mt_inwait
         bne 1f
 9:      rts
-1:      dec sg_acc_hi           ; a frame: acc -= 256
+1:      lda fd_on               ; FADE: fd_acc += its step, to 63 * 256
+        beq 2f
+        clc
+        lda fd_acc_lo
+        adc fd_st_lo
+        sta fd_acc_lo
+        lda fd_acc_hi
+        adc fd_st_hi
+        bcs 3f
+        cmp #63
+        bcs 3f
+        sta fd_acc_hi
+        sta sg_fade
+        bra 2f
+3:      jmp fd_end
+2:      dec sg_acc_hi           ; a frame: acc -= 256
         lda sg_acc_hi
         bmi step                ; below 0
         bne 9b                  ; still above 0
@@ -61,19 +77,11 @@ advance:
         sta o_vc,x
         bra 1b
 1:      stz sg_next
-        lda sg_pend             ; a song waiting?
-        beq 2f
-        ldx sg_pn
-        stx sg_n
-1:      dex
-        lda sg_plist,x
-        sta sg_list,x
-        txa
-        bne 1b
-        lda sg_ploop
-        sta sg_loop
-        stz sg_pend
-        stz sg_ent
+        lda sg_pend             ; a song waiting (not while fading: it
+        beq 2f                  ; waits for the fade's end)?
+        lda fd_on
+        bne 2f
+        jsr take_pend
         bra load
 2:      inc sg_ent              ; the next pattern
         lda sg_ent
@@ -81,7 +89,10 @@ advance:
         bcc load
         lda sg_loop
         bne 3f
-        jsr release_all         ; the song's end
+        lda fd_on               ; the song's end, fading: as the fade's
+        beq 4f
+        jmp fd_end
+4:      jsr release_all         ; the song's end
         stz sg_on
         rts
 3:      stz sg_ent
@@ -157,6 +168,48 @@ tdone:  tya                     ; the next row: ptr += 2 * tracks
         inc sg_ptr_hi
 1:      inc sg_step
         rts
+
+; take_pend: the song waiting becomes the song, from its first pattern
+; (sg_load next). Uses A and X.
+take_pend:
+        ldx sg_pn
+        stx sg_n
+1:      dex
+        lda sg_plist,x
+        sta sg_list,x
+        txa
+        bne 1b
+        lda sg_ploop
+        sta sg_loop
+        stz sg_pend
+        stz sg_ent
+        rts
+
+; fd_end: the fade is over: the pattern's voices are cut (silenced at
+; once, not let go: their release would sound at full volume), and the
+; song waiting starts, or the song stops.
+fd_end:
+        lda #$FF                ; d $FF with a let go: cut
+        sta sg_d
+        ldx #0
+1:      cpx sg_ntr
+        beq 2f
+        lda sg_vc,x
+        ora #$80
+        jsr post
+        inx
+        bra 1b
+2:      stz fd_on
+        stz sg_fade
+        lda sg_pend
+        bne 3f
+        stz sg_on
+        rts
+3:      jsr take_pend
+        stz sg_acc_lo           ; its first step in the next frame
+        stz sg_acc_hi
+        lda sg_list
+        jmp sg_load
 
 ; is_muted: Z clear if voice A (0-23) is muted. Keeps X and Y.
 is_muted:
@@ -255,7 +308,7 @@ bits:   .byte 1, 2, 4, 8, 16, 32, 64, 128
         .globl sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc, sg_pat
         .globl sg_ent, sg_n, sg_loop, sg_list, sg_pend, sg_pn, sg_ploop
         .globl sg_plist, sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo, sg_len_hi
-        .globl sg_mute, sg_lo, sg_hi
+        .globl sg_mute, sg_lo, sg_hi, fd_on, fd_acc_lo, fd_acc_hi, fd_st_lo, fd_st_hi
 PAT_MAX     = 16                ; song.c
 TRK_MAX     = 8
 SONG_MAX    = 32
@@ -268,6 +321,11 @@ sg_w:       .byte 0             ; the pattern playing's pd_w
 sg_d:       .byte 0             ; the step's volume drop (63 - volume)
 o_ntr:      .byte 0             ; the pattern before's voices (advance)
 o_vc:       .fill TRK_MAX, 1, 0
+fd_on:      .byte 0             ; FADE: 1 while fading
+fd_acc_lo:  .byte 0             ; the fade so far * 256
+fd_acc_hi:  .byte 0
+fd_st_lo:   .byte 0             ; added each frame
+fd_st_hi:   .byte 0
 sg_ptr_lo:  .byte 0
 sg_ptr_hi:  .byte 0
 sg_step:    .byte 0

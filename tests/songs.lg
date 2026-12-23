@@ -52,12 +52,24 @@ playsong [one two]
 wait 31 show (list currentpattern voicep 1 voicep 2 voicep 17)
 wait 15 show (list currentpattern voicep 1 voicep 2 voicep 17)
 wait 30 show (list songp voicep 1)
-; mistakes
+; FADE: the song's notes get quieter evenly, then it stops; a song
+; started meanwhile waits for the end and comes in at full volume; a
+; NOTE isn't faded; FADE 0 stops at once
+pattern "long [[1 c4 - - - - - - -] [17 c3 - - - - - - -]]
+loopsong [long]
+wait 2 fade 60
+repeat 5 [wait 15 show (list songp .voicelevel 1 .voicelevel 17)]
+loopsong [long] wait 2 fade 30 playsong [one]
+wait 20 show (list songp currentpattern .voicelevel 1)
+wait 15 show (list songp currentpattern .voicelevel 1 .voicelevel 2)
+note 3 "c4 30 fade 40 wait 2 show .voicelevel 3
+fade 0 wait 1 show (list songp .voicelevel 2)
+fade 10 show songp
 make "bad [[pattern "x []] [pattern "x [[1]]] [pattern "x [[0 c4]]] [pattern "x [[25 c4]]]
   [pattern "x [[1 c4 d4] [2 c4]]] [pattern "x [[1 c4] [1 d4]]] [pattern "x [[1 h4]]]
   [pattern "x [[17 c0]]] [pattern "x [[1 c4] [2 c4] [3 c4] [4 c4] [5 c4] [6 c4] [7 c4] [8 c4] [9 c4]]]
   [pattern "abcdefghijklmnop [[1 c4]]] [pattern [x] [[1 c4]]] [pattern "x [1 c4]]
   [pattern "x [[1 [c4]]]] [pattern "x [[1 [c4 64]]]] [pattern "x [[1 [- 40]]]] [pattern "x [[1 [c4 40 1]]]]
-  [playsong [nothing]] [playsong []] [settempo 19] [settempo 301] [mute 0] [unmute 25]]
+  [playsong [nothing]] [playsong []] [settempo 19] [settempo 301] [fade -1] [fade 32768] [mute 0] [unmute 25]]
 foreach :bad [catch "error [run ?] show item 2 error]
 show songp

@@ -23,6 +23,16 @@ false
 [two true false false]
 [two false false false]
 [false false]
+[true 48 48]
+[true 32 32]
+[true 16 16]
+[true 1 1]
+[false 0 0]
+[true long 22]
+[true one 63 63]
+63
+[false 0]
+false
 pattern doesn't like [] as input
 pattern doesn't like [1] as input
 pattern doesn't like 0 as input
@@ -37,13 +47,15 @@ pattern doesn't like [x] as input
 pattern doesn't like 1 as input
 pattern doesn't like [c4] as input
 pattern doesn't like 64 as input
-pattern doesn't like - as input
+pattern doesn't like [- 40] as input
 pattern doesn't like [c4 40 1] as input
 playsong doesn't like nothing as input
 playsong doesn't like [] as input
 settempo doesn't like 19 as input
 settempo doesn't like 301 as input
+fade doesn't like -1 as input
+fade doesn't like 32768 as input
 mute doesn't like 0 as input
 unmute doesn't like 25 as input
 false
-sound 001c000e
+sound 03ad0111
