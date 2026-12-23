@@ -66,7 +66,7 @@
                            for SORT (bank 8 full), to 18 when the parser grew
                            (bank 1 full in the test build) */
 #define BANK_SORT 18    /* SORT (prims/sort.c); later MAP FILTER ... in C */
-#define BANK_CASCADE 22 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names */
+#define BANK_CASCADE 24 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
 #define BANK_LFO 21     /* (2026-12-23) SETWOBBLE and its kin on the X16
                            (x16/lfo.c, lfo.s, through far.c's fmv_lfo):
@@ -88,7 +88,10 @@
                            song.c, through far.c song_op), the patterns and
                            the 60 Hz player (x16/songirq.s); the rest of
                            the bank after the code holds the patterns */
-#define CODE_BANKS 23   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_MORE 24    /* (2026-12-23) code moved out of fuller banks:
+                           CASCADE, from 22 to give the sound engine room
+                           (MIDI and the drum kit to come) */
+#define CODE_BANKS 24   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table

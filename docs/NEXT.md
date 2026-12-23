@@ -135,6 +135,14 @@ bank 11 (test build room now 1163). Resident cost in release: 34
 bytes. Bank 22 has 199 bytes left in release, 35 in the test build:
 the next voice feature needs code moved out of it first.
 
+**2026-12-23 (later still):** code bank 24 (BANK_MORE; Tim chose it
+over shuffling banks 19/20, which would have left bank 19, the
+primitives' names, room for about 8 more): CASCADE moved there from
+22. Bank 22 now has 2141 bytes free (release), bank 24 about 6.2 KB.
+Minimum RAM 328 KB (MIN_BANKS 41); on 512 KB the heap is 31 banks
+(31744 nodes), not 32; gc-stress LOGO_BANKS 44. The "needs at least"
+message and README said 304 KB, stale since bank 22: now 328.
+
 **2026-12-23 (later):** FM voices, Logo's 17-24, behind hal.h fmv_*
 (MIDI note + 64ths of a semitone, so MIDI voices can share it).
 prims/voices.c: arg_pitch now parses into pt_hz or (pt_s, pt_o);

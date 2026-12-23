@@ -65,6 +65,8 @@ SECTIONS {
         .bank22 { *(.bank22.text .bank22.text.* .bank22.rodata .bank22.rodata.* .bank22.data .bank22.data.*) }
         /* bank 23: songs (code, then its state; the patterns after it) */
         .bank23 { *(.bank23.text .bank23.text.* .bank23.rodata .bank23.rodata.* .bank23.data .bank23.data.*) }
+        /* bank 24: code moved out of fuller banks (CASCADE, 2026-12-23) */
+        .bank24 { *(.bank24.text .bank24.text.* .bank24.rodata .bank24.rodata.* .bank24.data .bank24.data.*) }
     } >bankwin
 }
 
@@ -91,6 +93,7 @@ ASSERT(SIZEOF(.bank20) <= 0x1ffc, "code bank 20 is full")
 ASSERT(SIZEOF(.bank21) <= 0x1ffc, "code bank 21 is full")
 ASSERT(SIZEOF(.bank22) <= 0x1ffc, "code bank 22 is full")
 ASSERT(SIZEOF(.bank23) <= 0x1ffc - 2048, "code bank 23 is full (2 KB kept for patterns)")
+ASSERT(SIZEOF(.bank24) <= 0x1ffc, "code bank 24 is full")
 /* the patterns: from the end of bank 23's code and data to $BFFC */
 __song_store = ADDR(.bank23) + SIZEOF(.bank23);
 

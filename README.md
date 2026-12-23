@@ -270,8 +270,8 @@ program runs (shapes are exact; the emulator's GIF output may change colours).
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
-library. At least 304 KB of banked RAM is needed (every X16 has
-512 KB); 512 KB or more gives the full 256 KB heap. Or use a cartridge (below).
+library. At least 328 KB of banked RAM is needed (every X16 has
+512 KB); 512 KB gives a 248 KB heap, more RAM the full 256 KB. Or use a cartridge (below).
 
 ### Running from a cartridge
 
@@ -295,7 +295,7 @@ into memory, which takes a fraction of a second. Library files
 card. A copy on the SD card comes first, so a changed library file there
 replaces the cartridge's. `LOAD`, `SAVE` and the other file commands
 use the SD card as usual. `FILES` and `DIR` list only the SD card. The
-cartridge needs the same 304 KB of banked RAM or more.
+cartridge needs the same 328 KB of banked RAM or more.
 
 ### Host build environment variables
 
