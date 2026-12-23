@@ -298,6 +298,26 @@ BGPLAY (2026-12-21) is in: PLAY's notation queued for FM channel 1 and
 played by fm_task in the 60 Hz dispatcher; its key-code table, queue and
 note on/off writes are the start of stage 1's FM voice layer.
 
+**MIDI (Tim, 2026-12-23).** Tim is getting the official X16 UART card
+(TI TL16C2550 dual UART, serial and MIDI, a header for a wavetable
+board; no wavetable board ordered). Decisions:
+1. Keep room for MIDI in and out in the engine from the start; build
+   the MIDI part when the card arrives (IO address and IRQ line to be
+   found from the card, $9F60-$9FDF).
+2. MIDI channels are a third kind of voice beside PSG and FM, so
+   patterns and songs can play out to MIDI.
+3. A larger set of simple commands, aimed at non-experts, rather than
+   one MIDI command with a list: MIDINOTE channel note velocity,
+   MIDIOFF channel note, MIDIPROGRAM channel n, MIDICC channel
+   controller value, MIDISEND [bytes], MIDIP, MIDIREAD (the next
+   message as a list, e.g. [note 1 60 100]), WHEN [midi] [...].
+4. Input needs the card's interrupt (31250 baud is about 52 bytes a
+   frame; the UART's FIFO holds 16): a check at the start of our IRQ
+   handler, a 256-byte receive ring and a small send queue, in resident
+   RAM (the intern fix of 2026-12-23 left ~900 bytes of C stack spare).
+   The host build logs MIDI as it logs sound, for tests.
+5. No General MIDI names for now (no wavetable board); can come later.
+
 Build stages: (1) voice HAL and envelopes, VOICE, ENVELOPE, NOTE, a host
 sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
 [beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with
