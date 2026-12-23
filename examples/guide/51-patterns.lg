@@ -1,0 +1,22 @@
+; The procedures from the guide's chapter 51-patterns
+; (docs/guide/51-patterns.md; made by tools/check_guide.py)
+
+to song.setup
+setinstrument 17 0
+setinstrument 20 33
+setvolume 20 52
+setwave 3 "noise
+setenvelope 3 [0 4 0 2]
+setvolume 3 40
+setwave 4 "triangle
+setenvelope 4 [0 8 0 4]
+pattern "a [[17 c4 - e4 - g4 - e4 - f4 - a4 - g4 - e4 -]
+            [20 c2 - - - - - - - f1 - - - g1 - - -]
+            [3  c7 . c7 . c7 . c7 . c7 . c7 . c7 . c7 .]
+            [4  c2 . . . . . . . c2 . . . . . . .]]
+pattern "b [[17 e4 - d4 - c4 - d4 - e4 - - - . . . .]
+            [20 a1 - - - g1 - - - c2 - - - . . . .]
+            [3  c7 . c7 . c7 . c7 . c7 . c7 . c7 . c7 .]
+            [4  c2 . . . c2 . . . c2 . . . c2 . c2 .]]
+settempo 100
+end

@@ -1,0 +1,22 @@
+; The procedures from the guide's chapter 48-several-voices
+; (docs/guide/48-several-voices.md; made by tools/check_guide.py)
+
+to chord :voice :notes :length
+foreach :notes [note :voice + # - 1 ? :length]
+end
+
+to four.chords
+chord 1 [c4 e4 g4] 50 wait 60
+chord 1 [g3 b3 d4] 50 wait 60
+chord 1 [a3 c4 e4] 50 wait 60
+chord 1 [f3 a3 c4] 50 wait 60
+end
+
+to tune :voice :notes :length
+foreach :notes [note :voice ? :length wait :length]
+end
+
+to bar :bass :notes
+note 1 :bass 60
+tune 2 :notes 15
+end

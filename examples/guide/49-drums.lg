@@ -1,0 +1,27 @@
+; The procedures from the guide's chapter 49-drums
+; (docs/guide/49-drums.md; made by tools/check_guide.py)
+
+to hit :pattern :step :voice :pitch
+if equalp item :step :pattern "x [note :voice :pitch 1]
+end
+
+to drums :steplength
+for [step 1 16] [
+  hit :kick :step 3 "c2
+  hit :snare :step 2 "c5
+  hit :hat :step 1 "c7
+  wait :steplength
+]
+end
+
+to hat.bar
+repeat 8 [
+  setvolume 1 ifelse oddp repcount [63] [35]
+  note 1 "c7 1 wait 8
+]
+setvolume 1 63
+end
+
+to oddp :n
+output equalp remainder :n 2 1
+end

@@ -112,7 +112,10 @@ the milestone below.
 
 ## Part 6: Advanced sound
 
-Needs the sound engine below; the chapters are written once it exists.
+Written 2026-12-23 as chapters 47-54 (the sound engine's stages 1 and
+2). Chapter 54 is a soundtrack for a small game, since part 7 isn't
+written yet, and shows the planned MIDI commands under a "not built
+yet" box; ZSM is mentioned as coming after the first release.
 
 1. What a sound is made of: waveforms, volume, envelopes (attack,
    decay, sustain, release), panning.

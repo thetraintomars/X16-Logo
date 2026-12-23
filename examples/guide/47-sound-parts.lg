@@ -1,0 +1,20 @@
+; The procedures from the guide's chapter 47-sound-parts
+; (docs/guide/47-sound-parts.md; made by tools/check_guide.py)
+
+to tune :voice :notes :length
+foreach :notes [note :voice ? :length wait :length]
+end
+
+to organ
+setwave 1 "triangle
+setenvelope 1 [2 10 40 20]
+organ.loop
+end
+
+to organ.loop
+localmake "key readchar
+localmake "place member :key "asdfghjk
+if emptyp :place [stop]
+note 1 item 9 - count :place [c4 d4 e4 f4 g4 a4 b4 c5] 20
+organ.loop
+end

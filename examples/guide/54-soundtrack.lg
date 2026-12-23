@@ -1,0 +1,77 @@
+; The procedures from the guide's chapter 54-soundtrack
+; (docs/guide/54-soundtrack.md; made by tools/check_guide.py)
+
+to sound.setup
+setwave 1 "noise
+setenvelope 1 [0 4 0 2]
+setvolume 1 40
+setwave 2 "triangle
+setenvelope 2 [0 8 0 4]
+setwave 3 "square
+setpulse 3 20
+setvolume 3 30
+setenvelope 3 [0 6 30 4]
+setinstrument 17 11
+setinstrument 18 33
+setvolume 18 52
+setwave 5 "noise
+setenvelope 5 [0 40 0 30]
+setwave 6 "square
+setenvelope 6 [0 6 0 4]
+music.patterns
+end
+
+to music.patterns
+pattern "title [[17 c5 - g4 - e4 - g4 - a4 - - - g4 - - -]
+                [18 c2 - - - - - - - f1 - - - g1 - - -]
+                [2  c2 . . . . . . . c2 . . . . . . .]]
+pattern "play [[17 e4 g4 c5 g4 e4 g4 c5 g4 f4 a4 c5 a4 g4 b4 d5 b4]
+               [18 c2 . c2 . c2 . c2 . f1 . f1 . g1 . g1 .]
+               [1  c7 . [c7 30] . c7 . [c7 30] . c7 . [c7 30] . c7 . [c7 30] .]
+               [2  c2 . . . c2 . . . c2 . . . c2 . . .]
+               [3  c6 . . . . . e6 . . . . . d6 . . .]]
+pattern "over [[17 g4 - - - f4 - - - e4 - - - c4 - - - - - - - - - - -]
+               [18 g1 - - - - - - - - - - - c1 - - - - - - - - - - -]]
+end
+
+to coin.sound
+bgtone 988 4
+bgtone 1319 12
+end
+
+to hurt.sound
+note 5 "c3 1
+end
+
+to step.sound
+if voicep 6 [stop]
+note 6 "c6 2
+end
+
+to title.screen
+mute 3
+settempo 100
+loopsong [title]
+end
+
+to start.game
+loopsong [play]
+end
+
+to getting.tense
+unmute 3
+settempo 130
+end
+
+to game.over
+playsong [over]
+end
+
+to back.to.title
+fade 60
+title.screen
+end
+
+to midi.hz :n
+output round 440 * power 2 (:n - 69) / 12
+end

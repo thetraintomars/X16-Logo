@@ -260,3 +260,7 @@ from one `bgplay` to the next, so a long tune can be split over several.
 - Use `bgtone` to play a tune while a spiral is drawn.
 - Play *Frère Jacques* with `bgplay` while the turtle draws a row of
   houses.
+
+Part 6 of this guide goes much further: voices you shape yourself,
+chords, drums, and whole songs that play in the background
+([chapter 47](47-sound-parts.md) onwards).

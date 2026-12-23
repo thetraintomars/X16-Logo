@@ -110,6 +110,25 @@ programs fast enough.
 46. [Animation](46-animation.md): frames, gravity and bouncing, sound
     in time, and several things at once
 
+## Part 6: Advanced sound
+
+47. [What a sound is made of](47-sound-parts.md): voices, NOTE, note
+    names, waveforms, volume, panning and envelopes
+48. [Several voices](48-several-voices.md): chords, a tune over a
+    bass, the FM voices, and vibrato and tremolo
+49. [Rhythm and drums](49-drums.md): beats and tempo, drums from both
+    chips, and a beat written as a word
+50. [A tracker in Logo](50-logo-tracker.md): patterns from lists,
+    played with WHEN
+51. [The built-in tracker](51-patterns.md): PATTERN and songs that
+    play in the background, step volumes and held notes
+52. [Music that changes](52-changing-music.md): sections, layers,
+    tempo, fading, and pictures in time with the beat
+53. [Sound effects with music](53-effects.md): sharing the voices,
+    effects that slide, borrowing a voice, priorities
+54. [A soundtrack, and what's coming](54-soundtrack.md): the sound for
+    a small game, and MIDI and music files to come
+
 ## How to read this guide
 
 Lines in boxes like this are things to type at the `?` prompt. Press

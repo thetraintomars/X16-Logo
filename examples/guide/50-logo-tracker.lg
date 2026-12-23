@@ -1,0 +1,39 @@
+; The procedures from the guide's chapter 50-logo-tracker
+; (docs/guide/50-logo-tracker.md; made by tools/check_guide.py)
+
+to play.step :pattern :step
+foreach :pattern [play.track ? :step]
+end
+
+to play.track :track :step
+localmake "voice first :track
+localmake "what item 1 + :step :track
+if equalp :what "- [stop]
+if equalp :what ". [noteoff :voice stop]
+noteon :voice :what
+end
+
+to play.pattern :pattern :steplength
+localmake "steps (count first :pattern) - 1
+for [step 1 :steps] [
+  play.step :pattern :step
+  wait :steplength
+]
+foreach :pattern [noteoff first ?]
+end
+
+to start.tracker :pattern :steplength
+make "song :pattern
+make "step 1
+make "steps (count first :pattern) - 1
+when (list "every :steplength) [tracker.tick]
+end
+
+to tracker.tick
+play.step :song :step
+make "step 1 + remainder :step :steps
+end
+
+to play.song :song :steplength
+foreach :song [play.pattern ? :steplength]
+end

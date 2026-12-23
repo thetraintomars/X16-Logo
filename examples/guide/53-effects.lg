@@ -1,0 +1,56 @@
+; The procedures from the guide's chapter 53-effects
+; (docs/guide/53-effects.md; made by tools/check_guide.py)
+
+to effects.setup
+setwave 5 "noise
+setenvelope 5 [0 40 0 30]
+setwave 6 "square
+setenvelope 6 [0 6 0 4]
+setinstrument 21 127
+end
+
+to crash
+note 5 "c3 1
+end
+
+to blip
+note 6 "c6 2
+end
+
+to bang
+note 21 "c3 10
+end
+
+to jump.sound
+repeat 8 [bgtone 300 + repcount * 60 1]
+end
+
+to coin.sound
+bgtone 988 4
+bgtone 1319 12
+end
+
+to fall.sound
+repeat 12 [bgtone 900 - repcount * 60 2]
+end
+
+to siren
+repeat 2 [
+  repeat 20 [note 22 400 + repcount * 20 3 wait 1]
+  repeat 20 [note 22 800 - repcount * 20 3 wait 1]
+]
+end
+
+to big.crash
+mute 3
+setenvelope 3 [0 60 0 40]
+note 3 "c2 1
+wait 100
+setenvelope 3 [0 4 0 2]
+unmute 3
+end
+
+to small.blip
+if voicep 6 [stop]
+blip
+end
