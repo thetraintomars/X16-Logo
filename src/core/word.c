@@ -24,7 +24,12 @@ obj w_plus, w_minus, w_star, w_slash, w_eq, w_lt, w_gt, w_le, w_ge, w_ne;
 
 /* ---- strings --------------------------------------------------------- */
 
-obj str_new(const char *s, uint16_t len)
+static inline char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
+
+/* low: the text as if in lower case (intern's canonical words, made
+   without a copy of the text: intern is recursive, so a buffer there
+   would be on the C stack at every level) */
+static obj str_make(const char *s, uint16_t len, bool low)
 {
     obj next = NIL;
     PROTECT(next);
@@ -35,12 +40,14 @@ obj str_new(const char *s, uint16_t len)
         obj h = node_new(T_STR, NIL, NIL, next);
         node_set_extra(h, n);
         for (uint8_t k = 0; k < n; ++k)
-            node_set_byte(h, (uint8_t)(2 + k), (uint8_t)s[off + k]);
+            node_set_byte(h, (uint8_t)(2 + k), (uint8_t)(low ? lower(s[off + k]) : s[off + k]));
         next = h;
     }
     UNPROTECT(1);
     return next;
 }
+
+obj str_new(const char *s, uint16_t len) { return str_make(s, len, false); }
 
 uint8_t str_copy(obj s, char *buf)
 {
@@ -54,7 +61,7 @@ uint8_t str_copy(obj s, char *buf)
     return len;
 }
 
-static bool str_eq(obj s, const char *buf, uint8_t len)
+static bool str_eq(obj s, const char *buf, uint8_t len, bool low)
 {
     uint8_t pos = 0;
     for (; s != NIL; s = node_c(s)) {
@@ -62,7 +69,7 @@ static bool str_eq(obj s, const char *buf, uint8_t len)
         if (pos + n > len)
             return false;
         for (uint8_t k = 0; k < n; ++k)
-            if ((char)node_byte(s, (uint8_t)(2 + k)) != buf[pos + k])
+            if ((char)node_byte(s, (uint8_t)(2 + k)) != (low ? lower(buf[pos + k]) : buf[pos + k]))
                 return false;
         pos = (uint8_t)(pos + n);
     }
@@ -71,61 +78,60 @@ static bool str_eq(obj s, const char *buf, uint8_t len)
 
 /* ---- interning ------------------------------------------------------- */
 
-static uint8_t hash(const char *s, uint8_t len)
+static uint8_t hash(const char *s, uint8_t len, bool low)
 {
     uint8_t h = len;
     for (uint8_t i = 0; i < len; ++i)
-        h = (uint8_t)(((h << 1) | (h >> 7)) ^ (uint8_t)s[i]);
+        h = (uint8_t)(((h << 1) | (h >> 7)) ^ (uint8_t)(low ? lower(s[i]) : s[i]));
     return h & (OBHASH - 1);
 }
 
-static inline char lower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
-
-obj intern(const char *s, uint8_t len)
+/* the word spelled s, or with low, the word spelled s in lower case.
+   No copy of the text in lower case: this is recursive (the word after
+   a " or :, and the canonical word), so a buffer would be on the C
+   stack at each level. */
+static obj intern_low(const char *s, uint8_t len, bool low)
 {
-    uint8_t hv = hash(s, len);
+    uint8_t hv = hash(s, len, low);
     for (obj c = obarray[hv]; c != NIL; c = cdr(c)) {
         obj w = car(c);
-        if (str_eq(node_a(w), s, len))
+        if (str_eq(node_a(w), s, len, low))
             return w;
     }
 
-    obj aux = NIL, canon = NIL, name = NIL, w = NIL;
+    obj aux = NIL, canon = NIL, w = NIL;
     PROTECT(aux);
     PROTECT(canon);
-    PROTECT(name);
     PROTECT(w);
 
     uint8_t flags = 0;
     if ((len > 1 && (s[0] == '"' || s[0] == ':')) || (len == 1 && s[0] == '"')) {
         flags = s[0] == '"' ? WF_QUOTE : WF_COLON;
-        aux = intern(s + 1, (uint8_t)(len - 1));
+        aux = intern_low(s + 1, (uint8_t)(len - 1), low);
     }
 
     bool is_lower = true;
-    for (uint8_t i = 0; i < len; ++i)
+    for (uint8_t i = 0; !low && i < len; ++i)
         if (s[i] != lower(s[i])) {
             is_lower = false;
             break;
         }
-    if (!is_lower) {
-        char tmp[WORD_MAX + 1];
-        for (uint8_t i = 0; i < len; ++i)
-            tmp[i] = lower(s[i]);
-        canon = intern(tmp, len);
-    }
+    if (!is_lower)
+        canon = intern_low(s, len, true);
 
-    name = str_new(s, len);
-    w = node_new(T_WORD, name, canon, aux);
+    w = str_make(s, len, low);
+    w = node_new(T_WORD, w, canon, aux);
     if (is_lower) {
         node_set_b(w, w);
         flags |= WF_CANON;
     }
     node_set_extra(w, flags);
     obarray[hv] = cons(w, obarray[hv]);
-    UNPROTECT(4);
+    UNPROTECT(3);
     return w;
 }
+
+obj intern(const char *s, uint8_t len) { return intern_low(s, len, false); }
 
 obj intern_cstr(const char *s) { return intern(s, (uint8_t)strlen(s)); }
 

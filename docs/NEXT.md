@@ -25,10 +25,11 @@ redraw walks the list with BUTFIRST instead of ITEM. Still to ask Tim:
 what "doesn't work in all graphics modes" looks like. EDPS/EDALL were what he meant by opening all procedures: now in guide
 chapter 4, with EDITALL as EDALL's long name (2026-12-23). CHOOSE.FILE
 pages on at the edge, keeping one line. In SPLITSCREEN or FULLSCREEN it switches
-to TEXTSCREEN and back (SCREENMODE, UCBLogo's, added for it). Also found:
-tests/edit.lg fails on the emulator test build with "stack too deep"
-(C stack 1104 of 1344, 256 spare wanted), the same before these
-changes.
+to TEXTSCREEN and back (SCREENMODE, UCBLogo's, added for it). (2026-12-23) Fixed: SELFTEST.PRG links again (console.c's ed_parked
+and BGPLAY's .bank11 queue left out of it), and tests/edit.lg's "stack
+too deep": intern kept a 256-byte lower-case copy in its frame and is
+recursive, so every quoted or capitalised word put it on the C stack
+(1104 -> 383 bytes for edit.lg; print "a 670 -> 152).
 
 **2026-12-22:** FOREACH on arrays (Tim: an extension; UCBLogo refuses
 them). loops.c turns an array input into a list of its members as

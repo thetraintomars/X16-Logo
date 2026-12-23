@@ -101,7 +101,11 @@ bool snd_bg_busy(void) { return vs_on && (bgq_head != bgq_tail || bg_busy); }
 /* BGPLAY's queue (sndirq.s fm_task plays it): in this bank, which the
    interrupt has mapped while its tasks run. Same rules as the BGTONE
    queue: C writes an entry, then moves fmq_tail past it. */
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #define FMQ __attribute__((section(".bank11.data.fmq")))
+#else
+#define FMQ
+#endif
 FMQ volatile uint8_t fmq_kc[FM_BG_QUEUE] = {0}, fmq_tl[FM_BG_QUEUE] = {0},
     fmq_th[FM_BG_QUEUE] = {0};
 FMQ volatile uint8_t fmq_head = 0, fmq_tail = 0, fm_busy = 0;

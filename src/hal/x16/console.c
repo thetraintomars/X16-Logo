@@ -267,8 +267,13 @@ void con_init_x16(void)
    editor reads its own keys through con_poll too); edit_hide (far.c)
    brings the console back. Not through edit_op: that reaches ed_run,
    and llvm-mos would count its locals on every print's path. */
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no editor */
 extern uint8_t ed_parked;
 void edit_hide(void);
+#define ED_UNPARK() do { if (ed_parked) edit_hide(); } while (0)
+#else
+#define ED_UNPARK() do { } while (0)
+#endif
 
 /* ---- output ------------------------------------------------------------ */
 
@@ -289,8 +294,7 @@ void con_putc(char c)
         return;
     if (!con_more_pass(c))   /* MORE: paused, or stopped */
         return;
-    if (ed_parked)   /* F7 & co. left the editor showing: the console back */
-        edit_hide();
+    ED_UNPARK();   /* F7 & co. left the editor showing: the console back */
     put_char(c);
 #if defined(LOGO_TEST_FILE)
     cbm_k_chkout(TEST_OUT);
@@ -303,8 +307,7 @@ void con_putc(char c)
 
 int con_poll(void)
 {
-    if (ed_parked)
-        edit_hide();
+    ED_UNPARK();
     uint8_t c = cbm_k_getin();
     if (!c)
         return -1;
