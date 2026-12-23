@@ -29,9 +29,24 @@ show (list voicep 3 voicep 4)
 noteon 9 "e4 wait 100 show voicep 9 noteoff 9 wait 2 show voicep 9
 note 10 "g4 0 show voicep 10
 ; mistakes
-make "bad [[note 0 "c4 10] [note 17 "c4 10] [note 1 "h4 10] [note 1 "c9 10]
+make "bad [[note 0 "c4 10] [note 25 "c4 10] [note 1 "h4 10] [note 1 "c9 10]
   [note 1 "c-0 10] [note 1 "c44 10] [note 1 0 10] [note 1 24412 10] [note 1 [c4] 10]
   [setwave 1 "sine] [setpulse 1 64] [setvolume 1 -1] [setpan 1 "up]
   [setenvelope 1 [1 2 3]] [setenvelope 1 [1 2 64 3]] [setenvelope 1 [1 2 3 4 5]]
-  [setenvelope 1 [-1 2 3 4]] [setenvelope 1 "abc] [noteoff 0] [voicep 17]]
+  [setenvelope 1 [-1 2 3 4]] [setenvelope 1 "abc] [noteoff 0] [voicep 25]]
+foreach :bad [catch "error [run ?] show item 2 error]
+; FM voices 17-24 (the YM2151): an instrument each, its own envelope
+setinstrument 17 0 setinstrument 18 11 setinstrument 22 162
+setvolume 17 40 setvolume 18 0 setpan 17 "left setpan 17 "both
+note 17 "a4 10 note 18 440 10 note 19 1000 10 note 20 "c+0 10 note 21 "c8 10
+note 22 35 10 note 22 4186 10
+show (list voicep 17 voicep 19)
+wait 12 show (list voicep 17 voicep 19)
+noteon 20 "e3 wait 50 show voicep 20 noteoff 20 show voicep 20
+noteon 21 "g4 quiet show voicep 21
+note 17 "c4 0 show voicep 17
+make "bad [[setinstrument 16 0] [setinstrument 17 163] [setinstrument 17 -1]
+  [setwave 17 "saw] [setpulse 17 10] [setenvelope 17 [1 2 3 4]] [.voicelevel 17]
+  [note 17 "c0 10] [note 17 "c+8 10] [note 17 17 10] [note 17 4200 10]
+  [note 24 "q4 0] [setvolume 17 64] [setpan 17 "up]]
 foreach :bad [catch "error [run ?] show item 2 error]

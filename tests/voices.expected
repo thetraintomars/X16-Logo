@@ -14,7 +14,7 @@ true
 false
 false
 note doesn't like 0 as input
-note doesn't like 17 as input
+note doesn't like 25 as input
 note doesn't like h4 as input
 note doesn't like c9 as input
 note doesn't like c-0 as input
@@ -32,5 +32,25 @@ setenvelope doesn't like [1 2 3 4 5] as input
 setenvelope doesn't like [-1 2 3 4] as input
 setenvelope doesn't like abc as input
 noteoff doesn't like 0 as input
-voicep doesn't like 17 as input
-sound 57ea0b66
+voicep doesn't like 25 as input
+[true true]
+[false false]
+true
+false
+false
+false
+setinstrument doesn't like 16 as input
+setinstrument doesn't like 163 as input
+setinstrument doesn't like -1 as input
+setwave doesn't like 17 as input
+setpulse doesn't like 17 as input
+setenvelope doesn't like 17 as input
+.voicelevel doesn't like 17 as input
+note doesn't like c0 as input
+note doesn't like c+8 as input
+note doesn't like 17 as input
+note doesn't like 4200 as input
+note doesn't like q4 as input
+setvolume doesn't like 64 as input
+setpan doesn't like up as input
+sound db310ef4

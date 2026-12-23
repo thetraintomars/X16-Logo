@@ -18,7 +18,7 @@
  * does the STOP key; SOUNDP is TRUE until the last queued note ends.
  * These are ours: UCBLogo has only the blocking TONE.
  *
- * PLAY notes plays a tune on the YM2151 (FM channel 0) and returns when
+ * PLAY notes plays a tune on the YM2151 (FM_CHANNEL, voice 24) and returns when
  * it ends: notes is a word, or a list of words joined with spaces, in
  * X16 BASIC's FMPLAY notation (e.g. [t120 o4 l8 c d e f g2 r4 >c],
  * see the X16 Programmer's Reference Guide), played by the ROM's own
@@ -28,7 +28,7 @@
  *
  * BGPLAY notes is PLAY in the background, as BGTONE is TONE: the notes
  * are worked out here and queued (hal.h fm_bg_add), and the 60 Hz
- * interrupt plays them on FM channel 1 while the program runs on. Up to
+ * interrupt plays them on FM_BG_CHANNEL (voice 23) while the program runs on. Up to
  * 127 notes wait; when the queue is full BGPLAY waits for room. QUIET
  * and STOP empty it, SOUNDP is TRUE while it plays. It reads the same
  * notation as PLAY: notes A-G with + (sharp) or - (flat), a length
@@ -149,7 +149,18 @@ obj p_soundp(void) { return truth_obj(snd_bg_busy() || fm_bg_busy()); }
 #if defined(HAL_X16)
 __attribute__((section(".bank11.data.bgplay")))
 #endif
-static uint8_t bg_patched = 0;   /* 1 once FM channel 1 has an instrument */
+static uint8_t bg_patched = 0;   /* 1 once PLAY's and BGPLAY's channels have one */
+
+/* PLAY and BGPLAY start on the piano (the ROM gives each FM channel a
+   different instrument, and theirs are the last two), until INSTRUMENT */
+static void play_patched(void)
+{
+    if (!bg_patched) {
+        fm_patch_load(0);
+        fm_bg_patch(0);
+        bg_patched = 1;
+    }
+}
 
 /* add word w's text to PLAY's string at len, in capitals; the new length */
 static uint16_t play_add(char *buf, uint16_t len, obj w)
@@ -197,6 +208,7 @@ obj p_play(void)
     uint16_t len = play_text();
     if (len == 0)
         return NOVALUE;
+    play_patched();
     fm_play((uint8_t)len);
     if (hal_stop_key()) {   /* the ROM player stops early on STOP too */
         fm_stop();
@@ -246,10 +258,7 @@ obj p_bgplay(void)
     static const uint8_t code[12] = {14, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13};
     uint16_t len = play_text();
     const char *t = fm_text();
-    if (!bg_patched) {
-        fm_bg_patch(0);
-        bg_patched = 1;
-    }
+    play_patched();
     for (uint16_t i = 0; i < len;) {
         char c = t[i++];
         int16_t n;

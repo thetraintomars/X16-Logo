@@ -828,6 +828,8 @@ static void fm_bg_tick(void)
    VSYNC (the same arithmetic, so the levels agree); the checksum has
    the writes the X16's C side makes (voices.c), not the task's */
 static uint8_t v_phase[VOICES], v_peak[VOICES], v_sus[VOICES], v_last[VOICES];
+static uint8_t fv_state[FM_VOICES];   /* the FM voices (below) */
+static uint16_t fv_tk[FM_VOICES];
 static uint8_t v_pan[VOICES] = {
     0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
     0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0};
@@ -898,10 +900,61 @@ void voices_quiet(void)
         v_tk[v] = 0;
         v_last[v] = 0;
     }
+    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
+        fv_state[ch] = 0;
 }
+
+/* the FM voices: as x16/voices.c (state 0 free, 1 timed, 2 held), the
+   note's end counted down by voice_tick as voiceirq.s does */
+void fmv_instrument(uint8_t ch, uint8_t patch)
+{
+    if (trace_snd)
+        printf("[voice %u instrument %u]\n", VOICES + ch + 1, patch);
+}
+
+void fmv_volume(uint8_t ch, uint8_t volume)
+{
+    if (trace_snd)
+        printf("[voice %u atten=%u]\n", VOICES + ch + 1, volume ? 63 - volume : 0x7F);
+}
+
+void fmv_pan(uint8_t ch, uint8_t pan)
+{
+    if (trace_snd)
+        printf("[voice %u pan=%u]\n", VOICES + ch + 1, pan >> 6);
+}
+
+void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
+{
+    if (trace_snd)
+        printf("[voice %u fm note=%u frac=%u ticks=%u]\n", VOICES + ch + 1, midi, frac, ticks);
+    fv_tk[ch] = ticks;
+    fv_state[ch] = ticks ? 1 : 2;
+    /* the YM2151's key code and fraction, as the X16's checksum reads
+       them back: octave (C# to the next C) and note code */
+    static const uint8_t code[12] = {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14};
+    snd_sum((uint8_t)(VOICES + ch));
+    snd_sum((uint8_t)(((midi - 13) / 12) << 4 | code[(midi - 13) % 12]));
+    snd_sum((uint8_t)(frac << 2));
+}
+
+void fmv_release(uint8_t ch)
+{
+    if (trace_snd && fv_state[ch])
+        printf("[voice %u fm off]\n", VOICES + ch + 1);
+    fv_state[ch] = 0;
+}
+
+bool fmv_busy(uint8_t ch) { return fv_state[ch] != 0; }
 
 static void voice_tick(void)
 {
+    for (int8_t ch = FM_VOICES - 1; ch >= 0; --ch)
+        if (fv_state[ch] == 1 && --fv_tk[ch] == 0) {
+            fv_state[ch] = 0;
+            if (trace_snd)
+                printf("[voice %u fm off]\n", VOICES + ch + 1);
+        }
     for (int8_t v = VOICES - 1; v >= 0; --v) {
         uint8_t out;
         if (!v_phase[v]) {

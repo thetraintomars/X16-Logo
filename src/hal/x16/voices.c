@@ -5,6 +5,10 @@
  * note up with interrupts off and the task does the rest: the envelope,
  * the note's length, and the volume register. The frequency and wave
  * registers are written here when a note starts or the wave changes.
+ *
+ * The FM voices (fmv_*): the YM2151's channels, set up and started
+ * through the ROM's audio bank (voicefm.s); voice_task counts each
+ * timed note down and lets it go (fv_* arrays here).
  */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #pragma clang section text = ".bank22.text" rodata = ".bank22.rodata"
@@ -36,6 +40,20 @@ VDATA uint8_t v_wave[VOICES] = {
     0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F};
 VDATA volatile uint8_t v_on = 0;   /* 1 once a note has been started */
 
+/* FM: state 0 free, 1 timed (tl/th ticks left), 2 held. kf: the next
+   note's KF register, for voicefm.s. pan: ym_setpan's 1-3, put back
+   after an instrument is loaded (a patch has its own). */
+VDATA volatile uint8_t fv_state[FM_VOICES] = {0}, fv_tl[FM_VOICES] = {0},
+    fv_th[FM_VOICES] = {0};
+VDATA uint8_t fv_kf = 0;
+VDATA uint8_t fv_pan[FM_VOICES] = {3, 3, 3, 3, 3, 3, 3, 3};
+void fv_rom_play(uint8_t ch, uint8_t midi);   /* voicefm.s */
+void fv_rom_patch(uint8_t ch, uint8_t patch);
+void fv_rom_atten(uint8_t ch, uint8_t atten);
+void fv_rom_pan(uint8_t ch, uint8_t pan);
+void fv_rom_release(uint8_t ch);
+void fv_put(uint8_t data, uint8_t reg);       /* voiceirq.s */
+
 #if defined(LOGO_TEST_FILE)
 /* the test checksum (sndbank.c's snd_sum_regs, which is in bank 11):
    the voice, then n registers read back from VRAM */
@@ -49,8 +67,24 @@ static void v_sum_regs(uint8_t voice, uint8_t first, uint8_t n)
         snd_sum2 += snd_sum1;
     }
 }
+/* an FM note: the voice (17-24 as 16-23), then its key code and
+   fraction registers as the ROM wrote them (its copy: the chip can't
+   be read back) */
+uint8_t fv_rom_read(uint8_t reg);   /* voicefm.s */
+static void fv_sum(uint8_t ch, uint8_t midi, uint8_t frac)
+{
+    (void)midi;
+    (void)frac;
+    uint8_t b[3] = {(uint8_t)(VOICES + ch), fv_rom_read((uint8_t)(0x28 + ch)),
+                    fv_rom_read((uint8_t)(0x30 + ch))};
+    for (uint8_t k = 0; k < 3; ++k) {
+        snd_sum1 += b[k];
+        snd_sum2 += snd_sum1;
+    }
+}
 #else
 #define v_sum_regs(voice, first, n) ((void)0)
+#define fv_sum(ch, midi, frac) ((void)0)
 #endif
 
 #define SEI() __asm__ volatile("sei")
@@ -120,10 +154,56 @@ bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
 
 uint8_t voice_level(uint8_t v) { return v_phase[v] ? v_lvl_hi[v] : 0; }
 
+/* ---- FM voices ---- */
+
+void fmv_instrument(uint8_t ch, uint8_t patch)
+{
+    fv_rom_patch(ch, patch);
+    fv_rom_pan(ch, fv_pan[ch]);
+}
+
+void fmv_volume(uint8_t ch, uint8_t volume)
+{
+    fv_rom_atten(ch, volume ? (uint8_t)(63 - volume) : 0x7F);
+}
+
+void fmv_pan(uint8_t ch, uint8_t pan)
+{
+    fv_pan[ch] = (uint8_t)(pan >> 6);   /* VOICE_LEFT 1, _RIGHT 2 */
+    fv_rom_pan(ch, fv_pan[ch]);
+}
+
+void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
+{
+    vs_start();
+    fv_state[ch] = 0;   /* the task leaves it alone meanwhile */
+    fv_kf = (uint8_t)(frac << 2);
+    fv_rom_play(ch, midi);
+    SEI();
+    fv_tl[ch] = (uint8_t)ticks;
+    fv_th[ch] = (uint8_t)(ticks >> 8);
+    fv_state[ch] = ticks ? 1 : 2;
+    v_on = 1;
+    CLI();
+    fv_sum(ch, midi, frac);
+}
+
+void fmv_release(uint8_t ch)
+{
+    fv_state[ch] = 0;
+    fv_rom_release(ch);
+}
+
+bool fmv_busy(uint8_t ch) { return fv_state[ch] != 0; }
+
 /* noinline: reached through FARV (voices_quiet_far, sound.c) */
 __attribute__((noinline)) void voices_quiet(void)
 {
     SEI();
+    for (uint8_t ch = 0; ch < FM_VOICES; ++ch) {
+        fv_state[ch] = 0;
+        fv_put(ch, 0x08);   /* key off */
+    }
     for (uint8_t v = 0; v < VOICES; ++v)
         if (v_phase[v] || v_last[v]) {
             v_phase[v] = 0;

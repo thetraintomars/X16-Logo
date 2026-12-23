@@ -376,7 +376,7 @@ void snd_quiet(void);
  * pressed; fm_patch_load loads ROM instrument 0..FM_PATCHES-1 into it;
  * fm_stop releases its note. A port without FM can make these do
  * nothing. Host: logged (LOGO_TRACE_SND). */
-#define FM_CHANNEL   0
+#define FM_CHANNEL   7   /* Logo voice 24 (the voices below take 17-22) */
 #define FM_TEXT_MAX  255
 #define FM_PATCHES   163
 char *fm_text(void);
@@ -393,7 +393,7 @@ void fm_stop(void);
    loads a ROM instrument into the channel. snd_quiet empties this queue
    too. X16: code bank 11. Host: played while hal_wait_ticks waits,
    logged with LOGO_TRACE_SND. */
-#define FM_BG_CHANNEL 1
+#define FM_BG_CHANNEL 6   /* Logo voice 23 */
 #define FM_BG_QUEUE   128   /* entries (one is always left free) */
 #define FM_REST       0xFF
 bool fm_bg_add(uint8_t kc, uint16_t ticks);
@@ -408,7 +408,7 @@ void fm_bg_patch(uint8_t patch);
  * with LOGO_TRACE_SND. Voices are numbered 0..VOICES-1 here (Logo's
  * 1..16). The portable part (prims/voices.c) works out pitches and the
  * envelope's rates; the platform only steps them. FM and MIDI voices
- * are to come behind the same calls.
+ * (FM since 2026-12-23: fmv_* below) sit beside them as Logo's 17-24.
  *
  * An envelope moves the voice's level (volume * 256, 0 .. 63 * 256):
  * up to peak at attack per tick, down to sustain at decay per tick,
@@ -441,7 +441,29 @@ void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
 void voice_release(uint8_t v);
 bool voice_busy(uint8_t v);
 uint8_t voice_level(uint8_t v);
-void voices_quiet(void);
+void voices_quiet(void);   /* the FM voices' notes too */
+
+/* FM voices (2026-12-23): instrument voices, Logo's 17 .. 16+FM_VOICES,
+ * numbered 0..FM_VOICES-1 here. Each plays its instrument (a ROM patch
+ * on the X16, 0..FM_PATCHES-1), which has its own envelope; the platform
+ * only times the note. A port without FM sets FM_VOICES to 0.
+ * fmv_instrument: the instrument, for the next note. fmv_volume: 0-63.
+ * fmv_pan: as voice_pan. fmv_start: MIDI note midi (FM_MIDI_LO ..
+ * FM_MIDI_HI, 60 is middle C) plus frac 64ths of a semitone (0-63), let
+ * go after ticks 60ths (0: held until fmv_release). fmv_busy: true
+ * until the note is let go (its instrument's release may sound on). On
+ * the X16: the YM2151's channels through the ROM's audio bank
+ * (x16/voicefm.s), the note's end by voiceirq.s. PLAY and BGPLAY have
+ * channels of their own: FM_CHANNEL, FM_BG_CHANNEL. */
+#define FM_VOICES   8
+#define FM_MIDI_LO  13    /* C#0: the YM2151's lowest key code */
+#define FM_MIDI_HI  108   /* C8 */
+void fmv_instrument(uint8_t ch, uint8_t patch);
+void fmv_volume(uint8_t ch, uint8_t volume);
+void fmv_pan(uint8_t ch, uint8_t pan);
+void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks);
+void fmv_release(uint8_t ch);
+bool fmv_busy(uint8_t ch);
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

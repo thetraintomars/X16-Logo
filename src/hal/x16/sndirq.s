@@ -124,7 +124,7 @@ idle:   lda bg_busy
 
 YM_REG      = $9F40
 YM_DATA     = $9F41             ; status when read: bit 7 busy
-FM_CH       = 1                 ; hal.h FM_BG_CHANNEL
+FM_CH       = 6                 ; hal.h FM_BG_CHANNEL
 FMQMASK     = 127               ; hal.h FM_BG_QUEUE - 1
         .globl fm_task, fm_keyoff
 

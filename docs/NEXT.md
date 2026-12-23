@@ -52,6 +52,25 @@ use it to collect, and still refuse arrays). tests/loops.lg, guide 29,
 UCBLOGO.md. Found on the way: `make x16`'s SELFTEST.PRG doesn't link
 (edit_hide, ed_parked undefined), already so before this change.
 
+**2026-12-23 (later):** FM voices, Logo's 17-24, behind hal.h fmv_*
+(MIDI note + 64ths of a semitone, so MIDI voices can share it).
+prims/voices.c: arg_pitch now parses into pt_hz or (pt_s, pt_o);
+psg_word and fm_note turn that into a PSG word or a MIDI note (Hz
+through the oct8 table, a fraction by one 16-bit divide, already
+resident). SETINSTRUMENT. x16/voicefm.s calls the ROM audio bank from
+bank 22 (fm.s's save area; ym_write disables interrupts per register,
+so the task's own key offs can't split one); voiceirq.s counts timed FM
+notes down and writes the key off itself (fv_put). Test builds read the
+ROM's YM shadow (ym_read) for the checksum, so the host computes the
+key codes too. PLAY on channel 7, BGPLAY on 6 (hal.h, sndirq.s FM_CH).
+The ROM's default instruments differ per channel (piano, e-piano,
+vibraphone, fretless bass, violin, trumpet, bottle, pad for 0-7), so
+voices 17-22 start with those, and PLAY and BGPLAY load the piano on
+first use (sound.c play_patched) until INSTRUMENT.
+Bank 22 6348 of 8188; resident +8 bytes. Not heard by Tim yet. Not
+done: FM vibrato and the LFO, drums as a kit (instruments 128-162 are
+there one at a time), loading patch files (ym_loadpatchlfn).
+
 **2026-12-23:** sound engine stage 1 started (Tim agreed the commands
 and the MIDI plans, docs/guide/PLAN.md). Code bank 22 (BANK_VOICES;
 minimum RAM 312 KB, gc-stress LOGO_BANKS 41): prims/voices.c (SETWAVE

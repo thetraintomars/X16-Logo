@@ -265,6 +265,7 @@ VOI("noteoff", p_noteoff, 1, 1, 1)
 VOI("voicep", p_voicep, 1, 1, 1)
 VOI("voice?", p_voicep, 1, 1, 1)
 VOI(".voicelevel", p_dotvoicelevel, 1, 1, 1)
+VOI("setinstrument", p_setinstrument, 2, 2, 2)
 PRIM("bye", p_bye, 0, 0, 0)
 PRIM("more", p_more, 0, 0, 0)
 

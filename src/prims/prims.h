@@ -425,6 +425,7 @@ obj p_setvolume(void);
 obj p_setpan(void);
 obj p_setenvelope(void);
 obj p_note(void);
+obj p_setinstrument(void);
 obj p_noteon(void);
 obj p_noteoff(void);
 obj p_voicep(void);

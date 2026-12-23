@@ -906,3 +906,11 @@ to 16 and BGTONE from 2 to 15, leaving 1-14 for NOTE. `.VOICELEVEL v`
 (how loud a voice is now, 0-63) is for tests. Test builds step the
 voices only while WAIT or TONE waits, as they move turtles, so a test's
 levels agree on the host and the X16.
+
+FM voices (also 2026-12-23): voices 17-24 are the YM2151's 8 channels.
+`SETINSTRUMENT v n` gives one a ROM instrument (0-162, as INSTRUMENT),
+whose own envelope shapes its notes; SETVOLUME, SETPAN, NOTE, NOTEON,
+NOTEOFF and VOICEP work on them too, SETWAVE, SETPULSE, SETENVELOPE and
+.VOICELEVEL don't. PLAY moved to the YM2151's last channel (voice 24)
+and BGPLAY to the one before it (voice 23), leaving 17-22 for NOTE. An FM pitch is
+C#0 to C8 (18 to 4186 Hz).
