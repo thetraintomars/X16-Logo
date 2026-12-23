@@ -124,9 +124,10 @@ void history_add(const char *s, uint16_t n)
 static bool read_instruction(const char *prompt, obj *out, bool data)
 {
     bool more = false;   /* continuing an instruction from the last line */
+    bool quiet = false;  /* WHEN handlers ran and printed nothing */
     inst_lines = 0;
     for (;;) {
-        if (interactive && in_file < 0) {   /* prompts: on the screen */
+        if (interactive && in_file < 0 && !quiet) {   /* prompts: on the screen */
             int8_t w = con_output;
             con_output = -1;
             con_puts(more ? "~ " : prompt);
@@ -135,6 +136,7 @@ static bool read_instruction(const char *prompt, obj *out, bool data)
         /* WHEN handlers may interrupt the typing only at the top level:
            with nothing running (an empty stack), not in READLIST */
         con_wake = sp == 0;
+        quiet = false;
         int n = get_line();
         con_wake = 0;
         if (n == CON_EVENT) {
@@ -145,6 +147,7 @@ static bool read_instruction(const char *prompt, obj *out, bool data)
             obj h = when_take();
             if (h != NIL)
                 eval_call(h);
+            quiet = con_event_quiet();   /* else a new prompt, below its output */
             continue;
         }
         if (n == CON_STOP) {
@@ -155,6 +158,8 @@ static bool read_instruction(const char *prompt, obj *out, bool data)
                give it up and stop */
             if (!more && *prompt == '?' && sp == 0) {
                 when_stop_all();
+                sound_stop_all();   /* and the music: songs, BGTONE, notes */
+                quiet = false;
                 continue;
             }
             err_stopped();

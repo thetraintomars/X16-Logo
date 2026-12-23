@@ -100,7 +100,7 @@ void err_simple(uint8_t code, const char *msg)
    its errors can still be stopped. */
 __attribute__((noinline)) void err_stopped(void)   /* a FAR wrapper too */
 {
-    FARV(BANK_SOUND, snd_quiet());   /* also stop BGTONE's queued notes */
+    sound_stop_all();   /* also the music: songs, BGTONE's queue, notes */
     when_stop_all();   /* and WHEN handlers and moving turtles (when.c) */
     err_begin();
     err_code = 16;

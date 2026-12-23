@@ -1,6 +1,6 @@
 ; The STOP key (Ctrl+C) in the middle of an instruction gives it up:
 ; a [ left open, a TO body, READLIST. At an empty prompt, a new prompt,
-; with WHEN handlers removed and moving turtles stopped.
+; with WHEN handlers removed, moving turtles stopped and every sound stopped.
 print [1 2 3
 print "after.bracket
 to half :x

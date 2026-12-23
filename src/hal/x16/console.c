@@ -29,6 +29,9 @@
 #include "vera.h"
 
 uint16_t con_resume;   /* hal.h: CON_EVENT */
+/* a WHEN handler is running at the prompt: the first output starts a new
+   line (con_putc); lazy_x, lazy_y: where the typed line began */
+static uint8_t con_lazy, lazy_x, lazy_y;
 uint8_t con_wake;
 
 /* 40x30 with 5 rows of text under the graphics; 80x60 and 10 in the
@@ -232,6 +235,7 @@ void con_glyph(uint8_t c, const uint8_t rows[8])
 
 void con_clear_text(void)
 {
+    con_lazy = 0;
     clear_rows(top, ROWS, text_attr());
     cx = 0;
     cy = top;
@@ -243,10 +247,21 @@ void con_cursor(uint8_t *x, uint8_t *y)
     *y = (uint8_t)(cy - top);
 }
 
+bool con_event_quiet(void)
+{
+    if (!con_lazy)
+        return false;
+    con_lazy = 0;
+    cx = lazy_x;   /* the line goes on where it was */
+    cy = lazy_y;
+    return true;
+}
+
 bool con_set_cursor(uint16_t x, uint16_t y)
 {
     if (x >= COLS || y >= (uint16_t)(ROWS - top))
         return false;
+    con_lazy = 0;   /* the handler put the cursor somewhere: print there */
     cx = (uint8_t)x;
     cy = (uint8_t)(top + y);
     return true;
@@ -295,6 +310,10 @@ void con_putc(char c)
     if (!con_more_pass(c))   /* MORE: paused, or stopped */
         return;
     ED_UNPARK();   /* F7 & co. left the editor showing: the console back */
+    if (con_lazy) {   /* a handler at the prompt prints: its own line */
+        con_lazy = 0;
+        newline();
+    }
     put_char(c);
 #if defined(LOGO_TEST_FILE)
     cbm_k_chkout(TEST_OUT);
@@ -526,14 +545,17 @@ LINE_EDIT BANKED_ENTRY int con_readline_impl(char *buf, uint16_t max)
         while (!(k = cbm_k_getin())) {
             x16_frame();   /* moving turtles' trails go on being drawn */
             if (con_wake && ev_any && when_poll(WHEN_PROMPT)) {
-                /* a WHEN handler fired: keep the text, start a new line
-                   for the handler's output (repl.c runs it, then calls
-                   again) */
+                /* a WHEN handler fired: keep the text; the cursor at
+                   its end, and a new line for the handler's output only
+                   if it prints (con_putc; repl.c runs it, then calls
+                   again, with con_event_quiet) */
                 show_cursor(pos, false);
                 uint16_t end = ex + len;
                 cy = (uint8_t)(ey + end / COLS);
                 cx = (uint8_t)(end % COLS);
-                newline();
+                lazy_x = ex;
+                lazy_y = ey;
+                con_lazy = 1;
                 con_resume = len;
                 return CON_EVENT;
             }

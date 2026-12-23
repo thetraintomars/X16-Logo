@@ -43,6 +43,11 @@ int  con_poll(void);              /* non-blocking; returns -1 if no key   */
 /* con_readline: the STOP key (Ctrl+C) abandoned the line */
 #define CON_STOP (-4)
 extern uint16_t con_resume;
+/* after a CON_EVENT's handlers: true if they wrote nothing on the screen,
+   so the line being typed is still where it was and the prompt needs no
+   printing again (the console starts the handlers' new line only when
+   they print: a handler for every beat mustn't scroll the screen) */
+bool con_event_quiet(void);
 /* set by the REPL while it reads a line at the top level (nothing
    running): only then may con_readline return CON_EVENT */
 extern uint8_t con_wake;
@@ -366,6 +371,7 @@ uint32_t snd_checksum(void);
 bool snd_bg_add(uint16_t hz, uint16_t ticks);
 bool snd_bg_busy(void);
 void snd_quiet(void);
+void sound_stop_all(void);   /* snd_quiet from any bank (far.c): the STOP key */
 
 /* ---- sound (YM2151 FM) ----------------------------------------------
  * X16: through the ROM's audio bank (src/hal/x16/fm.s). fm_text is the

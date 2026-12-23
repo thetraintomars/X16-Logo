@@ -355,3 +355,7 @@ __attribute__((noinline)) obj prim_call(const struct prim *p)
    bank 22 (prims/voices.c) */
 #include "prims/song.h"
 __attribute__((noinline)) obj song_op(uint8_t op) { return FAR(BANK_SONG, song_dispatch(op)); }
+
+/* the STOP key, in a program (error.c err_stopped) or at the prompt
+   (repl.c): every sound, songs and queues too (sndbank.c snd_quiet) */
+__attribute__((noinline)) void sound_stop_all(void) { FARV(BANK_SOUND, snd_quiet()); }

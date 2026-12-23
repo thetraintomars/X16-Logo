@@ -254,6 +254,7 @@ static uint8_t tile_pixel(int x, int y)
 }
 
 uint16_t con_resume;   /* (the host's prompt never returns CON_EVENT) */
+bool con_event_quiet(void) { return false; }
 uint8_t con_wake;
 
 int con_readline(char *buf, uint16_t max)
