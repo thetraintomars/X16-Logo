@@ -92,6 +92,32 @@ show reduce [word ?2 ?1] "hello
 olleh
 ```
 
+You can see the grouping by combining with `list`, which keeps each
+step as a list inside the next:
+
+```logo
+show reduce [(list ?1 ?2)] [1 2 3 4]
+```
+
+```text
+[1 [2 [3 4]]]
+```
+
+The innermost list is the first step: 3 and 4, at the end, went
+together first.
+
+So when does the order matter? For `sum`, `product`, `word`,
+`sentence`, and `bigger` below, any grouping gives the same answer.
+For `-`, `/` and `power`, and for anything that builds a list or word
+in a shape, like `list`, `fput` or the `word ?2 ?1` above, it changes
+the answer. To combine from the front instead, use CASCADE, later in
+this chapter ("Combining from the front").
+
+If you've used other languages: Logo's REDUCE is Haskell's `foldr1`.
+`reduce` in Python and JavaScript works from the front, like
+Haskell's `foldl1`, so `reduce(lambda a, b: a - b, [10, 3, 2])` in
+Python gives 5, where Logo's gives 9.
+
 ### Combining with your own procedure
 
 Any procedure with two inputs will do. Chapter 33's `bigger` finds the
@@ -188,6 +214,30 @@ show (cascade 10 [?2] 0 [?1 + ?2] 1)
 Each round, the first value becomes the old second value, and the
 second becomes the sum of both. After 10 rounds the first value is
 the 10th Fibonacci number, and that's what CASCADE outputs.
+
+### Combining from the front
+
+REDUCE works from the end of a list (see "The order things are
+combined in" above). To work from the front, start CASCADE with the
+first item and combine in the next item each round. `#` is the round,
+so the item to take is `item # + 1`, and there's one round fewer than
+the list has items:
+
+```logo
+make "nums [10 3 2]
+show cascade (count :nums) - 1 [? - item # + 1 :nums] first :nums
+make "nums [1 2 3 4]
+show cascade (count :nums) - 1 [(list ? item # + 1 :nums)] first :nums
+```
+
+```text
+5
+[[[1 2] 3] 4]
+```
+
+The first is (10 − 3) − 2. The second shows the grouping: 1 and 2, at
+the front, went together first, the mirror image of REDUCE's
+`[1 [2 [3 4]]]`.
 
 ### A picture with CASCADE
 
