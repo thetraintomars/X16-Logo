@@ -285,6 +285,7 @@ obj p_fence(void);
 obj p_textscreen(void);
 obj p_splitscreen(void);
 obj p_fullscreen(void);
+obj p_screenmode(void);
 
 obj p_readlist(void);
 obj p_readword(void);

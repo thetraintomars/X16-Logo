@@ -6,8 +6,18 @@
 ; (a folder opens; ../ goes back up), Esc or STOP gives up. The text
 ; screen is cleared. (CHOOSE.FILE prompt "true) also offers what was
 ; typed as a new name, first in the list, when no file has that name.
-; EDIT.F8 and EDIT.F9 (F8 and F9 in the editor) use it.
+; EDIT.F8 and EDIT.F9 (F8 and F9 in the editor) use it. In SPLITSCREEN
+; or FULLSCREEN it uses the whole text screen, then puts the layout back.
 to choose.file :cf.prompt [:cf.new "false]
+localmake "cf.mode screenmode
+if equalp :cf.mode "textscreen [output cf.choose]
+textscreen
+localmake "cf.name cf.choose
+run (list :cf.mode)
+output :cf.name
+end
+
+to cf.choose
 localmake "cf.dir "
 localmake "cf.filter "
 localmake "cf.at 1

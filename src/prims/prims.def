@@ -341,6 +341,7 @@ TURT("splitscreen", p_splitscreen, 0, 0, 0)
 TURT("ss", p_splitscreen, 0, 0, 0)
 TURT("fullscreen", p_fullscreen, 0, 0, 0)
 TURT("fs", p_fullscreen, 0, 0, 0)
+TURT("screenmode", p_screenmode, 0, 0, 0)
 
 /* workspace */
 DAT2("bury", p_bury, 1, 1, 1)

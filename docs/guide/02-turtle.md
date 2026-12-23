@@ -140,6 +140,7 @@ lines, which covers the bottom of the drawing. `fullscreen` (`fs`) uses
 the whole screen for drawing (what you type still works, you just can't
 see it), and `splitscreen` (`ss`) brings the typing lines back.
 `textscreen` (`ts`) shows only text, for when you're not drawing.
+`screenmode` tells you which of the three is showing.
 
 ## Things to try
 

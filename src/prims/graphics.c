@@ -166,6 +166,11 @@ obj p_fence(void)
 obj p_textscreen(void) { screen_set(SCREEN_TEXT); return NOVALUE; }
 obj p_splitscreen(void) { screen_set(SCREEN_SPLIT); return NOVALUE; }
 obj p_fullscreen(void) { screen_set(SCREEN_FULL); return NOVALUE; }
+obj p_screenmode(void)   /* UCBLogo: which of the three layouts */
+{
+    uint8_t m = screen_get();
+    return intern_cstr(m == SCREEN_TEXT ? BSTR("textscreen") : m == SCREEN_SPLIT ? BSTR("splitscreen") : BSTR("fullscreen"));
+}
 
 /* start-up: called through turtle_start() in far.c */
 BANKED_ENTRY void turtle_start_impl(void) { turtle_init(); }

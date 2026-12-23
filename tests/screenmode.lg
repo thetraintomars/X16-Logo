@@ -1,0 +1,8 @@
+; SCREENMODE: which of the three layouts (UCBLogo)
+show screenmode
+splitscreen show screenmode
+fullscreen show screenmode
+splitscreen show screenmode
+textscreen show screenmode
+ss make "m screenmode ts run (list :m) show screenmode
+ts
