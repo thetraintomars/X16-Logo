@@ -1,6 +1,7 @@
-/* pitch.inc — pitches for the sound engine, included by prims/voices.c
- * (NOTE, bank 22) and prims/song.c (PATTERN, bank 23), so each bank has
- * its own copy and neither calls into the other. The includer defines
+/* pitch.inc — pitches for the sound engine, included by prims/drums.c
+ * (bank 24), whose pitch_impl NOTE, SETDRUM (bank 22) and PATTERN (bank
+ * 23) reach through pitch_far (far.c); until the drum kit (2026-12-23)
+ * banks 22 and 23 each had a copy. The includer defines
  * PITCH_DATA: the section for the state below (a code bank's data, not
  * resident RAM), and PITCH_CONST: the section for its tables, in the
  * includer's bank. The tables need a section named: LTO merges equal

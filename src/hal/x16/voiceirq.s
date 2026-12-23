@@ -23,6 +23,13 @@ mb          = $04A6
 sg_fade     = $04E6             ; FADE (songirq.s): the song's notes this much quieter
 YM_REG      = $9F40
 YM_DATA     = $9F41             ; status when read: bit 7 busy
+MB_SIZE     = 64                ; songirq.s
+KIT_V       = 24                ; song.h: the kit's notes
+KIT_SLOTS   = 10                ; hal.h
+KIT_MAPS    = 12
+KIT_CHANNELS = 6
+KIT_REC     = 28                ; a slot's bytes (x16/voices.c kit_data)
+kit_pool    = $04E7             ; song.h: the kit's FM channels
 
         .section .bank22.text.voiceirq,"ax",@progbits
         .globl voice_task
@@ -188,17 +195,20 @@ fnext:  dex
 events:
         phy
         jsr vera_save
+        inc k_frame             ; (the kit: which channels this frame hit)
         ldy #0
 eloop:  cpy mb_n
         bcc 1f
         jmp edone
 1:      lda mb,y
-        bpl 3f
+        bpl edisp
         jmp erel
-3:
-        cmp #NVOICES
+edisp:  cmp #NVOICES
         bcc 2f
-        jmp efm
+        cmp #KIT_V
+        bne 3f
+        jmp ekit
+3:      jmp efm
 2:      tax                     ; a PSG note: its envelope ...
         lda mb+3,y
         sta e_d
@@ -259,7 +269,10 @@ eloop:  cpy mb_n
 erel:   and #$7F                ; let go
         cmp #NVOICES
         bcc 3f
-        jmp efmrel
+        cmp #KIT_V
+        bne erfm
+        jmp ekrel
+erfm:   jmp efmrel
 3:
         tax
         lda mb+3,y              ; d $FF: cut, silent at once (FADE's end)
@@ -332,6 +345,255 @@ edone:  stz mb_n
         jsr vera_restore
         ply
         rts
+
+; ekit: a kit note (song.h): drum mb+1,y, d mb+3,y. A drum SETDRUM gave
+; a voice becomes that voice's note, and is done again (edisp). Else it
+; is the ROM's FM drum (copied into a slot, kit_sg/kit_data): on the kit
+; channel that has it loaded, else loaded first onto the next one that
+; this frame hasn't hit (from k_rr, round). Uses A and X; keeps Y.
+ekit:   lda mb+1,y
+        sta k_g
+        ldx #KIT_MAPS-1
+1:      lda kit_mg,x
+        cmp k_g
+        beq ekmap
+        dex
+        bpl 1b
+        ldx #KIT_SLOTS-1
+2:      lda kit_sg,x
+        cmp k_g
+        beq 3f
+        dex
+        bpl 2b
+        jmp enext               ; not copied: nothing
+3:      stx k_s
+        ldx #KIT_CHANNELS-1     ; loaded on a kit channel already?
+4:      lda kbits,x
+        and kit_pool
+        beq 5f
+        lda kit_ch,x
+        cmp k_s
+        bne 5f
+        jmp ekplay
+5:      dex
+        bpl 4b
+        lda #KIT_CHANNELS
+        sta k_n
+        ldx k_rr
+6:      inx
+        cpx #KIT_CHANNELS
+        bcc 7f
+        ldx #0
+7:      lda kbits,x
+        and kit_pool
+        beq 8f
+        lda kit_st,x
+        cmp k_frame
+        bne ekload
+8:      dec k_n
+        bne 6b
+        jmp enext               ; every one hit this frame
+ekmap:  lda kit_mv,x            ; SETDRUM's: that voice's note
+        sta mb,y
+        lda kit_mlo,x
+        sta mb+1,y
+        lda kit_mhi,x
+        sta mb+2,y
+        lda mb,y
+        jmp edisp
+
+; the slot's drum onto channel X: its registers from kit_data (x16/
+; voices.c's order: $20, $38, then $40-$F8 by 8; then KC and KF, at the
+; note), the TL ones kept in fm_base for fm_set, which writes them
+ekload: stx k_rr
+        stx e_ch
+        lda k_s
+        sta kit_ch,x
+        lda kbits,x
+        ora kit_dirty
+        sta kit_dirty
+        jsr kptr
+        phy
+        ldy #0
+kloop:  jsr kget
+        sta k_v
+        cpy #0
+        bne 1f
+        and #7                  ; $20: its carriers by the connection
+        tax
+        lda kcar,x
+        ldx e_ch
+        sta fm_car,x
+        lda k_v
+        ora #$C0                ; both speakers
+        ldx #$20
+        bra kput
+1:      cpy #1
+        bne 2f
+        lda #0                  ; $38: no wobble
+        ldx #$38
+        bra kput
+2:      tya                     ; $40 + 8 (y - 2)
+        sec
+        sbc #2
+        asl
+        asl
+        asl
+        clc
+        adc #$40
+        cmp #$60
+        bcc 3f
+        cmp #$80
+        bcs 3f
+        lda e_ch                ; a TL: fm_base[4 ch + y - 6]
+        asl
+        asl
+        sta k_t
+        tya
+        clc
+        adc k_t
+        sec
+        sbc #6
+        tax
+        lda k_v
+        and #$7F
+        sta fm_base,x
+        bra 5f
+3:      tax
+        lda k_v
+kput:   pha                     ; register X + the channel
+        txa
+        clc
+        adc e_ch
+        tax
+        pla
+        jsr fv_put
+5:      iny
+        cpy #26
+        bcc kloop
+        ply
+        ldx e_ch
+        lda #$FF                ; for fm_set to write the carriers
+        sta fm_cur,x
+        ; (on to ekplay)
+
+; the drum on kit channel X: d's attenuation (and the fade's), then its
+; key code and fraction, off and on
+ekplay: stx e_ch
+        lda k_frame
+        sta kit_st,x
+        lda #2                  ; held
+        sta fv_state,x
+        lda mb+3,y
+        sta fm_na,x
+        lda #$80                ; the song's
+        sta fm_song,x
+        lda fm_na,x
+        jsr fm_set
+        jsr kptr
+        phy
+        ldy #26
+        jsr kget
+        sta k_v
+        iny
+        jsr kget
+        and #$FC
+        sta k_t
+        ply
+        lda e_ch                ; key code
+        clc
+        adc #$28
+        tax
+        lda k_v
+        jsr fv_put
+        lda e_ch                ; key fraction
+        clc
+        adc #$30
+        tax
+        lda k_t
+        jsr fv_put
+        lda e_ch                ; off, then on with all four operators
+        ldx #$08
+        jsr fv_put
+        lda e_ch
+        ora #$78
+        ldx #$08
+        jsr fv_put
+        jmp enext
+
+; ekrel: let go of the kit (once a frame, for its tracks): its FM
+; channels sounding, and SETDRUM's voices, through more notes in the
+; mailbox (with this one's d: $FF cuts). Uses A and X; keeps Y.
+ekrel:  lda k_frame
+        cmp k_rel
+        beq 9f
+        sta k_rel
+        lda mb+3,y
+        sta k_v
+        ldx #KIT_CHANNELS-1
+1:      lda kit_ch,x
+        cmp #$FF
+        beq 2f
+        lda fv_state,x
+        beq 2f
+        stz fv_state,x
+        txa                     ; key off
+        phx
+        ldx #$08
+        jsr fv_put
+        plx
+2:      dex
+        bpl 1b
+        ldx #KIT_MAPS-1
+3:      lda kit_mg,x
+        beq 5f
+        phy
+        ldy mb_n
+        cpy #MB_SIZE
+        bcs 4f
+        lda kit_mv,x
+        ora #$80
+        sta mb,y
+        lda #0
+        sta mb+1,y
+        sta mb+2,y
+        lda k_v
+        sta mb+3,y
+        tya
+        clc
+        adc #4
+        sta mb_n
+4:      ply
+5:      dex
+        bpl 3b
+9:      jmp enext
+
+; kptr: kget's address at slot k_s's data, kit_data + 28 k_s. Keeps Y;
+; X = e_ch after.
+kptr:   lda #<kit_data
+        sta kld+1
+        lda #>kit_data
+        sta kld+2
+        ldx k_s
+1:      dex
+        bmi 2f
+        clc
+        lda kld+1
+        adc #KIT_REC
+        sta kld+1
+        bcc 1b
+        inc kld+2
+        bra 1b
+2:      ldx e_ch
+        rts
+
+; kget: the slot's byte Y (address written by kptr: this code is in RAM)
+kget:
+kld:    lda $FFFF,y
+        rts
+
+kbits:  .byte 1, 2, 4, 8, 16, 32
+kcar:   .byte 8, 8, 8, 8, 12, 14, 14, 15   ; carriers by connection (voices.c levels)
 
 ; fm_fade: the fade is now A: the song's FM notes sounding get it.
 ; Uses A and X; keeps Y.
@@ -414,3 +676,12 @@ e_ch:   .byte 0
 e_d:    .byte 0                 ; the note's d; for FM, then its attenuation
 e_car:  .byte 0                 ; carriers left to write
 f_last: .byte 0                 ; sg_fade as fm_fade last saw it
+k_g:    .byte 0                 ; the kit's: the drum
+k_s:    .byte 0                 ; its slot
+k_n:    .byte 0                 ; channels left to try
+k_rr:   .byte 0                 ; the channel loaded last
+k_frame: .byte 0                ; counts the frames with notes
+k_rel:  .byte 0                 ; k_frame at the kit's last let go
+k_v:    .byte 0
+k_t:    .byte 0
+kit_st: .fill KIT_CHANNELS, 1, 0   ; k_frame when each was hit

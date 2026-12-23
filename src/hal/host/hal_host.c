@@ -954,13 +954,111 @@ void voices_quiet(void)
     sg_fade = 0;
 }
 
+/* the drum kit, as x16/voices.c and voiceirq.s (hal.h): the slots are
+   only their drums here, as there's no ROM to copy them from */
+volatile uint8_t kit_sg[KIT_SLOTS], kit_ch[KIT_CHANNELS] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},
+    kit_dirty, kit_mg[KIT_MAPS], kit_mv[KIT_MAPS], kit_mlo[KIT_MAPS], kit_mhi[KIT_MAPS];
+void fmv_kit_copy(uint8_t s, uint8_t g)
+{
+    if (trace_snd)
+        printf("[kit copies drum %u into slot %u]\n", g, s);
+}
+
+/* channel ch is Logo's again (x16/voices.c kit_back) */
+static void kit_back(uint8_t ch)
+{
+    if (ch >= KIT_CHANNELS || !(kit_dirty & (1u << ch)))
+        return;
+    kit_dirty = (uint8_t)(kit_dirty & ~(1u << ch));
+    kit_ch[ch] = 0xFF;
+    fm_cur[ch] = fm_att[ch];
+    if (trace_snd)
+        printf("[voice %u instrument back]\n", VOICES + ch + 1);
+}
+
+/* voiceirq.s's k_*: the frames with notes counted, which frame hit each
+   kit channel, the channel loaded last, the kit's last let go */
+static uint8_t k_frame, kit_st[KIT_CHANNELS], k_rr, k_rel;
+static uint32_t host_frames, k_seen = (uint32_t)-1;
+
+void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d);
+
+/* a kit note: drum g (voiceirq.s ekit) */
+static void kit_note(uint8_t g, uint8_t d)
+{
+    for (uint8_t m = 0; m < KIT_MAPS; ++m)
+        if (kit_mg[m] == g) {   /* SETDRUM's voice */
+            voice_event(kit_mv[m], kit_mlo[m], kit_mhi[m], d);
+            return;
+        }
+    uint8_t s = 0;
+    while (s < KIT_SLOTS && kit_sg[s] != g)
+        ++s;
+    if (s == KIT_SLOTS)
+        return;
+    int8_t c = KIT_CHANNELS - 1;
+    while (c >= 0 && !((kit_pool >> c & 1) && kit_ch[c] == s))
+        --c;
+    if (c < 0) {   /* load it onto the next channel not hit this frame */
+        uint8_t x = k_rr, n = KIT_CHANNELS;
+        for (;;) {
+            if (++x == KIT_CHANNELS)
+                x = 0;
+            if ((kit_pool >> x & 1) && kit_st[x] != k_frame)
+                break;
+            if (--n == 0)
+                return;
+        }
+        k_rr = x;
+        c = (int8_t)x;
+        kit_ch[c] = s;
+        kit_dirty |= (uint8_t)(1u << c);
+        fm_cur[c] = 0xFF;
+        if (trace_snd)
+            printf("[voice %u loads drum %u]\n", VOICES + c + 1, g);
+    }
+    kit_st[c] = k_frame;
+    fv_state[c] = 2;
+    fm_na[c] = d;
+    fm_song[c] = 1;
+    fm_set((uint8_t)c, d);
+    if (trace_snd)
+        printf("[voice %u drum %u atten=%u]\n", VOICES + c + 1, g, fm_cur[c]);
+}
+
+/* the kit let go of (ekrel), once a frame */
+static void kit_off(uint8_t d)
+{
+    if (k_rel == k_frame)
+        return;
+    k_rel = k_frame;
+    for (uint8_t c = 0; c < KIT_CHANNELS; ++c)
+        if (kit_ch[c] != 0xFF && fv_state[c]) {
+            fv_state[c] = 0;
+            if (trace_snd)
+                printf("[voice %u fm off]\n", VOICES + c + 1);
+        }
+    for (uint8_t m = 0; m < KIT_MAPS; ++m)
+        if (kit_mg[m])
+            voice_event((uint8_t)(kit_mv[m] | 0x80), 0, 0, d);
+}
+
 /* a song's note (song.c song_tick, or MUTE ...): as x16/voiceirq.s's
    events, at once; not in the checksum, as there */
 void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d)
 {
+    if (k_seen != host_frames) {   /* the frame's first: as voiceirq.s */
+        k_seen = host_frames;
+        ++k_frame;
+    }
     uint8_t r = v & 0x80;
     v &= 0x7F;
-    if (v >= VOICES) {
+    if (v == KIT_V) {
+        if (r)
+            kit_off(d);
+        else
+            kit_note(lo, d);
+    } else if (v >= VOICES) {
         uint8_t ch = (uint8_t)(v - VOICES);
         if (!r) {   /* as voiceirq.s: the voice's attenuation + d */
             fm_na[ch] = fm_att[ch] == 0x7F ? 0x7F : (uint8_t)(fm_att[ch] + d);
@@ -986,6 +1084,7 @@ void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d)
    note's end counted down by voice_tick as voiceirq.s does */
 void fmv_instrument(uint8_t ch, uint8_t patch)
 {
+    kit_back(ch);
     if (trace_snd)
         printf("[voice %u instrument %u]\n", VOICES + ch + 1, patch);
     fm_cur[ch] = fm_att[ch];
@@ -994,12 +1093,20 @@ void fmv_instrument(uint8_t ch, uint8_t patch)
 
 void fmv_volume(uint8_t ch, uint8_t volume)
 {
+    kit_back(ch);
     fm_att[ch] = fm_cur[ch] = volume ? (uint8_t)(63 - volume) : 0x7F;
     if (trace_snd)
         printf("[voice %u atten=%u]\n", VOICES + ch + 1, fm_att[ch]);
 }
 
-void fmv_levels(void) {}
+/* as x16/voices.c: a channel with a kit's drum that the new song gives
+   a track gets its instrument back */
+void fmv_levels(void)
+{
+    for (uint8_t ch = 0; ch < KIT_CHANNELS; ++ch)
+        if ((kit_dirty & (1u << ch)) && !(kit_pool & (1u << ch)))
+            kit_back(ch);
+}
 
 uint8_t fmv_level(uint8_t ch)
 {
@@ -1054,12 +1161,14 @@ void fmv_lfo(uint8_t op, uint8_t a, uint8_t b)
 
 void fmv_pan(uint8_t ch, uint8_t pan)
 {
+    kit_back(ch);
     if (trace_snd)
         printf("[voice %u pan=%u]\n", VOICES + ch + 1, pan >> 6);
 }
 
 void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
 {
+    kit_back(ch);
     if (trace_snd)
         printf("[voice %u fm note=%u frac=%u ticks=%u]\n", VOICES + ch + 1, midi, frac, ticks);
     fv_tk[ch] = ticks;
@@ -1160,6 +1269,7 @@ void snd_quiet(void)
 
 static void snd_bg_tick(void)
 {
+    ++host_frames;
     song_tick();   /* before the voices, as on the X16 */
     voice_tick();
     fm_bg_tick();

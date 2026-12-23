@@ -269,6 +269,7 @@ VOI("setinstrument", p_setinstrument, 2, 2, 2)
 VOI("setwobble", p_setwobble, 1, 1, 2)
 VOI("setvibrato", p_setvibrato, 2, 2, 2)
 VOI("settremolo", p_settremolo, 2, 2, 2)
+VOI("setdrum", p_setdrum, 3, 1, 3)   /* the drum kit (2026-12-23) */
 VOI("pattern", p_pattern, 2, 2, 2)
 VOI("playsong", p_playsong, 1, 1, 1)
 VOI("loopsong", p_loopsong, 1, 1, 1)

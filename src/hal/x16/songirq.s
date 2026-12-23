@@ -12,7 +12,9 @@
 ;
 ; Uses A, X and Y (vs_irq saves them).
 
-        .globl sg_on, sg_beats, mb_n, mb, sg_fade
+        .globl sg_on, sg_beats, mb_n, mb, sg_fade, kit_pool, kit_need
+kit_pool    = $04E7             ; the drum kit's FM channels (song.h)
+kit_need    = $04E8             ; [8]: the drums the patterns use
 sg_on       = $04A0             ; memmap.h: 1 while a song plays
 sg_beats    = $04A1             ; its beats so far, for WHEN [beat]
 sg_fade     = $04E6             ; FADE: how much quieter its notes are, 0-63
@@ -346,7 +348,7 @@ sg_acc_lo:  .byte 0
 sg_acc_hi:  .byte 0
 sg_len_lo:  .byte $80           ; tempo 120: 7.5 frames a step
 sg_len_hi:  .byte $07
-sg_mute:    .fill 3, 1, 0
+sg_mute:    .fill 4, 1, 0          ; voices 0-23 and KIT_V
 sg_lo:      .byte 0
 sg_hi:      .byte 0
 t_v:        .byte 0

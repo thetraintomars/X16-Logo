@@ -1,0 +1,65 @@
+; the drum kit (2026-12-23): a pattern's kit track, its drums by name,
+; several in a step, step volumes; the ROM's FM drums played on the FM
+; voices the song leaves free (each loaded once, then reused), SETDRUM
+; moving a drum to a voice of its own, MUTE "kit, and a voice given back
+make "fm [17 18 19 20 21 22]
+to busy
+output map [voicep ?] :fm
+end
+to levels
+output map [.voicelevel ?] :fm
+end
+settempo 120
+pattern "k [[kit kick [snare hat] [hat 30] . kick drum42 . .]]
+playsong [k]
+wait 1 show busy show levels
+wait 8 show busy show levels
+wait 8 show busy show levels
+wait 16 show busy
+wait 30 show (list songp busy)
+; a song's FM tracks keep their voices: the kit uses the others
+pattern "k2 [[17 c4 - - - - - - -] [18 e4 - - - - - - -] [kit kick snare kick snare kick snare kick snare]]
+playsong [k2]
+wait 1 show busy
+wait 8 show busy
+wait 60 show busy
+; SETDRUM: the snare on PSG voice 1, a noise burst
+setwave 1 "noise
+setenvelope 1 [0 10 0 4]
+setdrum "snare 1 "c5
+playsong [k2]
+wait 9 show (list .voicelevel 1 busy)
+stopsong wait 20
+(setdrum "snare)
+; MUTE "kit silences the kit, and lets it go
+loopsong [k]
+wait 1 show busy
+mute "kit wait 10 show busy
+unmute "kit
+stopsong wait 5 show busy
+; a voice the kit used is the instrument's again
+setinstrument 18 0
+note 18 "c4 30 wait 1 show list voicep 18 .voicelevel 18
+; a song with a track on a voice the kit had a drum on: the voice gets
+; its instrument back first, and the kit moves to the others
+pattern "t [[18 c4 - - -] [kit kick snare kick snare]]
+playsong [t]
+wait 1 show list busy levels
+wait 30 show busy
+; mistakes
+pattern "bad [[kit kick zz]]
+pattern "bad [[kit kick] [kit hat]]
+pattern "bad [[kit [kick hat 99]]]
+pattern "bad [[kit [40]]]
+setdrum "zz 1 "c4
+setdrum "kit 1 "c4
+setdrum "kick 1
+mute "zz
+; more than 10 different drums in the patterns don't fit; ones no
+; pattern uses any more make room
+pattern "big [[kit drum25 drum87 tom1 tom6 cowbell tambourine shaker bongo conga woodblock claves triangle]]
+pattern "k [[kit tom1 tom6 cowbell tambourine]]
+pattern "k2 [[kit shaker bongo conga woodblock]]
+playsong [k k2]
+wait 1 show busy
+wait 60 show (list songp busy)

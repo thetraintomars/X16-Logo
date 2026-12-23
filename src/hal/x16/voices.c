@@ -81,6 +81,8 @@ void fv_rom_atten(uint8_t ch, uint8_t atten);
 void fv_rom_pan(uint8_t ch, uint8_t pan);
 void fv_rom_release(uint8_t ch);
 uint8_t fv_rom_read(uint8_t reg);
+void fv_rom_drum(uint8_t ch, uint8_t drum);
+void fv_rom_write(uint8_t value, uint8_t reg);
 void fv_put(uint8_t data, uint8_t reg);       /* voiceirq.s */
 
 #if defined(LOGO_TEST_FILE)
@@ -203,16 +205,89 @@ static void levels(uint8_t ch)
     CLI();
 }
 
+static void kit_back(uint8_t ch);
+
 /* noinline: from the stubs of PLAYSONG and LOOPSONG (prims/voices.c),
-   as PLAY and BGPLAY load instruments without fmv_instrument */
+   as PLAY and BGPLAY load instruments without fmv_instrument. A channel
+   with a kit's drum keeps the drum's levels (voiceirq.s's) if it is
+   still the kit's (kit_pool), else gets its instrument back. */
 __attribute__((noinline)) void fmv_levels(void)
 {
-    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
-        levels(ch);
+    for (uint8_t ch = 0; ch < FM_VOICES; ++ch) {
+        uint8_t bit = (uint8_t)(1u << ch);
+        if (ch < KIT_CHANNELS && (kit_dirty & bit)) {
+            if (!(kit_pool & bit))
+                kit_back(ch);
+        } else {
+            levels(ch);
+        }
+    }
+}
+
+/* ---- the drum kit (hal.h) ---- */
+
+/* the ROM's drums the patterns use, each a slot of KIT_REC bytes: its
+   registers (kit_reg's order) as ym_setdrum leaves them, for voiceirq.s
+   to load onto a kit channel */
+#define KIT_REC 28
+VDATA volatile uint8_t kit_sg[KIT_SLOTS] = {0},
+    kit_ch[KIT_CHANNELS] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, kit_dirty = 0,
+    kit_mg[KIT_MAPS] = {0}, kit_mv[KIT_MAPS] = {0}, kit_mlo[KIT_MAPS] = {0},
+    kit_mhi[KIT_MAPS] = {0};   /* hal.h */
+VDATA uint8_t kit_data[KIT_SLOTS * KIT_REC] = {0};
+
+/* slot byte i's register, less the channel: $20, $38, then the four
+   operators' $40-$F8 by 8, then the key code and fraction */
+static uint8_t kit_reg(uint8_t i)
+{
+    if (i == 0)
+        return 0x20;
+    if (i == 1)
+        return 0x38;
+    if (i >= 26)
+        return i == 26 ? 0x28 : 0x30;
+    return (uint8_t)(0x40 + ((i - 2) << 3));
+}
+
+/* drum g into slot s: through voice 24's channel (PLAY's, which plays
+   only while Logo waits for it), put back as it was after */
+void fmv_kit_copy(uint8_t s, uint8_t g)
+{
+    const uint8_t ch = 7;
+    uint8_t save[KIT_REC];
+    for (uint8_t i = 0; i < KIT_REC; ++i)
+        save[i] = fv_rom_read((uint8_t)(kit_reg(i) + ch));
+    fv_rom_drum(ch, g);
+    uint8_t *d = kit_data + s * KIT_REC;
+    for (uint8_t i = 0; i < KIT_REC; ++i)
+        d[i] = fv_rom_read((uint8_t)(kit_reg(i) + ch));
+    for (uint8_t i = 0; i < KIT_REC; ++i)
+        fv_rom_write(save[i], (uint8_t)(kit_reg(i) + ch));
+}
+
+/* channel ch is Logo's again: if the kit loaded a drum on it, the
+   ROM's copy of its registers (the instrument it should have) goes back
+   into the chip */
+static void kit_back(uint8_t ch)
+{
+    uint8_t bit = (uint8_t)(1u << ch);
+    if (ch >= KIT_CHANNELS || !(kit_dirty & bit))
+        return;
+    SEI();
+    kit_dirty = (uint8_t)(kit_dirty & ~bit);
+    kit_ch[ch] = 0xFF;
+    CLI();
+    for (uint8_t i = 0; i < KIT_REC; ++i) {
+        uint8_t r = (uint8_t)(kit_reg(i) + ch);
+        fv_rom_write(fv_rom_read(r), r);
+    }
+    levels(ch);
+    fm_cur[ch] = fm_att[ch];
 }
 
 void fmv_instrument(uint8_t ch, uint8_t patch)
 {
+    kit_back(ch);
     fv_rom_patch(ch, patch);   /* the ROM adds its attenuation, fm_att */
     fv_rom_pan(ch, fv_pan[ch]);
     fm_cur[ch] = fm_att[ch];
@@ -231,6 +306,7 @@ static void atten(uint8_t ch, uint8_t a)
 
 void fmv_volume(uint8_t ch, uint8_t volume)
 {
+    kit_back(ch);
     fm_att[ch] = volume ? (uint8_t)(63 - volume) : 0x7F;
     atten(ch, fm_att[ch]);
 }
@@ -242,6 +318,7 @@ uint8_t fmv_level(uint8_t ch)
 
 void fmv_pan(uint8_t ch, uint8_t pan)
 {
+    kit_back(ch);
     fv_pan[ch] = (uint8_t)(pan >> 6);   /* VOICE_LEFT 1, _RIGHT 2 */
     fv_rom_pan(ch, fv_pan[ch]);
 }
@@ -249,6 +326,7 @@ void fmv_pan(uint8_t ch, uint8_t pan)
 void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
 {
     vs_start();
+    kit_back(ch);
     fv_state[ch] = 0;   /* the task leaves it alone meanwhile */
     fm_song[ch] = 0;
     if (fm_cur[ch] != fm_att[ch])   /* a song's note had its own volume */

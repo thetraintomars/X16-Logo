@@ -41,6 +41,14 @@
  * end lets them all go. A voice used by a song and by NOTE as well is
  * cut by each.
  *
+ * The drum kit (2026-12-23): a track [kit step ...], one a pattern, of
+ * drums by name (prims/drums.c), several to a step ([kick hat], [snare
+ * 30]), is stored as a track on KIT_V for each drum a step can hit
+ * (song.h); the voices' task plays them (SETDRUM's voice, or the ROM's
+ * FM drum on a kit channel). PATTERN refuses more than KIT_SLOTS
+ * different drums in all the patterns; PLAYSONG and LOOPSONG work out
+ * the kit's channels, kit_pool; MUTE "kit mutes it.
+ *
  * How it plays: PATTERN turns the lists into a table here (a step is 2
  * bytes: PSG frequency word, or FM key code and fraction; 0 0 a rest,
  * $FF $FF a hold; then, in a pattern with any volumes, a third, d: 63 -
@@ -73,15 +81,11 @@
 #define vs_start() ((void)0)
 #endif
 
-#define PITCH_DATA SDATA
 #if defined(HAL_X16)
-#define PITCH_CONST __attribute__((section(".bank23.rodata.pitch")))
 #define SCONST __attribute__((section(".bank23.rodata.song")))
 #else
-#define PITCH_CONST
 #define SCONST
 #endif
-#include "prims/pitch.inc"
 
 #define PAT_MAX   16   /* patterns */
 #define PAT_NAME  15   /* characters in a name */
@@ -114,7 +118,7 @@ SONGVAR pd_lo[PAT_MAX], pd_hi[PAT_MAX], pd_ntr[PAT_MAX], pd_steps[PAT_MAX],
 SONGVAR sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc[TRK_MAX], sg_pat,
     sg_ent, sg_n, sg_loop, sg_list[SONG_MAX], sg_pend, sg_pn, sg_ploop,
     sg_plist[SONG_MAX], sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo INIT(0x80),
-    sg_len_hi INIT(0x07), sg_mute[3], sg_lo, sg_hi, fd_on, fd_acc_lo, fd_acc_hi,
+    sg_len_hi INIT(0x07), sg_mute[4], sg_lo, sg_hi, fd_on, fd_acc_lo, fd_acc_hi,
     fd_st_lo, fd_st_hi;
 
 #if defined(HAL_X16)
@@ -132,7 +136,7 @@ static uint8_t store[6144];
 #define PTR(off)   ((uint16_t)(off))
 #define SEI()      ((void)0)
 #define CLI()      ((void)0)
-volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 4], sg_fade;
+volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 4], sg_fade, kit_pool, kit_need[8];
 #endif
 
 static uint16_t off_of(uint8_t p) { return (uint16_t)(pd_lo[p] | pd_hi[p] << 8); }
@@ -246,49 +250,101 @@ __attribute__((noinline)) static void step_of(obj x, uint8_t v)
             return;
         }
     }
-    pitch_of(x);
-    if (v < VOICES) {
-        uint16_t w = psg_word();
-        sg_lo = (uint8_t)w;
-        sg_hi = (uint8_t)(w >> 8);
-        return;
+    uint16_t w = pitch_far(x, v < VOICES ? PITCH_PSG : PITCH_KEY);
+    sg_lo = (uint8_t)w;
+    sg_hi = (uint8_t)(w >> 8);
+}
+
+/* track tr's first item is the word kit */
+static bool is_kit(obj tr) { return drum_of(car(tr)) == DRUM_KIT; }
+
+/* kit step x: its drums in kit_g (kit_step's), how many (0: - or .), and
+   its volume's d in sg_d */
+static SDATA uint8_t kit_g[TRK_MAX], pat_need[8];   /* (and the pattern's drums) */
+static void need_bit(uint8_t *b, uint8_t g)
+{
+    g = (uint8_t)(g - 25);
+    b[g >> 3] |= (uint8_t)(1u << (g & 7));
+}
+__attribute__((noinline)) static uint8_t kit_step_of(obj x)
+{
+    uint16_t r = kit_step(x);
+    uint8_t h = (uint8_t)r;
+    for (uint8_t k = 0; k < h; ++k) {
+        kit_g[k] = (uint8_t)txt_a[k];
+        need_bit(pat_need, kit_g[k]);
     }
-    (void)fm_note(x);
-    /* the YM2151's key code: octave, then the note's code from C#
-       (C is code 14 of the octave below) */
-    static SCONST const uint8_t code[12] = {14, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13};
-    uint8_t o = (uint8_t)pt_o;
-    sg_lo = pt_s ? (uint8_t)(o << 4 | code[pt_s]) : (uint8_t)((o - 1) << 4 | 14);
-    sg_hi = (uint8_t)(pt_frac << 2 | 1);   /* never 0: not a rest */
+    sg_d = 0;
+    if (r >> 8) {
+        sg_d = (uint8_t)((r >> 8) - 1);
+        wide = true;
+    }
+    return h;
+}
+
+/* a kit track's tracks: the most drums a step hits (at least 1) */
+static uint8_t kit_lanes(obj tr)
+{
+    uint8_t m = 1;
+    for (obj s = cdr(tr); s != NIL; s = cdr(s)) {
+        uint8_t h = kit_step_of(car(s));
+        if (h > m)
+            m = h;
+    }
+    return m;
 }
 
 /* PATTERN's tracks: checked (and every step worked out) when out is
-   false, wide set if any has a volume; written to the store at off when
-   true, w bytes a step. The number of steps. */
+   false, wide set if any has a volume, tr_n the tracks stored (a kit
+   track is kit_lanes of them, on KIT_V); written to the store at off
+   when true, w bytes a step. The number of steps. */
+static SDATA uint8_t tr_n;
 static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off, uint8_t w)
 {
     uint8_t steps = 0;
     uint8_t t = 0;
-    for (obj tl = l; tl != NIL; tl = cdr(tl), ++t) {
+    bool kit = false;
+    for (obj tl = l; tl != NIL; tl = cdr(tl)) {
         obj tr = car(tl);
         if (!is_list(tr) || tr == NIL)
             err_bad_input(tr);
-        uint8_t v = (uint8_t)(int_of(car(tr), 1, VOICES + FM_VOICES) - 1);
-        if (!out)
-            for (obj u = l; u != tl; u = cdr(u))   /* one track a voice */
-                if (int_of(car(car(u)), 1, VOICES + FM_VOICES) - 1 == v)
-                    err_bad_input(tr);
+        uint8_t v = KIT_V, lanes = 1;
+        if (is_kit(tr)) {
+            if (kit)
+                err_bad_input(tr);   /* one kit a pattern */
+            kit = true;
+            lanes = kit_lanes(tr);
+        } else {
+            v = (uint8_t)(int_of(car(tr), 1, VOICES + FM_VOICES) - 1);
+            if (!out)
+                for (obj u = l; u != tl; u = cdr(u))   /* one track a voice */
+                    if (!is_kit(car(u)) && int_of(car(car(u)), 1, VOICES + FM_VOICES) - 1 == v)
+                        err_bad_input(tr);
+        }
+        if (t + lanes > TRK_MAX)
+            err_bad_input(l);
         uint8_t n = 0;
         uint16_t p = (uint16_t)(off + ntr + t * w);
         for (obj s = cdr(tr); s != NIL; s = cdr(s)) {
             if (n == 255)
                 err_bad_input(tr);
-            step_of(car(s), v);
+            uint8_t h = 0;
+            if (v == KIT_V)
+                h = kit_step_of(car(s));
+            else
+                step_of(car(s), v);
             if (out) {
-                STORE[p] = sg_lo;
-                STORE[p + 1] = sg_hi;
-                if (w == 3)
-                    STORE[p + 2] = sg_d;
+                for (uint8_t k = 0; k < lanes; ++k) {
+                    uint16_t q = (uint16_t)(p + k * w);
+                    if (v == KIT_V) {   /* a drum, 1; or a hold */
+                        sg_lo = k < h ? kit_g[k] : 0xFF;
+                        sg_hi = k < h ? 1 : 0xFF;
+                    }
+                    STORE[q] = sg_lo;
+                    STORE[q + 1] = sg_hi;
+                    if (w == 3)
+                        STORE[q + 2] = sg_d;
+                }
                 p = (uint16_t)(p + ntr * w);
             }
             ++n;
@@ -297,9 +353,34 @@ static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off, uint8_t w)
             err_bad_input(tr);   /* every track as long as the first */
         steps = n;
         if (out)
-            STORE[off + t] = v;
+            for (uint8_t k = 0; k < lanes; ++k)
+                STORE[off + t + k] = v;
+        t = (uint8_t)(t + lanes);
     }
+    tr_n = t;
     return steps;
+}
+
+/* kit_need: the drums every stored pattern's kit hits, but pattern
+   skip's (PAT_MAX: none) */
+static void need(uint8_t skip)
+{
+    for (uint8_t k = 0; k < 8; ++k)
+        kit_need[k] = 0;
+    for (uint8_t p = 0; p < PAT_MAX; ++p) {
+        if (!pd_steps[p] || p == skip)
+            continue;
+        uint16_t off = off_of(p);
+        uint8_t ntr = pd_ntr[p], w = pd_w[p] ? 3 : 2;
+        for (uint8_t t = 0; t < ntr; ++t) {
+            if (STORE[off + t] != KIT_V)
+                continue;
+            uint16_t q = (uint16_t)(off + ntr + t * w);
+            for (uint8_t st = 0; st < pd_steps[p]; ++st, q = (uint16_t)(q + ntr * w))
+                if (STORE[q + 1] != 0xFF)
+                    need_bit((uint8_t *)kit_need, STORE[q]);
+        }
+    }
 }
 
 static obj op_pattern(void)
@@ -310,12 +391,11 @@ static obj op_pattern(void)
     obj l = pargs[1];
     if (!is_list(l) || l == NIL)
         err_bad_input(l);
-    uint8_t ntr = 0;
-    for (obj t = l; t != NIL; t = cdr(t))
-        if (++ntr > TRK_MAX)
-            err_bad_input(l);
     wide = false;
-    uint8_t steps = tracks(l, ntr, false, 0, 0);   /* every mistake first */
+    for (uint8_t k = 0; k < 8; ++k)
+        pat_need[k] = 0;
+    uint8_t steps = tracks(l, 0, false, 0, 0);   /* every mistake first */
+    uint8_t ntr = tr_n;
     uint8_t w = wide ? 3 : 2;
     uint16_t size = (uint16_t)(ntr + (uint16_t)steps * ntr * w);
     n = name_text(pargs[0]);   /* (the steps used txt_a) */
@@ -323,6 +403,19 @@ static obj op_pattern(void)
     uint16_t old = p < PAT_MAX ? (uint16_t)(pd_ntr[p] + (uint16_t)pd_steps[p] * pd_ntr[p] * (pd_w[p] ? 3 : 2)) : 0;
     if (used - old + size > STORE_SIZE)
         err_simple(0, BSTR("No room for that pattern"));
+    /* the drums with it (and not the one it replaces): KIT_SLOTS at most,
+       as the PATTERN stub copies them (prims/voices.c) */
+    need(p);
+    uint8_t nd = 0;
+    for (uint8_t k = 0; k < 8; ++k) {
+        kit_need[k] |= pat_need[k];
+        for (uint8_t b = kit_need[k]; b; b &= (uint8_t)(b - 1))
+            ++nd;
+    }
+    if (nd > KIT_SLOTS) {
+        need(PAT_MAX);
+        err_simple(0, BSTR("Too many different drums (10)"));
+    }
     if (p == PAT_MAX) {
         for (p = 0; p < PAT_MAX && pd_steps[p]; ++p)
             ;
@@ -372,7 +465,9 @@ static obj op_pattern(void)
     return NOVALUE;
 }
 
-static obj op_song(bool loop)
+/* PLAYSONG or LOOPSONG (start); SOP_KITPOOL: only kit_pool for it, so
+   the stub can give the song's FM voices their instruments back first */
+static obj op_song(bool loop, bool start)
 {
     obj l = pargs[0];
     uint8_t list[SONG_MAX];
@@ -391,6 +486,23 @@ static obj op_song(bool loop)
     }
     vs_start();   /* the 60 Hz dispatcher (sound.c) */
     SEI();
+    /* the kit's FM channels: 17-22 less those the songs' tracks use
+       (this one's and, if one plays, that one's too) */
+    uint8_t fm = 0;
+    for (uint8_t k = 0; k < n + (sg_on ? sg_n : 0); ++k) {
+        uint8_t p = k < n ? list[k] : sg_list[k - n];
+        uint16_t off = off_of(p);
+        for (uint8_t t = 0; t < pd_ntr[p]; ++t) {
+            uint8_t v = STORE[off + t];
+            if (v >= VOICES && v < KIT_V)
+                fm |= (uint8_t)(1u << (v - VOICES));
+        }
+    }
+    kit_pool = (uint8_t)(~fm & 0x3F);
+    if (!start) {
+        CLI();
+        return NOVALUE;
+    }
     if (sg_on) {   /* after the pattern playing */
         for (uint8_t k = 0; k < n; ++k)
             sg_plist[k] = list[k];
@@ -441,7 +553,11 @@ static obj op_tempo(void)
 
 static obj op_mute(bool mute)
 {
-    uint8_t v = (uint8_t)(int_of(pargs[0], 1, VOICES + FM_VOICES) - 1);
+    uint8_t v;
+    if (drum_of(pargs[0]) == DRUM_KIT)
+        v = KIT_V;   /* MUTE "kit */
+    else
+        v = (uint8_t)(int_of(pargs[0], 1, VOICES + FM_VOICES) - 1);
     uint8_t bit = (uint8_t)(1u << (v & 7));
     SEI();
     if (mute) {
@@ -506,9 +622,11 @@ BANKED_ENTRY obj song_dispatch(uint8_t op)
     case SOP_PATTERN:
         return op_pattern();
     case SOP_PLAYSONG:
-        return op_song(false);
+        return op_song(false, true);
     case SOP_LOOPSONG:
-        return op_song(true);
+        return op_song(true, true);
+    case SOP_KITPOOL:
+        return op_song(false, false);
     case SOP_STOPSONG:
         return op_stop();
     case SOP_SONGP:

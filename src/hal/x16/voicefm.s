@@ -24,6 +24,8 @@ ym_setatten     = $C075         ; .A = channel, .X = 0 (loud) .. $7F (silent)
 ym_setpan       = $C07E         ; .A = channel, .X = 1 left, 2 right, 3 both
 ym_release      = $C084         ; .A = channel
 ym_read         = $C081         ; .X = register -> .A, from the ROM's copy
+ym_setdrum      = $C078         ; .A = channel, .X = drum (25-87): patch, KC, KF
+ym_write        = $C08A         ; .X = register, .A = value (and the ROM's copy)
 
         .section .bank22.text.voicefm,"ax",@progbits
 
@@ -94,6 +96,23 @@ fv_rom_pan:
 fv_rom_release:
         jsr enter
         jsr ym_release
+        jmp leave
+
+; void fv_rom_drum(uint8_t ch /*A*/, uint8_t drum /*X*/): the ROM's drum
+; onto the channel (its patch, key code and fraction; not played)
+        .globl fv_rom_drum
+fv_rom_drum:
+        jsr enter
+        jsr ym_setdrum
+        jmp leave
+
+; void fv_rom_write(uint8_t value /*A*/, uint8_t reg /*X*/): a register,
+; through the ROM (which keeps its copy, and adds its attenuation to a
+; carrier's TL)
+        .globl fv_rom_write
+fv_rom_write:
+        jsr enter
+        jsr ym_write
         jmp leave
 
 ; uint8_t fv_rom_read(uint8_t reg /*A*/): a YM2151 register as the ROM

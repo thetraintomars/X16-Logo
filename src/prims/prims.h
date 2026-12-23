@@ -441,6 +441,7 @@ obj p_fade(void);
 obj p_setwobble(void);
 obj p_setvibrato(void);
 obj p_settremolo(void);
+obj p_setdrum(void);
 obj p_noteon(void);
 obj p_noteoff(void);
 obj p_voicep(void);

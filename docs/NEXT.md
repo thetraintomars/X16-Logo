@@ -7,6 +7,26 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-23 (the drum kit, Tim's decisions):** FM drums from the ROM
+(ideal for a wavetable card later), loaded onto free FM voices first
+and swapped only when there aren't enough (approach C); names for the
+common drums and drumNN for the rest; SETDRUM to move one to another
+voice (a PSG hi-hat, say); several hits a step; a pattern marks its kit
+with `kit` in place of a voice. Built: prims/drums.c (bank 24, also the
+sound engine's one copy of pitch.inc now, so banks 22 and 23 have more
+room), song.c's kit tracks (a hidden track on KIT_V per drum a step
+can hit), voiceirq.s's ekit (SETDRUM's voice, or the ROM drum's slot
+loaded onto a kit channel: kit_pool, round from k_rr, skipping ones hit
+this frame), x16/voices.c's kit_data (copied with ym_setdrum through
+channel 7, put back after) and kit_back (a channel the kit used gets
+the ROM's copy of its registers back before Logo uses it). Checked:
+tests/kit.lg on host and x16emu; a recording of the emulator's audio
+has the kick low (606 Hz centroid, 0.44 s), the hat bright (16 kHz,
+0.06 s), the snare a crack (9 kHz), two hits in a step sounding
+together, [kick 20] 33 dB quieter, all on their frames. Not yet heard
+on real hardware. Later: MIDI out sends a kit's drums as their General
+MIDI notes on channel 10; a wavetable card needs no patches at all.
+
 **2026-12-22 (editor items from Tim):** Tab puts spaces to a multiple
 of 2, the indent EDIT.F7 uses (editor.c). EDIT.F7 spaces operators
 outside [ ] and { } (inside, 5+2 is one word of data, in UCBLogo too),

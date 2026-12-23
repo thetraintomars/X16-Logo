@@ -487,6 +487,23 @@ uint8_t fmv_level(uint8_t ch);
    instrument's own settings. */
 enum { FMV_WOBBLE, FMV_VIBRATO, FMV_TREMOLO, FMV_PUT };
 void fmv_lfo(uint8_t op, uint8_t a, uint8_t b);
+
+/* The drum kit (2026-12-23; prims/song.h, prims/voices.c): the ROM's
+   FM drums the patterns use are copied into KIT_SLOTS slots, so the
+   voices' task can load one onto a kit channel itself (it can't call
+   the ROM). fmv_kit_copy copies drum g (25-87) into slot s. kit_sg: each
+   slot's drum (0: free); kit_ch: the slot loaded on each of FM channels
+   0-5 ($FF: none); kit_dirty: bit c, channel c has a drum the ROM's copy
+   of the chip doesn't know about (x16/voices.c puts the ROM's back
+   before using the channel). kit_m*: SETDRUM's, up to KIT_MAPS drums
+   (kit_mg, 0: free) played on voice kit_mv (0-23) as a song's note of
+   kit_mlo, kit_mhi. */
+#define KIT_SLOTS 10
+#define KIT_MAPS 12
+#define KIT_CHANNELS 6
+void fmv_kit_copy(uint8_t s, uint8_t g);
+extern volatile uint8_t kit_sg[KIT_SLOTS], kit_ch[KIT_CHANNELS], kit_dirty,
+    kit_mg[KIT_MAPS], kit_mv[KIT_MAPS], kit_mlo[KIT_MAPS], kit_mhi[KIT_MAPS];
 /* the LFRQ register for each speed 0-52: the nearest of (16 + low 4
    bits) << top 4 bits, 52.9 Hz at 255 (MAME's ym2151), worked out
    once (x16/lfo.c and the host's sound log) */

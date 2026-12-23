@@ -174,6 +174,108 @@ playsong [up hold]
 The high C rings on for another three beats. At the end of the song
 every voice is let go.
 
+## The drum kit
+
+Drums get a track of their own, with `kit` where the voice number
+would be, and the drums' names as its steps:
+
+```logo
+settempo 110
+pattern "rock [[kit [kick hat] . hat . [snare hat] . hat .
+                    [kick hat] . [kick hat] . [snare hat] . hat .]]
+playsong [rock rock]
+```
+
+A step in a kit track is one of these:
+
+| Step | Means |
+|---|---|
+| `kick` | that drum |
+| `[kick hat]` | several drums at once |
+| `[snare 30]` or `[kick hat 30]` | with a volume, as for other steps |
+| `.` or `-` | no drum |
+
+A drum doesn't need a hold: it rings on by itself, so `.` and `-`
+mean the same in a kit track. These are the names:
+
+| Name | Drum | | Name | Drum |
+|---|---|---|---|---|
+| `kick` | bass drum | | `tom1` to `tom6` | toms, high to low |
+| `snare` | snare drum | | `cowbell` | cowbell |
+| `rim` | rim shot | | `tambourine` | tambourine |
+| `clap` | hand clap | | `shaker` | shaker |
+| `hat` | closed hi-hat | | `bongo` | bongo |
+| `pedalhat` | pedal hi-hat | | `conga` | conga |
+| `openhat` | open hi-hat | | `woodblock` | wood block |
+| `crash` | crash cymbal | | `claves` | claves |
+| `ride` | ride cymbal | | `triangle` | triangle |
+| `splash` | splash cymbal | | | |
+
+Every other drum the X16 knows has a number, the one electronic drum
+machines use for it, from 25 to 87, and a name made from it: `drum57`
+is the second crash cymbal, `drum69` a cabasa. The sound appendix of
+the *Commander X16 Programmer's Reference Guide* lists them all.
+
+### Where the drums play
+
+You don't choose voices for a kit. Its drums are the FM chip's own,
+and they play on the FM voices 17 to 22 that the song's other tracks
+leave free. Each drum is loaded onto one of them the first time it's
+hit and then stays there, so a kit of up to six drums never has to be
+loaded again. A bigger kit still works: drums take turns on the free
+voices. Up to 10 different drums can be used in all the patterns
+together.
+
+```logo
+pattern "band [[17 c4 - e4 - g4 - e4 - c4 - e4 - g4 - e4 -]
+               [kit kick . hat . snare . hat . kick . kick . snare . openhat .]]
+playsong [band]
+```
+
+Here the tune has voice 17, so the kit's four drums share 18 to 22.
+If every voice from 17 to 22 has a track of its own, the FM drums have
+nowhere to play, and the kit is silent: give its drums PSG voices
+instead, as below.
+
+Several drums in a step each count as a track, out of the 8 a pattern
+can have: `[kick hat]` in a kit with a tune and a bass makes four.
+
+### Your own drum sounds: SETDRUM
+
+`setdrum` gives a drum a voice of its own, at a pitch you choose, so a
+kit can use chapter 49's PSG drums, or an FM instrument you prefer.
+The drum then plays as a song's note on that voice, with its wave and
+envelope:
+
+```logo
+setwave 1 "noise
+setenvelope 1 [0 3 0 2]
+setdrum "hat 1 "c7
+playsong [rock]
+```
+
+The hi-hat is now the PSG's hiss on voice 1, and the kick and snare
+are still the FM chip's. `setdrum` with just the drum, in brackets,
+gives it back:
+
+```logo
+(setdrum "hat)
+```
+
+### Muting the drums
+
+`mute "kit` silences the whole kit, and `unmute "kit` brings it back,
+the same as for any other track.
+
+```logo
+loopsong [band]
+mute "kit
+wait 120
+unmute "kit
+wait 120
+stopsong
+```
+
 ## Space
 
 The patterns share about 2 KB of memory. A plain step takes 2 bytes,

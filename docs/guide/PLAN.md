@@ -334,6 +334,16 @@ SETWOBBLE's name kept until people want a more technical one (then an
 alias). Free FM patch sets (MT-32, SEGA) come with
 FM, licences checked first.
 
+**Drum kit decisions (Tim, 2026-12-23):** (1) the ROM's FM drums,
+which suit a wavetable card later: loaded onto their own free FM voices
+when there are enough, swapped by the interrupt when there aren't (no
+separate interrupt is needed: the clash is the ROM's state, not time);
+(2) human-readable names for a core set, drumNN (the General MIDI
+number) for the rest; SETDRUM moves a drum to another voice, such as a
+PSG hi-hat (SETDRUM is the name people will expect); (3) several hits
+in a step; (4) a pattern marks its kit track with `kit` in place of a
+voice (most users will make drum parts with an interface, not by hand).
+
 **Stage 2 decisions (Tim, 2026-12-23):** a pattern step is a quarter of
 a beat; NEXTPATTERN (not NEXTSECTION); the position is BEATNUMBER (the
 beat within the pattern, from 1) with CURRENTPATTERN; songs get a code

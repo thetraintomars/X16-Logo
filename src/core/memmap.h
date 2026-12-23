@@ -15,6 +15,7 @@
    $04A0-$04E6  songs (2026-12-23): sg_on, sg_beats, and the notes the
                 song player (x16/songirq.s, bank 23) hands to the voice
                 task (voiceirq.s, bank 22): mb_n, then mb[16][4]; sg_fade
+   $04E7-$04EF  the drum kit (2026-12-23): kit_pool, kit_need[8] (song.h)
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;

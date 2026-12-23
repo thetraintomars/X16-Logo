@@ -216,6 +216,14 @@ obj case_cond_impl(void);
 __attribute__((noinline)) obj case_cond(void) { return FAR(BANK_SORT, case_cond_impl()); }
 uint8_t cascade_step_impl(obj v);
 __attribute__((noinline)) uint8_t cascade_step(obj v) { return FAR(BANK_CASCADE, cascade_step_impl(v)); }
+
+/* the drum kit's names (prims/drums.c, bank 24), for PATTERN and SETDRUM */
+uint8_t drum_of_impl(obj x);
+uint16_t kit_step_impl(obj x);
+uint16_t pitch_impl(obj x, uint8_t kind);
+__attribute__((noinline)) uint8_t drum_of(obj x) { return FAR(BANK_DRUMS, drum_of_impl(x)); }
+__attribute__((noinline)) uint16_t kit_step(obj x) { return FAR(BANK_DRUMS, kit_step_impl(x)); }
+__attribute__((noinline)) uint16_t pitch_far(obj x, uint8_t kind) { return FAR(BANK_DRUMS, pitch_impl(x, kind)); }
 obj repeat_next_slow_impl(obj oi, obj oc);
 __attribute__((noinline)) obj repeat_next_slow(obj oi, obj oc) { return FAR(BANK_EVALSLOW, repeat_next_slow_impl(oi, oc)); }
 void dont_say_impl(obj v);

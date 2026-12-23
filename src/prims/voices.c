@@ -69,13 +69,14 @@ static VSET uint16_t vs_att[VOICES] = {0}, vs_dec[VOICES] = {0},
 static VSET uint8_t vs_sus[VOICES] = {
     63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63};
 
-#define PITCH_DATA VSET
 #if defined(HAL_X16)
-#define PITCH_CONST __attribute__((section(".bank22.rodata.pitch")))
+#define SEI() __asm__ volatile("sei")
+#define CLI() __asm__ volatile("cli")
 #else
-#define PITCH_CONST
+#define SEI() ((void)0)
+#define CLI() ((void)0)
 #endif
-#include "prims/pitch.inc"
+
 
 /* input i: a voice number 1-24, as 0-23 (16 and up: FM) */
 static uint8_t arg_voice(uint8_t i)
@@ -146,13 +147,12 @@ static uint16_t rate(uint8_t span, uint16_t t)
 /* start a note on voice v, of input i's pitch: ticks long (0: held) */
 static void start(uint8_t v, uint8_t i, uint16_t ticks)
 {
-    pitch_of(pargs[i]);
     if (v >= VOICES) {
-        uint8_t m = fm_note(pargs[i]);
-        fmv_start((uint8_t)(v - VOICES), m, pt_frac, ticks);
+        uint16_t m = pitch_far(pargs[i], PITCH_FM);
+        fmv_start((uint8_t)(v - VOICES), (uint8_t)m, (uint8_t)(m >> 8), ticks);
         return;
     }
-    voice_start(v, psg_word(), ticks);
+    voice_start(v, pitch_far(pargs[i], PITCH_PSG), ticks);
 }
 
 /* voice v's envelope from its settings, for its next notes (NOTE's and
@@ -259,7 +259,7 @@ obj p_setenvelope(void)
 obj p_note(void)
 {
     uint8_t v = arg_voice(0);
-    pitch_of(pargs[1]);   /* its mistakes first, even for a length of 0 */
+    pitch_far(pargs[1], PITCH_CHECK);   /* its mistakes first, even for a length of 0 */
     uint16_t t = arg_range(2, 0, 65535);
     if (t)
         start(v, 1, t);
@@ -350,20 +350,100 @@ obj p_settremolo(void)
     return NOVALUE;
 }
 
+/* SETDRUM drum voice pitch: the kit plays that drum on that voice, at
+   that pitch, as a song's note there (2026-12-23); (SETDRUM drum): the
+   ROM's FM drum again. Up to 12 drums can have voices of their own. */
+obj p_setdrum(void)
+{
+    uint8_t g = drum_of(pargs[0]);
+    if (!g || g == DRUM_KIT)
+        err_bad_input(pargs[0]);
+    uint8_t v = 0xFF, lo = 0, hi = 0;
+    if (pargc > 1) {
+        v = arg_voice(1);
+        if (pargc < 3)
+            err_bad_input(pargs[1]);   /* a voice needs a pitch */
+        uint16_t w = pitch_far(pargs[2], v < VOICES ? PITCH_PSG : PITCH_KEY);
+        lo = (uint8_t)w;
+        hi = (uint8_t)(w >> 8);
+    }
+    uint8_t m = 0;   /* its entry, or a free one */
+    while (m < KIT_MAPS && kit_mg[m] != g)
+        ++m;
+    if (m == KIT_MAPS && v != 0xFF)
+        for (m = 0; m < KIT_MAPS && kit_mg[m]; ++m)
+            ;
+    if (m == KIT_MAPS) {
+        if (v == 0xFF)
+            return NOVALUE;   /* the ROM's already */
+        err_simple(0, BSTR("Too many drums on voices (12)"));
+    }
+    SEI();
+    kit_mg[m] = v == 0xFF ? 0 : g;
+    kit_mv[m] = v;
+    kit_mlo[m] = lo;
+    kit_mhi[m] = hi;
+    CLI();
+    return NOVALUE;
+}
+
 /* the songs' primitives (prims/song.c, bank 23): stubs here, as the
    primitive table can't name bank 23 */
-obj p_pattern(void) { return song_op(SOP_PATTERN); }
-/* (the FM instruments' levels first, for the steps' volumes) */
-obj p_playsong(void)
+/* (then the ROM's FM drums its kit uses, copied for the voices' task) */
+static bool needed(uint8_t g)
 {
-    fmv_levels();
-    return song_op(SOP_PLAYSONG);
+    g = (uint8_t)(g - 25);
+    return kit_need[g >> 3] & (1u << (g & 7));
 }
-obj p_loopsong(void)
+
+/* the slot drum g is copied into, or KIT_SLOTS */
+static uint8_t slot_of(uint8_t g)
 {
-    fmv_levels();
-    return song_op(SOP_LOOPSONG);
+    uint8_t s = 0;
+    while (s < KIT_SLOTS && kit_sg[s] != g)
+        ++s;
+    return s;
 }
+
+obj p_pattern(void)
+{
+    obj r = song_op(SOP_PATTERN);
+    for (uint8_t g = 25; g <= 87; ++g) {
+        if (!needed(g) || slot_of(g) < KIT_SLOTS)
+            continue;   /* not used, or copied already */
+        uint8_t s = slot_of(0);   /* a free slot, or one no pattern uses now */
+        for (uint8_t t = 0; s == KIT_SLOTS && t < KIT_SLOTS; ++t)
+            if (!needed(kit_sg[t]))
+                s = t;
+        if (s == KIT_SLOTS)
+            err_simple(0, BSTR("Too many different drums (10)"));
+        SEI();
+        kit_sg[s] = 0;   /* the task leaves it alone meanwhile */
+        for (uint8_t c = 0; c < KIT_CHANNELS; ++c)
+            if (kit_ch[c] == s)
+                kit_ch[c] = 0xFF;
+        CLI();
+        fmv_kit_copy(s, g);
+        kit_sg[s] = g;
+    }
+    return r;
+}
+
+
+/* the songs' primitives (prims/song.c, bank 23): stubs here, as the
+   primitive table can't name bank 23 */
+/* (then the ROM's FM drums its kit uses, copied for the voices' task) */
+/* (first the kit's channels, then the FM instruments' levels, for the
+   steps' volumes: a voice with a track gets its instrument back if the
+   kit had loaded a drum on it) */
+static obj song(uint8_t op)
+{
+    song_op(SOP_KITPOOL);
+    fmv_levels();
+    return song_op(op);
+}
+obj p_playsong(void) { return song(SOP_PLAYSONG); }
+obj p_loopsong(void) { return song(SOP_LOOPSONG); }
 obj p_stopsong(void) { return song_op(SOP_STOPSONG); }
 obj p_songp(void) { return song_op(SOP_SONGP); }
 obj p_settempo(void) { return song_op(SOP_SETTEMPO); }

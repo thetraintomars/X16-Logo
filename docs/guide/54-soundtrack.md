@@ -216,7 +216,9 @@ when [midi] [play.midi midiread]
 MIDI channels will also be a third kind of voice beside the PSG and
 FM voices, so a `pattern` can have tracks that play on a synthesiser
 or drum machine. A drum machine counts in quarter beats too, so the
-patterns from chapter 51 will line up with it.
+patterns from chapter 51 will line up with it. A kit track's drums already
+have the numbers drum machines use (`drum36` is the kick), so a kit
+will play on one as it is.
 
 ## Coming later: music files
 

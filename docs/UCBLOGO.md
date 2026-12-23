@@ -932,3 +932,11 @@ background from the 60 Hz interrupt (code bank 23; minimum RAM 320 KB, 328 KB si
 A PLAYSONG or LOOPSONG while a song plays starts when the pattern
 playing ends. At a pattern's end the voices the next one doesn't use
 are let go; a voice it uses carries on, so a `-` holds its note across.
+
+The drum kit (also 2026-12-23): a pattern's track `[kit step ...]`
+plays drums by name (`kick snare hat openhat crash` and the rest, or
+`drum25`-`drum87` for any General MIDI drum), several to a step
+(`[kick hat]`, `[snare 30]` with a volume): the X16 ROM's FM drums on
+the FM voices the song leaves free. `SETDRUM drum voice pitch` moves a
+drum to a voice of its own, `(SETDRUM drum)` back; `MUTE "kit` and
+`UNMUTE "kit`. UCBLogo has none of it.

@@ -137,6 +137,10 @@ Six FM voices are free (17 to 22), so an FM drum kit uses some of the
 voices a tune would like to have. PSG drums leave the FM chip for the
 instruments, and there are 14 free PSG voices.
 
+Choosing instruments and voices by hand is the long way round. Chapter
+51's songs have a drum kit built in, which plays these same drums by
+name, `kick` or `snare`, and finds voices for them itself.
+
 ## Louder and softer hits
 
 A drummer doesn't hit every note the same. Hitting the off-beats a
