@@ -22,8 +22,9 @@ on 80 lines of worm.lg, a fixed limit (also at 2 MB): to investigate.
 CHOOSE.FILE: Up/Down move just the marker (SETCURSOR, 16 ms; a whole
 redraw is 294 ms), typing narrows the names already shown, and the
 redraw walks the list with BUTFIRST instead of ITEM. Still to ask Tim:
-what "doesn't work in all graphics modes" looks like, and whether
-EDPS/EDALL are what he means by opening all procedures. Also found:
+what "doesn't work in all graphics modes" looks like. EDPS/EDALL were what he meant by opening all procedures: now in guide
+chapter 4, with EDITALL as EDALL's long name (2026-12-23). CHOOSE.FILE
+pages on at the edge, keeping one line. Also found:
 tests/edit.lg fails on the emulator test build with "stack too deep"
 (C stack 1104 of 1344, 256 spare wanted), the same before these
 changes.

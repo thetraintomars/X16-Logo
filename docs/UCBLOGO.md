@@ -267,6 +267,9 @@ to fit in 32 KB (and the clipboard, F3/F4/F5 whole lines, in 8 KB),
 and EDIT can't run deep inside a recursion (it borrows the top 5 banks
 of the evaluator stack): "Not enough room to edit here".
 
+`EDITALL` (2026-12-23) is a longer name for `EDALL`, as `EDIT` is
+for `ED`; UCBLogo has no EDITALL.
+
 `EDITFILE "name` (2026-12-19) edits the file itself in the same editor,
 as UCBLogo's: F2 writes the text back to the file, then reads it as
 `LOAD` does (procedures defined, other instructions run); F10, Esc or

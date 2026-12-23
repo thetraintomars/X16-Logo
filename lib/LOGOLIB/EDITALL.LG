@@ -1,0 +1,4 @@
+; EDITALL: the long name for EDALL: edit everything (unburied procedures, variables, property lists).
+to editall
+run lib.edloop .edit contents
+end

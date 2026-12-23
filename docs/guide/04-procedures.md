@@ -129,6 +129,32 @@ To see a procedure without changing it, use `po`, short for
 po "house
 ```
 
+## Editing everything at once
+
+Once you have several procedures, it's handy to see them all together,
+the way a program looks in a file. `edps`, short for **edit
+procedures**, opens every procedure you've written in the editor, one
+after another:
+
+```logo norun
+edps
+```
+
+Change any of them, add new ones anywhere in the text, then press
+**F2**. Logo defines everything that's there. A procedure you delete
+from the text isn't erased, though; use `erase "name` for that.
+
+To open just a few, give `edit` a list of their names:
+
+```logo norun
+edit [square house]
+```
+
+`editall` (or its short name `edall`) opens everything Logo is
+keeping: your procedures, then your variables as `make` lines, then
+any property lists (chapter 20). Change a `make` line and press F2,
+and the variable changes too.
+
 ## Saving your work
 
 Procedures are forgotten when you turn the X16 off. To keep them, save

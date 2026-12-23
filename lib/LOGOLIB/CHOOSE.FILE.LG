@@ -1,6 +1,7 @@
 ; CHOOSE.FILE prompt (new): let the user pick a file; outputs its name (with its folder), or the empty word if Esc.
 ; The files and folders (folders end in /) are listed under the prompt.
-; Up and Down move the marker, typing narrows the list to names that
+; Up and Down move the marker (past the edge, a page on, keeping one
+; line of the last page), typing narrows the list to names that
 ; contain what was typed (Backspace takes a letter off), Return chooses
 ; (a folder opens; ../ goes back up), Esc or STOP gives up. The text
 ; screen is cleared. (CHOOSE.FILE prompt "true) also offers what was
@@ -81,8 +82,9 @@ end
 
 ; the prompt, the folder and filter, and up to 22 names around the marker
 to cf.draw
-if :cf.at < :cf.top [make "cf.top :cf.at]
-if :cf.at > :cf.top + 21 [make "cf.top :cf.at - 21]
+; past the names shown: a page on, keeping one line of the last page
+if :cf.at < :cf.top [make "cf.top cf.max1 :cf.at - 20]
+if :cf.at > :cf.top + 21 [make "cf.top :cf.at - 1]
 ct
 print :cf.prompt
 print (word "|Folder: /| :cf.dir)

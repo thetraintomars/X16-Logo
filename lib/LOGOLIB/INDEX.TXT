@@ -38,6 +38,8 @@ edit.f8
 EDIT.F8 lines line: F8 in the editor: choose a file (CHOOSE.FILE) and put its lines in above the cursor's line.
 edit.f9
 EDIT.F9 lines line: F9 in the editor: save the text as a file (CHOOSE.FILE: type a new name or choose one); asks before replacing a file.
+editall
+EDITALL: the long name for EDALL: edit everything (unburied procedures, variables, property lists).
 editfile
 EDITFILE "name: edit the file itself in the full-screen editor (an
 edn
