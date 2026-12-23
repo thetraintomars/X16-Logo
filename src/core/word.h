@@ -10,6 +10,7 @@
 /* strings: chains of T_STR nodes, 4 chars each */
 obj     str_new(const char *s, uint16_t len);   /* len < 1024 */
 uint8_t str_copy(obj s, char *buf);   /* buf must hold WORD_MAX bytes */
+bool str_eq(obj s, const char *buf, uint8_t len, bool low);   /* heap.c */
 
 /* words */
 void    words_init(void);

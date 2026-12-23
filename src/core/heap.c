@@ -16,6 +16,7 @@
 #include "core/heap.h"
 #include "core/error.h"
 #include "core/heapraw.h"
+#include "core/word.h"
 #include "hal/hal.h"
 
 #define BANKSAFE __attribute__((noinline))
@@ -184,6 +185,62 @@ BANKSAFE uint8_t node_byte(obj h, uint8_t plane)
     uint8_t v = HPL(hraw_map(h), plane);
     mem_bank_set(saved);
     return v;
+}
+
+/* A word's text: chunks (T_STR) of up to 4 bytes (extra: how many) in
+   planes a.lo .. b.hi, the next chunk in c. Each chunk is read with its
+   bank mapped once, not through node_byte for every byte: ITEM, COUNT,
+   FIRST and the rest copy a word's text each time (F7, 2026-12-23).
+   buf may itself be in the banked window (a code bank's text), so it is
+   only touched with the caller's bank back. */
+static obj str_chunk(obj s, uint8_t *n, char *c4)
+{
+    uint8_t saved = mem_bank_get();
+    volatile uint8_t *p = hraw_map(s);
+    *n = HPL(p, P_EXTRA);
+    char a = (char)HPL(p, P_ALO), b = (char)HPL(p, P_AHI);
+    char c = (char)HPL(p, P_BLO), d = (char)HPL(p, P_BHI);
+    obj next = hraw_16(p, P_CLO);
+    mem_bank_set(saved);
+    c4[0] = a;
+    c4[1] = b;
+    c4[2] = c;
+    c4[3] = d;
+    return next;
+}
+
+BANKSAFE uint8_t str_copy(obj s, char *buf)
+{
+    uint8_t len = 0, n;
+    char c4[4];
+    while (s != NIL) {
+        s = str_chunk(s, &n, c4);
+        for (uint8_t k = 0; k < n && len < WORD_MAX; ++k)
+            buf[len++] = c4[k];
+    }
+    buf[len] = 0;
+    return len;
+}
+
+/* is the text s buf (low: buf in lower case)? For intern (word.c). */
+BANKSAFE bool str_eq(obj s, const char *buf, uint8_t len, bool low)
+{
+    uint8_t pos = 0, n;
+    char c4[4];
+    while (s != NIL) {
+        s = str_chunk(s, &n, c4);
+        if (pos + n > len)
+            return false;
+        for (uint8_t k = 0; k < n; ++k) {
+            char c = buf[pos + k];
+            if (low && c >= 'A' && c <= 'Z')
+                c = (char)(c + 32);
+            if (c4[k] != c)
+                return false;
+        }
+        pos = (uint8_t)(pos + n);
+    }
+    return pos == len;
 }
 
 BANKSAFE void node_set_byte(obj h, uint8_t plane, uint8_t v)

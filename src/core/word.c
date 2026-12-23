@@ -49,32 +49,7 @@ static obj str_make(const char *s, uint16_t len, bool low)
 
 obj str_new(const char *s, uint16_t len) { return str_make(s, len, false); }
 
-uint8_t str_copy(obj s, char *buf)
-{
-    uint8_t len = 0;
-    for (; s != NIL; s = node_c(s)) {
-        uint8_t n = node_extra(s);
-        for (uint8_t k = 0; k < n && len < WORD_MAX; ++k)
-            buf[len++] = (char)node_byte(s, (uint8_t)(2 + k));
-    }
-    buf[len] = 0;
-    return len;
-}
-
-static bool str_eq(obj s, const char *buf, uint8_t len, bool low)
-{
-    uint8_t pos = 0;
-    for (; s != NIL; s = node_c(s)) {
-        uint8_t n = node_extra(s);
-        if (pos + n > len)
-            return false;
-        for (uint8_t k = 0; k < n; ++k)
-            if ((char)node_byte(s, (uint8_t)(2 + k)) != (low ? lower(buf[pos + k]) : buf[pos + k]))
-                return false;
-        pos = (uint8_t)(pos + n);
-    }
-    return pos == len;
-}
+/* str_copy and str_eq are in heap.c: they map each chunk once */
 
 /* ---- interning ------------------------------------------------------- */
 
@@ -237,8 +212,10 @@ void words_gc_mark(void)
 {
     gc_mark(w_uminus);
     for (uint8_t i = 0; i < OBHASH; ++i)
+        /* the table's own cells are marked in words_gc_prune, not here:
+           finish_overflow follows every marked node's fields, and from
+           a cell here it would keep every word in the table alive */
         for (obj c = obarray[i]; c != NIL; c = cdr(c)) {
-            gc_mark_node_only(c);
             obj w = car(c);
             if ((node_extra(w) & WF_PERM) || has_binding(w))
                 gc_mark(w);
@@ -263,13 +240,13 @@ void words_gc_prune(void)
                 }
             }
             if (keep) {
+                gc_mark_node_only(c);
                 prev = c;
             } else {
                 if (prev == NIL)
                     obarray[i] = next;
                 else
                     node_set_b(prev, next);
-                gc_unmark(c);
             }
             c = next;
         }

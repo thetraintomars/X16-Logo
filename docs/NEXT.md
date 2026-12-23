@@ -30,6 +30,16 @@ and BGPLAY's .bank11 queue left out of it), and tests/edit.lg's "stack
 too deep": intern kept a 256-byte lower-case copy in its frame and is
 recursive, so every quoted or capitalised word put it on the C stack
 (1104 -> 383 bytes for edit.lg; print "a 670 -> 152).
+F7's "Out of space" on long programs was a GC bug: words_gc_mark marked
+the word table's cells (node only), but finish_overflow follows every
+marked node's fields, so whenever marking overflowed its stack every
+word in the table was kept, garbage too; F7 makes thousands. The cells
+are now marked in words_gc_prune (tests/gcwords.lg). 80 lines of
+worm.lg now format at 512 KB too. Speed, same 80 lines: 57 -> 47.8 s
+(str_copy/str_eq map each 4-byte chunk once: ITEM, COUNT, FIRST about
+20% faster, 110 resident bytes; F7's ordinary characters take a fast
+path; only lines starting t/e/. look for TO/END). F7 is still ~11 ms a
+character in Logo: much faster would need it in C.
 
 **2026-12-22:** FOREACH on arrays (Tim: an extension; UCBLogo refuses
 them). loops.c turns an array input into a list of its members as

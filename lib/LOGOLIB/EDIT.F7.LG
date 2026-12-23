@@ -17,6 +17,8 @@
 to edit.f7 :ed.lines :ed.line
 localmake "ed.in.proc "false
 localmake "ed.depth 0
+; the characters scan looks at; any other is just copied (the fast path)
+localmake "ed.special (word char 124 char 32 char 59 char 34 char 92 "|()[]{}+-*/=<>|)
 output map [edit.f7.line ?] :ed.lines
 end
 
@@ -26,7 +28,8 @@ localmake "ed.ops "true
 localmake "ed.s edit.f7.scan :ed.l
 localmake "ed.t first :ed.s
 if emptyp :ed.t [output "]
-localmake "ed.w lowercase edit.f7.first :ed.t
+; only a line starting with t, e or . can be TO, .MACRO or END
+localmake "ed.w ifelse memberp first :ed.t "|tTeE.| [lowercase edit.f7.first :ed.t] ["]
 if or equalp :ed.w "to equalp :ed.w ".macro [
   ; a TO line again without operator spaces: a name like a-b stays
   make "ed.ops "false
@@ -50,9 +53,20 @@ localmake "ed.q "false
 localmake "ed.cmt "false
 localmake "ed.i 1
 localmake "ed.n count :ed.l
+localmake "ed.c "
+localmake "ed.a 0
 while [:ed.i <= :ed.n] [
-  localmake "ed.c item :ed.i :ed.l
-  localmake "ed.a ascii :ed.c
+  make "ed.c item :ed.i :ed.l
+  ifelse and not :ed.bar not memberp :ed.c :ed.special [
+    ; an ordinary character: copied, after the space before it if any
+    if :ed.gap [
+      if not emptyp :ed.out [make "ed.out word :ed.out "| |]
+      make "ed.gap "false
+    ]
+    make "ed.out word :ed.out :ed.c
+    make "ed.front "false
+  ] [
+  make "ed.a ascii :ed.c
   ifelse :ed.bar [
     make "ed.out word :ed.out :ed.c
     if :ed.a = 124 [make "ed.bar "false]
@@ -80,6 +94,7 @@ while [:ed.i <= :ed.n] [
       ]
       ]
     ]
+  ]
   ]
   make "ed.i :ed.i + 1
 ]

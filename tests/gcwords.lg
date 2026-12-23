@@ -1,0 +1,11 @@
+; Words nothing uses go at the next collection, even when marking
+; overflows its stack (a list of more lists than the mark stack holds:
+; each waits on it while the rest of the list is marked): the
+; overflow pass followed the word table's own cells, so every word in
+; the table was kept until a collection with no overflow (F7,
+; 2026-12-23). A collection can keep a little for one more: two here.
+make "wide [] repeat 200 [make "wide fput (list 1) :wide]
+recycle make "before nodes
+repeat 300 [ignore word "zz random 1000000]
+recycle recycle
+show (nodes - :before) > -60
