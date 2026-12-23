@@ -40,6 +40,8 @@ obj p_setres(void)
 }
 
 obj p_hires(void) { return set_res(GFX_HIRES); }
+/* RES: the width SETRES was given, 320 or 640 */
+obj p_res(void) { return mkfix(gfx_mode_get() == GFX_HIRES ? 640 : 320); }
 obj p_lores(void) { return set_res(GFX_LORES); }
 
 /* SETHIRESCOLORS [c1 c2 c3 c4]: the 640x480 mode's four colours, as

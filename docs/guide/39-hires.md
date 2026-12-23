@@ -10,7 +10,28 @@ worth it.
 ## Switching modes
 
 `hires` switches to 640 by 480 and `lores` switches back. Each clears
-the screen. (`setres 640` and `setres 320` do the same.)
+the screen. (`setres 640` and `setres 320` do the same.) `res` tells
+you which mode you're in: 640 or 320. A procedure that works in both
+can check it, for example to find the edge of the screen:
+
+```logo
+to right.edge
+output (res / 2) - 1
+end
+```
+
+```logo
+lores
+print right.edge
+hires
+print right.edge
+lores
+```
+
+```text
+159
+319
+```
 
 The turtle still starts in the middle, but now the screen runs from
 −320 to 319 across and from −239 to 240 up and down. A turtle step is

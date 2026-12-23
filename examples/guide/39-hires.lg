@@ -1,6 +1,10 @@
 ; The procedures from the guide's chapter 39-hires
 ; (docs/guide/39-hires.md; made by tools/check_guide.py)
 
+to right.edge
+output (res / 2) - 1
+end
+
 to join :x1 :y1 :x2 :y2
 penup setxy :x1 :y1 pendown setxy :x2 :y2
 end

@@ -456,7 +456,8 @@ pixels of one colour aren't joined), as on 8-bit machines; likewise a
 line drawn in a dithered colour has gaps a FILL passes through. The
 original plan's name SETSCREENMODE became SETRES (Tim's choice, with
 HIRES/LORES); UCBLogo's SETPALETTE n [r g b] (one palette entry) is a
-different thing, so ours is SETHIRESCOLORS.
+different thing, so ours is SETHIRESCOLORS. `RES` (2026-12-23) outputs
+the width SETRES was given, 320 or 640, so `SETRES RES` keeps the mode.
 
 ### FULLSCREEN at the prompt (2026-12-20)
 

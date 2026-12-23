@@ -1,0 +1,6 @@
+; RES: the width SETRES was given (ours)
+show res
+hires show res
+setres 320 show res
+setres 640 make "r res lores setres :r show res
+lores show res

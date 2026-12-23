@@ -97,7 +97,7 @@ command splits it (graphics above, five text lines below).
   left: `LINE x1 y1 x2 y2`, `SETPIXEL x y` and `FILLAT x y`, each with an
   optional colour, and `PIXEL x y`.
 - **640×480:** `HIRES` or `SETRES 640` (`LORES` or `SETRES 320` goes
-  back) gives 4 colours at a time, chosen with `SETHIRESCOLORS [c1 c2 c3
+  back; `RES` outputs 640 or 320) gives 4 colours at a time, chosen with `SETHIRESCOLORS [c1 c2 c3
   c4]`, and 80×60 text. Other colours are drawn as dither patterns
   (`SETDITHER "false` for the nearest instead).
 - **The mouse:** `MOUSEPOS`, `CLICKPOS`, `BUTTONP/BUTTON?`, `BUTTON`; the
