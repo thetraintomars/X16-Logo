@@ -40,6 +40,7 @@
 #define MOT(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_MOTION_EACH},
 #define B14(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_TURTLES},   /* tell.c */
 #define INP(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_INPUT},     /* input.c */
+#define VOI(n, f, d, lo, hi) {f, d, CTL_NONE, BANK_PRIM_22},   /* voices.c */
 
 const struct prim prims[] = {
 #include "prims/prims.def"

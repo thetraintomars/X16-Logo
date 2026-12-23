@@ -1,0 +1,37 @@
+; the sound engine's voices (prims/voices.c): notes in the background,
+; envelopes stepped each frame (on the X16 by voiceirq.s)
+show voicep 1
+note 1 "c4 10
+show voicep 1
+wait 12
+show voicep 1
+; attack 10, decay 10 to sustain 32, release 20
+setenvelope 2 [10 10 32 20]
+noteon 2 "a4
+wait 5 show .voicelevel 2
+wait 30 show .voicelevel 2
+show voicep 2
+noteoff 2
+wait 10 show voicep 2
+wait 15 show voicep 2
+show .voicelevel 2
+; volume scales the envelope
+setvolume 3 32
+note 3 440 30
+wait 2 show .voicelevel 3
+setwave 3 "triangle setpulse 3 10 setpan 3 "left
+setwave 3 "saw setwave 3 "noise setwave 3 "Square setpan 3 "both
+note 4 "c+4 5 note 5 "d-4 5 note 6 "b#3 5 note 7 "C0 5 note 8 "b8 5
+show (list voicep 3 voicep 4)
+quiet
+show (list voicep 3 voicep 4)
+; a held note goes on until NOTEOFF
+noteon 9 "e4 wait 100 show voicep 9 noteoff 9 wait 2 show voicep 9
+note 10 "g4 0 show voicep 10
+; mistakes
+make "bad [[note 0 "c4 10] [note 17 "c4 10] [note 1 "h4 10] [note 1 "c9 10]
+  [note 1 "c-0 10] [note 1 "c44 10] [note 1 0 10] [note 1 24412 10] [note 1 [c4] 10]
+  [setwave 1 "sine] [setpulse 1 64] [setvolume 1 -1] [setpan 1 "up]
+  [setenvelope 1 [1 2 3]] [setenvelope 1 [1 2 64 3]] [setenvelope 1 [1 2 3 4 5]]
+  [setenvelope 1 [-1 2 3 4]] [setenvelope 1 "abc] [noteoff 0] [voicep 17]]
+foreach :bad [catch "error [run ?] show item 2 error]

@@ -896,3 +896,13 @@ turtles work in screen units unchanged. Differences:
   UCBLogo loads the files named on its command line instead; there is no
   command line on the X16.
 
+### The sound engine's voices (2026-12-23)
+
+Ours (UCBLogo has only TONE): `SETWAVE SETPULSE SETVOLUME SETPAN
+SETENVELOPE NOTE NOTEON NOTEOFF VOICEP/VOICE?` play notes in the
+background on the PSG's 16 voices, each shaped by its own envelope,
+stepped by the 60 Hz interrupt (code bank 22). TONE moved from voice 1
+to 16 and BGTONE from 2 to 15, leaving 1-14 for NOTE. `.VOICELEVEL v`
+(how loud a voice is now, 0-63) is for tests. Test builds step the
+voices only while WAIT or TONE waits, as they move turtles, so a test's
+levels agree on the host and the X16.

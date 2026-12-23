@@ -11,11 +11,13 @@
 ; each other.
 ;
 ; The tasks (all in code bank 11, BANK_VSYNC in src/core/bank.h):
-;   snd_task    sndirq.s    the BGTONE queue on PSG voice 1 (always run:
+;   snd_task    sndirq.s    the BGTONE queue on PSG voice 14 (always run:
 ;                           it returns at once when nothing is queued)
 ;   mouse_task  mouseirq.s  position, buttons and the last click, when
 ;                           ms_on is set (the first mouse primitive)
 ; and one resident task, called by vs_irq after those:
+;   voice_task  voiceirq.s  the sound engine's voices (NOTE ...), in
+;                           bank 22 with their state (2026-12-23)
 ;   motion_task motion.s    turtles moving by themselves (SETSPEED ...)
 ;                           and WHEN's checks; in RAM bank 5 with its
 ;                           table (see motion.s)
@@ -50,6 +52,7 @@ VERA_ISR    = $9F27
 RAM_BANK    = $00
 CINV        = $0314             ; KERNAL IRQ vector
 BANK_VSYNC  = 11                ; must match src/core/bank.h
+BANK_VOICES = 22                ; src/core/bank.h
 MOTION_BANK = 5                 ; services/motion.h
 
 ; golden RAM (src/core/memmap.h)
@@ -89,6 +92,9 @@ vs_irq:
         lda #BANK_VSYNC
         sta RAM_BANK
         jsr vs_tick
+        lda #BANK_VOICES        ; the sound engine's voices: bank 22
+        sta RAM_BANK
+        jsr voice_task
         lda #MOTION_BANK        ; the motion task and its table: bank 5
         sta RAM_BANK
         jsr motion_task

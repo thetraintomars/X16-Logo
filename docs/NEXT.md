@@ -52,6 +52,22 @@ use it to collect, and still refuse arrays). tests/loops.lg, guide 29,
 UCBLOGO.md. Found on the way: `make x16`'s SELFTEST.PRG doesn't link
 (edit_hide, ed_parked undefined), already so before this change.
 
+**2026-12-23:** sound engine stage 1 started (Tim agreed the commands
+and the MIDI plans, docs/guide/PLAN.md). Code bank 22 (BANK_VOICES;
+minimum RAM 312 KB, gc-stress LOGO_BANKS 41): prims/voices.c (SETWAVE
+SETPULSE SETVOLUME SETPAN SETENVELOPE NOTE NOTEON NOTEOFF VOICEP
+.VOICELEVEL), x16/voices.c (state in bank 22, C side) and voiceirq.s
+(voice_task, called by vs_irq with bank 22 mapped after the bank 11
+tasks); the host steps the same arithmetic in hal_wait_ticks. hal.h
+voice_* is the portable interface FM and MIDI voices will use. The
+table's 4-bit bank field: 9 means bank 22 (BANK_PRIM_22, as 1 means
+17); prim_call has one FAR for all. CASCADE moved from bank 19 to 22
+(19 overflowed with the new names). TONE now voice 16, BGTONE 15.
+Resident cost 120 bytes (C stack room 1570 -> 1450): watch for LLVM
+turning a loop or a uint8 division into __udivqi3 (92 resident bytes),
+and wrap literal words in BSTR. Not yet heard on the X16 by Tim. Next:
+FM voices behind the same calls, then stage 2 (patterns, songs).
+
 **2026-12-21:** BGPLAY: PLAY's notation worked out in C (sound.c
 p_bgplay) and queued as YM2151 key codes in a 128-entry ring in bank 11
 (sndbank.c fmq_*); the 60 Hz dispatcher's new fm_task (sndirq.s) plays

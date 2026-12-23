@@ -341,7 +341,12 @@ __attribute__((noinline)) obj prim_call(const struct prim *p)
         return turtle_each(p, BANK_TURTLE);
     if (p->bank == BANK_MOTION_EACH)
         return turtle_each(p, BANK_MOTION);
-    if (p->bank == BANK_PRIM_17)
-        return FAR(BANK_WHEN, p->fn());
-    return FAR(p->bank, p->fn());
+    /* banks above 15 stand in the table's 4 bits as 1 and 9 (bank.h);
+       one FAR for all of them: each expands to its own bank switch */
+    uint8_t b = p->bank;
+    if (b == BANK_PRIM_17)
+        b = BANK_WHEN;
+    else if (b == BANK_PRIM_22)
+        b = BANK_VOICES;
+    return FAR(b, p->fn());
 }

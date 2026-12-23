@@ -1,7 +1,7 @@
 /*
  * cascade.c — CASCADE as a primitive (UCBLogo has it in its Logo
  * library; that version took about 27 ms a round on the X16). Code bank
- * BANK_CASCADE (19), through cascade_step (far.c) from loops.c, which
+ * BANK_CASCADE (22), through cascade_step (far.c) from loops.c, which
  * pushes the frame, makes # local (FOREACH's fields, so THROW and errors
  * put it back) and calls the templates (template_prepare, bank 8).
  *
@@ -25,7 +25,7 @@
  *   f8 (values . the new values so far, newest first)
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank19.text" rodata = ".bank19.rodata"
+#pragma clang section text = ".bank22.text" rodata = ".bank22.rodata"
 #endif
 
 #include "core/bank.h"

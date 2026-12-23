@@ -361,7 +361,7 @@ uint32_t snd_checksum(void);
    the queue is full; snd_bg_busy is true until the last note has ended;
    snd_quiet empties the queue and silences the voice. On the host the
    queue plays only while hal_wait_ticks waits, one tick at a time. */
-#define SND_BG_VOICE 1
+#define SND_BG_VOICE 14   /* Logo voice 15; TONE has 16 (prims/sound.c) */
 #define SND_VOLUME   63    /* PSG volume used by TONE and BGTONE (0-63) */
 bool snd_bg_add(uint16_t hz, uint16_t ticks);
 bool snd_bg_busy(void);
@@ -399,6 +399,49 @@ void fm_stop(void);
 bool fm_bg_add(uint8_t kc, uint16_t ticks);
 bool fm_bg_busy(void);
 void fm_bg_patch(uint8_t patch);
+
+/* ---- voices (the sound engine, stage 1: 2026-12-23) -----------------
+ * Voices that play in the background, each with its own wave, volume,
+ * speakers and envelope, stepped once a frame (60 Hz) by the platform:
+ * on the X16 the PSG's 16 voices, by an interrupt task (x16/voices.c,
+ * voiceirq.s; code bank 22); on the host by hal_wait_ticks, logged
+ * with LOGO_TRACE_SND. Voices are numbered 0..VOICES-1 here (Logo's
+ * 1..16). The portable part (prims/voices.c) works out pitches and the
+ * envelope's rates; the platform only steps them. FM and MIDI voices
+ * are to come behind the same calls.
+ *
+ * An envelope moves the voice's level (volume * 256, 0 .. 63 * 256):
+ * up to peak at attack per tick, down to sustain at decay per tick,
+ * held while the note lasts, then down to 0 at release per tick, when
+ * the voice is free again. A rate of VOICE_NOW is a jump.
+ *
+ * voice_wave: wave (VOICE_PULSE, _SAW, _TRIANGLE, _NOISE) and pulse
+ *   width (0-63, 63 an even square), for the next note and the one
+ *   playing. voice_pan: VOICE_LEFT, VOICE_RIGHT or both (OR'ed).
+ * voice_start: a note of PSG frequency word freq (SND_FREQ_WORD) for
+ *   ticks 60ths then released (0: held until voice_release), rising
+ *   from 0 to peak, then to sustain; the rates are levels per tick.
+ * voice_release: let the note go (its release starts). voice_busy:
+ *   true until the release has ended. voice_level: the level's top
+ *   byte now, 0-63. voices_quiet: every voice silent and free now.
+ * TONE and BGTONE have voices of their own: TONE_VOICE, SND_BG_VOICE. */
+#define VOICES         16
+#define VOICE_PULSE    0x00
+#define VOICE_SAW      0x40
+#define VOICE_TRIANGLE 0x80
+#define VOICE_NOISE    0xC0
+#define VOICE_LEFT     0x40
+#define VOICE_RIGHT    0x80
+#define VOICE_NOW      0x4000   /* a rate that covers 0..63 in one tick */
+void voice_wave(uint8_t v, uint8_t wave, uint8_t width);
+void voice_pan(uint8_t v, uint8_t pan);
+void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
+                 uint8_t sustain, uint16_t attack, uint16_t decay,
+                 uint16_t release);
+void voice_release(uint8_t v);
+bool voice_busy(uint8_t v);
+uint8_t voice_level(uint8_t v);
+void voices_quiet(void);
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

@@ -66,7 +66,7 @@
                            for SORT (bank 8 full), to 18 when the parser grew
                            (bank 1 full in the test build) */
 #define BANK_SORT 18    /* SORT (prims/sort.c); later MAP FILTER ... in C */
-#define BANK_CASCADE 19 /* CASCADE (prims/cascade.c): bank 18 had no room */
+#define BANK_CASCADE 22 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
 #define BANK_EXTRA 20   /* (2026-12-18) the X16 line editor (x16/console.c
                            con_readline: out of bank 7 for ERRACT), the
@@ -78,7 +78,10 @@
 #define BANK_FILES2 21  /* (2026-12-20) the full-screen editor (editor.c,
                            x16/edscreen.c) and the start-up variables;
                            file positions were here, now in BANK_SOUND */
-#define CODE_BANKS 21   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_VOICES 22  /* (2026-12-23) the sound engine's voices: NOTE,
+                           SETENVELOPE ... (prims/voices.c), their state
+                           and the 60 Hz task (x16/voices.c, voiceirq.s) */
+#define CODE_BANKS 22   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table
@@ -95,6 +98,10 @@
    which the table's 4 bits can't hold (W17 in prims.def). No primitive
    is in bank 1 (the reader and parser), so 1 is free to mean this. */
 #define BANK_PRIM_17 BANK_FRONT
+/* Not a bank either: a primitive whose function is in BANK_VOICES (22),
+   too big for the 4 bits (VOI in prims.def). Bank 9 holds no primitive
+   (unwinding, defining, numbers as text), so 9 is free to mean this. */
+#define BANK_PRIM_22 BANK_CONTROL
 
 /* BSTR("text"): a string constant in the calling file's code bank.
    String literals land in resident .rodata whatever the file's section

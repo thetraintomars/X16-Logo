@@ -17,6 +17,19 @@ uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
 uint32_t snd_checksum(void) { return 0; }
 #endif
 
+/* the dispatcher from code bank 22 (voices.c), which can't call bank 11 */
+__attribute__((noinline)) void vs_start(void)
+{
+    if (!vs_on)
+        FARV(BANK_SOUND, vs_install());
+}
+
+/* QUIET and STOP (sndbank.c snd_quiet, bank 11): the voices too */
+__attribute__((noinline)) void voices_quiet_far(void)
+{
+    FARV(BANK_VOICES, voices_quiet());
+}
+
 __attribute__((noinline)) void mouse_start(void)
 {
     FARV(BANK_SOUND, mouse_start_x16());

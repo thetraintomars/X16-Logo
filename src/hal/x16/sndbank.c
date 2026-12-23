@@ -140,6 +140,9 @@ __attribute__((noinline)) void snd_quiet(void)   /* FARV: err_stopped */
     fm_keyoff();
     __asm__ volatile("cli");
     snd_off(SND_BG_VOICE);
+#if !defined(LOGO_SELFTEST)
+    voices_quiet_far();   /* NOTE's voices (bank 22) */
+#endif
 }
 
 /* ---- FM (fm.s) ------------------------------------------------------- */

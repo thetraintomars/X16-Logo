@@ -824,8 +824,133 @@ static void fm_bg_tick(void)
     }
 }
 
+/* the sound engine's voices, as src/hal/x16/voiceirq.s steps them each
+   VSYNC (the same arithmetic, so the levels agree); the checksum has
+   the writes the X16's C side makes (voices.c), not the task's */
+static uint8_t v_phase[VOICES], v_peak[VOICES], v_sus[VOICES], v_last[VOICES];
+static uint8_t v_pan[VOICES] = {
+    0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
+    0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0};
+static uint8_t v_wave[VOICES] = {
+    0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F,
+    0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F};
+static uint16_t v_lvl[VOICES], v_ar[VOICES], v_dr[VOICES], v_rr[VOICES], v_tk[VOICES];
+
+static void put_wave(uint8_t v)
+{
+    snd_sum(v);
+    snd_sum(v_wave[v]);
+    if (trace_snd)
+        printf("[voice %u wave=%02X]\n", v + 1, v_wave[v]);
+}
+
+void voice_wave(uint8_t v, uint8_t wave, uint8_t width)
+{
+    v_wave[v] = (uint8_t)(wave | (width & 0x3F));
+    put_wave(v);
+}
+
+void voice_pan(uint8_t v, uint8_t pan)
+{
+    v_pan[v] = pan;
+    v_last[v] = 0xFF;
+}
+
+void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
+                 uint8_t sustain, uint16_t attack, uint16_t decay,
+                 uint16_t release)
+{
+    if (trace_snd)
+        printf("[voice %u note freq=%u ticks=%u peak=%u sus=%u rates=%u,%u,%u]\n",
+               v + 1, freq, ticks, peak, sustain, attack, decay, release);
+    v_peak[v] = peak;
+    v_sus[v] = sustain;
+    v_ar[v] = attack;
+    v_dr[v] = decay;
+    v_rr[v] = release;
+    v_tk[v] = ticks;
+    v_lvl[v] = 0;
+    v_last[v] = 0xFF;
+    v_phase[v] = 1;
+    snd_sum(v);
+    snd_sum((uint8_t)freq);
+    snd_sum((uint8_t)(freq >> 8));
+    put_wave(v);
+}
+
+void voice_release(uint8_t v)
+{
+    if (v_phase[v] && v_phase[v] < 4) {
+        v_tk[v] = 0;
+        v_phase[v] = 4;
+    }
+}
+
+bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
+
+uint8_t voice_level(uint8_t v) { return v_phase[v] ? (uint8_t)(v_lvl[v] >> 8) : 0; }
+
+void voices_quiet(void)
+{
+    for (uint8_t v = 0; v < VOICES; ++v) {
+        v_phase[v] = 0;
+        v_lvl[v] = 0;
+        v_tk[v] = 0;
+        v_last[v] = 0;
+    }
+}
+
+static void voice_tick(void)
+{
+    for (int8_t v = VOICES - 1; v >= 0; --v) {
+        uint8_t out;
+        if (!v_phase[v]) {
+            if (!v_last[v])
+                continue;
+            out = 0;
+        } else {
+            if (v_tk[v] && --v_tk[v] == 0)
+                v_phase[v] = 4;
+            uint32_t l = v_lvl[v];
+            switch (v_phase[v]) {
+            case 1:
+                l += v_ar[v];
+                if ((l >> 8) >= v_peak[v]) {
+                    l = (uint32_t)v_peak[v] << 8;
+                    v_phase[v] = 2;
+                }
+                break;
+            case 2:
+                if (l < v_dr[v] || ((l - v_dr[v]) >> 8) < v_sus[v]) {
+                    l = (uint32_t)v_sus[v] << 8;
+                    v_phase[v] = 3;
+                } else {
+                    l -= v_dr[v];
+                }
+                break;
+            case 4:
+                if (l <= v_rr[v]) {
+                    l = 0;
+                    v_phase[v] = 0;
+                } else {
+                    l -= v_rr[v];
+                }
+                break;
+            }
+            v_lvl[v] = (uint16_t)l;
+            out = v_phase[v] ? (uint8_t)(v_pan[v] | (l >> 8)) : 0;
+        }
+        if (out != v_last[v]) {
+            v_last[v] = out;
+            if (trace_snd)
+                printf("[voice %u vol=%u]\n", v + 1, out & 0x3F);
+        }
+    }
+}
+
 void snd_quiet(void)
 {
+    voices_quiet();
     fmq_head = fmq_tail;
     fm_ticks = 0;
     fm_busy = false;
@@ -837,6 +962,7 @@ void snd_quiet(void)
 
 static void snd_bg_tick(void)
 {
+    voice_tick();
     fm_bg_tick();
     if (bg_ticks && --bg_ticks)
         return;

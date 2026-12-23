@@ -1,5 +1,6 @@
 ; sndirq.s — the background sound queue (BGTONE): a task of the 60 Hz
-; dispatcher (vsync.s), playing queued notes on PSG voice 1.
+; dispatcher (vsync.s), playing queued notes on PSG voice SND_BG_VOICE
+; (14, Logo's voice 15; it was voice 1 until 2026-12-23).
 ;
 ; Why in the interrupt: BGTONE returns at once, so something outside the
 ; Logo program has to start each queued note when the previous one ends.
@@ -21,7 +22,7 @@ VERA_ADDR_L = $9F20
 VERA_ADDR_M = $9F21
 VERA_ADDR_H = $9F22
 VERA_DATA0  = $9F23
-PSG_VOICE1  = $1F9C4            ; voice 1's 4 registers in VRAM
+PSG_BGVOICE  = $1F9F8            ; SND_BG_VOICE's (14: Logo's 15) registers
 QMASK       = 15                ; 16 entries
 
 ; golden RAM (src/core/memmap.h: GOLDEN_SOUND)
@@ -56,7 +57,7 @@ snd_task_reset:
         rts
 
 ; snd_task: one frame. Count down the note playing; when it ends, start
-; the next queued note, or silence voice 1 if the queue is empty.
+; the next queued note, or silence the voice if the queue is empty.
         .globl snd_task
 snd_task:
         lda bg_ticks
@@ -73,9 +74,9 @@ next:   ldx bgq_head
         cpx bgq_tail
         beq idle                ; queue empty
         jsr vera_save
-        lda #<PSG_VOICE1        ; port 0 at voice 1's registers,
+        lda #<PSG_BGVOICE        ; port 0 at the voice's registers,
         sta VERA_ADDR_L         ; incrementing
-        lda #>PSG_VOICE1
+        lda #>PSG_BGVOICE
         sta VERA_ADDR_M
         lda #$11                ; bit 16 of the address, increment 1
         sta VERA_ADDR_H
@@ -102,9 +103,9 @@ done:   rts
 idle:   lda bg_busy
         beq done                ; already silent
         jsr vera_save
-        lda #<(PSG_VOICE1+2)    ; register 2: volume 0, speakers off
+        lda #<(PSG_BGVOICE+2)    ; register 2: volume 0, speakers off
         sta VERA_ADDR_L
-        lda #>(PSG_VOICE1+2)
+        lda #>(PSG_BGVOICE+2)
         sta VERA_ADDR_M
         lda #$01                ; bit 16, no increment
         sta VERA_ADDR_H

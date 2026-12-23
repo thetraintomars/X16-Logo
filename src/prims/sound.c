@@ -2,7 +2,7 @@
  * sound.c — TONE BGTONE QUIET SOUNDP PLAY INSTRUMENT WAIT. Code bank
  * BANK_SOUND.
  *
- * TONE pitch duration plays a square wave of pitch Hz on PSG voice 0 for
+ * TONE pitch duration plays a square wave of pitch Hz on PSG voice 16 for
  * duration 60ths of a second and returns when it ends, as in UCBLogo
  * (where TONE is undocumented; its Mac version takes 60ths, and CSLS's
  * crypto program uses `tone 440 15`). Like UCBLogo it truncates
@@ -10,8 +10,9 @@
  * SND_MAX_HZ (inaudible) play as SND_MAX_HZ.
  *
  * BGTONE pitch duration queues the note and returns at once; the 60 Hz
- * interrupt plays queued notes one after another on PSG voice 1 (so
- * they never clash with TONE's voice 0) while the program runs on.
+ * interrupt plays queued notes one after another on PSG voice 15 (so
+ * they never clash with TONE's voice 16) while the program runs on. (Both
+ * moved to the top in 2026-12-23, leaving 1-14 for NOTE: voices.c.)
  * Pitch 0 is a rest. Up to 15 notes wait in the queue; when it is full,
  * BGTONE waits for room. QUIET empties the queue and silences it, as
  * does the STOP key; SOUNDP is TRUE until the last queued note ends.
@@ -50,7 +51,7 @@
 #include "hal/hal.h"
 #include "prims/prims.h"
 
-#define TONE_VOICE  0
+#define TONE_VOICE  15   /* Logo voice 16 (it was 1 until 2026-12-23) */
 
 /* input i as a whole number, fractions dropped (UCBLogo's TONE) */
 static int32_t arg_trunc(uint8_t i)

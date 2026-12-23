@@ -1,0 +1,137 @@
+/* voices.c — the sound engine's PSG voices (X16), code bank 22
+ * (BANK_VOICES): the hal.h voice_* calls. Each voice's state is in byte
+ * arrays in this bank, which voiceirq.s's voice_task steps once a frame
+ * from the 60 Hz dispatcher (vsync.s maps this bank for it). C sets a
+ * note up with interrupts off and the task does the rest: the envelope,
+ * the note's length, and the volume register. The frequency and wave
+ * registers are written here when a note starts or the wave changes.
+ */
+#if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
+#pragma clang section text = ".bank22.text" rodata = ".bank22.rodata"
+#define VDATA __attribute__((section(".bank22.data.voices")))
+#else
+#define VDATA
+#endif
+
+#include <cx16.h>
+
+#include "hal/hal.h"
+#include "sound.h"
+#include "vera.h"
+
+/* The state voice_task reads (voiceirq.s names them too). phase: 0 free,
+   1 attack, 2 decay, 3 sustain, 4 release. level: volume * 256. tk:
+   ticks the note has left (0: held). last: the volume register as last
+   written ($FF: write it next frame). */
+VDATA volatile uint8_t v_phase[VOICES] = {0}, v_lvl_lo[VOICES] = {0},
+    v_lvl_hi[VOICES] = {0}, v_peak[VOICES] = {0}, v_sus[VOICES] = {0},
+    v_ar_lo[VOICES] = {0}, v_ar_hi[VOICES] = {0}, v_dr_lo[VOICES] = {0},
+    v_dr_hi[VOICES] = {0}, v_rr_lo[VOICES] = {0}, v_rr_hi[VOICES] = {0},
+    v_tk_lo[VOICES] = {0}, v_tk_hi[VOICES] = {0}, v_last[VOICES] = {0};
+VDATA volatile uint8_t v_pan[VOICES] = {
+    PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR,
+    PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR, PSG_LR};
+VDATA uint8_t v_wave[VOICES] = {
+    0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F,
+    0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F};
+VDATA volatile uint8_t v_on = 0;   /* 1 once a note has been started */
+
+#if defined(LOGO_TEST_FILE)
+/* the test checksum (sndbank.c's snd_sum_regs, which is in bank 11):
+   the voice, then n registers read back from VRAM */
+static void v_sum_regs(uint8_t voice, uint8_t first, uint8_t n)
+{
+    snd_sum1 += voice;
+    snd_sum2 += snd_sum1;
+    vera_addr0(VRAM_PSG + voice * 4u + first, VERA_INC_1);
+    while (n--) {
+        snd_sum1 += VERA.data0;
+        snd_sum2 += snd_sum1;
+    }
+}
+#else
+#define v_sum_regs(voice, first, n) ((void)0)
+#endif
+
+#define SEI() __asm__ volatile("sei")
+#define CLI() __asm__ volatile("cli")
+
+static void put_wave(uint8_t v)
+{
+    vera_addr0(VRAM_PSG + v * 4u + 3, VERA_INC_0);
+    VERA.data0 = v_wave[v];
+    v_sum_regs(v, 3, 1);
+}
+
+void voice_wave(uint8_t v, uint8_t wave, uint8_t width)
+{
+    v_wave[v] = (uint8_t)(wave | (width & 0x3F));
+    put_wave(v);
+}
+
+void voice_pan(uint8_t v, uint8_t pan)
+{
+    SEI();
+    v_pan[v] = pan;
+    v_last[v] = 0xFF;   /* the task writes the new speakers */
+    CLI();
+}
+
+void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
+                 uint8_t sustain, uint16_t attack, uint16_t decay,
+                 uint16_t release)
+{
+    vs_start();   /* the dispatcher, once (sound.c) */
+    SEI();
+    vera_addr0(VRAM_PSG + v * 4u, VERA_INC_1);
+    VERA.data0 = (uint8_t)freq;
+    VERA.data0 = (uint8_t)(freq >> 8);
+    v_peak[v] = peak;
+    v_sus[v] = sustain;
+    v_ar_lo[v] = (uint8_t)attack;
+    v_ar_hi[v] = (uint8_t)(attack >> 8);
+    v_dr_lo[v] = (uint8_t)decay;
+    v_dr_hi[v] = (uint8_t)(decay >> 8);
+    v_rr_lo[v] = (uint8_t)release;
+    v_rr_hi[v] = (uint8_t)(release >> 8);
+    v_tk_lo[v] = (uint8_t)ticks;
+    v_tk_hi[v] = (uint8_t)(ticks >> 8);
+    v_lvl_lo[v] = 0;
+    v_lvl_hi[v] = 0;
+    v_last[v] = 0xFF;
+    v_phase[v] = 1;
+    v_on = 1;
+    CLI();
+    v_sum_regs(v, 0, 2);
+    put_wave(v);
+}
+
+void voice_release(uint8_t v)
+{
+    SEI();
+    if (v_phase[v] && v_phase[v] < 4) {
+        v_tk_lo[v] = v_tk_hi[v] = 0;
+        v_phase[v] = 4;
+    }
+    CLI();
+}
+
+bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
+
+uint8_t voice_level(uint8_t v) { return v_phase[v] ? v_lvl_hi[v] : 0; }
+
+/* noinline: reached through FARV (voices_quiet_far, sound.c) */
+__attribute__((noinline)) void voices_quiet(void)
+{
+    SEI();
+    for (uint8_t v = 0; v < VOICES; ++v)
+        if (v_phase[v] || v_last[v]) {
+            v_phase[v] = 0;
+            v_lvl_hi[v] = v_lvl_lo[v] = 0;
+            v_tk_lo[v] = v_tk_hi[v] = 0;
+            v_last[v] = 0;
+            vera_addr0(VRAM_PSG + v * 4u + 2, VERA_INC_0);
+            VERA.data0 = 0;
+        }
+    CLI();
+}

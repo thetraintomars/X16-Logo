@@ -34,11 +34,11 @@ X16_PRG   := $(X16_DIR)/LOGO.PRG
 X16_BNK   := $(X16_DIR)/LOGO.BNK
 X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
-X16_BANKS := 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21  # banks linked from the ELF
-# LOGO.BNK holds banks 1-21 in order; bank 5 (BANK_SPRITES) is the turtle
+X16_BANKS := 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22  # banks linked from the ELF
+# LOGO.BNK holds banks 1-22 in order; bank 5 (BANK_SPRITES) is the turtle
 # images (assets/sprites/TURTLES.BIN, included by x16/motion.s) and then the
 # motion task's code. CODE_BANKS in src/core/bank.h counts them all.
-X16_BNK_IMAGES = $(foreach b,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21,$(X16_DIR)/bank$(b).bin)
+X16_BNK_IMAGES = $(foreach b,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22,$(X16_DIR)/bank$(b).bin)
 HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)
@@ -118,9 +118,9 @@ check-guide: $(HOST_BIN) $(LIB_INDEX)
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
 # without PROTECT shows up as a wrong result or a "freed node" abort.
-# 40 banks: a 10-bank heap (memmap.h: the heap starts at bank 30).
+# 41 banks: a 10-bank heap (memmap.h: the heap starts at bank 31).
 gc-stress: $(HOST_BIN) $(LIB_INDEX)
-	@LOGO_GC_STRESS=1 LOGO_BANKS=40 tools/run_tests.sh $(HOST_BIN)
+	@LOGO_GC_STRESS=1 LOGO_BANKS=41 tools/run_tests.sh $(HOST_BIN)
 
 # extra emulator options, e.g. make run RUN_FLAGS="-joy1 -joy2" (game
 # controllers as joysticks 1 and 2). For a Switch controller, also set
