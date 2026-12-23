@@ -50,3 +50,14 @@ make "bad [[setinstrument 16 0] [setinstrument 17 163] [setinstrument 17 -1]
   [note 17 "c0 10] [note 17 "c+8 10] [note 17 17 10] [note 17 4200 10]
   [note 24 "q4 0] [setvolume 17 64] [setpan 17 "up]]
 foreach :bad [catch "error [run ?] show item 2 error]
+; the YM2151's LFO (SETWOBBLE, SETVIBRATO, SETTREMOLO): FM voices only;
+; the registers the X16 writes are in the sound checksum
+setwobble 5
+(setwobble 7 "square)
+setvibrato 17 3 settremolo 18 2 settremolo 17 1
+setinstrument 17 40   ; keeps the voice's wobble, not the instrument's
+note 17 "a4 20 wait 20
+setwobble 0 setwobble 52 setvibrato 17 0 settremolo 18 0
+make "bad [[setwobble -1] [setwobble 53] [setwobble 5.5] [(setwobble 5 "sine)]
+  [setvibrato 16 3] [setvibrato 17 8] [settremolo 25 1] [settremolo 17 4]]
+foreach :bad [catch "error [run ?] show item 2 error]

@@ -359,3 +359,10 @@ __attribute__((noinline)) obj song_op(uint8_t op) { return FAR(BANK_SONG, song_d
 /* the STOP key, in a program (error.c err_stopped) or at the prompt
    (repl.c): every sound, songs and queues too (sndbank.c snd_quiet) */
 __attribute__((noinline)) void sound_stop_all(void) { FARV(BANK_SOUND, snd_quiet()); }
+
+#if defined(HAL_X16)
+/* the YM2151's LFO: SETWOBBLE SETVIBRATO SETTREMOLO, and an instrument
+   load (x16/lfo.c, bank 21) */
+void lfo_op(uint8_t op, uint8_t a, uint8_t b);
+__attribute__((noinline)) void fmv_lfo(uint8_t op, uint8_t a, uint8_t b) { FARV(BANK_LFO, lfo_op(op, a, b)); }
+#endif

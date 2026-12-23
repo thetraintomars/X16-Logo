@@ -838,6 +838,7 @@ static uint8_t fm_att[FM_VOICES], fm_cur[FM_VOICES];
 /* FADE, as x16/voices.c: a voice's note is the song's; an FM note's own
    attenuation; the fade fm_fade last saw */
 static uint8_t v_song[VOICES], fm_song[FM_VOICES], fm_na[FM_VOICES], f_last;
+static void wob_put(uint8_t ch);   /* SETVIBRATO's (below) */
 
 /* an FM note's attenuation a, with the fade if the song's (voiceirq.s
    fm_set) */
@@ -988,6 +989,7 @@ void fmv_instrument(uint8_t ch, uint8_t patch)
     if (trace_snd)
         printf("[voice %u instrument %u]\n", VOICES + ch + 1, patch);
     fm_cur[ch] = fm_att[ch];
+    wob_put(ch);
 }
 
 void fmv_volume(uint8_t ch, uint8_t volume)
@@ -1002,6 +1004,52 @@ void fmv_levels(void) {}
 uint8_t fmv_level(uint8_t ch)
 {
     return fv_state[ch] ? (uint8_t)(fm_cur[ch] >= 63 ? 0 : 63 - fm_cur[ch]) : 0;
+}
+
+/* the LFO, as x16/voices.c: the registers it writes, summed as its
+   test build reads them back */
+static uint8_t wob[FM_VOICES];
+static bool wob_on;
+
+static void fm_sum_reg(uint8_t reg, uint8_t val)
+{
+    snd_sum(reg);
+    snd_sum(val);
+}
+
+static void wob_put(uint8_t ch)
+{
+    if (trace_snd)
+        printf("[voice %u vibrato=%u tremolo=%u]\n", VOICES + ch + 1, wob[ch] >> 4, wob[ch] & 3);
+    fm_sum_reg((uint8_t)(0x38 + ch), wob[ch]);
+}
+
+static void wob_start(void)
+{
+    if (wob_on)
+        return;
+    wob_on = true;
+    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
+        wob_put(ch);
+}
+
+void fmv_lfo(uint8_t op, uint8_t a, uint8_t b)
+{
+    static const uint8_t lfrq[53] = FM_WOBBLE_LFRQ;
+    if (op == FMV_PUT) {
+        wob_put(a);
+        return;
+    }
+    wob_start();
+    if (op == FMV_WOBBLE) {
+        if (trace_snd)
+            printf("[lfo lfrq=%u wave=%u]\n", lfrq[a], b);
+        fm_sum_reg(0x18, lfrq[a]);
+        fm_sum_reg(0x1B, b);
+        return;
+    }
+    wob[a] = op == FMV_TREMOLO ? (uint8_t)((wob[a] & 0x70) | b) : (uint8_t)((wob[a] & 3) | b << 4);
+    wob_put(a);
 }
 
 void fmv_pan(uint8_t ch, uint8_t pan)

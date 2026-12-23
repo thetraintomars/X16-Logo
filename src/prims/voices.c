@@ -95,6 +95,15 @@ static uint8_t arg_psg(uint8_t i)
     return v;
 }
 
+/* input i: an FM voice 17-24, as its channel 0-7 */
+static uint8_t arg_fm(uint8_t i)
+{
+    uint8_t v = arg_voice(i);
+    if (v < VOICES)
+        err_bad_input(pargs[i]);
+    return (uint8_t)(v - VOICES);
+}
+
 /* input i: a whole number lo..hi */
 static uint16_t arg_range(uint8_t i, int32_t lo, int32_t hi)
 {
@@ -290,10 +299,54 @@ obj p_dotvoicelevel(void)
 
 obj p_setinstrument(void)
 {
-    uint8_t v = arg_voice(0);
-    if (v < VOICES)
-        err_bad_input(pargs[0]);
-    fmv_instrument((uint8_t)(v - VOICES), (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
+    uint8_t ch = arg_fm(0);
+    fmv_instrument(ch, (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
+    return NOVALUE;
+}
+
+/* SETWOBBLE speed, (SETWOBBLE speed wave) (2026-12-23): the YM2151's
+   LFO, which every FM voice shares: how fast it wobbles, 0-52 a second
+   (whole numbers; the chip's nearest), and its wave: "triangle (at the
+   start), "saw, "square or "random. SETVIBRATO voice 0-7 and SETTREMOLO
+   voice 0-3: how much an FM voice's pitch or volume follows it (0: not
+   at all; vibrato's 7 is about 7 semitones each way). Only FM voices,
+   17-24: VERA's PSG has nothing of the kind. A voice wobbles only as
+   these say, whatever its instrument (some have a wobble of their own,
+   which Logo turns off). The chip's work is x16/lfo.c's (hal.h
+   fmv_lfo). */
+static VSET uint8_t wob_wave = 2;
+
+obj p_setwobble(void)
+{
+    uint8_t speed = (uint8_t)arg_range(0, 0, 52);
+    if (pargc > 1) {
+        uint8_t n = arg_lower(1);
+        if (is_text(n, BSTR("saw")))
+            wob_wave = 0;
+        else if (is_text(n, BSTR("square")))
+            wob_wave = 1;
+        else if (is_text(n, BSTR("triangle")))
+            wob_wave = 2;
+        else if (is_text(n, BSTR("random")))
+            wob_wave = 3;
+        else
+            err_bad_input(pargs[1]);
+    }
+    fmv_lfo(FMV_WOBBLE, speed, wob_wave);
+    return NOVALUE;
+}
+
+obj p_setvibrato(void)
+{
+    uint8_t ch = arg_fm(0);
+    fmv_lfo(FMV_VIBRATO, ch, (uint8_t)arg_range(1, 0, 7));
+    return NOVALUE;
+}
+
+obj p_settremolo(void)
+{
+    uint8_t ch = arg_fm(0);
+    fmv_lfo(FMV_TREMOLO, ch, (uint8_t)arg_range(1, 0, 3));
     return NOVALUE;
 }
 

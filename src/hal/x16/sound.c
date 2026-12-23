@@ -11,8 +11,23 @@
 #include "sound.h"
 
 #if defined(LOGO_TEST_FILE)
-uint16_t snd_sum1, snd_sum2;   /* snd_sum_regs (sndbank.c) */
+#include "vera.h"
+uint16_t snd_sum1, snd_sum2;
 uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
+
+/* Fletcher-style sum, as gfx_checksum: byte b */
+void snd_sum_byte(uint8_t b)
+{
+    snd_sum1 += b;
+    snd_sum2 += snd_sum1;
+}
+
+/* snd_sum_regs (sndbank.c, bank 11) from bank 22 (x16/voices.c), which
+   had no room for its own copy (2026-12-23) */
+__attribute__((noinline)) void snd_sum_regs_far(uint8_t voice, uint8_t first, uint8_t n)
+{
+    FARV(BANK_SOUND, snd_sum_regs(voice, first, n));
+}
 #else
 uint32_t snd_checksum(void) { return 0; }
 #endif

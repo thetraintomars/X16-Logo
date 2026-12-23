@@ -30,6 +30,7 @@ bas_fmplaystring    = $C006     ; .A = length, .X/.Y = string
 bas_playstringvoice = $C00C     ; .A = channel; keeps .A .X
 ym_loadpatch        = $C069     ; .A = channel, C set: .X = patch number
 ym_release          = $C084     ; .A = channel
+ym_write            = $C08A     ; .X = register, .A = value
 
         .section .bank11.text.fm,"ax",@progbits
 
@@ -77,8 +78,15 @@ fm_play_text:
         .globl fm_patch
 fm_patch:
         jsr enter
+        pha
         sec                     ; X is a patch number, not an address
         jsr ym_loadpatch
+        pla                     ; no wobble of its own (2026-12-23): only
+        clc                     ; SETVIBRATO and SETTREMOLO's (the LFO
+        adc #$38                ; is off until SETWOBBLE and its kin)
+        tax
+        lda #0
+        jsr ym_write
         jmp leave
 
 ; void fm_release(uint8_t channel /*A*/): release the note playing

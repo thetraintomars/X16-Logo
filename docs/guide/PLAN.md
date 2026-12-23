@@ -321,7 +321,14 @@ board; no wavetable board ordered). Decisions:
 Build stages: (1) voice HAL and envelopes, VOICE, ENVELOPE, NOTE, a host
 sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
 [beat]; (3) ZSM, deferred until after the first public release (Tim,
-2026-12-23); (4) part 6. Free FM patch sets (MT-32, SEGA) come with
+2026-12-23); (4) part 6.
+
+**LFO decisions (Tim, 2026-12-23):** only what the hardware does, so
+vibrato and tremolo are FM-only (the YM2151's LFO; VERA's PSG has
+none); SETWOBBLE speed (wave), SETVIBRATO voice 0-7, SETTREMOLO voice
+0-3; the overall depths fixed until users ask for more, and
+SETWOBBLE's name kept until people want a more technical one (then an
+alias). Free FM patch sets (MT-32, SEGA) come with
 FM, licences checked first.
 
 **Stage 2 decisions (Tim, 2026-12-23):** a pattern step is a quarter of

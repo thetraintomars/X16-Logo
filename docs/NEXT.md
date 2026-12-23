@@ -78,7 +78,7 @@ Two bugs found on the way:
   table with BGPLAY's), so bank 23 read bank 22's addresses: tables
   shared across banks need a section of their own. tools/check_banks.py
   now fails on banked code reading another bank's data.
-Not done yet: vibrato and the LFO, a drum-kit voice. FADE: below.
+Not done yet: a drum-kit voice. FADE and the LFO: below.
 
 **2026-12-23 (evening):** a step's own volume and notes held across
 patterns (Tim). A step `[pitch volume]` (0-63) plays that much below
@@ -109,7 +109,31 @@ is back to 0) and a song waiting starts; while fading, a waiting song
 doesn't start at a pattern's end. NOTE clears its voice's mark. Bank
 23 was 40 bytes over its 2 KB pattern reserve: step_of and int_of
 noinline (LTO had inlined them) brought it to 6106 bytes. Resident: 11
-bytes (FADE's table entry). Not heard by Tim yet.
+bytes (FADE's table entry). (Tim: works.)
+
+**2026-12-23 (late night):** SETWOBBLE, SETVIBRATO, SETTREMOLO (Tim:
+only what the chips do, so FM voices only, through the YM2151's LFO;
+the overall depths fixed until people ask; SETWOBBLE for non-experts,
+to be aliased if wanted). Code: x16/lfo.c and lfo.s in bank 21
+(BANK_LFO: 22 had 468 bytes, 19 overflowed in the test build), one
+resident entry far.c fmv_lfo (hal.h FMV_*); argument checks stay in
+bank 22's prims/voices.c, which had the helpers. Speeds are whole
+numbers 0-52 through a 53-byte LFRQ table (hal.h FM_WOBBLE_LFRQ, from
+MAME's (16 + low) << high, 52.9 Hz at 255): decimals and the shifts
+cost ~500 bytes. Measured in x16emu (-wav, pitch and level tracks):
+speeds 5 and 2 exactly; vibrato 5 is 417-465 Hz about 440; tremolo
+at AMD 127 swung 23/46/70 dB (a chop), so AMD is 42: 7.4 and 14.9 dB
+measured for 1 and 2. PMD stays 127. Logo owns each channel's PMS/AMS
+($38+ch): written after every instrument load (fmv_instrument, and
+fm.s's PLAY patch load writes 0), as some ROM patches have their own
+(channel 3 and 4's defaults have PMS 6, ~4 semitones). ym_write is
+$C08A (checked in BASIC). Space: the test build had only 22 bytes of C
+stack room over STACK_MIN; regained by putting main.c's test reports
+in bank 20 (con_putu had been taken out of line into resident RAM by
+their second call) and a resident snd_sum_byte with snd_sum_regs in
+bank 11 (test build room now 1163). Resident cost in release: 34
+bytes. Bank 22 has 199 bytes left in release, 35 in the test build:
+the next voice feature needs code moved out of it first.
 
 **2026-12-23 (later):** FM voices, Logo's 17-24, behind hal.h fmv_*
 (MIDI note + 64ths of a semitone, so MIDI voices can share it).

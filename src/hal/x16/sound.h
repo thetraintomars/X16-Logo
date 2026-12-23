@@ -35,9 +35,13 @@ void mouse_start(void);          /* resident: FARV to it */
 
 #if defined(LOGO_TEST_FILE)
 extern uint16_t snd_sum1, snd_sum2;
-void snd_sum_regs(uint8_t voice, uint8_t first, uint8_t n);   /* checksum */
+void snd_sum_byte(uint8_t b);                                  /* checksum */
+void snd_sum_regs(uint8_t voice, uint8_t first, uint8_t n);   /* bank 11 */
+void snd_sum_regs_far(uint8_t voice, uint8_t first, uint8_t n);   /* resident */
 #else
+#define snd_sum_byte(b) ((void)0)
 #define snd_sum_regs(voice, first, n) ((void)0)
+#define snd_sum_regs_far(voice, first, n) ((void)0)
 #endif
 
 #endif

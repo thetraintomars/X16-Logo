@@ -915,6 +915,13 @@ NOTEOFF and VOICEP work on them too, SETWAVE, SETPULSE, SETENVELOPE and
 and BGPLAY to the one before it (voice 23), leaving 17-22 for NOTE. An FM pitch is
 C#0 to C8 (18 to 4186 Hz).
 
+Wobble (also 2026-12-23): `SETWOBBLE speed` and `(SETWOBBLE speed
+wave)` set the YM2151's LFO, which every FM voice shares (0-52 wobbles
+a second, whole numbers; `"triangle`, `"saw`, `"square` or `"random`);
+`SETVIBRATO voice 0-7` and `SETTREMOLO voice 0-3` say how much an FM
+voice's pitch or volume follows it. Only FM voices: VERA's PSG has no
+LFO. A voice wobbles only as these say, whatever its instrument.
+
 Songs (also 2026-12-23): `PATTERN "name [tracks]` (a track is a voice
 and its steps, a step a quarter beat: a pitch, `-` to hold, `.` for
 silence, or `[pitch volume]` for a note with a volume of its own,

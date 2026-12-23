@@ -16,7 +16,7 @@
    through FARV) to keep the test build's low RAM close to the real
    one's. */
 #if defined(HAL_X16) && defined(LOGO_TEST_FILE)
-#define REPORT_CODE __attribute__((section(".bank1.text"), noinline))
+#define REPORT_CODE __attribute__((section(".bank20.text"), noinline))   /* (bank 1 was full) */
 #else
 #define REPORT_CODE
 #endif
@@ -82,20 +82,34 @@ static void cstack_fill(void)
         HWSTACK[i] = CSTACK_FILL;
 }
 
+/* v in decimal: here in bank 20, not con_putu, which a second caller
+   would take out of line into resident RAM (2026-12-23) */
+static REPORT_CODE void rep_u(uint16_t v)
+{
+    char b[6];
+    uint8_t n = 0;
+    do {
+        b[n++] = (char)('0' + v % 10);
+        v /= 10;
+    } while (v);
+    while (n)
+        con_putc(b[--n]);
+}
+
 static REPORT_CODE void cstack_report(void)
 {
     char *p = __heap_start;
     while (p < __stack && *p == (char)CSTACK_FILL)
         ++p;
     con_puts("@@CSTACK ");
-    con_putu((uint16_t)(__stack - p));
+    rep_u((uint16_t)(__stack - p));
     con_puts(" OF ");
-    con_putu((uint16_t)(__stack - __heap_start));
+    rep_u((uint16_t)(__stack - __heap_start));
     uint8_t i = 0;   /* hardware stack: bytes used of page 1 */
     while (HWSTACK[i] == CSTACK_FILL)
         ++i;
     con_puts(" HW ");
-    con_putu((uint16_t)(256 - i));
+    rep_u((uint16_t)(256 - i));
     con_puts("@@\n");
 }
 #else
@@ -108,8 +122,8 @@ static REPORT_CODE void cstack_report(void)
    allows it by name, so it must stay out of line) */
 static __attribute__((noinline)) void test_reports(void)
 {
-    FARV(BANK_FRONT, cstack_report());
-    FARV(BANK_FRONT, print_screen_sum());
+    FARV(BANK_EXTRA, cstack_report());
+    FARV(BANK_EXTRA, print_screen_sum());
 }
 #endif
 

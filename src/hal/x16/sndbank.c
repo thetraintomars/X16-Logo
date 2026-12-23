@@ -15,19 +15,18 @@
 #include "vera.h"
 
 #if defined(LOGO_TEST_FILE)
-/* Fletcher-style sum, as gfx_checksum: the voice, then the n register
-   bytes read back from VRAM (so a write that went astray shows) */
+/* the test checksum: the voice, then the n register bytes read back
+   from VRAM (so a write that went astray shows); snd_sum_byte is
+   resident (sound.c) */
 void snd_sum_regs(uint8_t voice, uint8_t first, uint8_t n)
 {
-    snd_sum1 += voice;
-    snd_sum2 += snd_sum1;
+    snd_sum_byte(voice);
     vera_addr0(VRAM_PSG + voice * 4u + first, VERA_INC_1);
-    while (n--) {
-        snd_sum1 += VERA.data0;
-        snd_sum2 += snd_sum1;
-    }
+    while (n--)
+        snd_sum_byte(VERA.data0);
 }
 #endif
+
 
 void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume)
 {

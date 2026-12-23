@@ -84,36 +84,19 @@ uint8_t fv_rom_read(uint8_t reg);
 void fv_put(uint8_t data, uint8_t reg);       /* voiceirq.s */
 
 #if defined(LOGO_TEST_FILE)
-/* the test checksum (sndbank.c's snd_sum_regs, which is in bank 11):
-   the voice, then n registers read back from VRAM */
-static void v_sum_regs(uint8_t voice, uint8_t first, uint8_t n)
+/* the test checksum (sound.c, resident): an FM note, the voice (17-24
+   as 16-23), then its key code and fraction registers as the ROM wrote
+   them (its copy: the chip can't be read back) */
+static void fv_sum(uint8_t ch)
 {
-    snd_sum1 += voice;
-    snd_sum2 += snd_sum1;
-    vera_addr0(VRAM_PSG + voice * 4u + first, VERA_INC_1);
-    while (n--) {
-        snd_sum1 += VERA.data0;
-        snd_sum2 += snd_sum1;
-    }
-}
-/* an FM note: the voice (17-24 as 16-23), then its key code and
-   fraction registers as the ROM wrote them (its copy: the chip can't
-   be read back) */
-static void fv_sum(uint8_t ch, uint8_t midi, uint8_t frac)
-{
-    (void)midi;
-    (void)frac;
-    uint8_t b[3] = {(uint8_t)(VOICES + ch), fv_rom_read((uint8_t)(0x28 + ch)),
-                    fv_rom_read((uint8_t)(0x30 + ch))};
-    for (uint8_t k = 0; k < 3; ++k) {
-        snd_sum1 += b[k];
-        snd_sum2 += snd_sum1;
-    }
+    snd_sum_byte((uint8_t)(VOICES + ch));
+    snd_sum_byte(fv_rom_read((uint8_t)(0x28 + ch)));
+    snd_sum_byte(fv_rom_read((uint8_t)(0x30 + ch)));
 }
 #else
-#define v_sum_regs(voice, first, n) ((void)0)
-#define fv_sum(ch, midi, frac) ((void)0)
+#define fv_sum(ch) ((void)0)
 #endif
+#define v_sum_regs snd_sum_regs_far
 
 #define SEI() __asm__ volatile("sei")
 #define CLI() __asm__ volatile("cli")
@@ -234,6 +217,9 @@ void fmv_instrument(uint8_t ch, uint8_t patch)
     fv_rom_pan(ch, fv_pan[ch]);
     fm_cur[ch] = fm_att[ch];
     levels(ch);
+#if !defined(LOGO_SELFTEST)
+    fmv_lfo(FMV_PUT, ch, 0);   /* the voice's wobble, not the instrument's */
+#endif
 }
 
 /* the ROM writes the carriers with attenuation a */
@@ -275,7 +261,7 @@ void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
     fv_state[ch] = ticks ? 1 : 2;
     v_on = 1;
     CLI();
-    fv_sum(ch, midi, frac);
+    fv_sum(ch);
 }
 
 void fmv_release(uint8_t ch)

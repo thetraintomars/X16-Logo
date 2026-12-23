@@ -53,4 +53,12 @@ note doesn't like 4200 as input
 note doesn't like q4 as input
 setvolume doesn't like 64 as input
 setpan doesn't like up as input
-sound db310ef4
+setwobble doesn't like -1 as input
+setwobble doesn't like 53 as input
+setwobble doesn't like 5.5 as input
+setwobble doesn't like sine as input
+setvibrato doesn't like 16 as input
+setvibrato doesn't like 8 as input
+settremolo doesn't like 25 as input
+settremolo doesn't like 4 as input
+sound c3e71725

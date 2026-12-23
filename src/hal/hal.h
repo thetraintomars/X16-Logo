@@ -478,6 +478,22 @@ void fmv_release(uint8_t ch);
 bool fmv_busy(uint8_t ch);
 void fmv_levels(void);
 uint8_t fmv_level(uint8_t ch);
+/* the YM2151's LFO (2026-12-23), shared by every FM voice, through one
+   call (one resident entry on the X16): FMV_WOBBLE its speed a, in
+   wobbles a second (0-52), and wave b (0 saw, 1 square, 2 triangle, 3
+   random); FMV_VIBRATO channel a's pitch wobble b (0-7); FMV_TREMOLO
+   its volume wobble b (0-3); FMV_PUT channel a's wobble put back after
+   an instrument load. Only these make the voices wobble, not an
+   instrument's own settings. */
+enum { FMV_WOBBLE, FMV_VIBRATO, FMV_TREMOLO, FMV_PUT };
+void fmv_lfo(uint8_t op, uint8_t a, uint8_t b);
+/* the LFRQ register for each speed 0-52: the nearest of (16 + low 4
+   bits) << top 4 bits, 52.9 Hz at 255 (MAME's ym2151), worked out
+   once (x16/lfo.c and the host's sound log) */
+#define FM_WOBBLE_LFRQ {0, 163, 179, 188, 195, 199, 204, 208, 211, 213, 215, 218, 220, 222,\
+        224, 226, 227, 228, 229, 230, 231, 233, 234, 235, 236, 237, 238, 240,\
+        240, 241, 242, 242, 243, 243, 244, 245, 245, 246, 246, 247, 247, 248,\
+        249, 249, 250, 250, 251, 252, 252, 253, 253, 254, 254}
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);
