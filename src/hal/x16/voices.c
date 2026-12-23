@@ -20,13 +20,17 @@
 #include <cx16.h>
 
 #include "hal/hal.h"
+#include "prims/song.h"
 #include "sound.h"
 #include "vera.h"
 
 /* The state voice_task reads (voiceirq.s names them too). phase: 0 free,
    1 attack, 2 decay, 3 sustain, 4 release. level: volume * 256. tk:
    ticks the note has left (0: held). last: the volume register as last
-   written ($FF: write it next frame). */
+   written (V_REWRITE: write it next frame; $01 is never written, as a
+   voice that sounds has a speaker bit set; $FF, used before
+   2026-12-23, is full volume on both, so such a note's volume was
+   never written). */
 VDATA volatile uint8_t v_phase[VOICES] = {0}, v_lvl_lo[VOICES] = {0},
     v_lvl_hi[VOICES] = {0}, v_peak[VOICES] = {0}, v_sus[VOICES] = {0},
     v_ar_lo[VOICES] = {0}, v_ar_hi[VOICES] = {0}, v_dr_lo[VOICES] = {0},
@@ -39,6 +43,14 @@ VDATA uint8_t v_wave[VOICES] = {
     0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F,
     0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F};
 VDATA volatile uint8_t v_on = 0;   /* 1 once a note has been started */
+
+/* each voice's envelope for its next note (voice_shape), which
+   voice_start and the song's notes (voice_task) copy */
+#define V16(x) {x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x}
+VDATA uint8_t t_peak[VOICES] = V16(63), t_sus[VOICES] = V16(63),
+    t_ar_lo[VOICES] = {0}, t_ar_hi[VOICES] = V16(VOICE_NOW >> 8),
+    t_dr_lo[VOICES] = {0}, t_dr_hi[VOICES] = V16(VOICE_NOW >> 8),
+    t_rr_lo[VOICES] = {0}, t_rr_hi[VOICES] = V16(VOICE_NOW >> 8);
 
 /* FM: state 0 free, 1 timed (tl/th ticks left), 2 held. kf: the next
    note's KF register, for voicefm.s. pan: ym_setpan's 1-3, put back
@@ -107,32 +119,45 @@ void voice_pan(uint8_t v, uint8_t pan)
 {
     SEI();
     v_pan[v] = pan;
-    v_last[v] = 0xFF;   /* the task writes the new speakers */
+    v_last[v] = V_REWRITE;   /* the task writes the new speakers */
     CLI();
 }
 
-void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
-                 uint8_t sustain, uint16_t attack, uint16_t decay,
-                 uint16_t release)
+void voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack,
+                 uint16_t decay, uint16_t release)
+{
+    SEI();   /* the song may start a note with it meanwhile */
+    t_peak[v] = peak;
+    t_sus[v] = sustain;
+    t_ar_lo[v] = (uint8_t)attack;
+    t_ar_hi[v] = (uint8_t)(attack >> 8);
+    t_dr_lo[v] = (uint8_t)decay;
+    t_dr_hi[v] = (uint8_t)(decay >> 8);
+    t_rr_lo[v] = (uint8_t)release;
+    t_rr_hi[v] = (uint8_t)(release >> 8);
+    CLI();
+}
+
+void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
 {
     vs_start();   /* the dispatcher, once (sound.c) */
     SEI();
     vera_addr0(VRAM_PSG + v * 4u, VERA_INC_1);
     VERA.data0 = (uint8_t)freq;
     VERA.data0 = (uint8_t)(freq >> 8);
-    v_peak[v] = peak;
-    v_sus[v] = sustain;
-    v_ar_lo[v] = (uint8_t)attack;
-    v_ar_hi[v] = (uint8_t)(attack >> 8);
-    v_dr_lo[v] = (uint8_t)decay;
-    v_dr_hi[v] = (uint8_t)(decay >> 8);
-    v_rr_lo[v] = (uint8_t)release;
-    v_rr_hi[v] = (uint8_t)(release >> 8);
+    v_peak[v] = t_peak[v];
+    v_sus[v] = t_sus[v];
+    v_ar_lo[v] = t_ar_lo[v];
+    v_ar_hi[v] = t_ar_hi[v];
+    v_dr_lo[v] = t_dr_lo[v];
+    v_dr_hi[v] = t_dr_hi[v];
+    v_rr_lo[v] = t_rr_lo[v];
+    v_rr_hi[v] = t_rr_hi[v];
     v_tk_lo[v] = (uint8_t)ticks;
     v_tk_hi[v] = (uint8_t)(ticks >> 8);
     v_lvl_lo[v] = 0;
     v_lvl_hi[v] = 0;
-    v_last[v] = 0xFF;
+    v_last[v] = V_REWRITE;
     v_phase[v] = 1;
     v_on = 1;
     CLI();
@@ -200,6 +225,8 @@ bool fmv_busy(uint8_t ch) { return fv_state[ch] != 0; }
 __attribute__((noinline)) void voices_quiet(void)
 {
     SEI();
+    sg_on = 0;   /* no song (song.c), its notes not played */
+    mb_n = 0;
     for (uint8_t ch = 0; ch < FM_VOICES; ++ch) {
         fv_state[ch] = 0;
         fv_put(ch, 0x08);   /* key off */

@@ -1,10 +1,10 @@
 /*
  * pause.c — PAUSE and CONTINUE's frames (core/debug.c describes how a
- * pause works). Code bank BANK_WHEN (17), through far.c wrappers: it
- * had the room.
+ * pause works). Code bank BANK_EVALSLOW (19), through far.c wrappers:
+ * it had the room (from 17 on 2026-12-23, for WHEN [beat]).
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank17.text" rodata = ".bank17.rodata"
+#pragma clang section text = ".bank19.text" rodata = ".bank19.rodata"
 #endif
 
 #include "core/bank.h"

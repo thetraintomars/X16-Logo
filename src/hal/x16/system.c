@@ -1,4 +1,5 @@
 /* system.c — X16 lifecycle, console, timing, banked RAM, platform info. */
+#include "prims/song.h"
 #include <cbm.h>
 #include <cx16.h>
 
@@ -28,6 +29,7 @@ void hal_init(void)
     mt_inwait = 0;
     ev_on = ev_logo = ev_any = 0;   /* ... and no WHEN handlers (when.c) */
     ms_clicks = 0;
+    sg_on = mb_n = sg_beats = 0;   /* ... and no song, nor its notes (song.c) */
 #if defined(LOGO_TEST_FILE) && !defined(LOGO_MOTION_LIVE)
     mt_waitonly = 1;   /* tests: turtles move only during WAIT (a
                           LOGO_MOTION_LIVE test build moves them always,

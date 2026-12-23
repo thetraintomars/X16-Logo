@@ -17,20 +17,26 @@ VERA_ADDR_H = $9F22
 VERA_DATA0  = $9F23
 NVOICES     = 16                ; hal.h VOICES
 NFM         = 8                 ; hal.h FM_VOICES
+V_REWRITE   = $01               ; hal.h: write the volume next frame
+mb_n        = $04A5             ; the song's notes (songirq.s, song.h)
+mb          = $04A6
 YM_REG      = $9F40
 YM_DATA     = $9F41             ; status when read: bit 7 busy
 
         .section .bank22.text.voiceirq,"ax",@progbits
         .globl voice_task
 voice_task:
-        lda v_on
-        beq 9f                  ; no note yet: nothing to do
         lda mt_waitonly         ; test builds: only while WAIT (or TONE)
         beq 1f                  ; waits, as the motion task (motion.s),
         lda mt_inwait           ; so a test's levels don't depend on
         bne 1f                  ; timing, and agree with the host's
 9:      rts
-1:      phy
+1:      lda mb_n                ; the song's notes (songirq.s), first
+        beq 2f
+        jsr events
+2:      lda v_on
+        beq 9b                  ; no note yet: nothing to do
+        phy
         ldy #0                  ; VERA not saved yet
         ldx #NVOICES-1
 vloop:  lda v_phase,x
@@ -158,6 +164,124 @@ fnext:  dex
         bpl floop
         rts
 
+; events: start or let go of the notes in the mailbox (mb_n bytes in mb,
+; 3 a note: song.h), the song player's and song.c's, and empty it. A
+; PSG note takes the voice's envelope (t_*, voice_shape) as voice_start
+; does, an FM one is held until let go. Uses A and X; keeps Y.
+events:
+        phy
+        jsr vera_save
+        ldy #0
+eloop:  cpy mb_n
+        bcc 1f
+        jmp edone
+1:      lda mb,y
+        bmi erel
+        cmp #NVOICES
+        bcc 2f
+        jmp efm
+2:      tax                     ; a PSG note: its envelope ...
+        lda t_peak,x
+        sta v_peak,x
+        lda t_sus,x
+        sta v_sus,x
+        lda t_ar_lo,x
+        sta v_ar_lo,x
+        lda t_ar_hi,x
+        sta v_ar_hi,x
+        lda t_dr_lo,x
+        sta v_dr_lo,x
+        lda t_dr_hi,x
+        sta v_dr_hi,x
+        lda t_rr_lo,x
+        sta v_rr_lo,x
+        lda t_rr_hi,x
+        sta v_rr_hi,x
+        stz v_tk_lo,x           ; held until let go
+        stz v_tk_hi,x
+        stz v_lvl_lo,x
+        stz v_lvl_hi,x
+        lda #V_REWRITE          ; the volume: written by the steps below
+        sta v_last,x
+        lda #1
+        sta v_phase,x
+        sta v_on
+        txa                     ; ... and its registers, $1F9C0 + 4x
+        asl
+        asl
+        clc
+        adc #$C0
+        sta VERA_ADDR_L
+        lda #$F9
+        sta VERA_ADDR_M
+        lda #$11                ; bit 16, increment 1
+        sta VERA_ADDR_H
+        lda mb+1,y              ; frequency
+        sta VERA_DATA0
+        lda mb+2,y
+        sta VERA_DATA0
+        lda #0                  ; silent until its first step
+        sta VERA_DATA0
+        lda v_wave,x
+        sta VERA_DATA0
+        jmp enext
+erel:   and #$7F                ; let go
+        cmp #NVOICES
+        bcs efmrel
+        tax
+        lda v_phase,x           ; sounding, not releasing yet?
+        beq enext
+        cmp #4
+        bcs enext
+        lda #4
+        sta v_phase,x
+        stz v_tk_lo,x
+        stz v_tk_hi,x
+        bra enext
+efm:    sec                     ; an FM note on channel A - 16
+        sbc #NVOICES
+        sta e_ch
+        tax
+        lda #2                  ; held
+        sta fv_state,x
+        lda e_ch                ; key code
+        clc
+        adc #$28
+        tax
+        lda mb+1,y
+        jsr fv_put
+        lda e_ch                ; key fraction
+        clc
+        adc #$30
+        tax
+        lda mb+2,y
+        and #$FC
+        jsr fv_put
+        lda e_ch                ; off, then on with all four operators
+        ldx #$08
+        jsr fv_put
+        lda e_ch
+        ora #$78
+        ldx #$08
+        jsr fv_put
+        bra enext
+efmrel: sec
+        sbc #NVOICES
+        sta e_ch
+        tax
+        stz fv_state,x
+        lda e_ch
+        ldx #$08
+        jsr fv_put
+enext:  iny
+        iny
+        iny
+        jmp eloop
+edone:  stz mb_n
+        jsr vera_restore
+        ply
+        rts
+
 ; void fv_put(uint8_t data /*A*/, uint8_t reg /*X*/): write a YM2151
 ; register once the chip isn't busy (from C with interrupts off, too)
         .globl fv_put
@@ -170,3 +294,6 @@ fv_put:
         nop
         sta YM_DATA
         rts
+
+        .section .bank22.data.voiceirq,"aw",@progbits
+e_ch:   .byte 0

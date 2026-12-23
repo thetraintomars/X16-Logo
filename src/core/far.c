@@ -282,7 +282,7 @@ __attribute__((noinline)) obj current_line(void) { return FAR(BANK_CONTROL, curr
 obj dbg_hook_impl(uint8_t op, obj x);
 obj pause_op_impl(uint8_t op);
 __attribute__((noinline)) obj dbg_hook(uint8_t op, obj x) { return FAR(BANK_EVALSLOW, dbg_hook_impl(op, x)); }
-__attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_WHEN, pause_op_impl(op)); }
+__attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_EVALSLOW, pause_op_impl(op)); }
 __attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
 void goto_jump_impl(void);
@@ -350,3 +350,8 @@ __attribute__((noinline)) obj prim_call(const struct prim *p)
         b = BANK_VOICES;
     return FAR(b, p->fn());
 }
+
+/* the songs' primitives (prims/song.c, bank 23), from their stubs in
+   bank 22 (prims/voices.c) */
+#include "prims/song.h"
+__attribute__((noinline)) obj song_op(uint8_t op) { return FAR(BANK_SONG, song_dispatch(op)); }

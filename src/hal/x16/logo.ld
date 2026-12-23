@@ -63,6 +63,8 @@ SECTIONS {
         .bank21 { *(.bank21.text .bank21.text.* .bank21.rodata .bank21.rodata.* .bank21.data .bank21.data.*) }
         /* bank 22: the sound engine's voices and their 60 Hz task */
         .bank22 { *(.bank22.text .bank22.text.* .bank22.rodata .bank22.rodata.* .bank22.data .bank22.data.*) }
+        /* bank 23: songs (code, then its state; the patterns after it) */
+        .bank23 { *(.bank23.text .bank23.text.* .bank23.rodata .bank23.rodata.* .bank23.data .bank23.data.*) }
     } >bankwin
 }
 
@@ -88,6 +90,9 @@ ASSERT(SIZEOF(.bank19) <= 0x1ffc, "code bank 19 is full")
 ASSERT(SIZEOF(.bank20) <= 0x1ffc, "code bank 20 is full")
 ASSERT(SIZEOF(.bank21) <= 0x1ffc, "code bank 21 is full")
 ASSERT(SIZEOF(.bank22) <= 0x1ffc, "code bank 22 is full")
+ASSERT(SIZEOF(.bank23) <= 0x1ffc - 2048, "code bank 23 is full (2 KB kept for patterns)")
+/* the patterns: from the end of bank 23's code and data to $BFFC */
+__song_store = ADDR(.bank23) + SIZEOF(.bank23);
 
 /* Initial soft stack address: top of the BASIC area (grows down). */
 __stack = 0x9f00;

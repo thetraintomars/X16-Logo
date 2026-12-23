@@ -1,0 +1,521 @@
+/*
+ * song.c — songs, the sound engine's stage 2 (2026-12-23): PATTERN
+ * PLAYSONG LOOPSONG STOPSONG SONGP/SONG? SETTEMPO MUTE UNMUTE NEXTPATTERN
+ * CURRENTPATTERN BEATNUMBER (WHEN [beat] is when.c's). Code bank 23
+ * (BANK_SONG), with the patterns; reached through song_op (song.h).
+ * Ours: UCBLogo has no music.
+ *
+ * PATTERN "name [tracks] defines a pattern (or replaces one): a list of
+ * up to 8 tracks, each a voice (1-24) and then its steps, all tracks the
+ * same number of steps (1-255). A step is a pitch (a note name such as
+ * c4 or f+3, or Hz), - to hold the note going, or . to let it go and be
+ * silent. A step is a quarter of a beat. The voices play as for NOTE:
+ * the PSG's with their wave and envelope, FM ones their instrument.
+ *
+ *   pattern "verse [[17 c4 - e4 - g4 - e4 -] [20 c2 - - - g1 - - -]]
+ *
+ * PLAYSONG [names] plays the patterns in order in the background, once;
+ * LOOPSONG [names] over and over. Either, while a song plays, starts
+ * when the pattern playing ends. STOPSONG stops it now (QUIET and STOP
+ * do too); SONGP (SONG?) is TRUE while one plays. SETTEMPO bpm (20-300,
+ * 120 at the start) works while it plays. MUTE voice silences that
+ * voice's track until UNMUTE voice. NEXTPATTERN moves on to the next
+ * pattern at the next beat. CURRENTPATTERN is the name of the pattern
+ * playing ([] if none), BEATNUMBER its beat, from 1 (0 if none).
+ *
+ * At the end of a pattern its voices are let go, so a - at the start of
+ * the next is silence. A voice used by a song and by NOTE as well is cut
+ * by each.
+ *
+ * How it plays: PATTERN turns the lists into a table here (a step is 2
+ * bytes: PSG frequency word, or FM key code and fraction; 0 0 a rest,
+ * $FF $FF a hold), so the interrupt never reads Logo's lists. Up to 16
+ * patterns, in the store after this bank's code (most of 6 KB).
+ */
+#if defined(HAL_X16)
+#pragma clang section text = ".bank23.text" rodata = ".bank23.rodata"
+#define SDATA __attribute__((section(".bank23.data.song")))
+#else
+#define SDATA
+#endif
+
+#include "prims/song.h"
+
+#include "core/bank.h"
+#include "core/error.h"
+#include "core/heap.h"
+#include "core/number.h"
+#include "core/printer.h"
+#include "core/word.h"
+#include "hal/hal.h"
+#include "prims/prims.h"
+#include "services/motion.h"
+
+#if defined(HAL_X16)
+#include "hal/x16/sound.h"   /* vs_start */
+#else
+#define vs_start() ((void)0)
+#endif
+
+#define PITCH_DATA SDATA
+#if defined(HAL_X16)
+#define PITCH_CONST __attribute__((section(".bank23.rodata.pitch")))
+#define SCONST __attribute__((section(".bank23.rodata.song")))
+#else
+#define PITCH_CONST
+#define SCONST
+#endif
+#include "prims/pitch.inc"
+
+#define PAT_MAX   16   /* patterns */
+#define PAT_NAME  15   /* characters in a name */
+#define TRK_MAX   8    /* tracks in a pattern */
+#define SONG_MAX  32   /* patterns in a song */
+
+/* the patterns: pd_steps 0 for a free slot; the table at offset pd_lo/hi
+   in the store, pd_ntr voices, then pd_steps rows of pd_ntr steps */
+static SDATA char pd_name[PAT_MAX][PAT_NAME + 1] = {{0}};
+static SDATA uint16_t used = 0;   /* bytes of the store in use */
+
+/* The player's state (songirq.s reads and writes it too). ptr: the next
+   row (on the X16 its address, on the host its offset); step: its
+   number; vc: the pattern's voices; ent: which of the song's list (pat
+   its pattern); pend: a song to start when this pattern ends (plist).
+   acc: 256ths of a frame until the next step; len: a step's length,
+   the same (tempo 120: 7.5 frames, $0780). mute: bit v of voices 0-23.
+   lo, hi: the task's temporaries. On the X16 songirq.s defines them
+   (so SELFTEST.PRG, which has the task but not this file, links). */
+#if defined(HAL_X16)
+#define SONGVAR extern volatile uint8_t
+#define INIT(x)
+#else
+#define SONGVAR volatile uint8_t
+#define INIT(x) = x
+#endif
+SONGVAR pd_lo[PAT_MAX], pd_hi[PAT_MAX], pd_ntr[PAT_MAX], pd_steps[PAT_MAX];
+SONGVAR sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc[TRK_MAX], sg_pat,
+    sg_ent, sg_n, sg_loop, sg_list[SONG_MAX], sg_pend, sg_pn, sg_ploop,
+    sg_plist[SONG_MAX], sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo INIT(0x80),
+    sg_len_hi INIT(0x07), sg_mute[3], sg_lo, sg_hi;
+
+#if defined(HAL_X16)
+extern uint8_t __song_store[];   /* logo.ld: after this bank's code */
+#define STORE      __song_store
+#define STORE_SIZE ((uint16_t)(0xBFFC - (uintptr_t)__song_store))
+#define PTR(off)   ((uint16_t)(uintptr_t)(STORE + (off)))
+#define SEI()      __asm__ volatile("sei")
+#define CLI()      __asm__ volatile("cli")
+void sg_load(uint8_t pat);   /* songirq.s: as load, for the interrupt */
+#else
+static uint8_t store[6144];
+#define STORE      store
+#define STORE_SIZE ((uint16_t)sizeof store)
+#define PTR(off)   ((uint16_t)(off))
+#define SEI()      ((void)0)
+#define CLI()      ((void)0)
+volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 3];
+#endif
+
+static uint16_t off_of(uint8_t p) { return (uint16_t)(pd_lo[p] | pd_hi[p] << 8); }
+
+/* a note for the voices: v (0-23, +$80 to let go), sg_lo, sg_hi */
+static void post(uint8_t v)
+{
+#if defined(HAL_X16)
+    SEI();
+    uint8_t n = mb_n;
+    if (n < SONG_MB * 3) {
+        mb[n] = v;
+        mb[n + 1] = sg_lo;
+        mb[n + 2] = sg_hi;
+        mb_n = (uint8_t)(n + 3);
+    }
+    CLI();
+#else
+    voice_event(v, sg_lo, sg_hi);
+#endif
+}
+
+/* let go of the pattern's voices (interrupts off) */
+static void release_all(void)
+{
+    for (uint8_t t = 0; t < sg_ntr; ++t)
+        post((uint8_t)(sg_vc[t] | 0x80));
+}
+
+/* pattern p from its first step (interrupts off) */
+static void load(uint8_t p)
+{
+#if defined(HAL_X16)
+    sg_load(p);
+#else
+    uint16_t off = off_of(p);
+    sg_pat = p;
+    sg_ntr = pd_ntr[p];
+    sg_nsteps = pd_steps[p];
+    for (uint8_t t = 0; t < sg_ntr; ++t)
+        sg_vc[t] = STORE[off + t];
+    off = (uint16_t)(off + sg_ntr);
+    sg_ptr_lo = (uint8_t)off;
+    sg_ptr_hi = (uint8_t)(off >> 8);
+    sg_step = 0;
+#endif
+}
+
+/* x's text, lower case, in txt_a; its length (0 if too long for a name) */
+static uint8_t name_text(obj x)
+{
+    if (!is_word(x))
+        err_bad_input(x);
+    uint8_t n = obj_text(x, txt_a);
+    for (uint8_t k = 0; k < n; ++k)
+        if (txt_a[k] >= 'A' && txt_a[k] <= 'Z')
+            txt_a[k] = (char)(txt_a[k] + 32);
+    return n;
+}
+
+/* the pattern named txt_a[0..n-1], or PAT_MAX */
+static uint8_t find(uint8_t n)
+{
+    for (uint8_t p = 0; p < PAT_MAX; ++p) {
+        if (!pd_steps[p])
+            continue;
+        uint8_t k = 0;
+        while (k < n && pd_name[p][k] == txt_a[k])
+            ++k;
+        if (k == n && pd_name[p][k] == 0)
+            return p;
+    }
+    return PAT_MAX;
+}
+
+/* a whole number lo..hi, else x is the mistake */
+static int32_t int_of(obj x, int32_t lo, int32_t hi)
+{
+    num nv;
+    int32_t v;
+    if (!num_of(x, &nv) || !num_to_int(&nv, &v) || v < lo || v > hi)
+        err_bad_input(x);
+    return v;
+}
+
+/* step x of a track on voice v (0-23): its 2 bytes in sg_lo, sg_hi */
+static void step_of(obj x, uint8_t v)
+{
+    if (is_word(x) && !num_is_number_obj(x)) {
+        uint8_t n = obj_text(x, txt_a);
+        if (n == 1 && txt_a[0] == '-') {
+            sg_lo = sg_hi = 0xFF;
+            return;
+        }
+        if (n == 1 && txt_a[0] == '.') {
+            sg_lo = sg_hi = 0;
+            return;
+        }
+    }
+    pitch_of(x);
+    if (v < VOICES) {
+        uint16_t w = psg_word();
+        sg_lo = (uint8_t)w;
+        sg_hi = (uint8_t)(w >> 8);
+        return;
+    }
+    (void)fm_note(x);
+    /* the YM2151's key code: octave, then the note's code from C#
+       (C is code 14 of the octave below) */
+    static SCONST const uint8_t code[12] = {14, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13};
+    uint8_t o = (uint8_t)pt_o;
+    sg_lo = pt_s ? (uint8_t)(o << 4 | code[pt_s]) : (uint8_t)((o - 1) << 4 | 14);
+    sg_hi = (uint8_t)(pt_frac << 2 | 1);   /* never 0: not a rest */
+}
+
+/* PATTERN's tracks: checked (and every step worked out) when out is
+   false; written to the store at off when true. The number of steps. */
+static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off)
+{
+    uint8_t steps = 0;
+    uint8_t t = 0;
+    for (obj tl = l; tl != NIL; tl = cdr(tl), ++t) {
+        obj tr = car(tl);
+        if (!is_list(tr) || tr == NIL)
+            err_bad_input(tr);
+        uint8_t v = (uint8_t)(int_of(car(tr), 1, VOICES + FM_VOICES) - 1);
+        if (!out)
+            for (obj u = l; u != tl; u = cdr(u))   /* one track a voice */
+                if (int_of(car(car(u)), 1, VOICES + FM_VOICES) - 1 == v)
+                    err_bad_input(tr);
+        uint8_t n = 0;
+        uint16_t p = (uint16_t)(off + ntr + t * 2);
+        for (obj s = cdr(tr); s != NIL; s = cdr(s)) {
+            if (n == 255)
+                err_bad_input(tr);
+            step_of(car(s), v);
+            if (out) {
+                STORE[p] = sg_lo;
+                STORE[p + 1] = sg_hi;
+                p = (uint16_t)(p + ntr * 2);
+            }
+            ++n;
+        }
+        if (n == 0 || (t && n != steps))
+            err_bad_input(tr);   /* every track as long as the first */
+        steps = n;
+        if (out)
+            STORE[off + t] = v;
+    }
+    return steps;
+}
+
+static obj op_pattern(void)
+{
+    uint8_t n = name_text(pargs[0]);
+    if (n == 0 || n > PAT_NAME)
+        err_bad_input(pargs[0]);
+    obj l = pargs[1];
+    if (!is_list(l) || l == NIL)
+        err_bad_input(l);
+    uint8_t ntr = 0;
+    for (obj t = l; t != NIL; t = cdr(t))
+        if (++ntr > TRK_MAX)
+            err_bad_input(l);
+    uint8_t steps = tracks(l, ntr, false, 0);   /* every mistake first */
+    uint16_t size = (uint16_t)(ntr + (uint16_t)steps * ntr * 2);
+    n = name_text(pargs[0]);   /* (the steps used txt_a) */
+    uint8_t p = find(n);
+    uint16_t old = p < PAT_MAX ? (uint16_t)(pd_ntr[p] + (uint16_t)pd_steps[p] * pd_ntr[p] * 2) : 0;
+    if (used - old + size > STORE_SIZE)
+        err_simple(0, BSTR("No room for that pattern"));
+    if (p == PAT_MAX) {
+        for (p = 0; p < PAT_MAX && pd_steps[p]; ++p)
+            ;
+        if (p == PAT_MAX)
+            err_simple(0, BSTR("Too many patterns (16)"));
+    }
+    SEI();
+    bool playing = sg_on && sg_pat == p && pd_steps[p];
+    if (playing)
+        release_all();
+    if (old) {   /* take the old one out: the later ones move down */
+        uint16_t at = off_of(p);
+        for (uint16_t k = at; k + old < used; ++k)
+            STORE[k] = STORE[k + old];
+        used = (uint16_t)(used - old);
+        for (uint8_t q = 0; q < PAT_MAX; ++q) {
+            uint16_t o = off_of(q);
+            if (pd_steps[q] && o > at) {
+                o = (uint16_t)(o - old);
+                pd_lo[q] = (uint8_t)o;
+                pd_hi[q] = (uint8_t)(o >> 8);
+            }
+        }
+        uint16_t ptr = (uint16_t)(sg_ptr_lo | sg_ptr_hi << 8);
+        if (sg_on && !playing && ptr > PTR(at)) {
+            ptr = (uint16_t)(ptr - old);
+            sg_ptr_lo = (uint8_t)ptr;
+            sg_ptr_hi = (uint8_t)(ptr >> 8);
+        }
+        pd_steps[p] = 0;   /* free while it is written */
+    }
+    CLI();
+    tracks(l, ntr, true, used);
+    n = name_text(pargs[0]);
+    for (uint8_t k = 0; k <= n; ++k)
+        pd_name[p][k] = k < n ? txt_a[k] : 0;
+    SEI();
+    pd_lo[p] = (uint8_t)used;
+    pd_hi[p] = (uint8_t)(used >> 8);
+    pd_ntr[p] = ntr;
+    pd_steps[p] = steps;
+    used = (uint16_t)(used + size);
+    if (playing)
+        load(p);   /* it starts again, as it is now */
+    CLI();
+    return NOVALUE;
+}
+
+static obj op_song(bool loop)
+{
+    obj l = pargs[0];
+    uint8_t list[SONG_MAX];
+    uint8_t n = 0;
+    if (is_word(l))
+        l = cons(l, NIL);
+    if (!is_list(l) || l == NIL)
+        err_bad_input(pargs[0]);
+    for (; l != NIL; l = cdr(l)) {
+        if (n == SONG_MAX)
+            err_bad_input(pargs[0]);
+        uint8_t p = find(name_text(car(l)));
+        if (p == PAT_MAX)
+            err_bad_input(car(l));
+        list[n++] = p;
+    }
+    vs_start();   /* the 60 Hz dispatcher (sound.c) */
+    SEI();
+    if (sg_on) {   /* after the pattern playing */
+        for (uint8_t k = 0; k < n; ++k)
+            sg_plist[k] = list[k];
+        sg_pn = n;
+        sg_ploop = loop;
+        sg_pend = 1;
+    } else {
+        for (uint8_t k = 0; k < n; ++k)
+            sg_list[k] = list[k];
+        sg_n = n;
+        sg_loop = loop;
+        sg_ent = 0;
+        sg_pend = 0;
+        sg_next = 0;
+        load(list[0]);
+        sg_acc_lo = sg_acc_hi = 0;   /* its first step in the next frame */
+        sg_on = 1;
+    }
+    CLI();
+    return NOVALUE;
+}
+
+static obj op_stop(void)
+{
+    SEI();
+    if (sg_on)
+        release_all();
+    sg_on = 0;
+    sg_pend = 0;
+    CLI();
+    return NOVALUE;
+}
+
+static obj op_tempo(void)
+{
+    uint16_t bpm = (uint16_t)int_of(pargs[0], 20, 300);
+    /* 256ths of a frame a step: 60 s * 60 frames * 256 / (bpm * 4) */
+    uint16_t len = (uint16_t)((57600u / bpm) << 2);
+    SEI();
+    sg_len_lo = (uint8_t)len;
+    sg_len_hi = (uint8_t)(len >> 8);
+    CLI();
+    return NOVALUE;
+}
+
+static obj op_mute(bool mute)
+{
+    uint8_t v = (uint8_t)(int_of(pargs[0], 1, VOICES + FM_VOICES) - 1);
+    uint8_t bit = (uint8_t)(1u << (v & 7));
+    SEI();
+    if (mute) {
+        sg_mute[v >> 3] |= bit;
+        if (sg_on)
+            post((uint8_t)(v | 0x80));
+    } else {
+        sg_mute[v >> 3] &= (uint8_t)~bit;
+    }
+    CLI();
+    return NOVALUE;
+}
+
+static obj op_current(void)
+{
+    if (!sg_on)
+        return NIL;
+    uint8_t p = sg_pat;
+    uint8_t k = 0;
+    for (; pd_name[p][k]; ++k)
+        txt_a[k] = pd_name[p][k];
+    txt_a[k] = 0;
+    return intern_cstr(txt_a);
+}
+
+static obj op_beat(void)
+{
+    uint8_t s = sg_step;
+    if (!sg_on || s == 0)
+        return mkfix(0);
+    return mkfix(((s - 1) >> 2) + 1);
+}
+
+BANKED_ENTRY obj song_dispatch(uint8_t op)
+{
+    switch (op) {
+    case SOP_PATTERN:
+        return op_pattern();
+    case SOP_PLAYSONG:
+        return op_song(false);
+    case SOP_LOOPSONG:
+        return op_song(true);
+    case SOP_STOPSONG:
+        return op_stop();
+    case SOP_SONGP:
+        return truth_obj(sg_on);
+    case SOP_SETTEMPO:
+        return op_tempo();
+    case SOP_MUTE:
+        return op_mute(true);
+    case SOP_UNMUTE:
+        return op_mute(false);
+    case SOP_NEXTPATTERN:
+        if (sg_on)
+            sg_next = 1;
+        return NOVALUE;
+    case SOP_CURRENT:
+        return op_current();
+    default:
+        return op_beat();
+    }
+}
+
+#if !defined(HAL_X16)
+/* The host's player, a frame: what songirq.s does on the X16, step for
+   step (hal_host.c calls it before the voices' frame, as vs_irq does) */
+static bool muted(uint8_t v) { return sg_mute[v >> 3] & (1u << (v & 7)); }
+
+void song_tick(void)
+{
+    if (!sg_on)
+        return;
+    uint16_t acc = (uint16_t)(sg_acc_lo | sg_acc_hi << 8);
+    acc = (uint16_t)(acc - 0x100);
+    if ((int16_t)acc > 0) {
+        sg_acc_lo = (uint8_t)acc;
+        sg_acc_hi = (uint8_t)(acc >> 8);
+        return;
+    }
+    acc = (uint16_t)(acc + (uint16_t)(sg_len_lo | sg_len_hi << 8));
+    sg_acc_lo = (uint8_t)acc;
+    sg_acc_hi = (uint8_t)(acc >> 8);
+    if (sg_step == sg_nsteps || (sg_next && (sg_step & 3) == 0)) {
+        release_all();
+        sg_next = 0;
+        if (sg_pend) {
+            for (uint8_t k = 0; k < sg_pn; ++k)
+                sg_list[k] = sg_plist[k];
+            sg_n = sg_pn;
+            sg_loop = sg_ploop;
+            sg_pend = 0;
+            sg_ent = 0;
+        } else if (++sg_ent == sg_n) {
+            if (!sg_loop) {
+                sg_on = 0;
+                return;
+            }
+            sg_ent = 0;
+        }
+        load(sg_list[sg_ent]);
+    }
+    if ((sg_step & 3) == 0) {
+        ++sg_beats;
+        ev_any = 1;
+    }
+    uint16_t p = (uint16_t)(sg_ptr_lo | sg_ptr_hi << 8);
+    for (uint8_t t = 0; t < sg_ntr; ++t, p = (uint16_t)(p + 2)) {
+        sg_lo = STORE[p];
+        sg_hi = STORE[p + 1];
+        uint8_t v = sg_vc[t];
+        if ((sg_lo == 0xFF && sg_hi == 0xFF) || muted(v))
+            continue;
+        post(sg_lo == 0 && sg_hi == 0 ? (uint8_t)(v | 0x80) : v);
+    }
+    sg_ptr_lo = (uint8_t)p;
+    sg_ptr_hi = (uint8_t)(p >> 8);
+    ++sg_step;
+}
+#endif

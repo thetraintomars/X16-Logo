@@ -16,6 +16,9 @@
 ;   mouse_task  mouseirq.s  position, buttons and the last click, when
 ;                           ms_on is set (the first mouse primitive)
 ; and one resident task, called by vs_irq after those:
+;   song_task   songirq.s   the song playing (PLAYSONG ...), in bank 23
+;                           with its patterns: hands its notes to
+;                           voice_task through golden RAM (2026-12-23)
 ;   voice_task  voiceirq.s  the sound engine's voices (NOTE ...), in
 ;                           bank 22 with their state (2026-12-23)
 ;   motion_task motion.s    turtles moving by themselves (SETSPEED ...)
@@ -53,6 +56,7 @@ RAM_BANK    = $00
 CINV        = $0314             ; KERNAL IRQ vector
 BANK_VSYNC  = 11                ; must match src/core/bank.h
 BANK_VOICES = 22                ; src/core/bank.h
+BANK_SONG   = 23
 MOTION_BANK = 5                 ; services/motion.h
 
 ; golden RAM (src/core/memmap.h)
@@ -92,6 +96,9 @@ vs_irq:
         lda #BANK_VSYNC
         sta RAM_BANK
         jsr vs_tick
+        lda #BANK_SONG          ; the song: bank 23, before the voices
+        sta RAM_BANK            ; that play its notes
+        jsr song_task
         lda #BANK_VOICES        ; the sound engine's voices: bank 22
         sta RAM_BANK
         jsr voice_task

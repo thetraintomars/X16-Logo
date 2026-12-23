@@ -1,0 +1,38 @@
+[false [] 0]
+[true verse 0]
+[verse 1 63 true]
+[verse 2 63 true]
+[chorus 1 0 false true]
+[false false 0]
+31
+[verse 1]
+[true verse 1]
+[0 false]
+63
+chorus
+chorus
+[false []]
+[false false false]
+2
+false
+[verse 1 true]
+pattern doesn't like [] as input
+pattern doesn't like [1] as input
+pattern doesn't like 0 as input
+pattern doesn't like 25 as input
+pattern doesn't like [2 c4] as input
+pattern doesn't like [1 d4] as input
+pattern doesn't like h4 as input
+pattern doesn't like c0 as input
+pattern doesn't like [[1 c4] [2 c4] [3 c4] [4 c4] [5 c4] [6 c4] [7 c4] [8 c4] [9 c4]] as input
+pattern doesn't like abcdefghijklmnop as input
+pattern doesn't like [x] as input
+pattern doesn't like 1 as input
+playsong doesn't like nothing as input
+playsong doesn't like [] as input
+settempo doesn't like 19 as input
+settempo doesn't like 301 as input
+mute doesn't like 0 as input
+unmute doesn't like 25 as input
+false
+sound 001c000e

@@ -418,9 +418,11 @@ void fm_bg_patch(uint8_t patch);
  * voice_wave: wave (VOICE_PULSE, _SAW, _TRIANGLE, _NOISE) and pulse
  *   width (0-63, 63 an even square), for the next note and the one
  *   playing. voice_pan: VOICE_LEFT, VOICE_RIGHT or both (OR'ed).
+ * voice_shape: the voice's envelope for its next notes: rising from 0
+ *   to peak, then to sustain; the rates are levels per tick (at the
+ *   start: peak and sustain 63, every rate VOICE_NOW).
  * voice_start: a note of PSG frequency word freq (SND_FREQ_WORD) for
- *   ticks 60ths then released (0: held until voice_release), rising
- *   from 0 to peak, then to sustain; the rates are levels per tick.
+ *   ticks 60ths then released (0: held until voice_release).
  * voice_release: let the note go (its release starts). voice_busy:
  *   true until the release has ended. voice_level: the level's top
  *   byte now, 0-63. voices_quiet: every voice silent and free now.
@@ -433,11 +435,12 @@ void fm_bg_patch(uint8_t patch);
 #define VOICE_LEFT     0x40
 #define VOICE_RIGHT    0x80
 #define VOICE_NOW      0x4000   /* a rate that covers 0..63 in one tick */
+#define V_REWRITE      0x01     /* (platforms) a volume register to write next frame */
 void voice_wave(uint8_t v, uint8_t wave, uint8_t width);
 void voice_pan(uint8_t v, uint8_t pan);
-void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
-                 uint8_t sustain, uint16_t attack, uint16_t decay,
-                 uint16_t release);
+void voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack,
+                 uint16_t decay, uint16_t release);
+void voice_start(uint8_t v, uint16_t freq, uint16_t ticks);
 void voice_release(uint8_t v);
 bool voice_busy(uint8_t v);
 uint8_t voice_level(uint8_t v);

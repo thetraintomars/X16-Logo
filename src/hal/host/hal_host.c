@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "hal/hal.h"
+#include "prims/song.h"
 #include "hal/hires.h"
 #include "core/bank.h"
 #include "services/motion.h"
@@ -837,6 +838,11 @@ static uint8_t v_wave[VOICES] = {
     0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F,
     0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F};
 static uint16_t v_lvl[VOICES], v_ar[VOICES], v_dr[VOICES], v_rr[VOICES], v_tk[VOICES];
+/* voice_shape's envelopes (as x16/voices.c's t_*) */
+#define V16(x) {x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x}
+static uint8_t t_peak[VOICES] = V16(63), t_sus[VOICES] = V16(63);
+static uint16_t t_ar[VOICES] = V16(VOICE_NOW), t_dr[VOICES] = V16(VOICE_NOW),
+    t_rr[VOICES] = V16(VOICE_NOW);
 
 static void put_wave(uint8_t v)
 {
@@ -855,25 +861,39 @@ void voice_wave(uint8_t v, uint8_t wave, uint8_t width)
 void voice_pan(uint8_t v, uint8_t pan)
 {
     v_pan[v] = pan;
-    v_last[v] = 0xFF;
+    v_last[v] = V_REWRITE;
 }
 
-void voice_start(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t peak,
-                 uint8_t sustain, uint16_t attack, uint16_t decay,
-                 uint16_t release)
+void voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack,
+                 uint16_t decay, uint16_t release)
+{
+    t_peak[v] = peak;
+    t_sus[v] = sustain;
+    t_ar[v] = attack;
+    t_dr[v] = decay;
+    t_rr[v] = release;
+}
+
+/* a note from voice v's envelope (NOTE's, and the song's: voice_event) */
+static void v_go(uint8_t v, uint16_t freq, uint16_t ticks)
 {
     if (trace_snd)
         printf("[voice %u note freq=%u ticks=%u peak=%u sus=%u rates=%u,%u,%u]\n",
-               v + 1, freq, ticks, peak, sustain, attack, decay, release);
-    v_peak[v] = peak;
-    v_sus[v] = sustain;
-    v_ar[v] = attack;
-    v_dr[v] = decay;
-    v_rr[v] = release;
+               v + 1, freq, ticks, t_peak[v], t_sus[v], t_ar[v], t_dr[v], t_rr[v]);
+    v_peak[v] = t_peak[v];
+    v_sus[v] = t_sus[v];
+    v_ar[v] = t_ar[v];
+    v_dr[v] = t_dr[v];
+    v_rr[v] = t_rr[v];
     v_tk[v] = ticks;
     v_lvl[v] = 0;
-    v_last[v] = 0xFF;
+    v_last[v] = V_REWRITE;
     v_phase[v] = 1;
+}
+
+void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
+{
+    v_go(v, freq, ticks);
     snd_sum(v);
     snd_sum((uint8_t)freq);
     snd_sum((uint8_t)(freq >> 8));
@@ -902,6 +922,25 @@ void voices_quiet(void)
     }
     for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
         fv_state[ch] = 0;
+    sg_on = 0;   /* no song (prims/song.c) */
+}
+
+/* a song's note (song.c song_tick, or MUTE ...): as x16/voiceirq.s's
+   events, at once; not in the checksum, as there */
+void voice_event(uint8_t v, uint8_t lo, uint8_t hi)
+{
+    uint8_t r = v & 0x80;
+    v &= 0x7F;
+    if (v >= VOICES) {
+        uint8_t ch = (uint8_t)(v - VOICES);
+        if (trace_snd && (!r || fv_state[ch]))
+            printf(r ? "[voice %u fm off]\n" : "[voice %u fm kc=%02X kf=%02X]\n", v + 1, lo, hi & 0xFC);
+        fv_state[ch] = r ? 0 : 2;
+    } else if (r) {
+        voice_release(v);
+    } else {
+        v_go(v, (uint16_t)(lo | hi << 8), 0);
+    }
 }
 
 /* the FM voices: as x16/voices.c (state 0 free, 1 timed, 2 held), the
@@ -1015,6 +1054,7 @@ void snd_quiet(void)
 
 static void snd_bg_tick(void)
 {
+    song_tick();   /* before the voices, as on the X16 */
     voice_tick();
     fm_bg_tick();
     if (bg_ticks && --bg_ticks)

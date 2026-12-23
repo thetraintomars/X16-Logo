@@ -5,7 +5,10 @@ Checks the banking rules in core/bank.h on the linked X16 program:
   - resident code only calls into $A000-$BFFF from the FAR wrappers
     (functions listed in ALLOWED),
   - code in bank N only calls addresses that belong to bank N, and
-  - banked code never writes the RAM bank register ($00) itself.
+  - banked code never writes the RAM bank register ($00) itself, and
+  - banked code only reads and writes data of its own bank in
+    $A000-$BFFF (2026-12-23: LTO merged equal constant tables of two
+    banks into one, which the other bank then read as its own bytes).
 Exits non-zero and lists offending call sites otherwise.
 
 Also reports the room left for the C soft stack, which grows down from
@@ -29,7 +32,7 @@ ALLOWED = {"treeify_list", "macro_check", "goto_jump", "scrunch_op", "pixel_pos"
            "logo_setup", "err_where", "err_obj", "err_prim_name",
            "turtle_pixel", "turtle_select", "turtle_each", "turtle_resize",
            "hi_clear", "hi_read", "hi_span", "hi_scan", "hi_leaves", "hi_solid", "gfx_plot", "gfx_line",
-           "gfx_set_mode", "gfx_hires_colors", "gfx_dither", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "gfx_read_far", "fill_at", "mouse_start", "vs_start", "voices_quiet_far", "turtle_outline", "edit_fill", "edit_op", "edit_hide",
+           "gfx_set_mode", "gfx_hires_colors", "gfx_dither", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "gfx_read_far", "fill_at", "mouse_start", "vs_start", "voices_quiet_far", "song_op", "turtle_outline", "edit_fill", "edit_op", "edit_hide",
            "test_reports",   # the test build's end-of-run reports (main.c)
            # Step 9, turtle motion (services/motion.h)
            "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",
@@ -48,6 +51,13 @@ STACK_MIN = 1024     # parser, printer and EQUALP recurse on this stack
 HDR = re.compile(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s")
 FUNC = re.compile(r"^([0-9a-f]+) <(.+)>:$")
 SECTION = re.compile(r"^Disassembly of section (\S+):")
+# an absolute data operand (not an immediate, not a jump)
+DATA = re.compile(r"^\s*([0-9a-f]+):.*\t(lda|sta|ldx|ldy|stx|sty|stz|adc|sbc|and|ora|eor|cmp|cpx|cpy|bit|inc|dec|asl|lsr|rol|ror|tsb|trb)\s+\$([0-9a-f]{4})\b")
+# objdump -t: address, flags, section, size, name
+SYM = re.compile(r"^([0-9a-f]{8})\s.{7}\s(\S+)\s+([0-9a-f]{8})\s+(\S+)$")
+# banks with data past their linked end: bank 5's images are loaded
+# from a file there, bank 23's patterns are stored there (song.c)
+PAST_END_OK = {".bank5", ".bank23"}
 
 
 def main():
@@ -81,6 +91,33 @@ def main():
         if m and section and section.startswith(".bank"):
             bank_funcs.setdefault(section, set()).add(int(m.group(1), 16))
 
+    # each bank's data: [start, end) of its symbols (objects, functions;
+    # an asm label has no size: it holds up to the bank's next symbol)
+    syms = subprocess.run([objdump, "-t", elf], capture_output=True, text=True,
+                          check=True).stdout
+    found = {}
+    for line in syms.splitlines():
+        m = SYM.match(line)
+        if m and m.group(2).startswith(".bank"):
+            found.setdefault(m.group(2), []).append((int(m.group(1), 16), int(m.group(3), 16)))
+    owned = {}
+    for sec, lst in found.items():
+        lst.sort()
+        for i, (start, size) in enumerate(lst):
+            if size == 0:
+                nxt = next((s for s, _ in lst[i + 1:] if s > start), bank_end.get(sec, start))
+                size = nxt - start
+            owned.setdefault(sec, []).append((start, start + size))
+
+    def owner_elsewhere(section, target):
+        """another bank whose sized symbol holds target, if this one has none"""
+        if any(a <= target < b for a, b in owned.get(section, [])):
+            return None
+        for other, spans in owned.items():
+            if other != section and any(a <= target < b for a, b in spans):
+                return other
+        return None
+
     problems = []
     section = func = None
     for line in out.splitlines():
@@ -99,6 +136,18 @@ def main():
             continue
         if section and section.startswith(".bank") and BANKWRITE.match(line):
             problems.append(f"{section} {func}: writes RAM_BANK ($00): {line.strip()}")
+            continue
+        m = DATA.match(line)
+        # (bank 5 reads its turtle table through equates, not symbols:
+        # x16/motion.s)
+        if m and section and section.startswith(".bank") and section != ".bank5":
+            target = int(m.group(3), 16)
+            if 0xA000 <= target < 0xC000:
+                other = owner_elsewhere(section, target)
+                if target >= bank_end.get(section, 0xA000) and section not in PAST_END_OK:
+                    problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (past the end of {section}'s data)")
+                elif other:
+                    problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (data of {other}, not {section})")
             continue
         m = CALL.match(line)
         if not m or section is None:

@@ -323,6 +323,12 @@ sound log for tests; (2) patterns, songs, tempo, MUTE, FADE, WHEN
 [beat]; (3) ZSM; (4) part 6. Free FM patch sets (MT-32, SEGA) come with
 FM, licences checked first.
 
+**Stage 2 decisions (Tim, 2026-12-23):** a pattern step is a quarter of
+a beat; NEXTPATTERN (not NEXTSECTION); the position is BEATNUMBER (the
+beat within the pattern, from 1) with CURRENTPATTERN; songs get a code
+bank of their own (minimum RAM 320 KB); how users who want only parts
+of Logo might unload the rest is to be talked about later.
+
 ## Milestone: finish the editor (scoped with Tim 2026-12-20)
 
 The four planned keys, in this order:

@@ -56,6 +56,7 @@
 #include "core/printer.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
+#include "prims/song.h"
 
 /* each voice's settings (the start: square, even, full, both, organ) */
 static VSET uint8_t vs_wave[VOICES] = {0};          /* VOICE_PULSE ... */
@@ -68,9 +69,13 @@ static VSET uint16_t vs_att[VOICES] = {0}, vs_dec[VOICES] = {0},
 static VSET uint8_t vs_sus[VOICES] = {
     63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63};
 
-/* PSG frequency words of C8 .. B8; lower octaves halve them */
-static const uint16_t oct8[12] = {11237, 11905, 12613, 13363, 14157, 14999,
-                                  15891, 16836, 17837, 18898, 20022, 21212};
+#define PITCH_DATA VSET
+#if defined(HAL_X16)
+#define PITCH_CONST __attribute__((section(".bank22.rodata.pitch")))
+#else
+#define PITCH_CONST
+#endif
+#include "prims/pitch.inc"
 
 /* input i: a voice number 1-24, as 0-23 (16 and up: FM) */
 static uint8_t arg_voice(uint8_t i)
@@ -120,100 +125,6 @@ static bool is_text(uint8_t n, const char *s)
     return k == n;
 }
 
-/* input i, a pitch: Hz (pt_hz) or a note name (pt_hz 0; semitone pt_s
-   above C, 0-11, in octave pt_o, 0-8) */
-static uint16_t pt_hz;
-static uint8_t pt_s;
-static int8_t pt_o;
-static void arg_pitch(uint8_t i)
-{
-    obj x = pargs[i];
-    if (num_is_number_obj(x)) {
-        int32_t hz = arg_int(i);
-        if (hz < 1 || hz > SND_MAX_HZ)
-            err_bad_input(x);
-        pt_hz = (uint16_t)hz;
-        return;
-    }
-    pt_hz = 0;
-    uint8_t n = arg_lower(i);
-    /* semitones above C for a..g */
-    static const uint8_t semi[7] = {9, 11, 0, 2, 4, 5, 7};
-    if (n == 0 || txt_a[0] < 'a' || txt_a[0] > 'g')
-        err_bad_input(x);
-    int8_t s = (int8_t)semi[txt_a[0] - 'a'];
-    uint8_t k = 1;
-    for (; k < n && (txt_a[k] == '+' || txt_a[k] == '#' || txt_a[k] == '-'); ++k)
-        s = (int8_t)(s + (txt_a[k] == '-' ? -1 : 1));
-    int8_t o = 4;
-    if (k < n) {
-        if (k + 1 != n || txt_a[k] < '0' || txt_a[k] > '8')
-            err_bad_input(x);
-        o = (int8_t)(txt_a[k] - '0');
-    }
-    /* b+ is the next octave's c, c- the last one's b: folded once each
-       way, not in a loop (LLVM makes the loop a divide, which pulls a
-       runtime routine into resident RAM); a dozen sharps is a mistake */
-    if (s >= 12) {
-        s = (int8_t)(s - 12);
-        ++o;
-    }
-    if (s < 0) {
-        s = (int8_t)(s + 12);
-        --o;
-    }
-    if (s < 0 || s >= 12 || o < 0 || o > 8)
-        err_bad_input(x);
-    pt_s = (uint8_t)s;
-    pt_o = o;
-}
-
-/* the pitch as a PSG frequency word */
-static uint16_t psg_word(void)
-{
-    if (pt_hz)
-        return SND_FREQ_WORD(pt_hz);
-    uint8_t sh = (uint8_t)(8 - pt_o);
-    uint16_t f = oct8[pt_s];
-    return sh ? (uint16_t)((f + (1u << (sh - 1))) >> sh) : f;
-}
-
-/* the pitch as a MIDI note for an FM voice (pt_frac: 64ths above it);
-   input i is the mistake if the FM voices can't reach it */
-static uint8_t pt_frac;
-static uint8_t fm_note(uint8_t i)
-{
-    pt_frac = 0;
-    if (pt_hz) {
-        /* Hz to a frequency word 1024 times over, doubled up into the
-           table's octave (8) to find the octave, then the semitone and
-           the fraction between it and the next */
-        uint32_t f = (uint32_t)pt_hz * 2749u;
-        int8_t o = 8;
-        while (f < ((uint32_t)oct8[0] << 10)) {
-            f <<= 1;
-            if (--o < 0)
-                err_bad_input(pargs[i]);
-        }
-        uint16_t w = (uint16_t)(f >> 10);
-        if (w >= 2u * oct8[0])
-            err_bad_input(pargs[i]);
-        uint8_t s = 11;
-        while (w < oct8[s])
-            --s;
-        uint16_t lo = oct8[s], hi = s == 11 ? 2u * oct8[0] : oct8[s + 1];
-        pt_frac = (uint8_t)((uint16_t)((w - lo) << 5) / (uint16_t)((hi - lo) >> 1));
-        if (pt_frac > 63)
-            pt_frac = 63;
-        pt_s = s;
-        pt_o = o;
-    }
-    uint8_t m = (uint8_t)(12 * (pt_o + 1) + pt_s);
-    if (m < FM_MIDI_LO || m > FM_MIDI_HI || (m == FM_MIDI_HI && pt_frac))
-        err_bad_input(pargs[i]);
-    return m;
-}
-
 /* a rate covering span (a volume, 0-63) in t ticks; at once for 0 */
 static uint16_t rate(uint8_t span, uint16_t t)
 {
@@ -226,21 +137,26 @@ static uint16_t rate(uint8_t span, uint16_t t)
 /* start a note on voice v, of input i's pitch: ticks long (0: held) */
 static void start(uint8_t v, uint8_t i, uint16_t ticks)
 {
-    arg_pitch(i);
+    pitch_of(pargs[i]);
     if (v >= VOICES) {
-        uint8_t m = fm_note(i);
+        uint8_t m = fm_note(pargs[i]);
         fmv_start((uint8_t)(v - VOICES), m, pt_frac, ticks);
         return;
     }
-    uint16_t freq = psg_word();
+    voice_start(v, psg_word(), ticks);
+}
+
+/* voice v's envelope from its settings, for its next notes (NOTE's and
+   the song's): worked out here, once, so the platform only copies it */
+static void shape(uint8_t v)
+{
     uint8_t peak = vs_vol[v];
     /* sustain * peak / 63, about (one short, rarely), without a divide (an 8-bit divide
        pulls a runtime routine into resident RAM): x/63 = (x + x/64)/64 */
     uint16_t x = (uint16_t)vs_sus[v] * peak;
     uint8_t sus = (uint8_t)((x + (x >> 6) + 32) >> 6);
-    voice_start(v, freq, ticks, peak, sus, rate(peak, vs_att[v]),
-                rate((uint8_t)(peak - sus), vs_dec[v]),
-                rate(peak, vs_rel[v]));
+    voice_shape(v, peak, sus, rate(peak, vs_att[v]),
+                rate((uint8_t)(peak - sus), vs_dec[v]), rate(peak, vs_rel[v]));
 }
 
 obj p_setwave(void)
@@ -277,8 +193,10 @@ obj p_setvolume(void)
     uint8_t n = (uint8_t)arg_range(1, 0, 63);
     if (v >= VOICES)
         fmv_volume((uint8_t)(v - VOICES), n);
-    else
+    else {
         vs_vol[v] = n;
+        shape(v);
+    }
     return NOVALUE;
 }
 
@@ -325,13 +243,14 @@ obj p_setenvelope(void)
     vs_dec[v] = (uint16_t)e[1];
     vs_sus[v] = (uint8_t)e[2];
     vs_rel[v] = (uint16_t)e[3];
+    shape(v);
     return NOVALUE;
 }
 
 obj p_note(void)
 {
     uint8_t v = arg_voice(0);
-    arg_pitch(1);   /* its mistakes first, even for a length of 0 */
+    pitch_of(pargs[1]);   /* its mistakes first, even for a length of 0 */
     uint16_t t = arg_range(2, 0, 65535);
     if (t)
         start(v, 1, t);
@@ -371,3 +290,17 @@ obj p_setinstrument(void)
     fmv_instrument((uint8_t)(v - VOICES), (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
     return NOVALUE;
 }
+
+/* the songs' primitives (prims/song.c, bank 23): stubs here, as the
+   primitive table can't name bank 23 */
+obj p_pattern(void) { return song_op(SOP_PATTERN); }
+obj p_playsong(void) { return song_op(SOP_PLAYSONG); }
+obj p_loopsong(void) { return song_op(SOP_LOOPSONG); }
+obj p_stopsong(void) { return song_op(SOP_STOPSONG); }
+obj p_songp(void) { return song_op(SOP_SONGP); }
+obj p_settempo(void) { return song_op(SOP_SETTEMPO); }
+obj p_mute(void) { return song_op(SOP_MUTE); }
+obj p_unmute(void) { return song_op(SOP_UNMUTE); }
+obj p_nextpattern(void) { return song_op(SOP_NEXTPATTERN); }
+obj p_currentpattern(void) { return song_op(SOP_CURRENT); }
+obj p_beatnumber(void) { return song_op(SOP_BEATNUMBER); }

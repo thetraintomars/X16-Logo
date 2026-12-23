@@ -52,6 +52,36 @@ use it to collect, and still refuse arrays). tests/loops.lg, guide 29,
 UCBLOGO.md. Found on the way: `make x16`'s SELFTEST.PRG doesn't link
 (edit_hide, ed_parked undefined), already so before this change.
 
+**2026-12-23 (evening):** sound engine stage 2, songs. Tim's choices:
+a step is a quarter beat, NEXTPATTERN (not NEXTSECTION), BEATNUMBER and
+CURRENTPATTERN for the position, a bank of its own (minimum RAM 320 KB;
+unloading parts of Logo for users who want less is a later talk).
+prims/song.c in a new code bank 23 (BANK_SONG), its primitives as stubs
+in bank 22 (prims/voices.c) through a resident song_op (far.c): the
+table's 4-bit bank field has no code left. PATTERN compiles the lists
+into a table (2 bytes a step) in the store after bank 23's code
+(logo.ld __song_store, 2.5 KB in the test build); x16/songirq.s plays
+it from the dispatcher (bank 23 mapped before 22) and hands notes to
+voice_task through golden RAM ($04A0-$04D5: sg_on, sg_beats, a 16-note
+mailbox), so neither bank calls the other. The player's state is
+defined in songirq.s so SELFTEST.PRG links; song.c's song_tick is the
+host's copy, step for step. The voices' envelopes are now kept ready
+(hal.h voice_shape) so the interrupt starts a note without dividing.
+WHEN [beat] in when.c; bank 17 was full, so pause.c moved to bank 19.
+pitch.inc is included by voices.c and song.c (a copy in each bank).
+Resident +93 bytes (12 primitive table entries and song_op).
+Two bugs found on the way:
+- stage 1's "write the volume next frame" marker was $FF, which is
+  also full volume on both speakers, so a default note's volume was
+  never written: now V_REWRITE ($01, never a real value).
+- LTO merged song.c's pitch tables with voices.c's (and its key-code
+  table with BGPLAY's), so bank 23 read bank 22's addresses: tables
+  shared across banks need a section of their own. tools/check_banks.py
+  now fails on banked code reading another bank's data.
+Not done yet: FADE (FM needs TL writes the interrupt can't make through
+the ROM; PSG could fade in voice_task), notes held across patterns,
+volume per step. Not heard by Tim yet.
+
 **2026-12-23 (later):** FM voices, Logo's 17-24, behind hal.h fmv_*
 (MIDI note + 64ths of a semitone, so MIDI voices can share it).
 prims/voices.c: arg_pitch now parses into pt_hz or (pt_s, pt_o);

@@ -17,6 +17,7 @@
  *   [over a c]      the pixel under turtle a's centre is colour c
  *   [ontile a n]    turtle a's centre is in a cell holding tile n
  *                   (Step 9e; services/tiles.c)
+ *   [beat]          a beat of the song playing (prims/song.c)
  * The first five are checked by the 60 Hz interrupt (x16/motion.s
  * events; services/motion_res.c on the host), so nothing is missed
  * while Logo is busy; KEY, OVER and ONTILE by the Logo side, once a frame
@@ -51,6 +52,7 @@
 #include "hal/hal.h"
 #include "prims/prims.h"
 #include "services/motion.h"
+#include "prims/song.h"
 #include "services/tiles.h"
 
 obj when_proc[WHEN_MAX];   /* resident: GC roots (eval.c eval_gc_mark) */
@@ -82,6 +84,7 @@ static const struct {
     {"edge", EVK_EDGE, "T"},        {"over", EVK_OVER, "TC"},
     {"every", EVK_EVERY, "N"},      {"click", EVK_CLICK, ""},
     {"key", EVK_KEY, ""},           {"ontile", EVK_ONTILE, "TI"},
+    {"beat", EVK_BEAT, ""},
 };
 
 /* input x as its kind t wants it; else the condition c is bad */
@@ -191,7 +194,7 @@ obj p_when(void)
     UNPROTECT(3);
     when_proc[h] = p;
     /* the table: kind last, so the checker never sees half an entry */
-    e.st = 0;
+    e.st = e.kind == EVK_BEAT ? sg_beats : 0;   /* beats so far don't count */
     e.fire = 0;
     e.count = e.kind == EVK_CLICK ? ms_clicks : 0;   /* earlier presses don't count */
     uint8_t kind = e.kind;
@@ -249,7 +252,14 @@ BANKED_ENTRY bool when_poll_impl(uint8_t how)
         get_ev(h, &e);
         if (e.kind >= EVK_KEY) {
             uint8_t now = 0;
-            if (e.kind == EVK_KEY) {
+            if (e.kind == EVK_BEAT) {   /* a beat since last time (song.c) */
+                now = sg_beats;
+                if (now != e.st)
+                    mt_set(EV_FIRE, h, e.fire = 1);
+                mt_set(EV_ST, h, now);
+                any |= e.fire;
+                continue;
+            } else if (e.kind == EVK_KEY) {
                 now = !at_prompt && con_keyp();
             } else {
                 struct {

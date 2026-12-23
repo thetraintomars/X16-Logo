@@ -1,0 +1,43 @@
+; songs (prims/song.c): patterns played in the background, a step a
+; quarter beat (7.5 frames at tempo 120), played by the interrupt on the
+; X16 (songirq.s) and by hal_wait_ticks on the host, the same frames
+pattern "verse [[1 c4 - e4 - g4 - e4 -] [17 c3 . . . g2 - - -]]
+pattern "Chorus [[2 c5 d5 e5 .]]
+show (list songp currentpattern beatnumber)
+playsong [verse chorus]
+show (list songp currentpattern beatnumber)
+wait 1 show (list currentpattern beatnumber .voicelevel 1 voicep 17)
+wait 30 show (list currentpattern beatnumber .voicelevel 1 voicep 17)
+wait 30 show (list currentpattern beatnumber .voicelevel 1 voicep 17 voicep 2)
+wait 30 show (list songp voicep 2 .voicelevel 2)
+; an envelope shapes a song's notes too
+setenvelope 1 [4 0 63 8]
+loopsong [verse]
+wait 2 show .voicelevel 1
+wait 59 show (list currentpattern beatnumber)
+wait 60 show (list songp currentpattern beatnumber)
+; MUTE lets the voice go and skips its track
+mute 1 wait 10 show (list .voicelevel 1 voicep 17)
+unmute 1 wait 30 show .voicelevel 1
+; NEXTPATTERN moves on at the next beat; a new song waits for the end
+loopsong [chorus]
+nextpattern wait 30 show currentpattern
+settempo 240 wait 60 show currentpattern
+stopsong show (list songp currentpattern)
+wait 10 show (list voicep 1 voicep 2 voicep 17)
+; WHEN [beat]
+make "beats 0
+when [beat] [make "beats :beats + 1]
+playsong [verse] wait 40 clearwhens show :beats
+quiet show songp
+; redefining the pattern playing starts it again
+playsong [verse] wait 20 pattern "verse [[3 a4 - - -]] wait 10 show (list currentpattern beatnumber voicep 3)
+stopsong
+; mistakes
+make "bad [[pattern "x []] [pattern "x [[1]]] [pattern "x [[0 c4]]] [pattern "x [[25 c4]]]
+  [pattern "x [[1 c4 d4] [2 c4]]] [pattern "x [[1 c4] [1 d4]]] [pattern "x [[1 h4]]]
+  [pattern "x [[17 c0]]] [pattern "x [[1 c4] [2 c4] [3 c4] [4 c4] [5 c4] [6 c4] [7 c4] [8 c4] [9 c4]]]
+  [pattern "abcdefghijklmnop [[1 c4]]] [pattern [x] [[1 c4]]] [pattern "x [1 c4]]
+  [playsong [nothing]] [playsong []] [settempo 19] [settempo 301] [mute 0] [unmute 25]]
+foreach :bad [catch "error [run ?] show item 2 error]
+show songp

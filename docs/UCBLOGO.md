@@ -914,3 +914,12 @@ NOTEOFF and VOICEP work on them too, SETWAVE, SETPULSE, SETENVELOPE and
 .VOICELEVEL don't. PLAY moved to the YM2151's last channel (voice 24)
 and BGPLAY to the one before it (voice 23), leaving 17-22 for NOTE. An FM pitch is
 C#0 to C8 (18 to 4186 Hz).
+
+Songs (also 2026-12-23): `PATTERN "name [tracks]` (a track is a voice
+and its steps, a step a quarter beat: a pitch, `-` to hold, `.` for
+silence), `PLAYSONG [names]`, `LOOPSONG [names]`, `STOPSONG`,
+`SONGP/SONG?`, `SETTEMPO bpm`, `MUTE v`, `UNMUTE v`, `NEXTPATTERN`,
+`CURRENTPATTERN`, `BEATNUMBER` and `WHEN [beat]` play music in the
+background from the 60 Hz interrupt (code bank 23; minimum RAM 320 KB).
+A PLAYSONG or LOOPSONG while a song plays starts when the pattern
+playing ends. Each pattern's voices are let go at its end.

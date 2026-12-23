@@ -81,7 +81,11 @@
 #define BANK_VOICES 22  /* (2026-12-23) the sound engine's voices: NOTE,
                            SETENVELOPE ... (prims/voices.c), their state
                            and the 60 Hz task (x16/voices.c, voiceirq.s) */
-#define CODE_BANKS 22   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_SONG 23    /* (2026-12-23) songs: PATTERN PLAYSONG ... (prims/
+                           song.c, through far.c song_op), the patterns and
+                           the 60 Hz player (x16/songirq.s); the rest of
+                           the bank after the code holds the patterns */
+#define CODE_BANKS 23   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table
