@@ -39,7 +39,8 @@ worm.lg now format at 512 KB too. Speed, same 80 lines: 57 -> 47.8 s
 (str_copy/str_eq map each 4-byte chunk once: ITEM, COUNT, FIRST about
 20% faster, 110 resident bytes; F7's ordinary characters take a fast
 path; only lines starting t/e/. look for TO/END). F7 is still ~11 ms a
-character in Logo: much faster would need it in C.
+character in Logo: much faster would need it in C. Tim (2026-12-23):
+leave F7 in Logo for now.
 
 **2026-12-22:** FOREACH on arrays (Tim: an extension; UCBLogo refuses
 them). loops.c turns an array input into a list of its members as
