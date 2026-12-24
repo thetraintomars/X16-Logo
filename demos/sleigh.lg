@@ -12,65 +12,86 @@
 ; edge of the screen; once all four are past it, they wait a few
 ; seconds out of sight and start again from the left.
 ;
-; Turtles 1-4 are used and shapes 1-8 made; colours 1-15 as the X16
-; starts (chapter 6).
+; Turtles 2-5 are used and shapes 1-8 made; colours 1-15 as the X16
+; starts (chapter 6). snow.lg uses the parts below to fly the sleigh
+; over its street.
 
 to sleigh
   recycle
-  cs fullscreen
+  cs ht fullscreen
   setbackground [5 8 25] ; the same night sky as snow.lg
+  sleigh.start 50
+  until [keyp] [wait 1 sleigh.check]
+  ignore readchar
+  ; everything put back
+  clearwhens
+  sleigh.stop
+  setbackground 0
+  cs st textscreen
+end
+
+; ---- the parts, which snow.lg uses too -----------------------------
+
+; SLEIGH.START y: the sleigh on its way, y steps up the screen, as
+; turtles 2-5 (snow.lg draws with turtle 1): the back of the sleigh, its
+; front, the back reindeer and the leader. Its WHEN handlers swap the
+; pictures; SLEIGH.CHECK, each frame, starts it again after each
+; crossing. ASK, not TELL, so the turtle told stays the same
+to sleigh.start :y
   ; making the shapes takes about 4 seconds on the X16, so it's done
   ; only if shape 1 isn't the sleigh's already (from the last time)
   if not and namep "sleigh.back [equalp getsh 1 :sleigh.back] [
     sleigh.shapes
   ]
-  ; left to right: the back of the sleigh, its front, the back reindeer
-  ; and the leader
-  foreach [1 2 3 6] [tell # setsh ? pu]
-  tell [1 2 3 4] window
+  make "sleigh.y :y
+  make "sleigh.rest 0
   make "wave 0
+  foreach [1 2 3 6] [ask # + 1 [setsh ? pu window]]
   when [every 60] [sleigh.legs]
   when [every 20] [sleigh.wave]
   sleigh.go
-  until [keyp] [
-    wait 1
-    ; past the right edge (the back of the sleigh too): out of sight
-    ; for 5 seconds, then off again
-    if (ask 1 [xcor]) > 172 [
-      tell [1 2 3 4] setvelocity [0 0] hideturtle
-      repeat 300 [if not keyp [wait 1]]
-      sleigh.go
-    ]
-  ]
-  ignore readchar
-  ; everything put back
-  clearwhens
-  tell [1 2 3 4] setvelocity [0 0] hideturtle wrap setsh "triangle
-  tell 1 home showturtle
-  setbackground 0
-  cs textscreen
 end
 
 ; SLEIGH.GO: the four just out of sight past the left edge, 16 pixels
 ; apart (a shape's width), drifting right at 12 steps a second: about
 ; half a minute to cross
 to sleigh.go
-  foreach [1 2 3 4] [ask ? [setxy -224 + 16 * (? - 1) 50]]
-  tell [1 2 3 4] showturtle setvelocity [12 0]
+  foreach [2 3 4 5] [ask ? [setxy -224 + 16 * (# - 1) :sleigh.y]]
+  ask [2 3 4 5] [showturtle setvelocity [12 0]]
+end
+
+; SLEIGH.CHECK, each frame: once the back of the sleigh is past the
+; right edge, all four are out of sight for 5 seconds (300 frames),
+; then off again
+to sleigh.check
+  if :sleigh.rest > 0 [
+    make "sleigh.rest :sleigh.rest - 1
+    if :sleigh.rest = 0 [sleigh.go]
+    stop
+  ]
+  if (ask 2 [xcor]) > 172 [
+    ask [2 3 4 5] [setvelocity [0 0] hideturtle]
+    make "sleigh.rest 300
+  ]
+end
+
+; SLEIGH.STOP: the four turtles as they were (not the shapes)
+to sleigh.stop
+  ask [2 3 4 5] [setvelocity [0 0] hideturtle wrap setsh "triangle]
 end
 
 ; SLEIGH.LEGS, once a second: each reindeer to its other picture, the
 ; two always opposite, slowly, as if swimming through the air
 to sleigh.legs
-  ask 3 [setsh ifelse shape = 3 [5] [3]]
-  ask 4 [setsh ifelse shape = 6 [4] [6]]
+  ask 4 [setsh ifelse shape = 3 [5] [3]]
+  ask 5 [setsh ifelse shape = 6 [4] [6]]
 end
 
 ; SLEIGH.WAVE: Santa's arm, a third of a second at a time: up to the
 ; left, straight up, and so on three times, then down for a while
 to sleigh.wave
   make "wave remainder :wave + 1 10
-  ask 1 [setsh item :wave + 1 [7 8 7 8 7 8 1 1 1 1]]
+  ask 2 [setsh item :wave + 1 [7 8 7 8 7 8 1 1 1 1]]
 end
 
 ; ---- the pictures --------------------------------------------------
