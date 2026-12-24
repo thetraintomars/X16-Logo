@@ -20,3 +20,10 @@ to bar :bass :notes
 note 1 :bass 60
 tune 2 :notes 15
 end
+
+to my.voices
+foreach [17 18 19] [settremolo ? 0 setvibrato ? 0 setpan ? "both]
+(setwobble 5 "triangle)
+setinstrument 17 48
+setvibrato 17 2
+end

@@ -205,8 +205,11 @@ second input, in brackets:
 setvibrato 17 4
 note 17 "e4 90 wait 100
 setvibrato 17 0
-setwobble 6
+(setwobble 6 "triangle)
 ```
+
+The last line puts the LFO back as it was. Plain `setwobble 6` would
+change only the speed: the shape stays whatever it was last set to.
 
 Because the LFO is shared, changing its speed or shape changes it for
 every FM voice that wobbles. Each voice has its own amount, though,
@@ -222,6 +225,32 @@ setvibrato doesn't like 1 as input
 ```
 
 A voice keeps its wobble when it changes instrument.
+
+### Settings that stay
+
+Every voice keeps its settings until something changes them: its
+instrument or wave, volume, pan, envelope, vibrato and tremolo, and the
+LFO's speed and shape. `load` doesn't reset them, because a file only
+defines procedures, and nor does stopping a program. Only `quiet`
+silences the voices, and it leaves their settings alone too.
+
+That's handy while you experiment, but it can catch out a program. A
+tremolo left on voice 17 from trying the examples above makes every
+later tune on voice 17 dip in volume, even after you load a new
+file, until the X16 is restarted. So a program that plays music should
+set everything it relies on, including the things it wants off:
+
+```logo
+to my.voices
+foreach [17 18 19] [settremolo ? 0 setvibrato ? 0 setpan ? "both]
+(setwobble 5 "triangle)
+setinstrument 17 48
+setvibrato 17 2
+end
+```
+
+Chapter 54 sets its voices up in one procedure, `sound.setup`, which
+is the place for lines like these.
 
 ## Things to try
 
