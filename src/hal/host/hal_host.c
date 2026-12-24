@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 
 #include "hal/hal.h"
@@ -292,6 +293,49 @@ static void switch_to(int8_t h, char op)
     last_op[h] = op;
 }
 
+/* name's path under $LOGO_FSROOT (lib by default), case ignored as FAT
+   and CMDR-DOS ignore it: each part that isn't there as given takes the
+   spelling of the one in its folder that matches, so "logolib/pon.lg
+   finds LOGOLIB/PON.LG on a case-sensitive disk (Linux). A part with no
+   match is kept as given, for a file being made. */
+static void fs_path(const char *name, char *path, size_t size)
+{
+    const char *root = getenv("LOGO_FSROOT");
+    size_t n = (size_t)snprintf(path, size, "%s", root ? root : "lib");
+    while (*name && n + 1 < size) {
+        while (*name == '/')
+            ++name;
+        size_t len = strcspn(name, "/");
+        if (len == 0)
+            break;
+        size_t base = n;
+        n += (size_t)snprintf(path + n, size - n, "/%.*s", (int)len, name);
+        if (n >= size) {
+            n = size - 1;
+            break;
+        }
+        struct stat st;
+        if (stat(path, &st) != 0) {   /* not there as given: look for it */
+            path[base] = 0;
+            DIR *d = opendir(path);
+            path[base] = '/';
+            struct dirent *e;
+            while (d && (e = readdir(d)) != NULL)
+                if (strlen(e->d_name) == len && strncasecmp(e->d_name, name, len) == 0) {
+                    memcpy(path + base + 1, e->d_name, len);
+                    break;
+                }
+            if (d)
+                closedir(d);
+        }
+        name += len;
+    }
+    if (*name == '/' && n + 1 < size) {   /* a folder's name ends in / */
+        path[n++] = '/';
+        path[n] = 0;
+    }
+}
+
 int8_t hal_fopen(const char *name, char mode)
 {
     int8_t h = 0;
@@ -299,9 +343,8 @@ int8_t hal_fopen(const char *name, char mode)
         ++h;
     if (h == HAL_FILES)
         return -1;
-    const char *root = getenv("LOGO_FSROOT");
     char path[512];
-    snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
+    fs_path(name, path, sizeof path);
     if (mode == 'u') {   /* read and write; made if missing; at its end */
         files[h] = fopen(path, "r+b");
         if (!files[h])
@@ -316,9 +359,8 @@ int8_t hal_fopen(const char *name, char mode)
 
 void hal_fdelete(const char *name)
 {
-    const char *root = getenv("LOGO_FSROOT");
     char path[512];
-    snprintf(path, sizeof path, "%s/%s", root ? root : "lib", name);
+    fs_path(name, path, sizeof path);
     remove(path);
 }
 
@@ -369,8 +411,7 @@ static bool dir_only;
 
 bool hal_dir_open(const char *path, const char *pattern, bool dirs_only)
 {
-    const char *root = getenv("LOGO_FSROOT");
-    snprintf(dir_path, sizeof dir_path, "%s/%s", root ? root : "lib", path);
+    fs_path(path, dir_path, sizeof dir_path);
     snprintf(dir_pattern, sizeof dir_pattern, "%s", *pattern ? pattern : "*");
     dir_only = dirs_only;
     dir = opendir(dir_path);
