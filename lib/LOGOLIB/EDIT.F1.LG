@@ -1,0 +1,48 @@
+; EDIT.F1 lines line: F1 in the editor: HELP on the word at the cursor, then a key goes back to the text, unchanged.
+; Called by the editor's round trip (LIB.EDLOOP.LG) with the text as a
+; list of lines and the cursor's line number; :ED.COL is the cursor's
+; column. The word is the one the cursor is on, or just after; with
+; none, HELP lists the groups. In SPLITSCREEN or FULLSCREEN the help
+; uses the whole text screen, then the layout is put back.
+; Replace it with your own EDIT.F1 to make F1 do something else.
+to edit.f1 :ed.lines :ed.line
+  localmake "ed.word "
+  if :ed.line <= count :ed.lines [
+    make "ed.word edit.f1.word item :ed.line :ed.lines :ed.col
+  ]
+  localmake "ed.mode screenmode
+  if not equalp :ed.mode "textscreen [textscreen]
+  cleartext
+  ifelse emptyp :ed.word [help] [help :ed.word]
+  print "
+  type [Press a key to go back to the text.]
+  ignore readchar
+  if not equalp :ed.mode "textscreen [run (list :ed.mode)]
+  output :ed.lines
+end
+
+; the word in text t at column c (from 0), or the one ending just
+; before it; the empty word if there is none
+to edit.f1.word :t :c
+  if :c >= count :t [make "c (count :t) - 1]
+  if :c < 0 [output "]
+  if edit.f1.stop item :c + 1 :t [
+    if :c = 0 [output "]
+    if edit.f1.stop item :c :t [output "]
+    make "c :c - 1
+  ]
+  localmake "a :c + 1
+  while [and :a > 1 [not edit.f1.stop item :a - 1 :t]] [make "a :a - 1]
+  localmake "b :c + 1
+  while [and :b < count :t [not edit.f1.stop item :b + 1 :t]] [
+    make "b :b + 1
+  ]
+  localmake "w "
+  for [i :a :b] [make "w word :w item :i :t]
+  output :w
+end
+
+; TRUE for a character that isn't part of a name
+to edit.f1.stop :ch
+  output memberp :ch "| [](){}":;|
+end

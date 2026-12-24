@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """check_guide.py [--write]
 
-Checks the beginner's guide (docs/guide/NN-*.md) against the host build
+Checks the beginner's guide (docs/guide/NN-*.md), and the reference
+(docs/reference/NN-*.md, each file its own session, its examples as the
+guide's), against the host build
 (build/host/logo): every ```logo block of a chapter is run, in order, in
 one Logo session, and any error fails the check. A block fenced as
 ```logo norun is shown but not run (one that waits for keys). A block
@@ -36,6 +38,7 @@ import glob, os, re, struct, subprocess, sys, tempfile, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGO = os.path.join(ROOT, 'build', 'host', 'logo')
 GUIDE = os.path.join(ROOT, 'docs', 'guide')
+REFERENCE = os.path.join(ROOT, 'docs', 'reference')
 IMG = os.path.join(GUIDE, 'img')
 EXAMPLES = os.path.join(ROOT, 'examples', 'guide')
 
@@ -152,8 +155,11 @@ def main():
     os.makedirs(IMG, exist_ok=True)
     os.makedirs(EXAMPLES, exist_ok=True)
     failed, stale = False, []
-    for path in sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md'))):
-        name = os.path.basename(path)[:-3]
+    paths = (sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
+             + sorted(glob.glob(os.path.join(REFERENCE, '[0-9][0-9]-*.md'))))
+    for path in paths:
+        ref = os.path.dirname(path) == REFERENCE
+        name = ('reference/' if ref else '') + os.path.basename(path)[:-3]
         blocks = parse(path)
         runnable = [b for b in blocks if b.run]
         out = run(''.join(HEADER + f'print "@@block.{i}\n' + b.session()
@@ -205,7 +211,7 @@ def main():
                     update(os.path.join(IMG, pic + '.png'), png(ppm), write, stale)
         procs = [b.text for b in blocks
                  if b.text.lstrip().lower().startswith('to ') and b.run]
-        if procs:
+        if procs and not ref:
             text = (f'; The procedures from the guide\'s chapter {name}\n'
                     f'; (docs/guide/{name}.md; made by tools/check_guide.py)\n\n'
                     + '\n'.join(procs))

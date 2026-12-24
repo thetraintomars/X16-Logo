@@ -7,6 +7,28 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-24 (the language reference and HELP, Tim's decisions):** all
+the groups at once; help reads companion files: on the cartridge they
+stay on the SD card (LOGOLIB/HELP.TXT and HELP.IDX), as the cartridge's
+own files have no SETREADPOS (adding it took about 330 bytes that code
+bank 15 doesn't have, and resident code would cost the C stack 95); HELP at the prompt as well as F1 in the
+editor; text wraps as the screen does, but code and output in examples
+fit 40 columns (make_help.py checks); no keyword search: online docs or
+a wiki will do deeper searching, HELP is for beginners and for
+remembering the syntax of something like COND or MAP. Built:
+docs/reference/01-15 (every primitive and library procedure but the
+internal dot ones: .edit .edlines .edtext .load .polystart .polyend
+.voicelevel); check_guide.py runs their examples too; tools/make_help.py
+writes lib/LOGOLIB/HELP.TXT (46.5 KB, plain ASCII) and HELP.IDX (7.6 KB:
+a list of 28 offsets by first letter, then name / "offset lines"
+pairs), remade by make when the reference changes, and `make test`
+checks they are up to date; LOGOLIB/HELP.LG (HELP, reading one letter's
+names with SETREADPOS); LOGOLIB/EDIT.F1.LG (the word at :ED.COL, which
+LIB.EDLOOP now takes from .EDTEXT's new third member, the cursor's
+column, from editor.c's req_col); parse.c: a procedure with optional
+inputs may end a line without them. tests/help.lg; tests/edit.lg's F1
+case now shows HELP.
+
 **2026-12-24 (ERASEPATTERN, Tim):** `ERASEPATTERN "name` and
 `ERASEPATTERNS` free patterns' room in the store; either stops a song
 playing first (the simple rule kept song.c small: bank 23 must leave

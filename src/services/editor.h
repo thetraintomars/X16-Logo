@@ -17,7 +17,7 @@ enum {
     ED_OP_READLINE,  /* the next line into p (n bytes), as hal_freadline */
     ED_OP_LOAD,      /* EDITFILE: open file n's text in */
     ED_OP_SAVE,      /* EDITFILE: the text out to file n; 0: error */
-    ED_OP_CURLINE,   /* the cursor's line when F1/F7/F8 left */
+    ED_OP_CURLINE,   /* the cursor's line when F1/F7/F8 left (n 1: its column) */
     ED_OP_PUTLINE,   /* one more line (p, n bytes) at the cursor */
     ED_OP_GOTO,      /* cursor to the start of line n (from 1) */
 };
@@ -35,6 +35,7 @@ int edit_op(uint8_t op, char *p, uint16_t n);   /* far.c */
 #define edit_load(h)       ((void)edit_op(ED_OP_LOAD, 0, (uint16_t)(h)))
 #define edit_save(h)       ((bool)edit_op(ED_OP_SAVE, 0, (uint16_t)(h)))
 #define edit_cur_line()    ((uint16_t)edit_op(ED_OP_CURLINE, 0, 0))
+#define edit_cur_col()     ((uint16_t)edit_op(ED_OP_CURLINE, 0, 1))
 #define edit_put_line(s, n) ((void)edit_op(ED_OP_PUTLINE, (char *)(s), (n)))
 #define edit_goto_line(n)  ((void)edit_op(ED_OP_GOTO, 0, (n)))
 

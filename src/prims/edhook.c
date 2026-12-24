@@ -27,8 +27,9 @@
 
 uint8_t ed_keep;   /* .EDLINES filled the text: 1, or 2 with a message */
 
-/* .EDTEXT: [line [text lines]], the cursor's line and the text as a
-   list of words, one per line (kept as typed: digits stay text) */
+/* .EDTEXT: [line [text lines] column], the cursor's line, the text as a
+   list of words, one per line (kept as typed: digits stay text), and the
+   cursor's column (from 0) */
 obj p_edtext(void)
 {
     lbuild b;
@@ -38,8 +39,9 @@ obj p_edtext(void)
     int n;
     while ((n = edit_readline(txt_a, WORD_MAX + 1)) >= 0)
         lb_add(&b, intern(txt_a, (uint8_t)n));   /* as READWORD makes words */
-    obj out = cons(b.head, NIL);
+    obj out = cons(num_from_i32(edit_cur_col()), NIL);
     PROTECT(out);
+    out = cons(b.head, out);
     out = cons(num_from_i32(edit_cur_line()), out);
     UNPROTECT(2);
     return out;

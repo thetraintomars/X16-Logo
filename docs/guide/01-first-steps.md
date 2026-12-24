@@ -106,6 +106,20 @@ Logo brings back the last line you typed. Use the left and right arrows
 to move along it, fix the mistake, and press Return. The up arrow goes
 back through your last 20 lines.
 
+## Getting help
+
+If you forget how a command goes, ask Logo. `help "print` shows how to
+type `print`, what it does, and a short example:
+
+```logo norun
+help "print
+```
+
+`help` on its own lists the groups of commands, and `help` with a
+group's number, such as `help 10` for the turtle, lists the commands
+in that group. The same help is in the
+[language reference](../reference/README.md).
+
 ## Stopping
 
 If Logo is busy and you want it to stop, press **Ctrl+C** (hold Ctrl

@@ -1,0 +1,1001 @@
+[00170 00417 00879 01317 01513 02041 02358 02514 02600 02771 02824 02862 03223 03476 03721 03835 04712 04770 05310 06487 06774 06905 06984 07151 07165 07179 07179 07585]
+abs
+1214 7
+allopen
+42456 4
+and
+5058 9
+apply
+19404 9
+arc
+26429 6
+arccos
+3281 10
+arcsin
+3281 10
+arctan
+1914 10
+arity
+14830 9
+array
+9999 10
+array?
+11159 9
+arrayp
+11159 9
+arraytolist
+10989 7
+ascii
+7829 7
+ashift
+3004 12
+ask
+28935 8
+atari.shape
+29732 5
+back
+25399 6
+background
+28133 4
+backslashed?
+8235 7
+backslashedp
+8235 7
+beatnumber
+36500 5
+before?
+4436 7
+beforep
+4436 7
+bf
+5574 9
+bfs
+6291 7
+bg
+28133 4
+bgplay
+33976 6
+bgtone
+33678 8
+bitand
+2632 12
+bitnot
+2934 7
+bitor
+2632 12
+bitxor
+2632 12
+bk
+25399 6
+bl
+5802 7
+buried
+39108 4
+buried?
+39043 4
+buriedp
+39043 4
+bury
+38960 6
+buryall
+39161 5
+buryname
+39161 5
+butfirst
+5574 9
+butfirsts
+6291 7
+butlast
+5802 7
+button
+31443 4
+button?
+31382 4
+buttonp
+31382 4
+bye
+18827 4
+cascade
+20931 18
+cascade.2
+21580 4
+case
+16254 11
+catch
+18849 10
+char
+8000 7
+choose.file
+41191 5
+clean
+26611 4
+clearscreen
+26536 4
+cleartext
+25064 4
+cleartiles
+32710 4
+clearwhens
+31200 4
+clickpos
+31329 4
+close
+42388 5
+closeall
+42388 5
+co
+22799 5
+combine
+9136 9
+cond
+16465 11
+contents
+37934 9
+continue
+22799 5
+copydef
+14718 8
+cos
+1793 10
+count
+6070 9
+crossmap
+21415 7
+cs
+26536 4
+cseq
+9280 7
+ct
+25064 4
+currentpattern
+36500 5
+cursor
+25127 4
+define
+14327 8
+defined?
+38286 11
+definedp
+38286 11
+deftile
+32185 15
+dequeue
+9625 13
+difference
+102 10
+dir
+40892 7
+dirs
+41002 6
+distance
+26347 5
+do.until
+17799 10
+do.while
+17799 10
+dribble
+42489 5
+each
+29116 7
+ed
+39283 8
+edall
+39495 4
+edit
+39283 8
+edit.f1
+40081 4
+edit.f7
+40081 4
+edit.f8
+40081 4
+edit.f9
+40081 4
+editall
+39495 4
+editfile
+39686 4
+editor
+39791 12
+edn
+39576 7
+edns
+39576 7
+edpl
+39576 7
+edpls
+39576 7
+edps
+39453 4
+empty?
+4922 9
+emptyp
+4922 9
+end
+13961 4
+eof?
+42208 4
+eofp
+42208 4
+equal?
+3674 12
+equalp
+3674 12
+er
+38638 9
+erall
+38846 7
+erase
+38638 9
+erasefile
+41386 4
+erasepattern
+36699 7
+erasepatterns
+36699 7
+erf
+41386 4
+ern
+38775 5
+erns
+38846 7
+erpl
+38775 5
+erpls
+38846 7
+erps
+38846 7
+error
+19238 8
+exp
+2266 11
+fade
+36620 6
+fd
+25309 6
+fence
+26676 9
+filep
+41087 7
+files
+41002 6
+fill
+28466 8
+fillat
+32085 5
+filled
+28615 6
+filter
+20461 7
+find
+20582 7
+first
+5429 9
+firsts
+6183 7
+for
+17305 13
+foreach
+19729 19
+forever
+17094 15
+form
+2409 9
+forward
+25309 6
+fput
+6408 7
+fs
+33374 4
+fullprintp
+24122 9
+fullscreen
+33374 4
+fulltext
+14615 4
+gc
+23233 7
+gensym
+8443 6
+getsh
+29618 9
+global
+15519 4
+goto
+18620 17
+gprop
+11788 7
+greater?
+4096 8
+greaterequal?
+4313 8
+greaterequalp
+4313 8
+greaterp
+4096 8
+heading
+26167 4
+help
+40314 9
+hideturtle
+29261 5
+hires
+32753 5
+home
+25604 4
+ht
+29261 5
+if
+15787 11
+ifelse
+16045 10
+iff
+16643 11
+iffalse
+16643 11
+ift
+16643 11
+iftrue
+16643 11
+ignore
+13511 6
+instrument
+34077 4
+int
+991 9
+invoke
+19562 10
+iseq
+3439 7
+item
+5915 9
+joystick
+31571 7
+joystick?
+31709 4
+joystickp
+31709 4
+key?
+24942 6
+keyp
+24942 6
+kit
+36906 9
+label
+27007 6
+last
+5718 7
+lead
+30377 4
+left
+25531 6
+less?
+4002 8
+lessequal?
+4200 8
+lessequalp
+4200 8
+lessp
+4002 8
+library
+38221 4
+line
+31970 7
+list
+6598 10
+list?
+4837 7
+listp
+4837 7
+listtoarray
+10859 8
+ln
+2266 11
+load
+40683 7
+local
+13004 15
+localmake
+13235 12
+log10
+2266 11
+loopsong
+35943 8
+lores
+32753 5
+lowercase
+8069 10
+lput
+6502 7
+lshift
+3004 12
+lt
+25531 6
+macro?
+15171 4
+macroexpand
+15229 4
+macrop
+15171 4
+make
+12450 8
+map
+20092 12
+map.se
+20333 7
+mdarray
+10460 10
+mditem
+10645 8
+mdsetitem
+10763 4
+member
+7341 7
+member?
+7163 9
+memberp
+7163 9
+minus
+310 9
+modulo
+840 9
+more
+23997 6
+mousepos
+31265 4
+mute
+36328 5
+name
+12903 8
+name?
+13374 10
+namelist
+38527 5
+namep
+13374 10
+names
+37934 9
+nextpattern
+36428 4
+nodes
+23131 7
+nodribble
+42489 5
+not
+5348 7
+note
+34284 8
+noteoff
+34428 9
+noteon
+34428 9
+notequal?
+3896 8
+notequalp
+3896 8
+number?
+4571 9
+numberp
+4571 9
+op
+14006 11
+openappend
+41540 11
+openread
+41749 12
+openupdate
+41929 4
+openwrite
+41540 11
+or
+5252 8
+output
+14006 11
+palette
+28367 7
+parse
+8606 7
+pattern
+35773 9
+pause
+22539 10
+pc
+27934 4
+pd
+27163 6
+pe
+27351 4
+pen
+27688 9
+pencolor
+27934 4
+pendown
+27163 6
+pendown?
+27231 4
+pendownp
+27231 4
+penerase
+27351 4
+penmode
+27602 8
+penpaint
+27285 4
+penreverse
+27425 8
+penup
+27098 4
+pick
+8853 6
+pixel
+31928 4
+play
+33843 6
+playsong
+35943 8
+plist
+12034 9
+plist?
+12191 8
+plistp
+12191 8
+plists
+12307 8
+pllist
+38527 5
+po
+37480 15
+poall
+37701 11
+pon
+37850 5
+pons
+37701 11
+pop
+9379 13
+popl
+37850 5
+popls
+37701 11
+pops
+37701 11
+pos
+26059 13
+pot
+37625 8
+pots
+37625 8
+power
+1352 7
+pprop
+11659 8
+ppt
+27285 4
+pr
+23397 10
+prefix
+41434 5
+preparse
+15324 11
+primitive?
+38286 11
+primitivep
+38286 11
+primitives
+38135 7
+print
+23397 10
+printdepthlimit
+24122 9
+printout
+37480 15
+printwidthlimit
+24122 9
+procedure?
+38286 11
+procedurep
+38286 11
+procedures
+37934 9
+product
+405 11
+pu
+27098 4
+push
+9379 13
+putsh
+29535 4
+px
+27425 8
+queue
+9625 13
+quiet
+34153 4
+quoted
+8514 7
+quotient
+528 11
+radarctan
+2106 10
+radcos
+2106 10
+radsin
+2106 10
+random
+1416 8
+rawascii
+7894 7
+rc
+24750 7
+rcs
+24869 4
+readchar
+24750 7
+readchars
+24869 4
+reader
+42132 5
+readlist
+24452 7
+readpos
+42265 5
+readrawline
+24666 4
+readword
+24582 4
+recycle
+23233 7
+reduce
+20706 9
+remainder
+692 9
+remdup
+9020 7
+remove
+8927 7
+remprop
+11904 9
+repcount
+16977 9
+repeat
+16858 8
+rerandom
+1552 11
+res
+32898 7
+resett
+18475 9
+resettimer
+18475 9
+reverse
+7041 9
+right
+25456 6
+rl
+24452 7
+round
+1111 9
+rseq
+3551 7
+rt
+25456 6
+run
+18023 9
+runparse
+8719 7
+runresult
+18181 9
+rw
+24582 4
+save
+40462 7
+savel
+40585 4
+screenmode
+33457 8
+scrunch
+26853 8
+se
+6739 10
+sentence
+6739 10
+setbackground
+27973 7
+setbg
+27973 7
+setcursor
+25206 8
+setdither
+33123 5
+setdrum
+37245 9
+setenvelope
+34979 7
+seth
+25934 8
+setheading
+25934 8
+sethirescolors
+32970 6
+setinstrument
+35193 7
+setitem
+10175 9
+setpalette
+28183 8
+setpan
+34929 4
+setpc
+27814 7
+setpen
+27688 9
+setpencolor
+27814 7
+setpixel
+31777 9
+setpos
+25838 8
+setprefix
+41434 5
+setpulse
+34744 4
+setread
+42002 5
+setreadpos
+42265 5
+setres
+32839 5
+setscrunch
+26853 8
+setsh
+29428 5
+setsp
+29856 8
+setspeed
+29856 8
+settempo
+36247 4
+settile
+32434 9
+settrail
+30253 5
+settremolo
+35694 4
+setvelocity
+30072 6
+setvibrato
+35597 6
+setvolume
+34867 4
+setwave
+34621 7
+setwobble
+35383 7
+setwrite
+42002 5
+setwritepos
+42265 5
+setx
+25766 5
+setxy
+25647 8
+sety
+25766 5
+shape
+29618 9
+show
+23693 8
+shown?
+29374 4
+shownp
+29374 4
+showturtle
+29261 5
+sin
+1793 10
+song?
+36161 8
+songp
+36161 8
+sort
+7591 10
+sound?
+34194 8
+soundp
+34194 8
+speed
+30039 4
+splitscreen
+33267 4
+sqrt
+1267 9
+ss
+33267 4
+st
+29261 5
+startup.lg
+40803 3
+step
+22166 4
+stepped
+22451 5
+stepped?
+22297 9
+steppedp
+22297 9
+stop
+14163 15
+stopsong
+36126 4
+substring?
+7464 7
+substringp
+7464 7
+sum
+0 11
+tag
+18620 17
+tell
+28768 8
+test
+16643 11
+text
+14485 11
+textscreen
+33229 4
+thing
+12732 9
+throw
+19121 5
+tile
+32662 4
+timeit
+22898 7
+timer
+18475 9
+to
+13607 11
+tone
+33583 6
+towards
+26213 9
+trace
+21872 15
+traced
+22451 5
+traced?
+22297 9
+tracedp
+22297 9
+transfer
+21671 7
+ts
+33229 4
+type
+23577 9
+unbury
+38960 6
+unburyall
+39161 5
+unburyname
+39161 5
+unmute
+36328 5
+unstep
+22257 4
+until
+17544 10
+untrace
+22125 4
+uppercase
+8069 10
+vbarred?
+8235 7
+vbarredp
+8235 7
+velocity
+30202 4
+voice?
+34558 4
+voicep
+34558 4
+wait
+18354 6
+when
+30476 22
+whens
+31093 8
+while
+17544 10
+who
+28870 8
+window
+26676 9
+word
+6912 10
+word?
+4696 9
+wordp
+4696 9
+wrap
+26676 9
+writepos
+42265 5
+writer
+42132 5
+xcor
+26059 13
+ycor
+26059 13
+*
+405 11
++
+0 11
+-
+102 10
+.defmacro
+14987 5
+.eq
+11497 11
+.impliedshow
+23817 8
+.macro
+14987 5
+.setbf
+11281 5
+.setfirst
+11281 5
+.setitem
+10343 4
+/
+528 11
+0
+46074 19
+1
+42597 5
+10
+44397 5
+11
+44754 5
+12
+45034 5
+13
+45264 5
+14
+45601 5
+15
+45846 5
+2
+42804 5
+3
+42936 5
+4
+43258 5
+5
+43475 5
+6
+43705 5
+7
+43889 5
+8
+44052 5
+9
+44198 5
+:
+12664 4
+<
+4002 8
+<=
+4200 8
+<>
+3896 8
+=
+3674 12
+>
+4096 8
+>=
+4313 8
+`
+15606 8
+{}
+9864 9

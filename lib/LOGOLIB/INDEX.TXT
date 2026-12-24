@@ -32,6 +32,8 @@ edall
 EDALL: edit everything (unburied procedures, variables, property lists).
 edit
 EDIT contents (or a name, or a list of names): edit in the full-screen
+edit.f1
+EDIT.F1 lines line: F1 in the editor: HELP on the word at the cursor, then a key goes back to the text, unchanged.
 edit.f7
 EDIT.F7 lines line: F7 in the editor: tidy the text: indent procedure bodies and open brackets by 2, one space between words and around operators.
 edit.f8
@@ -58,6 +60,8 @@ filled
 FILLED colour instructions: runs the instructions, noting every place
 global
 GLOBAL name(s), (GLOBAL name1 name2 ...): nothing, here. In UCBLogo it
+help
+HELP "name: what a command does, how to type it, and an example; HELP alone lists the groups, HELP 3 a group's commands.
 iseq
 ISEQ from to
 lead

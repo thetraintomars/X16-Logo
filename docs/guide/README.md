@@ -16,7 +16,7 @@ programs fast enough.
 ## Part 1: Pictures and sound
 
 1. [First steps](01-first-steps.md): typing at the prompt, mistakes
-   and how to fix them
+   and how to fix them, getting help
 2. [Meet the turtle](02-turtle.md): drawing by moving
 3. [Doing it again: REPEAT](03-repeat.md): shapes, stars and circles
 4. [Your own commands: procedures](04-procedures.md): teaching Logo

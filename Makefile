@@ -48,7 +48,8 @@ ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py
               assets/sprites/TURTLES.BIN
 LIB_LG     := $(wildcard lib/LOGOLIB/*.LG)
 LIB_INDEX  := lib/LOGOLIB/INDEX.TXT   # LIBRARY's list (tools/make_lib_index.py)
-LIB_FILES  := $(LIB_LG) $(LIB_INDEX)
+LIB_HELP   := lib/LOGOLIB/HELP.TXT lib/LOGOLIB/HELP.IDX   # HELP's text (tools/make_help.py)
+LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
 # library files only the tests use (tests/autoload.lg)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
@@ -103,18 +104,28 @@ $(HOST_BIN): $(ALL_DEPS)
 $(LIB_INDEX): $(LIB_LG) lib/LOGOLIB tools/make_lib_index.py   # the folder: a file removed
 	@python3 tools/make_lib_index.py lib/LOGOLIB > $@
 
+# HELP's text and index, from the language reference (docs/reference);
+# committed too, as the index is
+REF_MD := $(wildcard docs/reference/[0-9][0-9]-*.md)
+lib/LOGOLIB/HELP.IDX: lib/LOGOLIB/HELP.TXT
+lib/LOGOLIB/HELP.TXT: $(REF_MD) tools/make_help.py
+	@python3 tools/make_help.py
+
 # also checks the X16's own float helpers (src/hal/x16/float.c) against
 # the host's floats
-test: $(HOST_BIN) $(LIB_INDEX)
+test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@tools/run_tests.sh $(HOST_BIN)
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float tools/test_float.c && $(BUILD)/host/test_float
 	@python3 tools/check_guide.py
+	@python3 tools/make_help.py --check
 
-# the beginner's guide (docs/guide): every example runs without an error,
-# and its pictures and examples/guide files are up to date (--write
+# the beginner's guide (docs/guide) and the reference (docs/reference):
+# every example runs without an error and HELP's files are up to date,
+# and the guide's pictures and examples/guide files are up to date (--write
 # remakes them)
-check-guide: $(HOST_BIN) $(LIB_INDEX)
+check-guide: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@python3 tools/check_guide.py
+	@python3 tools/make_help.py --check
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
 # without PROTECT shows up as a wrong result or a "freed node" abort.
@@ -141,13 +152,18 @@ run: $(X16_PRG) $(X16_BNK)
 # (x16emu -cart) and LOGO.BIN (raw: x16emu -cartbin, or to program a
 # real cartridge). src/hal/x16/cart/ has the boot code (bank 32).
 X16_CART_BOOT := $(X16_DIR)/CARTBOOT.BIN
+# HELP's files stay on the SD card (LOGOLIB/HELP.TXT, HELP.IDX next to
+# the cartridge): 54 KB of ROM, and HELP moves about in them with
+# SETREADPOS, which the cartridge's own files don't have. A file on the
+# drive comes before the cartridge's, so they are found there.
+CART_LIB_FILES := $(filter-out $(LIB_HELP),$(LIB_FILES))
 cart: $(X16_DIR)/LOGO.CRT
 $(X16_DIR)/LOGO.CRT: $(X16_PRG) $(X16_BNK) $(LIB_FILES) src/hal/x16/cart/boot.s \
                      src/hal/x16/cart/cart.ld tools/make_cart.py
 	$(X16_CC) -nostdlib -nostartfiles -Wl,-e,0 -T src/hal/x16/cart/cart.ld \
 		-o $(X16_CART_BOOT) src/hal/x16/cart/boot.s
 	@python3 tools/make_cart.py $(LLVM_MOS)/bin/llvm-nm $(X16_DIR)/LOGO.elf $(X16_CART_BOOT) $(X16_PRG) $(X16_BNK) \
-		$(X16_DIR)/LOGO.BIN $@ $(LIB_FILES) $(CART_EXTRA_LIB)
+		$(X16_DIR)/LOGO.BIN $@ $(CART_LIB_FILES) $(CART_EXTRA_LIB)
 
 # run the cartridge with no files: a folder of its own as the SD card
 run-cart: $(X16_DIR)/LOGO.CRT
@@ -168,15 +184,16 @@ emu-logo-test: $(X16_PRG)
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
 
 # The same tests on the cartridge build, with an SD card holding only
-# TEST.LG (and what the tests write): the library comes from the
-# cartridge. TESTS="tests/x.lg ..." picks some. Not dir.lg, which lists
+# TEST.LG, HELP's files (as they would be beside a cartridge) and what
+# the tests write: the library comes from the cartridge. TESTS="tests/x.lg ..." picks some. Not dir.lg, which lists
 # the SD card's LOGOLIB folder (FILES doesn't list the cartridge).
 CART_TESTS := $(filter-out tests/dir.lg,$(wildcard tests/*.lg))
 emu-cart-test:
 	@rm -f $(BUILD)/x16test/LOGO.CRT
 	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \
 		CART_EXTRA_LIB="$(TEST_LIB_FILES)" $(BUILD)/x16test/LOGO.CRT
-	@rm -rf $(BUILD)/x16cartfs && mkdir -p $(BUILD)/x16cartfs
+	@rm -rf $(BUILD)/x16cartfs && mkdir -p $(BUILD)/x16cartfs/LOGOLIB \
+		&& cp $(LIB_HELP) $(BUILD)/x16cartfs/LOGOLIB/
 	@X16EMU="$(X16EMU)" EMU_CART=$(BUILD)/x16test/LOGO.CRT EMU_FSROOT=$(BUILD)/x16cartfs \
 		TESTS="$${TESTS:-$(CART_TESTS)}" tools/emu_logo_test.sh $(BUILD)/x16test
 

@@ -1,0 +1,138 @@
+# 15. Files and disk
+
+Saving and loading programs, folders, and reading and writing files
+of your own. File names can include a folder: `LOGOLIB/ARC.LG`.
+
+## Programs
+
+### SAVE
+`SAVE "name` · `(SAVE "name "quiet)`
+Saves every procedure, variable and property list POALL would
+print.
+
+```logo norun
+save "snow.lg
+```
+
+### SAVEL
+`SAVEL contents "name`
+Saves only those procedures, variables and property lists.
+(Library.)
+
+### LOAD
+`LOAD "name` · `(LOAD "name "quiet)`
+Reads a file: defines its procedures and runs its other lines.
+
+```logo norun
+load "kitdemo.lg
+```
+
+### STARTUP.LG
+A file called STARTUP.LG next to LOGO.PRG is loaded before the first
+prompt.
+
+## Folders
+
+### DIR
+`DIR` · `(DIR "pattern)`
+Prints the folders, ending in `/`, and files. A pattern can use `*`
+and `?`.
+
+```logo norun
+(dir "*.lg)
+```
+
+### FILES, DIRS
+`FILES` · `(FILES "pattern)` · `DIRS`
+The files, or the folders, as sorted lists.
+
+### FILEP
+`FILEP "name`
+TRUE if the file is there to read. (Library.)
+
+```logo
+print filep "no.such.file
+```
+```text
+false
+```
+
+### CHOOSE.FILE
+`CHOOSE.FILE prompt` · `(CHOOSE.FILE prompt "true)`
+Lets the user pick a file from a list, and outputs its name, or the
+empty word for Esc. With `"true`, a new name can be typed.
+(Library.)
+
+### ERASEFILE, ERF
+`ERASEFILE "name`
+Deletes a file.
+
+### SETPREFIX, PREFIX
+`SETPREFIX "folder` · `PREFIX`
+Makes file names relative to a folder; `setprefix []` for none.
+
+## Reading and writing
+
+Up to 6 files can be open. READLIST and the other readers read the
+SETREAD file; PRINT and the others write to the SETWRITE file.
+
+### OPENWRITE, OPENAPPEND
+`OPENWRITE "name` · `OPENAPPEND "name`
+Open a file to write, from the start or on the end.
+
+```logo
+openwrite "notes.tmp
+setwrite "notes.tmp
+print [hello there]
+setwrite []
+close "notes.tmp
+```
+
+### OPENREAD
+`OPENREAD "name`
+Opens a file to read.
+
+```logo
+openread "notes.tmp
+setread "notes.tmp
+show readlist
+setread []
+close "notes.tmp
+erasefile "notes.tmp
+```
+```text
+[hello there]
+```
+
+### OPENUPDATE
+`OPENUPDATE "name`
+Opens a file to read and write, at its end.
+
+### SETREAD, SETWRITE
+`SETREAD "name` · `SETWRITE "name`
+Read from, or write to, an open file. `[]` goes back to the
+keyboard or the screen.
+
+### READER, WRITER
+`READER` · `WRITER`
+The file being read, or written; `[]` for none.
+
+### EOFP, EOF?
+`EOFP`
+TRUE at the end of the file being read.
+
+### READPOS, WRITEPOS, SETREADPOS, SETWRITEPOS
+`READPOS` · `SETREADPOS n`
+The position in the file, in bytes from 0, and moving it.
+
+### CLOSE, CLOSEALL
+`CLOSE "name` · `CLOSEALL`
+Close a file, or all of them.
+
+### ALLOPEN
+`ALLOPEN`
+The files open.
+
+### DRIBBLE, NODRIBBLE
+`DRIBBLE "name` · `NODRIBBLE`
+Copies everything typed and shown into a file, until NODRIBBLE.

@@ -257,8 +257,8 @@ slower on the X16 (2.09 -> 2.24 s for 1,000 rounds).
 what `PO` prints (a new procedure starts as `to name` / `end`), and on
 leaving it is read back as by `LOAD`. UCBLogo hands the text to an
 external editor; ours is built in (80x60, F2 saves; F10, Esc or STOP
-quit without saving; F1 F6 F7 F8 reserved for help, find, format,
-load). A
+quit without saving; F1 help on the word at the cursor, F6 find, F7
+format, F8 put a file in, F9 save as). A
 mistake found reading the text back (an unclosed `[`) puts you back in
 the editor with the message on its status line. `(EDIT)` with no input
 edits the same names again (UCBLogo: the same text). Errors say `in
@@ -941,3 +941,22 @@ plays drums by name (`kick snare hat openhat crash` and the rest, or
 the FM voices the song leaves free. `SETDRUM drum voice pitch` moves a
 drum to a voice of its own, `(SETDRUM drum)` back; `MUTE "kit` and
 `UNMUTE "kit`. UCBLogo has none of it.
+
+### HELP and F1 (2026-12-24)
+
+UCBLogo's `HELP "name` prints that primitive's page from a folder of
+help files (`HELP` alone lists every name). Ours prints its entry from
+the language reference (docs/reference, built into
+`LOGOLIB/HELP.TXT` and `HELP.IDX` by tools/make_help.py): how to type
+it, what it does, and an example whose code fits 40 columns. `HELP`
+alone lists the 15 groups, and `HELP 7` one group's names. A procedure
+of your own with no entry shows its title line. F1 in the editor shows
+the entry for the word at the cursor (the library's `EDIT.F1`). As in
+UCBLogo, HELP is a library procedure.
+
+A procedure (not a primitive) with optional inputs may now end a line
+without them, as `help` does: `to h [:x 0] 1` then `h` alone uses the
+default, while `h 5` still takes an input. Before, our parser asked
+for the default count's inputs, as it still does for primitives
+(`print` alone is "not enough inputs to print"). Ours: UCBLogo 6.2
+says "not enough inputs to h" there.

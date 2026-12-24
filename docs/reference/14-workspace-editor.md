@@ -1,0 +1,197 @@
+# 14. Workspace and editor
+
+The workspace is everything you have defined: procedures, variables
+and property lists. A contents list names some of them:
+`[[procedures] [variables] [property lists]]`.
+
+## Looking
+
+### PO, PRINTOUT
+`PO "name` · `PO [names]` · `PO contents`
+Prints procedures as they were typed.
+
+```logo
+to sq
+fd 10
+end
+```
+
+```logo
+po "sq
+```
+```text
+to sq
+fd 10
+end
+```
+
+### POT, POTS
+`POT "name` · `POTS`
+Prints just the title lines.
+
+```logo
+pot "sq
+```
+```text
+to sq
+```
+
+### POALL, POPS, PONS, POPLS
+`POALL` · `POPS` · `PONS` · `POPLS`
+Print everything, or every procedure, variable or property list.
+
+```logo
+make "x 5
+pon "x
+```
+```text
+Make "x 5
+```
+
+### PON, POPL
+`PON "name` · `POPL "name`
+Print some variables, or property lists. (Library.)
+
+### PROCEDURES, NAMES, CONTENTS
+`PROCEDURES` · `NAMES` · `CONTENTS`
+What is defined: a list of procedures, a contents list of the
+variables, and one of everything. PLISTS is in group 4.
+
+```logo
+show procedures
+```
+```text
+[sq]
+```
+
+### PRIMITIVES
+`PRIMITIVES`
+Every built-in name, sorted.
+
+```logo
+print count primitives
+```
+```text
+420
+```
+
+### LIBRARY
+`LIBRARY`
+The library's procedures, without loading them.
+
+### PROCEDUREP, PROCEDURE?, PRIMITIVEP, PRIMITIVE?, DEFINEDP, DEFINED?
+`PROCEDUREP "name` · `PRIMITIVEP "name` · `DEFINEDP "name`
+TRUE for any procedure, a built-in one, or one you defined.
+
+```logo
+print primitivep "fd
+print definedp "fd
+```
+```text
+true
+false
+```
+
+### NAMELIST, PLLIST
+`NAMELIST names` · `PLLIST names`
+Contents lists of those variables, or property lists. (Library.)
+
+## Erasing
+
+### ERASE, ER
+`ERASE "name` · `ERASE contents`
+Forgets procedures. A built-in one you redefined comes back.
+
+```logo
+erase "sq
+show procedures
+```
+```text
+[]
+```
+
+### ERN, ERPL
+`ERN "name` · `ERPL "name`
+Forget a variable, or a property list.
+
+### ERALL, ERPS, ERNS, ERPLS
+`ERALL` · `ERPS` · `ERNS` · `ERPLS`
+Forget everything, or every procedure, variable or property list.
+
+## Burying
+
+Buried things are left out of POALL, SAVE and ERALL.
+
+### BURY, UNBURY
+`BURY "name` · `BURY contents` · `UNBURY ...`
+Bury procedures, or unbury them.
+
+### BURIEDP, BURIED?
+`BURIEDP "name`
+TRUE if the procedure is buried.
+
+### BURIED
+`BURIED`
+A contents list of everything buried.
+
+### BURYALL, UNBURYALL, BURYNAME, UNBURYNAME
+`BURYALL` · `BURYNAME "name`
+Bury or unbury everything, or some variables. (Library.)
+
+## The editor
+
+### EDIT, ED
+`EDIT "name` · `EDIT [names]` · `(EDIT)`
+Opens procedures in the full-screen editor. F2 saves, Esc or F10
+leaves without saving. `(EDIT)` opens the same again.
+
+```logo norun
+edit "sq
+```
+
+### EDPS
+`EDPS`
+Edits every procedure at once.
+
+### EDITALL, EDALL
+`EDITALL`
+Edits procedures, variables and property lists together.
+
+### EDN, EDNS, EDPL, EDPLS
+`EDN "name` · `EDNS` · `EDPL "name` · `EDPLS`
+Edit some or all of the variables, or property lists.
+
+### EDITFILE
+`EDITFILE "name`
+Edits a text file itself, such as STARTUP.LG. F2 writes it back,
+then loads it.
+
+### EDITOR
+Arrows, Home, End, PgUp and PgDn move; Tab indents by 2.
+
+- F1: help on the word at the cursor.
+- F2: save and leave.
+- F3, F4, F5: cut, copy and paste lines.
+- F6: find.
+- F7: tidy the layout.
+- F8: put a file in.
+- F9: save the text as a file.
+- F10 or Esc: leave without saving.
+
+### EDIT.F1, EDIT.F7, EDIT.F8, EDIT.F9
+`EDIT.F7 lines line`
+Library procedures that do F1, F7, F8 and F9. Each takes the text
+as a list of lines and the cursor's line, and outputs the new text.
+Write your own to change what the key does.
+
+## Help
+
+### HELP
+`HELP` · `HELP "name` · `HELP n`
+Shows how to use a command. HELP alone lists the groups; HELP with a
+number lists one group.
+
+```logo norun
+help "foreach
+help 7
+```

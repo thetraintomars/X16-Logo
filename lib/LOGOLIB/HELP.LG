@@ -1,0 +1,58 @@
+; HELP "name: what a command does, how to type it, and an example; HELP alone lists the groups, HELP 3 a group's commands.
+; Reads LOGOLIB/HELP.TXT at the place LOGOLIB/HELP.IDX gives, with
+; SETREADPOS (both made from docs/reference by tools/make_help.py). The
+; first line of HELP.IDX says where the names starting with each letter
+; begin, so a lookup reads only those. Long entries page, as after
+; MORE. A procedure of your own, with no entry, shows its title line.
+; UCBLogo's HELP reads a folder of files instead; this is ours.
+to help [:help.name 0] 1
+  local [help.at help.reader]
+  if listp :help.name [make "help.name first :help.name]
+  if not filep "LOGOLIB/HELP.IDX [
+    print [The help files, LOGOLIB/HELP.TXT and HELP.IDX, aren't here.]
+    stop
+  ]
+  make "help.at help.find lowercase :help.name
+  if emptyp :help.at [
+    ifelse procedurep :help.name [
+      (print :help.name "|is your own procedure:|)
+      pot :help.name
+    ] [
+      (print "|No help for| :help.name)
+    ]
+    stop
+  ]
+  more
+  make "help.reader reader
+  openread "LOGOLIB/HELP.TXT
+  setread "LOGOLIB/HELP.TXT
+  setreadpos first :help.at
+  repeat last :help.at [print readrawline]
+  setread :help.reader
+  close "LOGOLIB/HELP.TXT
+end
+
+; [offset lines] of name's entry in HELP.TXT, or [] if it has none
+to help.find :help.key
+  local [help.offs help.b help.end help.out help.reader]
+  make "help.out []
+  make "help.reader reader
+  openread "LOGOLIB/HELP.IDX
+  setread "LOGOLIB/HELP.IDX
+  make "help.offs first readlist
+  make "help.b ascii first :help.key
+  make "help.b ifelse and :help.b > 96 :help.b < 123 [:help.b - 96] [27]
+  make "help.end item :help.b + 1 :help.offs
+  setreadpos item :help.b :help.offs
+  while [readpos < :help.end] [
+    ifelse equalp readrawline :help.key [
+      make "help.out readlist
+      make "help.end 0
+    ] [
+      ignore readrawline
+    ]
+  ]
+  setread :help.reader
+  close "LOGOLIB/HELP.IDX
+  output :help.out
+end

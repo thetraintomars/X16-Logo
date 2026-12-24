@@ -402,6 +402,7 @@ static void down_lines(uint8_t n)
 }
 
 static uint16_t req_line;   /* the cursor's line (from 1) when F1/F7/F8 left */
+static uint16_t req_col;    /* and its column (from 0), for F1 */
 /* F1/F7/F8/F9 left the editor screen up while Logo works: the X16
    console (con_putc, con_poll) brings the console back if Logo prints
    or reads a key. Only then: the editor reads its keys there too. */
@@ -442,6 +443,7 @@ static uint8_t ed_run(const char *msg)
         if (k == K_F1 || k == K_F7 || k == K_F8 || k == K_F9) {   /* Logo's turn */
             result = k == K_F1 ? 1 : k == K_F7 ? 7 : k == K_F8 ? 8 : 9;
             req_line = 1;
+            req_col = (uint16_t)(ed_gs - line_start(ed_gs));
             for (uint16_t p = 0; p < ed_gs; ++p)
                 req_line += ch(p) == '\n';
             /* the editor stays up while Logo works, saying so; the
@@ -556,8 +558,8 @@ static uint8_t ed_run(const char *msg)
     return result;
 }
 
-/* the cursor's line when F1, F7 or F8 left the editor */
-static uint16_t ed_cur_line(void) { return req_line; }
+/* the cursor's line (col: its column) when F1, F7 or F8 left the editor */
+static uint16_t ed_cur_line(bool col) { return col ? req_col : req_line; }
 
 /* .EDLINES: one more line at the cursor (the end, while filling) */
 static void ed_put_line(const char *s, uint8_t n)
@@ -654,7 +656,7 @@ BANKED_ENTRY int ed_op(uint8_t op, char *p, uint16_t n)
     case ED_OP_READLINE: return ed_readline(p, n);
     case ED_OP_LOAD: ed_load((int8_t)n); break;
     case ED_OP_SAVE: return ed_save((int8_t)n);
-    case ED_OP_CURLINE: return (int)ed_cur_line();
+    case ED_OP_CURLINE: return (int)ed_cur_line(n);
     case ED_OP_PUTLINE: ed_put_line(p, (uint8_t)n); break;
     case ED_OP_GOTO: ed_goto_line(n); break;
     }

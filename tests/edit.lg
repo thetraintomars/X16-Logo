@@ -58,7 +58,7 @@ edit "sq
 junk
 po "sq
 edit "sq
-… ; noted‰
+ ; noted‰
 po "sq
 edit "sq
  ; at end  ‰
@@ -78,7 +78,7 @@ edit "fnd
 ‹zzz4‰
 po "fnd
 edit "fnd
-…5‰
+… 5‰
 po "fnd
 to edit.f7 :lines :line
 output fput (word "|; line | :line) :lines

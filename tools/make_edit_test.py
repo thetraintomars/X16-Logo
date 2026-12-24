@@ -63,12 +63,12 @@ t.append('edall\n' + keys(PGUP, F2))
 long = 'print [' + ' '.join('w%d' % i for i in range(30)) + ']'
 t.append('edit "longone\n' + keys(DOWN, long, RET, TAB, 'print 1', RET, F2))
 t.append('longone\npo "longone\n')
-# Esc and F10 quit without saving, like STOP; F1 F6 F7 F8 and the other
-# function keys only show a message, and editing goes on
+# Esc and F10 quit without saving, like STOP; keys with no use do
+# nothing, and editing goes on
 t.append('edit "sq\n' + keys('junk', RET, ESC))
 t.append('edit "sq\n' + keys('junk', RET, F10))
 t.append('po "sq\n')
-t.append('edit "sq\n' + keys(F1, '\x16', DOWN, END, ' ; noted', F2))   # F9: no use
+t.append('edit "sq\n' + keys('\x16', DOWN, END, ' ; noted', F2))
 t.append('po "sq\n')
 # Ctrl+A and Ctrl+E: start and end of the line, as Home and End
 t.append('edit "sq\n' + keys(DOWN, CTRL_E, ' ; at end', CTRL_A, '  ', F2))
@@ -84,9 +84,10 @@ t.append('po "fnd\n')
 t.append('edit "fnd\n' + keys(F6, 'zzz', RET, ESC, DOWN, END, '4', F2))
 t.append('po "fnd\n')
 # F1, F7, F8 hand the text to EDIT.F1/F7/F8 and come back on the same
-# line: no such procedure says so; one that works changes the text; one
-# with a mistake shows it and keeps the text
-t.append('edit "fnd\n' + keys(DOWN, DOWN, F1, END, '5', F2))   # F1: no EDIT.F1 yet
+# line: the library's EDIT.F1 shows HELP on the word at the cursor
+# (print) and a key goes back to the text; one that works changes the
+# text; one with a mistake shows it and keeps the text
+t.append('edit "fnd\n' + keys(DOWN, DOWN, F1, ' ', END, '5', F2))
 t.append('po "fnd\n')
 t.append('to edit.f7 :lines :line\noutput fput (word "|; line | :line) :lines\nend\n')
 t.append('edit "fnd\n' + keys(DOWN, DOWN, F7, END, '6', F2))

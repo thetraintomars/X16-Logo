@@ -1,0 +1,338 @@
+# 1. Numbers
+
+Arithmetic, maths, random numbers and bits. Numbers are whole numbers
+or decimals; `3 + 4` and `sum 3 4` are the same.
+
+## Arithmetic
+
+### +, SUM
+`a + b` · `SUM a b` · `(SUM a b c ...)`
+Adds numbers.
+
+```logo
+print 3 + 4
+print (sum 1 2 3 4)
+```
+```text
+7
+10
+```
+
+### -, DIFFERENCE
+`a - b` · `DIFFERENCE a b`
+Takes b away from a. A minus sign straight before a number or `:name`
+makes it negative: `5 -2` is two numbers, `5 - 2` is 3.
+
+```logo
+print 10 - 4
+print difference 10 4
+```
+```text
+6
+6
+```
+
+### MINUS
+`MINUS n`
+Outputs n with its sign changed.
+
+```logo
+print minus 5
+print minus -3
+```
+```text
+-5
+3
+```
+
+### *, PRODUCT
+`a * b` · `PRODUCT a b` · `(PRODUCT a b c ...)`
+Multiplies numbers.
+
+```logo
+print 6 * 7
+print (product 2 3 4)
+```
+```text
+42
+24
+```
+
+### /, QUOTIENT
+`a / b` · `QUOTIENT a b` · `(QUOTIENT n)`
+Divides a by b. The answer can be a decimal. `(QUOTIENT n)` is 1 / n.
+
+```logo
+print 7 / 2
+print quotient 12 4
+```
+```text
+3.5
+3
+```
+
+### REMAINDER
+`REMAINDER a b`
+What is left over when a is divided by b, with the sign of a.
+
+```logo
+print remainder 17 5
+print remainder -17 5
+```
+```text
+2
+-2
+```
+
+### MODULO
+`MODULO a b`
+Like REMAINDER, but with the sign of b: handy for counting round in
+a circle.
+
+```logo
+print modulo -17 5
+print modulo 17 5
+```
+```text
+3
+2
+```
+
+### INT
+`INT n`
+The whole-number part of n, dropping what is after the point.
+
+```logo
+print int 3.9
+print int -3.9
+```
+```text
+3
+-3
+```
+
+### ROUND
+`ROUND n`
+n rounded to the nearest whole number.
+
+```logo
+print round 3.5
+print round 2.4
+```
+```text
+4
+2
+```
+
+### ABS
+`ABS n`
+n without its sign.
+
+```logo
+print abs -7
+```
+```text
+7
+```
+
+### SQRT
+`SQRT n`
+The square root of n.
+
+```logo
+print sqrt 16
+print sqrt 2
+```
+```text
+4
+1.41421
+```
+
+### POWER
+`POWER a b`
+a to the power b.
+
+```logo
+print power 2 10
+```
+```text
+1024
+```
+
+## Random numbers
+
+### RANDOM
+`RANDOM n` · `(RANDOM start end)`
+A random whole number from 0 to n - 1, or from start to end.
+
+```logo
+print random 6
+print (random 1 6)
+```
+
+### RERANDOM
+`RERANDOM` · `(RERANDOM seed)`
+Starts the random numbers again. With a seed, the same seed always
+gives the same numbers, which helps when testing.
+
+```logo
+(rerandom 42)
+make "a random 1000
+(rerandom 42)
+print :a = random 1000
+```
+```text
+true
+```
+
+## Maths
+
+### SIN, COS
+`SIN degrees` · `COS degrees`
+Sine and cosine of an angle in degrees.
+
+```logo
+print sin 30
+print cos 60
+```
+```text
+0.5
+0.5
+```
+
+### ARCTAN
+`ARCTAN n` · `(ARCTAN x y)`
+The angle, in degrees, whose tangent is n. With two inputs, the angle
+of the point (x, y) from the x axis.
+
+```logo
+print arctan 1
+print (arctan -1 0)
+```
+```text
+45
+180
+```
+
+### RADSIN, RADCOS, RADARCTAN
+`RADSIN radians` · `RADCOS radians` · `RADARCTAN n` · `(RADARCTAN x y)`
+SIN, COS and ARCTAN in radians instead of degrees.
+
+```logo
+print radcos 0
+```
+```text
+1
+```
+
+### EXP, LN, LOG10
+`EXP n` · `LN n` · `LOG10 n`
+e to the power n, the natural log, and the log to base 10.
+
+```logo
+print log10 1000
+print ln exp 2
+```
+```text
+3
+2
+```
+
+### FORM
+`FORM number width places`
+The number as a word at least width characters wide, with that many
+places after the point: for lining numbers up in columns.
+
+```logo
+print form 3.14159 8 2
+print form 7 3 0
+```
+```text
+    3.14
+  7
+```
+
+## Bits
+
+### BITAND, BITOR, BITXOR
+`BITAND a b` · `(BITAND a b c ...)`
+Combine the bits of whole numbers: BITAND keeps the bits on in both,
+BITOR those on in either, BITXOR those on in just one. BITOR and
+BITXOR take inputs the same way.
+
+```logo
+print bitand 12 10
+print bitor 12 10
+print bitxor 12 10
+```
+```text
+8
+14
+6
+```
+
+### BITNOT
+`BITNOT n`
+Every bit of n turned over.
+
+```logo
+print bitnot 0
+```
+```text
+-1
+```
+
+### ASHIFT, LSHIFT
+`ASHIFT n places` · `LSHIFT n places`
+Shift the bits of n left by that many places, or right if places is
+negative. ASHIFT keeps the sign when it shifts right; LSHIFT brings in
+zeros.
+
+```logo
+print ashift 1 4
+print ashift -16 -2
+print lshift 16 -2
+```
+```text
+16
+-4
+4
+```
+
+## Library maths
+
+### ARCSIN, ARCCOS
+`ARCSIN n` · `ARCCOS n`
+The angle, in degrees, whose sine or cosine is n (-1 to 1).
+(Library.)
+
+```logo
+print arcsin 0.5
+print arccos 0.5
+```
+```text
+30
+60
+```
+
+### ISEQ
+`ISEQ from to`
+A list of the whole numbers from one to the other. (Library.)
+
+```logo
+show iseq 3 6
+```
+```text
+[3 4 5 6]
+```
+
+### RSEQ
+`RSEQ from to count`
+A list of that many numbers, evenly spaced. (Library.)
+
+```logo
+show rseq 0 1 5
+```
+```text
+[0 0.25 0.5 0.75 1]
+```

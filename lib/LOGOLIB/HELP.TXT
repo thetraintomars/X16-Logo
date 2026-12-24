@@ -1,0 +1,2498 @@
++, SUM
+a + b
+SUM a b
+(SUM a b c ...)
+Adds numbers.
+
+  print 3 + 4
+  print (sum 1 2 3 4)
+  ; 7
+  ; 10
+
+-, DIFFERENCE
+a - b
+DIFFERENCE a b
+Takes b away from a. A minus sign straight before a number or :name makes it negative: 5 -2 is two numbers, 5 - 2 is 3.
+
+  print 10 - 4
+  print difference 10 4
+  ; 6
+  ; 6
+
+MINUS
+MINUS n
+Outputs n with its sign changed.
+
+  print minus 5
+  print minus -3
+  ; -5
+  ; 3
+
+*, PRODUCT
+a * b
+PRODUCT a b
+(PRODUCT a b c ...)
+Multiplies numbers.
+
+  print 6 * 7
+  print (product 2 3 4)
+  ; 42
+  ; 24
+
+/, QUOTIENT
+a / b
+QUOTIENT a b
+(QUOTIENT n)
+Divides a by b. The answer can be a decimal. (QUOTIENT n) is 1 / n.
+
+  print 7 / 2
+  print quotient 12 4
+  ; 3.5
+  ; 3
+
+REMAINDER
+REMAINDER a b
+What is left over when a is divided by b, with the sign of a.
+
+  print remainder 17 5
+  print remainder -17 5
+  ; 2
+  ; -2
+
+MODULO
+MODULO a b
+Like REMAINDER, but with the sign of b: handy for counting round in a circle.
+
+  print modulo -17 5
+  print modulo 17 5
+  ; 3
+  ; 2
+
+INT
+INT n
+The whole-number part of n, dropping what is after the point.
+
+  print int 3.9
+  print int -3.9
+  ; 3
+  ; -3
+
+ROUND
+ROUND n
+n rounded to the nearest whole number.
+
+  print round 3.5
+  print round 2.4
+  ; 4
+  ; 2
+
+ABS
+ABS n
+n without its sign.
+
+  print abs -7
+  ; 7
+
+SQRT
+SQRT n
+The square root of n.
+
+  print sqrt 16
+  print sqrt 2
+  ; 4
+  ; 1.41421
+
+POWER
+POWER a b
+a to the power b.
+
+  print power 2 10
+  ; 1024
+
+RANDOM
+RANDOM n
+(RANDOM start end)
+A random whole number from 0 to n - 1, or from start to end.
+
+  print random 6
+  print (random 1 6)
+
+RERANDOM
+RERANDOM
+(RERANDOM seed)
+Starts the random numbers again. With a seed, the same seed always gives the same numbers, which helps when testing.
+
+  (rerandom 42)
+  make "a random 1000
+  (rerandom 42)
+  print :a = random 1000
+  ; true
+
+SIN, COS
+SIN degrees
+COS degrees
+Sine and cosine of an angle in degrees.
+
+  print sin 30
+  print cos 60
+  ; 0.5
+  ; 0.5
+
+ARCTAN
+ARCTAN n
+(ARCTAN x y)
+The angle, in degrees, whose tangent is n. With two inputs, the angle of the point (x, y) from the x axis.
+
+  print arctan 1
+  print (arctan -1 0)
+  ; 45
+  ; 180
+
+RADSIN, RADCOS, RADARCTAN
+RADSIN radians
+RADCOS radians
+RADARCTAN n
+(RADARCTAN x y)
+SIN, COS and ARCTAN in radians instead of degrees.
+
+  print radcos 0
+  ; 1
+
+EXP, LN, LOG10
+EXP n
+LN n
+LOG10 n
+e to the power n, the natural log, and the log to base 10.
+
+  print log10 1000
+  print ln exp 2
+  ; 3
+  ; 2
+
+FORM
+FORM number width places
+The number as a word at least width characters wide, with that many places after the point: for lining numbers up in columns.
+
+  print form 3.14159 8 2
+  print form 7 3 0
+  ;     3.14
+  ;   7
+
+BITAND, BITOR, BITXOR
+BITAND a b
+(BITAND a b c ...)
+Combine the bits of whole numbers: BITAND keeps the bits on in both, BITOR those on in either, BITXOR those on in just one. BITOR and BITXOR take inputs the same way.
+
+  print bitand 12 10
+  print bitor 12 10
+  print bitxor 12 10
+  ; 8
+  ; 14
+  ; 6
+
+BITNOT
+BITNOT n
+Every bit of n turned over.
+
+  print bitnot 0
+  ; -1
+
+ASHIFT, LSHIFT
+ASHIFT n places
+LSHIFT n places
+Shift the bits of n left by that many places, or right if places is negative. ASHIFT keeps the sign when it shifts right; LSHIFT brings in zeros.
+
+  print ashift 1 4
+  print ashift -16 -2
+  print lshift 16 -2
+  ; 16
+  ; -4
+  ; 4
+
+ARCSIN, ARCCOS
+ARCSIN n
+ARCCOS n
+The angle, in degrees, whose sine or cosine is n (-1 to 1). (Library.)
+
+  print arcsin 0.5
+  print arccos 0.5
+  ; 30
+  ; 60
+
+ISEQ
+ISEQ from to
+A list of the whole numbers from one to the other. (Library.)
+
+  show iseq 3 6
+  ; [3 4 5 6]
+
+RSEQ
+RSEQ from to count
+A list of that many numbers, evenly spaced. (Library.)
+
+  show rseq 0 1 5
+  ; [0 0.25 0.5 0.75 1]
+
+=, EQUALP, EQUAL?
+a = b
+EQUALP a b
+TRUE if a and b are the same: numbers by value, words by their letters, lists member by member.
+
+  print 3 = 3.0
+  print "Cat = "cat
+  print [1 [2]] = [1 [2]]
+  ; true
+  ; true
+  ; true
+
+<>, NOTEQUALP, NOTEQUAL?
+a <> b
+NOTEQUALP a b
+TRUE if a and b are not the same.
+
+  print 3 <> 4
+  ; true
+
+<, LESSP, LESS?
+a < b
+LESSP a b
+TRUE if the number a is less than b.
+
+  print 2 < 5
+  ; true
+
+>, GREATERP, GREATER?
+a > b
+GREATERP a b
+TRUE if the number a is more than b.
+
+  print 2 > 5
+  ; false
+
+<=, LESSEQUALP, LESSEQUAL?
+a <= b
+LESSEQUALP a b
+TRUE if a is less than or equal to b.
+
+  print 5 <= 5
+  ; true
+
+>=, GREATEREQUALP, GREATEREQUAL?
+a >= b
+GREATEREQUALP a b
+TRUE if a is more than or equal to b.
+
+  print 4 >= 5
+  ; false
+
+BEFOREP, BEFORE?
+BEFOREP word1 word2
+TRUE if word1 comes before word2 in alphabetical order.
+
+  print beforep "apple "banana
+  ; true
+
+NUMBERP, NUMBER?
+NUMBERP thing
+TRUE if the thing is a number.
+
+  print numberp 42
+  print numberp "forty
+  ; true
+  ; false
+
+WORDP, WORD?
+WORDP thing
+TRUE if the thing is a word. Numbers are words too.
+
+  print wordp "hello
+  print wordp [hello]
+  ; true
+  ; false
+
+LISTP, LIST?
+LISTP thing
+TRUE if the thing is a list.
+
+  print listp [a b]
+  ; true
+
+EMPTYP, EMPTY?
+EMPTYP thing
+TRUE for the empty word " or the empty list [].
+
+  print emptyp []
+  print emptyp bf [a]
+  ; true
+  ; true
+
+AND
+AND tf1 tf2
+(AND tf1 tf2 tf3 ...)
+TRUE if every input is TRUE. An input can be a list of instructions, run only when it is needed.
+
+  make "x 0
+  print and [:x > 0] [10 / :x > 2]
+  ; false
+
+OR
+OR tf1 tf2
+(OR tf1 tf2 tf3 ...)
+TRUE if any input is TRUE.
+
+  print or 1 > 2 3 > 2
+  ; true
+
+NOT
+NOT tf
+TRUE for FALSE, and FALSE for TRUE.
+
+  print not emptyp [a]
+  ; true
+
+FIRST
+FIRST thing
+The first member of a list, or the first letter of a word.
+
+  print first [red green blue]
+  print first "hello
+  ; red
+  ; h
+
+BUTFIRST, BF
+BUTFIRST thing
+Everything but the first member or letter.
+
+  show bf [red green blue]
+  print bf "hello
+  ; [green blue]
+  ; ello
+
+LAST
+LAST thing
+The last member or letter.
+
+  print last [red green blue]
+  ; blue
+
+BUTLAST, BL
+BUTLAST thing
+Everything but the last member or letter.
+
+  show bl [red green blue]
+  ; [red green]
+
+ITEM
+ITEM n thing
+Member or letter number n, counting from 1. Works on arrays too.
+
+  print item 2 [red green blue]
+  print item 3 "hello
+  ; green
+  ; l
+
+COUNT
+COUNT thing
+How many members or letters.
+
+  print count [red green blue]
+  print count "hello
+  ; 3
+  ; 5
+
+FIRSTS
+FIRSTS list
+The first member of each list in a list.
+
+  show firsts [[a b] [c d] [e f]]
+  ; [a c e]
+
+BUTFIRSTS, BFS
+BUTFIRSTS list
+Each list in a list without its first member.
+
+  show bfs [[a b] [c d]]
+  ; [[b] [d]]
+
+FPUT
+FPUT thing list
+The list with the thing put in front.
+
+  show fput "a [b c]
+  ; [a b c]
+
+LPUT
+LPUT thing list
+The list with the thing put on the end.
+
+  show lput "d [b c]
+  ; [b c d]
+
+LIST
+LIST a b
+(LIST a b c ...)
+A list of its inputs, each one a member.
+
+  show list [a b] "c
+  show (list 1 2 3)
+  ; [[a b] c]
+  ; [1 2 3]
+
+SENTENCE, SE
+SENTENCE a b
+(SENTENCE a b c ...)
+A list of its inputs, with lists opened up one level.
+
+  show se [a b] "c
+  show (se [a] [b c] "d)
+  ; [a b c]
+  ; [a b c d]
+
+WORD
+WORD a b
+(WORD a b c ...)
+The words joined into one.
+
+  print word "snow "ball
+  print (word "x 1 "y)
+  ; snowball
+  ; x1y
+
+REVERSE
+REVERSE thing
+The list or word back to front.
+
+  show reverse [1 2 3]
+  print reverse "stop
+  ; [3 2 1]
+  ; pots
+
+MEMBERP, MEMBER?
+MEMBERP thing data
+TRUE if the thing is a member of the list, or a letter of the word.
+
+  print memberp "c [a b c]
+  print memberp "z "hello
+  ; true
+  ; false
+
+MEMBER
+MEMBER thing data
+The list from where the thing is found, or the empty list.
+
+  show member "c [a b c d]
+  ; [c d]
+
+SUBSTRINGP, SUBSTRING?
+SUBSTRINGP word1 word2
+TRUE if word1 is found inside word2.
+
+  print substringp "now "snowman
+  ; true
+
+SORT
+SORT list
+(SORT list [test])
+The list in order: numbers, then words, then lists. The test says whether its first input goes first.
+
+  show sort [pear 3 apple 1]
+  show (sort [1 5 3] [[a b] :a > :b])
+  ; [1 3 apple pear]
+  ; [5 3 1]
+
+ASCII
+ASCII char
+The character's code.
+
+  print ascii "A
+  ; 65
+
+RAWASCII
+RAWASCII char
+The same as ASCII here, kept so UCBLogo programs run.
+
+  print rawascii "a
+  ; 97
+
+CHAR
+CHAR code
+The character with that code.
+
+  print char 65
+  ; A
+
+UPPERCASE, LOWERCASE
+UPPERCASE word
+LOWERCASE word
+The word in capitals, or in small letters.
+
+  print uppercase "hello
+  print lowercase "HELLO
+  ; HELLO
+  ; hello
+
+VBARREDP, VBARRED?, BACKSLASHEDP, BACKSLASHED?
+VBARREDP char
+Kept so UCBLogo programs run. This Logo doesn't remember which characters were barred, so it always outputs FALSE.
+
+  print vbarredp "a
+  ; false
+
+GENSYM
+GENSYM
+A new word each time: G1, G2 and so on.
+
+  print gensym
+
+QUOTED
+QUOTED thing
+A word with " in front; a list as it is.
+
+  print quoted "abc
+  ; "abc
+
+PARSE
+PARSE word
+The list READLIST would give for that text.
+
+  show parse "|fd 10 [rt 90]|
+  ; [fd 10 [rt 90]]
+
+RUNPARSE
+RUNPARSE thing
+The list split at operators, as Logo does before running it.
+
+  show runparse "|print 3+4|
+  ; [print 3 + 4]
+
+PICK
+PICK data
+A member chosen at random.
+
+  print pick [red green blue]
+
+REMOVE
+REMOVE thing data
+The data without that thing.
+
+  show remove "a [a b a c]
+  ; [b c]
+
+REMDUP
+REMDUP data
+The data with repeats taken out, keeping the last of each.
+
+  show remdup [a b a c]
+  ; [b a c]
+
+COMBINE
+COMBINE thing1 thing2
+WORD if thing2 is a word, FPUT if it is a list.
+
+  show combine "a [b c]
+  show combine "a "b
+  ; [a b c]
+  ; ab
+
+CSEQ
+CSEQ from to
+A list of the letters from one to the other.
+
+  show cseq "a "e
+  ; [a b c d e]
+
+PUSH, POP
+PUSH "stack thing
+POP "stack
+Use a variable as a stack: PUSH puts a thing on top, POP takes the top one off and outputs it. Give the variable's name, with ".
+
+  make "s []
+  push "s 1
+  push "s 2
+  print pop "s
+  show :s
+  ; 2
+  ; [1]
+
+QUEUE, DEQUEUE
+QUEUE "queue thing
+DEQUEUE "queue
+Use a variable as a queue: QUEUE adds a thing at the end, DEQUEUE takes the first one off and outputs it.
+
+  make "q []
+  queue "q 1
+  queue "q 2
+  print dequeue "q
+  show :q
+  ; 1
+  ; [2]
+
+{}
+{a b c}
+{a b c}@0
+Typed in braces, an array. @0 makes it count from 0 instead of 1.
+
+  make "a {10 20 30}
+  print item 2 :a
+  ; 20
+
+ARRAY
+ARRAY size
+(ARRAY size origin)
+A new array of that many empty members, counting from 1, or from the origin.
+
+  make "a array 3
+  setitem 1 :a "x
+  show :a
+  ; {x [] []}
+
+SETITEM
+SETITEM n array value
+Changes member n of the array. Every name sharing the array sees the change.
+
+  make "a {1 2 3}
+  setitem 2 :a 99
+  show :a
+  ; {1 99 3}
+
+.SETITEM
+.SETITEM n array value
+SETITEM without the check that stops an array being put inside itself. For experts.
+
+MDARRAY
+MDARRAY [sizes]
+(MDARRAY [sizes] origin)
+An array of arrays: mdarray [2 3] is 2 rows of 3.
+
+  make "m mdarray [2 3]
+  mdsetitem [2 3] :m 7
+  show :m
+  ; {{[] [] []} {[] [] 7}}
+
+MDITEM
+MDITEM [indexes] array
+A member of an array of arrays.
+
+  make "m {{1 2} {3 4}}
+  print mditem [2 1] :m
+  ; 3
+
+MDSETITEM
+MDSETITEM [indexes] array value
+Changes a member of an array of arrays. See MDARRAY.
+
+LISTTOARRAY
+LISTTOARRAY list
+(LISTTOARRAY list origin)
+An array with the list's members.
+
+  show listtoarray [a b c]
+  ; {a b c}
+
+ARRAYTOLIST
+ARRAYTOLIST array
+A list with the array's members. Copying both ways gives a separate array: listtoarray arraytolist :a.
+
+  show arraytolist {x y}
+  ; [x y]
+
+ARRAYP, ARRAY?
+ARRAYP thing
+TRUE if the thing is an array.
+
+  print arrayp {1 2}
+  print arrayp [1 2]
+  ; true
+  ; false
+
+.SETFIRST, .SETBF
+.SETFIRST list value
+.SETBF list rest
+Change a list itself instead of making a new one. Every name sharing the list sees it, and a list typed inside a procedure changes the procedure. For experts.
+
+.EQ
+.EQ a b
+TRUE if a and b are the very same list or array, not just equal.
+
+  make "a {1}
+  make "b :a
+  print .eq :a :b
+  print .eq :a {1}
+  ; true
+  ; false
+
+PPROP
+PPROP name property value
+Gives the word a property with that value.
+
+  pprop "dog "legs 4
+  print gprop "dog "legs
+  ; 4
+
+GPROP
+GPROP name property
+The property's value, or the empty list if it has none.
+
+  show gprop "cat "wings
+  ; []
+
+REMPROP
+REMPROP name property
+Takes the property away.
+
+  pprop "dog "legs 4
+  remprop "dog "legs
+  show gprop "dog "legs
+  ; []
+
+PLIST
+PLIST name
+All the word's properties and values, as a list.
+
+  pprop "dog "legs 4
+  pprop "dog "sound "woof
+  show plist "dog
+  ; [sound woof legs 4]
+
+PLISTP, PLIST?
+PLISTP name
+TRUE if the word has any properties.
+
+  pprop "dog "legs 4
+  print plistp "dog
+  ; true
+
+PLISTS
+PLISTS
+A contents list of every property list, for PO or SAVEL: [[] [] [names]].
+
+  pprop "dog "legs 4
+  show plists
+  ; [[] [] [dog]]
+
+MAKE
+MAKE "name value
+Gives the variable that value. Inside a procedure it changes the nearest variable of that name: the procedure's own, its caller's, or else a global one.
+
+  make "size 50
+  print :size
+  ; 50
+
+:
+:name
+The value of the variable. :size is short for thing "size.
+
+THING
+THING "name
+The value of the variable whose name is given, which can be worked out while the program runs.
+
+  make "n "size
+  make "size 50
+  print thing :n
+  ; 50
+
+NAME
+NAME value "name
+MAKE with its inputs the other way round.
+
+  name 7 "days
+  print :days
+  ; 7
+
+LOCAL
+LOCAL "name
+LOCAL [names]
+(LOCAL "a "b ...)
+Makes variables that belong to this procedure only, and go when it ends. Procedures it calls can see them.
+
+  to count.up
+  local "i
+  make "i 3
+  print :i
+  end
+
+  count.up
+  ; 3
+
+LOCALMAKE
+LOCALMAKE "name value
+LOCAL and MAKE in one.
+
+  to area :w :h
+  localmake "a :w * :h
+  output :a
+  end
+
+  print area 3 4
+  ; 12
+
+NAMEP, NAME?
+NAMEP "name
+TRUE if the variable has a value.
+
+  make "x 1
+  print namep "x
+  print namep "nothing.here
+  ; true
+  ; false
+
+IGNORE
+IGNORE value
+Does nothing with its input: for an output you don't need.
+
+  ignore 3 + 4
+
+TO
+TO name :input1 :input2 ... ... END
+Starts a new procedure; END finishes it. Inputs can have a default, [:size 10], and the last can collect the rest, [:more]. A number after the inputs says how many a plain call takes; with brackets round the call, it can take more.
+
+  to square [:size 40]
+  repeat 4 [fd :size rt 90]
+  end
+
+  square
+  (square 80)
+
+END
+END
+Finishes a procedure begun with TO.
+
+OUTPUT, OP
+OUTPUT value
+Stops the procedure and hands the value back to whatever called it.
+
+  to double :n
+  output :n * 2
+  end
+
+  print double 21
+  ; 42
+
+STOP
+STOP
+Stops the procedure here, outputting nothing.
+
+  to countdown :n
+  if :n = 0 [stop]
+  print :n
+  countdown :n - 1
+  end
+
+  countdown 3
+  ; 3
+  ; 2
+  ; 1
+
+DEFINE
+DEFINE "name [[inputs] [line] [line] ...]
+Makes a procedure from a list, as a program can.
+
+  define "hi [[w] [print se "hi :w]]
+  hi "Sam
+  ; hi Sam
+
+TEXT
+TEXT "name
+A procedure as the list DEFINE takes.
+
+  to hi :who
+  print :who
+  end
+
+  show text "hi
+  ; [[who] [print :who]]
+
+FULLTEXT
+FULLTEXT "name
+A procedure exactly as typed: a word for each line, comments and spaces kept.
+
+COPYDEF
+COPYDEF "newname "oldname
+Makes newname a copy of a procedure.
+
+  copydef "say "print
+  say "hi
+  ; hi
+
+ARITY
+ARITY "name
+How many inputs a procedure takes: [least usual most], with -1 for no limit.
+
+  show arity "sum
+  show arity "fd
+  ; [0 2 -1]
+  ; [1 1 1]
+
+.MACRO, .DEFMACRO
+.MACRO name :inputs ...
+.DEFMACRO "name [text]
+TO and DEFINE for a macro: a procedure whose output, a list of instructions, runs in its caller's place. For experts.
+
+MACROP, MACRO?
+MACROP "name
+TRUE if the name is a macro.
+
+MACROEXPAND
+MACROEXPAND [call]
+The instructions a macro call would run, without running them.
+
+PREPARSE
+PREPARSE "name
+PREPARSE [names]
+Gets procedures ready now instead of on their first call, so a game doesn't pause when it first uses one.
+
+  to blip
+  fd 1
+  end
+
+  preparse procedures
+
+GLOBAL
+GLOBAL "name
+Does nothing here. It is kept so UCBLogo programs run. (Library.)
+
+`
+`[list]
+The list with ,[instructions] replaced by what they output, and ,@[instructions] by its members. (Library.)
+
+  make "x 3
+  show `[a ,[:x * 2] ,@[list 1 2]]
+  ; [a 6 1 2]
+
+IF
+IF tf [instructions]
+(IF tf [then] [else])
+Runs the instructions if the condition is TRUE. With brackets round the whole, a second list runs when it is FALSE.
+
+  make "x 5
+  if :x > 3 [print "big]
+  (if :x > 9 [print "huge] [print "not])
+  ; big
+  ; not
+
+IFELSE
+IFELSE tf [then] [else]
+Runs the first list if TRUE, the second if FALSE. Can output a value.
+
+  make "x 2
+  ifelse :x > 3 [pr "big] [pr "small]
+  print ifelse :x = 2 ["two] ["other]
+  ; small
+  ; two
+
+CASE
+CASE value [[[choices] instructions] ... [else instructions]]
+Runs the clause whose list has the value. A choice can output.
+
+  make "x 2
+  print case :x [
+    [[1 2] "small]
+    [else "big]
+  ]
+  ; small
+
+COND
+COND [[[test] instructions] ... [else instructions]]
+Runs the first clause whose test is TRUE.
+
+  make "x -3
+  print cond [
+    [[:x < 0] "neg]
+    [else "pos]
+  ]
+  ; neg
+
+TEST, IFTRUE, IFT, IFFALSE, IFF
+TEST tf
+IFTRUE [list]
+IFFALSE [list]
+TEST remembers a condition; IFTRUE and IFFALSE run their list depending on it.
+
+  test 3 > 2
+  iftrue [print "yes]
+  iffalse [print "no]
+  ; yes
+
+REPEAT
+REPEAT count [instructions]
+Runs the instructions that many times.
+
+  repeat 3 [type "ho]
+  print "
+  ; hohoho
+
+REPCOUNT
+REPCOUNT
+Which time round REPEAT or FOREVER is: 1, 2, 3 ...
+
+  repeat 3 [print repcount]
+  ; 1
+  ; 2
+  ; 3
+
+FOREVER
+FOREVER [instructions]
+Runs the instructions over and over, until STOP, OUTPUT or the STOP key.
+
+  to ticks
+  forever [
+    if repcount > 3 [stop]
+    type repcount
+  ]
+  end
+
+  ticks
+  print "
+  ; 123
+
+FOR
+FOR [var start end] [instructions]
+FOR [var start end step] [...]
+Counts the variable from start to end, running the instructions each time.
+
+  for [i 1 5] [type :i]
+  print "
+  for [i 10 0 -5] [print :i]
+  ; 12345
+  ; 10
+  ; 5
+  ; 0
+
+WHILE, UNTIL
+WHILE [test] [instructions]
+UNTIL [test] [instructions]
+Run the instructions as long as the test is TRUE, or until it is TRUE. The test comes first, so they may not run at all.
+
+  make "n 0
+  while [:n < 3] [make "n :n + 1]
+  print :n
+  ; 3
+
+DO.WHILE, DO.UNTIL
+DO.WHILE [instructions] [test]
+DO.UNTIL [instructions] [test]
+Like WHILE and UNTIL, but the instructions run once before the first test.
+
+  make "n 5
+  do.until [make "n :n + 1] [:n > 0]
+  print :n
+  ; 6
+
+RUN
+RUN [instructions]
+Runs a list as instructions. Outputs what they output, if anything.
+
+  make "move [fd 10 rt 90]
+  run :move
+  print run [3 + 4]
+  ; 7
+
+RUNRESULT
+RUNRESULT [instructions]
+Runs the list. Outputs [value] if it output a value, or [] if not.
+
+  show runresult [3 + 4]
+  show runresult [make "q 1]
+  ; [7]
+  ; []
+
+WAIT
+WAIT 60ths
+Waits that many 60ths of a second: wait 60 is one second. WHEN handlers still run meanwhile.
+
+  wait 30
+
+TIMER, RESETTIMER, RESETT
+TIMER
+RESETTIMER
+The seconds since Logo started or RESETTIMER was last used.
+
+  resettimer
+  print timer < 1
+  ; true
+
+TAG, GOTO
+TAG "name
+GOTO "name
+Inside a procedure, GOTO carries on from that TAG.
+
+  to loop3
+  localmake "n 0
+  tag "top
+  make "n :n + 1
+  type :n
+  if :n < 3 [goto "top]
+  print "
+  end
+
+  loop3
+  ; 123
+
+BYE
+BYE
+Leaves Logo.
+
+CATCH
+CATCH "tag [instructions]
+Runs the instructions. A THROW of that tag stops them, and CATCH outputs the thrown value. catch "error [...] catches mistakes.
+
+  print catch "found [(throw "found 5)]
+  catch "error [print 1 / 0]
+  print "carried.on
+  ; 5
+  ; carried.on
+
+THROW
+THROW "tag
+(THROW "tag value)
+Jumps back to the CATCH with that tag. throw "toplevel goes back to the prompt.
+
+ERROR
+ERROR
+After catch "error, what went wrong: [number message procedure line].
+
+  catch "error [print 1 / 0]
+  show error
+  ; [4 / doesn't like 0 as input [] []]
+
+APPLY
+APPLY template [inputs]
+Runs the template with the members of the list as its inputs.
+
+  print apply "sum [3 4]
+  print apply [? * 2] [5]
+  ; 7
+  ; 10
+
+INVOKE
+INVOKE template input
+(INVOKE template in1 in2 ...)
+Runs the template with these inputs.
+
+  print invoke [? * 3] 5
+  print (invoke [?1 + ?2] 3 4)
+  ; 15
+  ; 7
+
+FOREACH
+FOREACH data [template]
+(FOREACH data1 data2 ... [template])
+Runs the template for each member of a list, word or array.
+
+  foreach [red green] [print se # ?]
+  (foreach [a b] [1 2] [pr word ?1 ?2])
+  ; 1 red
+  ; 2 green
+  ; a1
+  ; b2
+
+On an array, # is the index SETITEM takes:
+
+  make "p {10 20}
+  foreach :p [setitem # :p ? * 2]
+  show :p
+  ; {20 40}
+
+MAP
+MAP template data
+(MAP template data1 data2 ...)
+A list of what the template outputs for each member.
+
+  show map [? * 2] [1 2 3]
+  show map [[x] :x * :x] [1 2 3]
+  show (map [?1 + ?2] [1 2] [10 20])
+  ; [2 4 6]
+  ; [1 4 9]
+  ; [11 22]
+
+MAP.SE
+MAP.SE template data
+Like MAP, but the outputs are joined as by SENTENCE.
+
+  show map.se [list ? ?] [a b]
+  ; [a a b b]
+
+FILTER
+FILTER template data
+The members for which the template outputs TRUE.
+
+  show filter [? > 2] [1 5 2 7]
+  ; [5 7]
+
+FIND
+FIND template data
+The first member for which the template outputs TRUE, or [].
+
+  print find [? > 2] [1 5 2 7]
+  ; 5
+
+REDUCE
+REDUCE template data
+Combines all the members with a template of two inputs. It starts at the end of the list and works back to the front.
+
+  print reduce "sum [1 2 3 4]
+  print reduce [?1 - ?2] [10 3 2]
+  ; 10
+  ; 9
+
+CASCADE
+CASCADE count template start
+CASCADE [test] template start
+Starts with a value and runs the template on it again and again: that many times, or until the test is TRUE. # counts the rounds.
+
+  print cascade 5 [? * 2] 1
+  print cascade [? > 100] [? * 2] 1
+  show cascade 3 [lput # ?] []
+  ; 32
+  ; 128
+  ; [1 2 3]
+
+(CASCADE count t1 start1 t2 start2 ...) keeps several values: ?1
+?2 in each template. This makes Fibonacci numbers:
+
+  print (cascade 5 [?1 + ?2] 1 [?1] 0)
+  ; 8
+
+CROSSMAP
+CROSSMAP template [list1 list2]
+Runs the template on every way of taking one member from each list.
+
+  show crossmap "word [[a b] [1 2]]
+  ; [a1 a2 b1 b2]
+
+CASCADE.2
+CASCADE.2 count t1 start1 t2 start2
+CASCADE with two values, as UCBLogo has it.
+
+TRANSFER
+TRANSFER [test] template inbasket
+Moves members one at a time from ?in to ?out with the template, until the test is TRUE or none are left.
+
+  show transfer [] [fput ?in ?out] [a b]
+  ; [b a]
+
+TRACE
+TRACE "name
+TRACE [names]
+Reports each call of the procedure with its inputs, and what it outputs. Traced variables report each MAKE.
+
+  to double :n
+  op :n * 2
+  end
+
+  trace "double
+  print double 3
+  ; ( double 3 )
+  ; double outputs 6
+  ; 6
+
+UNTRACE
+UNTRACE "name
+Stops tracing it.
+
+STEP
+STEP "name
+Shows each line of the procedure before running it, and waits for Return.
+
+UNSTEP
+UNSTEP "name
+Stops stepping it.
+
+TRACEDP, TRACED?, STEPPEDP, STEPPED?
+TRACEDP "name
+STEPPEDP "name
+TRUE if the procedure is traced, or stepped.
+
+  trace "fd
+  print tracedp "fd
+  ; true
+
+TRACED, STEPPED
+TRACED
+STEPPED
+Contents lists of what is traced or stepped. (Library.)
+
+PAUSE
+PAUSE
+In a procedure, gives a prompt named after it, such as fact?, where you can look at and change its variables. make "erract [pause] pauses wherever a mistake happens.
+
+  to fact :n
+  if :n = 3 [pause]
+  if :n = 0 [op 1]
+  op :n * fact :n - 1
+  end
+
+CONTINUE, CO
+CONTINUE
+CONTINUE value
+Carries on after PAUSE. A value given is what PAUSE outputs.
+
+TIMEIT
+TIMEIT [instructions]
+(TIMEIT [instructions] times)
+Runs the instructions, then prints the seconds they took. With times, it runs them that often and prints the time each too. (Library.)
+
+  timeit [repeat 100 [ignore 2 * 3]]
+
+NODES
+NODES
+How many nodes are free: the space left for lists and words.
+
+  print nodes > 0
+  ; true
+
+RECYCLE, GC
+RECYCLE
+GC
+Frees the space nothing uses any more. Logo does this by itself when it runs low; doing it first avoids a pause later in a game.
+
+  recycle
+
+PRINT, PR
+PRINT thing
+(PRINT a b ...)
+Prints its input and starts a new line. Lists print without their outer brackets.
+
+  print [a [b c]]
+  (print "x "y 3)
+  ; a [b c]
+  ; x y 3
+
+TYPE
+TYPE thing
+(TYPE a b ...)
+Prints without starting a new line.
+
+  type "snow type "ball
+  print "
+  ; snowball
+
+SHOW
+SHOW thing
+(SHOW a b ...)
+Prints a list with its brackets, so you can see what it is.
+
+  show [a [b c]]
+  ; [a [b c]]
+
+.IMPLIEDSHOW
+.IMPLIEDSHOW "true
+At the prompt, shows a value left over instead of saying "You don't say what to do with". "false turns it off.
+
+  .impliedshow "true
+  3 + 4
+  ; 7
+
+MORE
+MORE
+Pages the next long output: Space for a page more, Return for a line, STOP or Q to stop.
+
+  more print primitives
+
+PRINTDEPTHLIMIT, PRINTWIDTHLIMIT, FULLPRINTP
+make "printdepthlimit n
+make "printwidthlimit n
+Variables that change printing: lists nested deeper, or members after that many, print as .... make "fullprintp "true puts bars round words that wouldn't read back as themselves.
+
+  make "printwidthlimit 2
+  print [a b c d]
+  ; a b ...
+
+READLIST, RL
+READLIST
+Waits for a line to be typed and outputs it as a list.
+
+  print [What is your name?]
+  make "name readlist
+
+READWORD, RW
+READWORD
+Waits for a line and outputs it as one word, spaces and all.
+
+READRAWLINE
+READRAWLINE
+Like READWORD, but backslashes and bars are kept as typed.
+
+READCHAR, RC
+READCHAR
+Waits for one key and outputs it, without showing it.
+
+  print [Press a key]
+  make "k readchar
+
+READCHARS, RCS
+READCHARS n
+Waits for n keys and outputs them as a word.
+
+KEYP, KEY?
+KEYP
+TRUE if a key is waiting to be read: for games that mustn't stop and wait.
+
+  if keyp [make "k readchar]
+
+CLEARTEXT, CT
+CLEARTEXT
+Clears the text, leaving any drawing.
+
+CURSOR
+CURSOR
+Where the text cursor is: [column row], from 0 at the top left.
+
+SETCURSOR
+SETCURSOR [column row]
+Moves the text cursor.
+
+  cleartext
+  setcursor [10 2]
+  print "here
+
+FORWARD, FD
+FORWARD steps
+Moves the turtle forward, drawing if the pen is down.
+
+  fd 50
+
+BACK, BK
+BACK steps
+Moves the turtle backward.
+
+  bk 50
+
+RIGHT, RT
+RIGHT degrees
+Turns the turtle right.
+
+  repeat 4 [fd 40 rt 90]
+
+LEFT, LT
+LEFT degrees
+Turns the turtle left.
+
+  repeat 3 [fd 40 lt 120]
+
+HOME
+HOME
+Back to the middle, heading up.
+
+SETXY
+SETXY x y
+Moves straight to the point, drawing if the pen is down.
+
+  setxy 30 40
+  print distance [0 0]
+  ; 50
+
+SETX, SETY
+SETX x
+SETY y
+Changes just one of the turtle's coordinates.
+
+SETPOS
+SETPOS [x y]
+SETXY with the point as a list.
+
+  setpos [-20 10]
+  show pos
+  ; [-20 10]
+
+SETHEADING, SETH
+SETHEADING degrees
+Points the turtle that way: 0 up, 90 right, 180 down.
+
+  seth 90
+  print heading
+  ; 90
+
+XCOR, YCOR, POS
+XCOR
+YCOR
+POS
+Where the turtle is.
+
+  cs
+  fd 50
+  show pos
+  print ycor
+  ; [0 50]
+  ; 50
+
+HEADING
+HEADING
+Which way the turtle points.
+
+TOWARDS
+TOWARDS [x y]
+TOWARDS turtle
+The heading that points at the place or the turtle.
+
+  setxy 0 50
+  print towards [0 0]
+  ; 180
+
+DISTANCE
+DISTANCE [x y]
+DISTANCE turtle
+How far away the place or the turtle is.
+
+ARC
+ARC degrees radius
+Draws part of a circle round the turtle, which stays put. (Library.)
+
+  arc 360 40
+
+CLEARSCREEN, CS
+CLEARSCREEN
+Clears the drawing and sends the turtle home.
+
+CLEAN
+CLEAN
+Clears the drawing, leaving the turtle where it is.
+
+WRAP, WINDOW, FENCE
+WRAP
+WINDOW
+FENCE
+What happens at the edge: WRAP comes back on the other side, WINDOW carries on out of sight, and FENCE stops the turtle.
+
+  wrap
+  fd 300
+
+SETSCRUNCH, SCRUNCH
+SETSCRUNCH xscale yscale
+SCRUNCH
+Stretches turtle steps on the screen: setscrunch 2 1 draws twice as wide.
+
+  show scrunch
+  ; [1 1]
+
+LABEL
+LABEL text
+Writes text at the turtle, in the pen colour.
+
+  label [Merry Christmas]
+
+PENUP, PU
+PENUP
+Lift the pen: the turtle moves without drawing.
+
+PENDOWN, PD
+PENDOWN
+Put the pen down to draw.
+
+  pu fd 20 pd fd 20
+
+PENDOWNP, PENDOWN?
+PENDOWNP
+TRUE if the pen is down.
+
+PENPAINT, PPT
+PENPAINT
+The usual pen, drawing in the pen colour.
+
+PENERASE, PE
+PENERASE
+Draws in the background colour, rubbing lines out.
+
+PENREVERSE, PX
+PENREVERSE
+Each pixel drawn is mixed with the pen colour, so drawing the same shape again takes it away.
+
+  px
+  repeat 4 [fd 40 rt 90]
+  repeat 4 [fd 40 rt 90]
+
+PENMODE
+PENMODE
+Which pen: paint, erase or reverse.
+
+  ppt
+  print penmode
+  ; paint
+
+PEN, SETPEN
+PEN
+SETPEN list
+The whole pen as a list, and putting it back. (Library.)
+
+  make "p pen
+  pu setpc 4
+  setpen :p
+
+SETPENCOLOR, SETPC
+SETPENCOLOR colour
+The pen colour, 0 to 255. 1 is white, 2 red, 5 green, 6 blue.
+
+  setpc 2
+  fd 40
+
+PENCOLOR, PC
+PENCOLOR
+The pen colour.
+
+SETBACKGROUND, SETBG
+SETBACKGROUND colour
+SETBG [r g b]
+The background, as a colour number or red, green and blue in percent. Drawings stay.
+
+  setbg [0 0 50]
+
+BACKGROUND, BG
+BACKGROUND
+The background colour.
+
+SETPALETTE
+SETPALETTE n [r g b]
+Changes colour n, in percent. Everything drawn in it changes at once, which is how palette cycling works.
+
+  setpalette 9 [100 50 0]
+  setpc 9
+  fd 40
+
+PALETTE
+PALETTE n
+Colour n as red, green and blue in percent.
+
+  show palette 1
+  ; [100 100 100]
+
+FILL
+FILL
+Fills the area round the turtle in the pen colour, up to any line of another colour.
+
+  repeat 4 [fd 40 rt 90]
+  pu rt 45 fd 10 pd
+  fill
+
+FILLED
+FILLED colour [instructions]
+Runs the instructions, then fills the shape the turtle went round. (Library.)
+
+  filled 2 [repeat 3 [fd 50 rt 120]]
+
+TELL
+TELL turtle
+TELL [turtles]
+Which turtles the turtle commands go to.
+
+  tell [1 2]
+  rt 45 fd 30
+
+WHO
+WHO
+The turtle or turtles told.
+
+  tell 3
+  print who
+  ; 3
+
+ASK
+ASK turtle [instructions]
+Runs the instructions for other turtles, then goes back to the ones told. Outputs what they output.
+
+  ask 2 [home fd 40]
+  print ask 2 [ycor]
+  ; 40
+
+EACH
+EACH [instructions]
+Runs the instructions for each told turtle in turn; WHO is that turtle.
+
+  tell [1 2 3 4]
+  each [seth 90 * who fd 30]
+
+SHOWTURTLE, ST, HIDETURTLE, HT
+SHOWTURTLE
+HIDETURTLE
+Show or hide the turtle. Drawing is faster with it hidden.
+
+SHOWNP, SHOWN?
+SHOWNP
+TRUE if the turtle is showing.
+
+SETSH
+SETSH "triangle
+SETSH n
+The turtle's shape: the classic triangle, or shape 1 to 32 made with PUTSH.
+
+PUTSH
+PUTSH n [rows]
+Makes shape n from 16 rows of 16 colours (0 is see-through).
+
+SHAPE, GETSH
+SHAPE
+GETSH n
+The turtle's shape, and shape n's rows.
+
+  setsh "triangle
+  print shape
+  ; triangle
+
+ATARI.SHAPE
+ATARI.SHAPE [numbers]
+(ATARI.SHAPE [numbers] colour)
+Turns an Atari Logo shape into rows for PUTSH. (Library.)
+
+SETSPEED, SETSP
+SETSPEED steps
+The told turtles move that many steps a second along their heading, while the program does other things. 0 stops them.
+
+  setsp 30
+  wait 60
+  setsp 0
+
+SPEED
+SPEED
+The turtle's speed.
+
+SETVELOCITY
+SETVELOCITY [x y]
+Moves the turtles x steps a second right and y up, whatever their heading.
+
+  setvelocity [20 -10]
+
+VELOCITY
+VELOCITY
+The turtle's velocity as [x y].
+
+SETTRAIL
+SETTRAIL "lines
+SETTRAIL [dots n]
+What a moving turtle with its pen down leaves: a line, or a dot every n frames.
+
+LEAD
+LEAD turtle speed
+The heading for a shot of that speed to meet the moving turtle. (Library.)
+
+WHEN
+WHEN [condition] [instructions]
+Runs the instructions each time the condition becomes true. The conditions are:
+
+- [touching 1 2]: turtle 1 meets 2.
+- [touching 1]: turtle 1 meets any other.
+- [over 1 4]: turtle 1 is over colour 4.
+- [edge 1]: FENCE stopped turtle 1.
+- [ontile 1 2]: turtle 1 goes onto tile 2.
+- [every 30]: every 30 60ths of a second.
+- [click]: the mouse button.
+- [key]: a key is pressed.
+- [beat]: each beat of the song.
+
+  when [every 60] [type "*]
+  wait 130
+  clearwhens
+  print "
+  ; **
+
+WHEN [condition] [] removes one. Handlers run one at a time, between instructions; STOP ends one.
+
+WHENS
+WHENS
+The WHENs set up, as a list.
+
+  when [every 30] [fd 1]
+  show whens
+  ; [[[every 30] [fd 1]]]
+
+CLEARWHENS
+CLEARWHENS
+Removes every WHEN. So does the STOP key.
+
+MOUSEPOS
+MOUSEPOS
+Where the mouse pointer is, in turtle steps.
+
+CLICKPOS
+CLICKPOS
+Where the mouse was last clicked.
+
+BUTTONP, BUTTON?
+BUTTONP
+TRUE while a mouse button is held.
+
+BUTTON
+BUTTON
+The button of the last click: 1 left, 2 right, 3 middle, or 0 if there has been none since BUTTON was last used.
+
+JOYSTICK
+JOYSTICK n
+The buttons held on joystick n, such as [up a]. 0 is the keyboard, 1 to 4 are controllers.
+
+  show joystick 0
+  ; []
+
+JOYSTICKP, JOYSTICK?
+JOYSTICKP n
+TRUE if joystick n is plugged in.
+
+SETPIXEL
+SETPIXEL x y
+(SETPIXEL x y colour)
+Colours one pixel, in the pen colour or the colour given.
+
+  (setpixel 10 10 5)
+  print pixel 10 10
+  ; 5
+
+PIXEL
+PIXEL x y
+The colour of the pixel.
+
+LINE
+LINE x1 y1 x2 y2
+(LINE x1 y1 x2 y2 colour)
+Draws a straight line between two pixels.
+
+  (line 0 0 319 239 2)
+
+FILLAT
+FILLAT x y
+(FILLAT x y colour)
+Fills the area round the pixel, as FILL does for the turtle.
+
+DEFTILE
+DEFTILE n [rows]
+Makes tile n, 1 to 32, from eight rows of 8 pixels: pictures such as ..XX..XX, or numbers 0 to 255.
+
+  deftile 1 [
+    ...X....
+    .X.X.X..
+    ..XXX...
+    XXXXXXX.
+    ..XXX...
+    .X.X.X..
+    ...X....
+    ........
+  ]
+
+SETTILE
+SETTILE [col row] n
+(SETTILE [col row] n fg bg)
+Puts tile n in a cell of the 40 by 25 grid over the drawing, with colours 0 to 15 (0 is see-through). Tile 0 empties the cell.
+
+  settile [3 4] 1
+  print tile [3 4]
+  ; 1
+
+TILE
+TILE [col row]
+Which tile is in the cell.
+
+CLEARTILES
+CLEARTILES
+Empties every cell.
+
+HIRES, LORES
+HIRES
+LORES
+Switch to 640 by 480 with 4 colours, or back to 320 by 240.
+
+SETRES
+SETRES 640
+SETRES 320
+The same as HIRES and LORES.
+
+RES
+RES
+320 or 640, so setres res keeps the mode.
+
+  print res
+  ; 320
+
+SETHIRESCOLORS
+SETHIRESCOLORS [c1 c2 c3 c4]
+The four colours 640 by 480 uses. Others are drawn as dither patterns of these.
+
+  sethirescolors [0 1 2 6]
+
+SETDITHER
+SETDITHER "true
+SETDITHER "false
+In 640 by 480, mix colours from patterns, or use the nearest.
+
+TEXTSCREEN, TS
+TEXTSCREEN
+Text only.
+
+SPLITSCREEN, SS
+SPLITSCREEN
+Drawing above, a few lines of text below. The first turtle command does this.
+
+FULLSCREEN, FS
+FULLSCREEN
+Drawing only. The first key typed brings the text back.
+
+SCREENMODE
+SCREENMODE
+Which layout: textscreen, splitscreen or fullscreen.
+
+  splitscreen
+  print screenmode
+  ; splitscreen
+
+TONE
+TONE hertz 60ths
+Plays a square wave on voice 16 and waits until it ends.
+
+  tone 440 30
+
+BGTONE
+BGTONE hertz 60ths
+Queues a note on voice 15 that plays while the program carries on. A hertz of 0 is a rest.
+
+  bgtone 523 15
+  bgtone 0 15
+  bgtone 659 15
+
+PLAY
+PLAY [tune]
+Plays a tune on FM voice 24 in X16 BASIC FMPLAY notation, and waits until it ends.
+
+  play [t120 o4 l8 c d e f g2]
+
+BGPLAY
+BGPLAY [tune]
+PLAY's notation, played on voice 23 in the background.
+
+  bgplay [o5 l4 c e g]
+
+INSTRUMENT
+INSTRUMENT n
+The ROM instrument, 0 to 162, for PLAY and BGPLAY.
+
+QUIET
+QUIET
+Stops every sound and song.
+
+SOUNDP, SOUND?
+SOUNDP
+TRUE while any sound is playing.
+
+  quiet
+  print soundp
+  ; false
+
+NOTE
+NOTE voice pitch 60ths
+Plays a note on a voice, in the background, through its envelope.
+
+  note 1 "c4 30
+  note 2 "e4 30
+  note 3 "g4 30
+
+NOTEON, NOTEOFF
+NOTEON voice pitch
+NOTEOFF voice
+Start a note and hold it until NOTEOFF.
+
+  noteon 17 "a3
+  wait 60
+  noteoff 17
+
+VOICEP, VOICE?
+VOICEP voice
+TRUE while the voice is sounding.
+
+SETWAVE
+SETWAVE voice wave
+A PSG voice's wave: "square, "triangle, "saw or "noise.
+
+  setwave 2 "triangle
+  note 2 "c3 60
+
+SETPULSE
+SETPULSE voice width
+How wide a square wave's pulse is, 0 to 63. 63 is an even square; small numbers sound thin.
+
+SETVOLUME
+SETVOLUME voice volume
+0 (silent) to 63 (loudest).
+
+SETPAN
+SETPAN voice side
+"left, "right or "both.
+
+SETENVELOPE
+SETENVELOPE voice [attack decay sustain release]
+How a PSG note rises and dies away. Attack, decay and release are in 60ths; sustain is a volume, 0 to 63.
+
+  setenvelope 1 [2 10 30 40]
+  note 1 "g4 30
+
+SETINSTRUMENT
+SETINSTRUMENT voice n
+Gives an FM voice a ROM instrument, 0 to 162: 0 piano, 40 violin, 48 strings, 73 flute. 128 and above are drums.
+
+  setinstrument 17 73
+  note 17 "e5 60
+
+SETWOBBLE
+SETWOBBLE speed
+(SETWOBBLE speed wave)
+The LFO's speed, 0 to 52 wobbles a second, and its wave: "triangle, "saw, "square or "random. Plain SETWOBBLE keeps the wave set before.
+
+  (setwobble 6 "triangle)
+
+SETVIBRATO
+SETVIBRATO voice depth
+An FM voice's pitch wobble, 0 (none) to 7.
+
+  setvibrato 17 3
+
+SETTREMOLO
+SETTREMOLO voice depth
+An FM voice's volume wobble, 0 (none) to 3.
+
+PATTERN
+PATTERN "name [[voice steps ...] ...]
+Makes or replaces a pattern, up to 8 tracks.
+
+  pattern "tune [
+    [1 c4 - e4 - g4 - - - ]
+    [2 c3 - - - g2 - - - ]
+  ]
+
+PLAYSONG, LOOPSONG
+PLAYSONG [patterns]
+LOOPSONG [patterns]
+Play the patterns in order in the background, once or over and over.
+
+  pattern "a [[1 c4 - e4 - g4 - - .]]
+  playsong [a]
+
+STOPSONG
+STOPSONG
+Stops the song.
+
+SONGP, SONG?
+SONGP
+TRUE while a song is playing.
+
+  stopsong
+  print songp
+  ; false
+
+SETTEMPO
+SETTEMPO bpm
+The song's speed in beats a minute. Works while it plays.
+
+MUTE, UNMUTE
+MUTE voice
+UNMUTE voice
+Silence a track and bring it back. mute "kit mutes the drums.
+
+NEXTPATTERN
+NEXTPATTERN
+Moves on to the next pattern at the next beat.
+
+CURRENTPATTERN, BEATNUMBER
+CURRENTPATTERN
+BEATNUMBER
+The pattern playing and the beat in it; [] and 0 when none plays.
+
+FADE
+FADE 60ths
+Fades the song out over that time, then stops it.
+
+  fade 120
+
+ERASEPATTERN, ERASEPATTERNS
+ERASEPATTERN "name
+ERASEPATTERNS
+Free a pattern's room, or every pattern's. Patterns stay through LOAD, so a program with songs should start with ERASEPATTERNS.
+
+  erasepatterns
+
+KIT
+[kit step ...]
+A pattern track of drums by name: kick, snare, rim, clap, hat, pedalhat, openhat, crash, ride, splash, tom1 to tom6, cowbell, tambourine, shaker, bongo, conga, woodblock, claves, triangle, or drum25 to drum87. [kick hat] plays two at once.
+
+  pattern "beat [
+    [kit kick . hat . snare . hat . ]
+  ]
+  loopsong [beat]
+
+SETDRUM
+SETDRUM drum voice pitch
+(SETDRUM drum)
+Plays a drum on a voice of your own instead, such as a PSG noise voice. With just the drum, it goes back to the ROM's.
+
+  setwave 5 "noise
+  setenvelope 5 [0 4 0 2]
+  setdrum "hat 5 "c6
+
+PO, PRINTOUT
+PO "name
+PO [names]
+PO contents
+Prints procedures as they were typed.
+
+  to sq
+  fd 10
+  end
+
+  po "sq
+  ; to sq
+  ; fd 10
+  ; end
+
+POT, POTS
+POT "name
+POTS
+Prints just the title lines.
+
+  pot "sq
+  ; to sq
+
+POALL, POPS, PONS, POPLS
+POALL
+POPS
+PONS
+POPLS
+Print everything, or every procedure, variable or property list.
+
+  make "x 5
+  pon "x
+  ; Make "x 5
+
+PON, POPL
+PON "name
+POPL "name
+Print some variables, or property lists. (Library.)
+
+PROCEDURES, NAMES, CONTENTS
+PROCEDURES
+NAMES
+CONTENTS
+What is defined: a list of procedures, a contents list of the variables, and one of everything. PLISTS is in group 4.
+
+  show procedures
+  ; [sq]
+
+PRIMITIVES
+PRIMITIVES
+Every built-in name, sorted.
+
+  print count primitives
+  ; 420
+
+LIBRARY
+LIBRARY
+The library's procedures, without loading them.
+
+PROCEDUREP, PROCEDURE?, PRIMITIVEP, PRIMITIVE?, DEFINEDP, DEFINED?
+PROCEDUREP "name
+PRIMITIVEP "name
+DEFINEDP "name
+TRUE for any procedure, a built-in one, or one you defined.
+
+  print primitivep "fd
+  print definedp "fd
+  ; true
+  ; false
+
+NAMELIST, PLLIST
+NAMELIST names
+PLLIST names
+Contents lists of those variables, or property lists. (Library.)
+
+ERASE, ER
+ERASE "name
+ERASE contents
+Forgets procedures. A built-in one you redefined comes back.
+
+  erase "sq
+  show procedures
+  ; []
+
+ERN, ERPL
+ERN "name
+ERPL "name
+Forget a variable, or a property list.
+
+ERALL, ERPS, ERNS, ERPLS
+ERALL
+ERPS
+ERNS
+ERPLS
+Forget everything, or every procedure, variable or property list.
+
+BURY, UNBURY
+BURY "name
+BURY contents
+UNBURY ...
+Bury procedures, or unbury them.
+
+BURIEDP, BURIED?
+BURIEDP "name
+TRUE if the procedure is buried.
+
+BURIED
+BURIED
+A contents list of everything buried.
+
+BURYALL, UNBURYALL, BURYNAME, UNBURYNAME
+BURYALL
+BURYNAME "name
+Bury or unbury everything, or some variables. (Library.)
+
+EDIT, ED
+EDIT "name
+EDIT [names]
+(EDIT)
+Opens procedures in the full-screen editor. F2 saves, Esc or F10 leaves without saving. (EDIT) opens the same again.
+
+  edit "sq
+
+EDPS
+EDPS
+Edits every procedure at once.
+
+EDITALL, EDALL
+EDITALL
+Edits procedures, variables and property lists together.
+
+EDN, EDNS, EDPL, EDPLS
+EDN "name
+EDNS
+EDPL "name
+EDPLS
+Edit some or all of the variables, or property lists.
+
+EDITFILE
+EDITFILE "name
+Edits a text file itself, such as STARTUP.LG. F2 writes it back, then loads it.
+
+EDITOR
+Arrows, Home, End, PgUp and PgDn move; Tab indents by 2.
+
+- F1: help on the word at the cursor.
+- F2: save and leave.
+- F3, F4, F5: cut, copy and paste lines.
+- F6: find.
+- F7: tidy the layout.
+- F8: put a file in.
+- F9: save the text as a file.
+- F10 or Esc: leave without saving.
+
+EDIT.F1, EDIT.F7, EDIT.F8, EDIT.F9
+EDIT.F7 lines line
+Library procedures that do F1, F7, F8 and F9. Each takes the text as a list of lines and the cursor's line, and outputs the new text. Write your own to change what the key does.
+
+HELP
+HELP
+HELP "name
+HELP n
+Shows how to use a command. HELP alone lists the groups; HELP with a number lists one group.
+
+  help "foreach
+  help 7
+
+SAVE
+SAVE "name
+(SAVE "name "quiet)
+Saves every procedure, variable and property list POALL would print.
+
+  save "snow.lg
+
+SAVEL
+SAVEL contents "name
+Saves only those procedures, variables and property lists. (Library.)
+
+LOAD
+LOAD "name
+(LOAD "name "quiet)
+Reads a file: defines its procedures and runs its other lines.
+
+  load "kitdemo.lg
+
+STARTUP.LG
+A file called STARTUP.LG next to LOGO.PRG is loaded before the first prompt.
+
+DIR
+DIR
+(DIR "pattern)
+Prints the folders, ending in /, and files. A pattern can use * and ?.
+
+  (dir "*.lg)
+
+FILES, DIRS
+FILES
+(FILES "pattern)
+DIRS
+The files, or the folders, as sorted lists.
+
+FILEP
+FILEP "name
+TRUE if the file is there to read. (Library.)
+
+  print filep "no.such.file
+  ; false
+
+CHOOSE.FILE
+CHOOSE.FILE prompt
+(CHOOSE.FILE prompt "true)
+Lets the user pick a file from a list, and outputs its name, or the empty word for Esc. With "true, a new name can be typed. (Library.)
+
+ERASEFILE, ERF
+ERASEFILE "name
+Deletes a file.
+
+SETPREFIX, PREFIX
+SETPREFIX "folder
+PREFIX
+Makes file names relative to a folder; setprefix [] for none.
+
+OPENWRITE, OPENAPPEND
+OPENWRITE "name
+OPENAPPEND "name
+Open a file to write, from the start or on the end.
+
+  openwrite "notes.tmp
+  setwrite "notes.tmp
+  print [hello there]
+  setwrite []
+  close "notes.tmp
+
+OPENREAD
+OPENREAD "name
+Opens a file to read.
+
+  openread "notes.tmp
+  setread "notes.tmp
+  show readlist
+  setread []
+  close "notes.tmp
+  erasefile "notes.tmp
+  ; [hello there]
+
+OPENUPDATE
+OPENUPDATE "name
+Opens a file to read and write, at its end.
+
+SETREAD, SETWRITE
+SETREAD "name
+SETWRITE "name
+Read from, or write to, an open file. [] goes back to the keyboard or the screen.
+
+READER, WRITER
+READER
+WRITER
+The file being read, or written; [] for none.
+
+EOFP, EOF?
+EOFP
+TRUE at the end of the file being read.
+
+READPOS, WRITEPOS, SETREADPOS, SETWRITEPOS
+READPOS
+SETREADPOS n
+The position in the file, in bytes from 0, and moving it.
+
+CLOSE, CLOSEALL
+CLOSE "name
+CLOSEALL
+Close a file, or all of them.
+
+ALLOPEN
+ALLOPEN
+The files open.
+
+DRIBBLE, NODRIBBLE
+DRIBBLE "name
+NODRIBBLE
+Copies everything typed and shown into a file, until NODRIBBLE.
+
+1. NUMBERS
++, -, MINUS, *, /, REMAINDER, MODULO, INT, ROUND, ABS, SQRT, POWER, RANDOM, RERANDOM, SIN, ARCTAN, RADSIN, EXP, FORM, BITAND, BITNOT, ASHIFT, ARCSIN, ISEQ, RSEQ
+
+Type HELP "name for one of them.
+
+2. COMPARING AND LOGIC
+=, <>, <, >, <=, >=, BEFOREP, NUMBERP, WORDP, LISTP, EMPTYP, AND, OR, NOT
+
+Type HELP "name for one of them.
+
+3. WORDS AND LISTS
+FIRST, BUTFIRST, LAST, BUTLAST, ITEM, COUNT, FIRSTS, BUTFIRSTS, FPUT, LPUT, LIST, SENTENCE, WORD, REVERSE, MEMBERP, MEMBER, SUBSTRINGP, SORT, ASCII, RAWASCII, CHAR, UPPERCASE, VBARREDP, GENSYM, QUOTED, PARSE, RUNPARSE, PICK, REMOVE, REMDUP, COMBINE, CSEQ, PUSH, QUEUE
+
+Type HELP "name for one of them.
+
+4. ARRAYS AND PROPERTY LISTS
+{}, ARRAY, SETITEM, .SETITEM, MDARRAY, MDITEM, MDSETITEM, LISTTOARRAY, ARRAYTOLIST, ARRAYP, .SETFIRST, .EQ, PPROP, GPROP, REMPROP, PLIST, PLISTP, PLISTS
+
+Type HELP "name for one of them.
+
+5. VARIABLES AND PROCEDURES
+MAKE, :, THING, NAME, LOCAL, LOCALMAKE, NAMEP, IGNORE, TO, END, OUTPUT, STOP, DEFINE, TEXT, FULLTEXT, COPYDEF, ARITY, .MACRO, MACROP, MACROEXPAND, PREPARSE, GLOBAL, `
+
+Type HELP "name for one of them.
+
+6. CONTROL
+IF, IFELSE, CASE, COND, TEST, REPEAT, REPCOUNT, FOREVER, FOR, WHILE, DO.WHILE, RUN, RUNRESULT, WAIT, TIMER, TAG, BYE, CATCH, THROW, ERROR
+
+Type HELP "name for one of them.
+
+7. TEMPLATES AND HIGHER-ORDER
+APPLY, INVOKE, FOREACH, MAP, MAP.SE, FILTER, FIND, REDUCE, CASCADE, CROSSMAP, CASCADE.2, TRANSFER
+
+Type HELP "name for one of them.
+
+8. DEBUGGING AND MEMORY
+TRACE, UNTRACE, STEP, UNSTEP, TRACEDP, TRACED, PAUSE, CONTINUE, TIMEIT, NODES, RECYCLE
+
+Type HELP "name for one of them.
+
+9. TEXT IN AND OUT
+PRINT, TYPE, SHOW, .IMPLIEDSHOW, MORE, PRINTDEPTHLIMIT, READLIST, READWORD, READRAWLINE, READCHAR, READCHARS, KEYP, CLEARTEXT, CURSOR, SETCURSOR
+
+Type HELP "name for one of them.
+
+10. THE TURTLE
+FORWARD, BACK, RIGHT, LEFT, HOME, SETXY, SETX, SETPOS, SETHEADING, XCOR, HEADING, TOWARDS, DISTANCE, ARC, CLEARSCREEN, CLEAN, WRAP, SETSCRUNCH, LABEL, PENUP, PENDOWN, PENDOWNP, PENPAINT, PENERASE, PENREVERSE, PENMODE, PEN, SETPENCOLOR, PENCOLOR, SETBACKGROUND, BACKGROUND, SETPALETTE, PALETTE, FILL, FILLED
+
+Type HELP "name for one of them.
+
+11. TURTLES, MOTION AND EVENTS
+TELL, WHO, ASK, EACH, SHOWTURTLE, SHOWNP, SETSH, PUTSH, SHAPE, ATARI.SHAPE, SETSPEED, SPEED, SETVELOCITY, VELOCITY, SETTRAIL, LEAD, WHEN, WHENS, CLEARWHENS, MOUSEPOS, CLICKPOS, BUTTONP, BUTTON, JOYSTICK, JOYSTICKP
+
+Type HELP "name for one of them.
+
+12. PIXELS, TILES AND THE SCREEN
+SETPIXEL, PIXEL, LINE, FILLAT, DEFTILE, SETTILE, TILE, CLEARTILES, HIRES, SETRES, RES, SETHIRESCOLORS, SETDITHER, TEXTSCREEN, SPLITSCREEN, FULLSCREEN, SCREENMODE
+
+Type HELP "name for one of them.
+
+13. SOUND
+TONE, BGTONE, PLAY, BGPLAY, INSTRUMENT, QUIET, SOUNDP, NOTE, NOTEON, VOICEP, SETWAVE, SETPULSE, SETVOLUME, SETPAN, SETENVELOPE, SETINSTRUMENT, SETWOBBLE, SETVIBRATO, SETTREMOLO, PATTERN, PLAYSONG, STOPSONG, SONGP, SETTEMPO, MUTE, NEXTPATTERN, CURRENTPATTERN, FADE, ERASEPATTERN, KIT, SETDRUM
+
+Type HELP "name for one of them.
+
+14. WORKSPACE AND EDITOR
+PO, POT, POALL, PON, PROCEDURES, PRIMITIVES, LIBRARY, PROCEDUREP, NAMELIST, ERASE, ERN, ERALL, BURY, BURIEDP, BURIED, BURYALL, EDIT, EDPS, EDITALL, EDN, EDITFILE, EDITOR, EDIT.F1, HELP
+
+Type HELP "name for one of them.
+
+15. FILES AND DISK
+SAVE, SAVEL, LOAD, STARTUP.LG, DIR, FILES, FILEP, CHOOSE.FILE, ERASEFILE, SETPREFIX, OPENWRITE, OPENREAD, OPENUPDATE, SETREAD, READER, EOFP, READPOS, CLOSE, ALLOPEN, DRIBBLE
+
+Type HELP "name for one of them.
+
+X16 LOGO HELP
+Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a number for a group's commands:
+
+ 1 Numbers
+ 2 Comparing and logic
+ 3 Words and lists
+ 4 Arrays and property lists
+ 5 Variables and procedures
+ 6 Control
+ 7 Templates and higher-order
+ 8 Debugging and memory
+ 9 Text in and out
+10 The turtle
+11 Turtles, motion and events
+12 Pixels, tiles and the screen
+13 Sound
+14 Workspace and editor
+15 Files and disk
+

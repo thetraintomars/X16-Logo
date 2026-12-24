@@ -66,7 +66,18 @@ print "Banana3
 print "apple2
 end
 
-to fnd
+PRINT, PR
+PRINT thing
+(PRINT a b ...)
+Prints its input and starts a new line. Lists print without their outer brackets.
+
+  print [a [b c]]
+  (print "x "y 3)
+  ; a [b c]
+  ; x y 3
+
+
+Press a key to go back to the text.to fnd
 print "apple14
 print "Banana35
 print "apple2

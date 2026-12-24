@@ -1,0 +1,27 @@
+; HELP (ours): an entry, a group, the groups, a name with no entry, and
+; a procedure of your own; HELP's word finder for F1 in the editor; and
+; a procedure that ends a line without its optional inputs (the parser)
+help "map.se
+help "MAP.SE
+help "+
+help 7
+help "no.such.thing
+to mine :a
+end
+help "mine
+help [fd]
+to opt [:x "none] 1
+  print :x
+end
+opt
+opt "given
+(opt)
+load "LOGOLIB/EDIT.F1.LG
+show edit.f1.word "|foreach [a b] [print ?]| 3
+show edit.f1.word "|foreach [a b] [print ?]| 7
+show edit.f1.word "|  fd :size| 6
+show edit.f1.word "|map.se [x]| 0
+show edit.f1.word "|  | 1
+show edit.f1.word "|| 0
+show edit.f1.word "|setx 5| 99
+print

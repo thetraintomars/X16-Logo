@@ -235,8 +235,11 @@ call_next: {   /* the call frame on top: another input, or finish it */
                 err_too_many(procref);
         } else if (n < dflt) {
             if (cur == NIL || car(cur) == w_rparen) {
-                /* CONTINUE / CO may end a line without its input */
-                if (cur != NIL || (procref != mkfix(P_CONTINUE) && procref != mkfix(P_CO)))
+                /* CONTINUE / CO may end a line without its input, and
+                   so may a procedure (not a primitive) without its
+                   optional inputs, as HELP (ours, 2026-12-24) */
+                if (cur != NIL || (IS_FIX(procref) ? procref != mkfix(P_CONTINUE) && procref != mkfix(P_CO)
+                                                   : n < min))
                     err_not_enough(procref);
             } else {
                 goto expr;

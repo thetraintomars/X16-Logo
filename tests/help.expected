@@ -1,0 +1,55 @@
+MAP.SE
+MAP.SE template data
+Like MAP, but the outputs are joined as by SENTENCE.
+
+  show map.se [list ? ?] [a b]
+  ; [a a b b]
+
+MAP.SE
+MAP.SE template data
+Like MAP, but the outputs are joined as by SENTENCE.
+
+  show map.se [list ? ?] [a b]
+  ; [a a b b]
+
++, SUM
+a + b
+SUM a b
+(SUM a b c ...)
+Adds numbers.
+
+  print 3 + 4
+  print (sum 1 2 3 4)
+  ; 7
+  ; 10
+
+7. TEMPLATES AND HIGHER-ORDER
+APPLY, INVOKE, FOREACH, MAP, MAP.SE, FILTER, FIND, REDUCE, CASCADE, CROSSMAP, CASCADE.2, TRANSFER
+
+Type HELP "name for one of them.
+
+No help for no.such.thing
+mine defined
+mine is your own procedure:
+to mine :a
+FORWARD, FD
+FORWARD steps
+Moves the turtle forward, drawing if the pen is down.
+
+  fd 50
+
+opt defined
+none
+given
+none
+edit.f1 defined
+edit.f1.word defined
+edit.f1.stop defined
+foreach
+foreach
+size
+map.se
+
+
+5
+not enough inputs to print

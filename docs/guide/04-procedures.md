@@ -118,6 +118,8 @@ done:
 
 - **F2** saves your changes and goes back to the prompt.
 - **F10** (or Esc) goes back without changing anything.
+- **F1** shows the help for the word the cursor is on. Press a key to
+  go back to your text.
 
 You can also write a new procedure in the editor: `edit "star` opens it
 with `to star` and `end` ready for you to fill in.
