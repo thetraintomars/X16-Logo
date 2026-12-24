@@ -153,13 +153,18 @@ to sleigh.shapes
   ]
   ; the back reindeer's 8th row, with the reins going on to the leader
   make "reins first pic [YNNNNNNNNNNNYYYY]
-  ; Santa's arm raised: rows 5-7 of the back of the sleigh, as he waves
-  ; to the left and straight up
-  make "arm sleigh.with :sleigh.back 7 first pic [.......NNNNN.R.W]
-  make "wave.left sleigh.with sleigh.with :arm ~
-  5 first pic [........NNN.W..R] 6 first pic [.......NNNNNR..F]
-  make "wave.up sleigh.with sleigh.with :arm ~
-  5 first pic [........NNN..W.R] 6 first pic [.......NNNNN.R.F]
+  ; Santa's arm raised, two pixels wide from the shoulder up, with a
+  ; white cuff and a dark mitten: rows 4-8 of the back of the sleigh,
+  ; as he waves to the left and straight up
+  make "arm sleigh.change :sleigh.back [
+    [7 .......NNNNN.RRW] [8 .......NNNNN.RRW]
+  ]
+  make "wave.left sleigh.change :arm [
+    [4 ...........KK...] [5 ........NNNWW..R] [6 .......NNNNNRR.F]
+  ]
+  make "wave.up sleigh.change :arm [
+    [4 .............KK.] [5 ........NNN..WWR] [6 .......NNNNN.RRF]
+  ]
   make "deer.apart (sentence :top :apart :blank)
   make "deer.together (sentence :top :together :blank)
   putsh 1 :sleigh.back
@@ -175,6 +180,15 @@ end
 ; SLEIGH.WITH rows n row: the rows with the nth one changed to row
 to sleigh.with :rows :n :row
   output map [ifelse # = :n [:row] [?]] :rows
+end
+
+; SLEIGH.CHANGE rows changes: the rows with some changed; each change is
+; [n letters], the nth row's new letters
+to sleigh.change :rows :changes
+  foreach :changes [
+    make "rows sleigh.with :rows first ? first pic (list last ?)
+  ]
+  output :rows
 end
 
 ; PIC rows: a shape from rows of letters, one colour each (as in
