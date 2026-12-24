@@ -947,6 +947,11 @@ static void machine(void)
             ++sp;                /* K_WAIT back on */
             if (hal_stop_key())
                 err_stopped();
+            /* a frame has passed: a handler that just returned needn't
+               give way here (when_skip is for the instruction it
+               interrupted; WAIT has none), or two handlers due every
+               frame would get only every other one between them */
+            when_skip = false;
             if (ev_any) {
                 obj h = when_due();
                 if (h != NIL) {

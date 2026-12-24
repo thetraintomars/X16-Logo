@@ -87,4 +87,14 @@ wait 90
 print int timer
 resett
 print timer < 0.1
+; two handlers in one long WAIT both keep time: after one returns, the
+; next frame isn't skipped (EVERY 2 ran only every 4th frame before)
+clearwhens
+make "n 0 make "m 0
+when [every 2] [make "n :n + 1]
+when [every 4] [make "m :m + 1]
+wait 60
+clearwhens
+print :n > 27
+print :m
 print "alive
