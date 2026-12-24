@@ -149,6 +149,12 @@ Every procedure in a chapter is also in a file in `examples/guide`, so
 you can load a chapter's procedures instead of typing them (chapter 4
 explains loading).
 
+When you know what you want to do but not the exact name, or the order
+of the inputs, look in the [language reference](../reference/README.md).
+It has every command and operation, each in a few lines with an
+example, grouped by what they do. The same text is inside Logo: type
+`help "fd` at the prompt, or press F1 in the editor (chapter 1).
+
 ## Where this guide came from
 
 The order of topics follows the beginner's manuals written for Logo on
