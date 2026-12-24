@@ -142,6 +142,10 @@ see it), and `splitscreen` (`ss`) brings the typing lines back.
 `textscreen` (`ts`) shows only text, for when you're not drawing.
 `screenmode` tells you which of the three is showing.
 
+The strip of typing lines is 5 rows high. `setsplit 12` makes it 12,
+which helps when you're testing a program and want to see more of
+what it prints; `setsplit 5` puts it back.
+
 ## Things to try
 
 - Draw a rectangle twice as wide as it is tall.

@@ -13,6 +13,7 @@
 #include "core/evalint.h"
 #include "core/stack.h"
 #include "hal/hal.h"
+#include "core/printer.h"
 #include "prims/prims.h"
 #include "services/motion.h"
 
@@ -58,10 +59,41 @@ static obj reset(void)
     return NIL;
 }
 
+/* LASTERROR: the last error message the prompt printed (ERR_KEEP, from
+   the REPL), printed again with its line (ERR_SHOW). Caught errors
+   aren't kept. Here for the room, behind pause_op's wrapper. */
+static char kept_msg[121]
+#if defined(HAL_X16)
+    __attribute__((section(".bank19.data")))
+#endif
+    ;
+obj err_kept;   /* the line (a GC root, eval.c) */
+
+static obj err_kept_op(uint8_t op)
+{
+    if (op == ERR_KEEP) {
+        uint8_t i = 0;
+        while ((kept_msg[i] = err_msg[i]) != 0 && ++i < sizeof kept_msg - 1)
+            ;
+        kept_msg[sizeof kept_msg - 1] = 0;
+        err_kept = err_line;
+    } else if (kept_msg[0]) {
+        con_puts(kept_msg);
+        con_putc('\n');
+        if (err_kept != NIL) {
+            print_obj(err_kept, true, (putc_fn)con_putc);
+            con_putc('\n');
+        }
+    }
+    return NOVALUE;
+}
+
 /* far.c pause_op: PAUSE_START (NOVALUE), PAUSE_CONTINUE (what the PAUSE
-   outputs), PAUSE_RESET */
+   outputs), PAUSE_RESET; ERR_KEEP, ERR_SHOW for LASTERROR */
 BANKED_ENTRY obj pause_op_impl(uint8_t op)
 {
+    if (op >= ERR_KEEP)
+        return err_kept_op(op);
     if (op == PAUSE_RESET)
         macro_skip = NIL;   /* an error in a pause: a MACROEXPAND cut short */
     return op == PAUSE_START ? start() : op == PAUSE_CONTINUE ? cont() : reset();

@@ -109,7 +109,7 @@ command splits it (graphics above, five text lines below).
 - **Joysticks:** `JOYSTICK n` outputs the buttons held, e.g. `[up a]`;
   `JOYSTICKP n`. 0 is the keyboard, 1–4 controllers (see [Running in the
   emulator](#running-in-the-emulator) for game controllers).
-- **Screen layouts:** `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`; `SCREENMODE` outputs which one is showing, as in UCBLogo. In FULLSCREEN the picture stays whole while the prompt waits; the first key you type brings the text strip back (UCBLogo switches back as soon as it prompts).
+- **Screen layouts:** `TEXTSCREEN/TS SPLITSCREEN/SS FULLSCREEN/FS`; `SCREENMODE` outputs which one is showing, as in UCBLogo. `SETSPLIT rows` sets the strip's height (1–29 rows, 5 at the start; twice as many in 640×480). `LASTERROR` prints the last error message again, with its line, for when it has scrolled away. In FULLSCREEN the picture stays whole while the prompt waits; the first key you type brings the text strip back (UCBLogo switches back as soon as it prompts).
 
 ## The language
 

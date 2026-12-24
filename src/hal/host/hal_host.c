@@ -683,18 +683,27 @@ static uint8_t screen_mode = SCREEN_TEXT;
 static uint8_t win_top, cur_x, cur_y;   /* cur_y counts from the screen's top */
 static uint8_t text_cols(void) { return gfx_m ? 80 : 40; }
 static uint8_t text_rows(void) { return gfx_m ? 60 : 30; }
+static uint8_t split_n = 5;   /* SETSPLIT's rows, for 320x240 */
+static uint8_t split_rows(void) { return gfx_m ? (uint8_t)(split_n * 2) : split_n; }
 
 void screen_set(uint8_t mode)
 {
     if (mode == SCREEN_TEXT)
         win_top = 0;
     else if (mode == SCREEN_SPLIT) {
-        win_top = (uint8_t)(text_rows() - (gfx_m ? 10 : 5));
+        win_top = (uint8_t)(text_rows() - split_rows());
         cur_y = (uint8_t)(text_rows() - 1);
     }
     screen_mode = mode;
 }
 uint8_t screen_get(void) { return screen_mode; }
+
+void screen_split_rows(uint8_t n)
+{
+    split_n = n;
+    if (screen_mode != SCREEN_TEXT)
+        screen_set(SCREEN_SPLIT);
+}
 
 /* a character printed on the screen: move the cursor as the X16 does */
 static void cursor_step(char c)
@@ -713,7 +722,7 @@ static void text_resize(void)
 {
     cur_x = cur_y = 0;
     if (screen_mode != SCREEN_TEXT)
-        win_top = (uint8_t)(text_rows() - (gfx_m ? 10 : 5));
+        win_top = (uint8_t)(text_rows() - split_rows());
     if (screen_mode == SCREEN_SPLIT)
         screen_set(SCREEN_SPLIT);
 }

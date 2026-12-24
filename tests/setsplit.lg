@@ -1,0 +1,27 @@
+; SETSPLIT rows: SPLITSCREEN's rows of text (5 to start, twice as many
+; in 640x480); LASTERROR: the last error printed, again (ours)
+splitscreen
+show cursor
+setsplit 12
+show cursor
+fullscreen setsplit 3 splitscreen
+show cursor
+textscreen setsplit 8 splitscreen
+show cursor
+hires show cursor lores
+show cursor
+setsplit 0
+setsplit 30
+setsplit "a
+setsplit 5
+textscreen
+to f :x
+  print :x / 0
+end
+f 7
+print "after
+lasterror
+catch "error [print 1 / 0]
+lasterror
+print sum 1
+lasterror

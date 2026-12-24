@@ -270,6 +270,28 @@ carried.on
 Jumps back to the CATCH with that tag. `throw "toplevel` goes back
 to the prompt.
 
+### LASTERROR
+`LASTERROR`
+Prints the last error message again, with the line it happened on.
+Handy when the message has scrolled away. Errors caught by CATCH
+don't count. (Ours.)
+
+```logo
+to half :n
+print :n / 0
+end
+```
+```logo error
+half 8
+```
+```logo
+lasterror
+```
+```text
+/ doesn't like 0 as input  in half
+[print :n / 0]
+```
+
 ### ERROR
 `ERROR`
 After `catch "error`, what went wrong:

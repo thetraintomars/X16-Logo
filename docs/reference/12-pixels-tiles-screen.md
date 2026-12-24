@@ -120,6 +120,21 @@ Text only.
 Drawing above, a few lines of text below. The first turtle command
 does this.
 
+### SETSPLIT
+`SETSPLIT rows`
+How many rows of text SPLITSCREEN keeps under the drawing, 1 to 29.
+It starts at 5. In 640 by 480 the strip has twice as many. (Ours.)
+
+```logo
+setsplit 12
+splitscreen
+show cursor
+setsplit 5
+```
+```text
+[0 11]
+```
+
 ### FULLSCREEN, FS
 `FULLSCREEN`
 Drawing only. The first key typed brings the text back.

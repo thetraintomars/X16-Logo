@@ -7,6 +7,19 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-24 (SETSPLIT and LASTERROR, Tim's choice of options 1 and 2):**
+errors in programs that draw scrolled out of the 5-row strip before they
+could be read. `SETSPLIT rows` (1-29, 5 at the start, doubled in
+640x480; prims/screen.c bank 14, x16/console.c screen_split_rows lays a
+strip that is showing out again, clearing the tile rows it grows into)
+and `LASTERROR` (the last error the prompt printed and its line, printed
+again; caught errors aren't kept). LASTERROR's text is kept in bank 19
+behind pause_op (ERR_KEEP from the REPL, ERR_SHOW): a wrapper of its own
+cost 39 bytes of resident RAM and left the test build's C stack at 1018
+(< 1024). Resident cost 20 bytes: release C stack 1153, test build 1057.
+tests/setsplit.lg. Not yet seen on screen: the strip growing and
+shrinking in SPLITSCREEN and FULLSCREEN.
+
 **2026-12-24 (the language reference and HELP, Tim's decisions):** all
 the groups at once; help reads companion files: on the cartridge they
 stay on the SD card (LOGOLIB/HELP.TXT and HELP.IDX), as the cartridge's

@@ -472,6 +472,8 @@ B14("setres", p_setres, 1, 1, 1)
 B14("hires", p_hires, 0, 0, 0)
 B14("lores", p_lores, 0, 0, 0)
 B14("res", p_res, 0, 0, 0)
+B14("setsplit", p_setsplit, 1, 1, 1)
+B14("lasterror", p_lasterror, 0, 0, 0)
 B14("sethirescolors", p_sethirescolors, 1, 1, 1)
 B14("setdither", p_setdither, 1, 1, 1)
 

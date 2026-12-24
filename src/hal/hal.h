@@ -82,6 +82,9 @@ bool con_interactive(void);       /* show prompts? */
 enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
 void    screen_set(uint8_t mode);
 uint8_t screen_get(void);
+/* SETSPLIT: SPLITSCREEN's rows of text, n in 320x240 (twice as many in
+   640x480); the layout shown is laid out again */
+void    screen_split_rows(uint8_t n);
 /* The text window: the whole screen in SCREEN_TEXT, the strip under
    the graphics otherwise (40x30 / 40x5; 80x60 / 80x10 in GFX_HIRES).
    CLEARTEXT, CURSOR, SETCURSOR (prims/screen.c). Positions are column,

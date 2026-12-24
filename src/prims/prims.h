@@ -400,6 +400,8 @@ obj p_buried(void);
 obj p_hires(void);
 obj p_lores(void);
 obj p_res(void);
+obj p_setsplit(void);
+obj p_lasterror(void);
 obj p_sethirescolors(void);
 obj p_setdither(void);
 obj p_line(void);

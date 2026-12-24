@@ -19,6 +19,7 @@ extern char err_msg[];
 extern uint8_t err_code;
 extern bool err_catchable;
 extern uint8_t err_base;
+extern obj err_kept;   /* LASTERROR's line (core/pause.c) */
 extern obj err_last;   /* ERROR's next output: the last caught error, or [] */
 /* the procedure line where the last error happened, or NIL: the REPL
    prints it under the message, ERROR outputs it (a GC root, eval.c) */

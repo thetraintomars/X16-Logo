@@ -199,6 +199,7 @@ void eval_gc_mark(void)
     gc_mark(err_last);
     gc_mark(rd_head);   /* an instruction read over several lines */
     gc_mark(err_line);
+    gc_mark(err_kept);   /* LASTERROR's line (core/pause.c) */
     gc_mark(ed_last);   /* the last contents EDIT was given (repl.c) */
     gc_mark(history);   /* command-line history (history.c) */
     gc_mark(poly_pts);  /* FILLED's points (services/turtle.c) */

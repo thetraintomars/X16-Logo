@@ -37,6 +37,7 @@ uint8_t con_wake;
 /* 40x30 with 5 rows of text under the graphics; 80x60 and 10 in the
    640x480 mode (con_resize) */
 static uint8_t COLS = 40, ROWS = 30, SPLIT_ROWS = 5;
+static uint8_t split_n = 5;   /* SETSPLIT's rows, for 320x240 */
 /* Whole-row work (clearing, colouring, copying) always does 80 cells:
    constants keep that code small, and in 40 columns the other 40 are
    off the screen in the KERNAL's 128-cell-wide map, so harmless. */
@@ -190,6 +191,30 @@ static BANK15 void screen_set_b(uint8_t m)
 
 __attribute__((noinline)) void screen_set(uint8_t m) { FARV(BANK_HIRES, screen_set_b(m)); }
 
+/* SETSPLIT n (prims/screen.c, bank 14, where this is): the strip gets
+   n rows in 320x240, 2n in 640x480. Shown already, it is laid out
+   again: rows it grows into held only tiles, so they are cleared first;
+   FULLSCREEN goes through SPLITSCREEN and back. */
+#if !defined(LOGO_SELFTEST)
+__attribute__((section(".bank14.text")))
+#endif
+void screen_split_rows(uint8_t n)
+{
+    split_n = n;
+    SPLIT_ROWS = ROWS == 60 ? (uint8_t)(n * 2) : n;
+    uint8_t m = mode;
+    if (m == SCREEN_TEXT)
+        return;
+    uint8_t t = (uint8_t)(ROWS - SPLIT_ROWS);
+    if (t < top)
+        clear_rows(t, top, ATTR_CLEAR);
+    if (m == SCREEN_FULL)
+        screen_set(SCREEN_SPLIT);   /* the strip back (its colours) */
+    screen_set(SCREEN_SPLIT);       /* laid out at its new height */
+    if (m == SCREEN_FULL)
+        screen_set(SCREEN_FULL);
+}
+
 /* the 640x480 mode starts or ends (screen.c): the text screen's size
    changes; its text is cleared, MORE's page follows, the layout (TEXT,
    SPLIT, FULL) stays. In code bank 15 with its only caller (screen.c
@@ -201,7 +226,7 @@ void con_resize(bool hires)
 {
     COLS = hires ? 80 : 40;
     ROWS = hires ? 60 : 30;
-    SPLIT_ROWS = hires ? 10 : 5;
+    SPLIT_ROWS = hires ? (uint8_t)(split_n * 2) : split_n;
     con_more_cols = COLS;
     con_more_rows = (uint8_t)(ROWS - 1);
     clear_rows(0, ROWS, ATTR_CLEAR);

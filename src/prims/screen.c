@@ -10,6 +10,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/evalint.h"
 #include "prims/prims.h"
 #include "services/turtle.h"
 
@@ -43,6 +44,21 @@ obj p_hires(void) { return set_res(GFX_HIRES); }
 /* RES: the width SETRES was given, 320 or 640 */
 obj p_res(void) { return mkfix(gfx_mode_get() == GFX_HIRES ? 640 : 320); }
 obj p_lores(void) { return set_res(GFX_LORES); }
+
+/* SETSPLIT rows: SPLITSCREEN's rows of text under the drawing, 1-29 (5
+   at the start); twice as many in 640x480. Not in UCBLogo. */
+obj p_setsplit(void)
+{
+    int32_t n = arg_int(0);
+    if (n < 1 || n > 29)
+        err_bad_input(pargs[0]);
+    screen_split_rows((uint8_t)n);
+    return NOVALUE;
+}
+
+/* LASTERROR: the last error message printed, and its line, again
+   (core/pause.c keeps them). Not in UCBLogo. */
+obj p_lasterror(void) { return pause_op(ERR_SHOW); }
 
 /* SETHIRESCOLORS [c1 c2 c3 c4]: the 640x480 mode's four colours, as
    pen colours 0-255 (they become palette entries 240-243) */

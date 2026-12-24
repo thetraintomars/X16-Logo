@@ -459,6 +459,15 @@ HIRES/LORES); UCBLogo's SETPALETTE n [r g b] (one palette entry) is a
 different thing, so ours is SETHIRESCOLORS. `RES` (2026-12-23) outputs
 the width SETRES was given, 320 or 640, so `SETRES RES` keeps the mode.
 
+### SETSPLIT and LASTERROR (2026-12-24)
+
+Ours. `SETSPLIT rows` sets how many rows of text SPLITSCREEN keeps
+(1-29, 5 at the start, doubled in 640x480); UCBLogo's strip is fixed.
+`LASTERROR` prints the last error message the prompt printed, and its
+line, again: in the strip a long message scrolls away. UCBLogo's
+ERROR outputs only a caught error, so ours is a separate command;
+caught errors aren't kept (Tim).
+
 ### FULLSCREEN at the prompt (2026-12-20)
 
 UCBLogo switches from FULLSCREEN to SPLITSCREEN whenever it prints,

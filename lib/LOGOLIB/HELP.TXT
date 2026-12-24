@@ -1147,6 +1147,18 @@ THROW "tag
 (THROW "tag value)
 Jumps back to the CATCH with that tag. throw "toplevel goes back to the prompt.
 
+LASTERROR
+LASTERROR
+Prints the last error message again, with the line it happened on. Handy when the message has scrolled away. Errors caught by CATCH don't count. (Ours.)
+
+  to half :n
+  print :n / 0
+  end
+  half 8
+  lasterror
+  ; / doesn't like 0 as input  in half
+  ; [print :n / 0]
+
 ERROR
 ERROR
 After catch "error, what went wrong: [number message procedure line].
@@ -1917,6 +1929,16 @@ SPLITSCREEN, SS
 SPLITSCREEN
 Drawing above, a few lines of text below. The first turtle command does this.
 
+SETSPLIT
+SETSPLIT rows
+How many rows of text SPLITSCREEN keeps under the drawing, 1 to 29. It starts at 5. In 640 by 480 the strip has twice as many. (Ours.)
+
+  setsplit 12
+  splitscreen
+  show cursor
+  setsplit 5
+  ; [0 11]
+
 FULLSCREEN, FS
 FULLSCREEN
 Drawing only. The first key typed brings the text back.
@@ -2173,7 +2195,7 @@ PRIMITIVES
 Every built-in name, sorted.
 
   print count primitives
-  ; 420
+  ; 422
 
 LIBRARY
 LIBRARY
@@ -2428,7 +2450,7 @@ MAKE, :, THING, NAME, LOCAL, LOCALMAKE, NAMEP, IGNORE, TO, END, OUTPUT, STOP, DE
 Type HELP "name for one of them.
 
 6. CONTROL
-IF, IFELSE, CASE, COND, TEST, REPEAT, REPCOUNT, FOREVER, FOR, WHILE, DO.WHILE, RUN, RUNRESULT, WAIT, TIMER, TAG, BYE, CATCH, THROW, ERROR
+IF, IFELSE, CASE, COND, TEST, REPEAT, REPCOUNT, FOREVER, FOR, WHILE, DO.WHILE, RUN, RUNRESULT, WAIT, TIMER, TAG, BYE, CATCH, THROW, LASTERROR, ERROR
 
 Type HELP "name for one of them.
 
@@ -2458,7 +2480,7 @@ TELL, WHO, ASK, EACH, SHOWTURTLE, SHOWNP, SETSH, PUTSH, SHAPE, ATARI.SHAPE, SETS
 Type HELP "name for one of them.
 
 12. PIXELS, TILES AND THE SCREEN
-SETPIXEL, PIXEL, LINE, FILLAT, DEFTILE, SETTILE, TILE, CLEARTILES, HIRES, SETRES, RES, SETHIRESCOLORS, SETDITHER, TEXTSCREEN, SPLITSCREEN, FULLSCREEN, SCREENMODE
+SETPIXEL, PIXEL, LINE, FILLAT, DEFTILE, SETTILE, TILE, CLEARTILES, HIRES, SETRES, RES, SETHIRESCOLORS, SETDITHER, TEXTSCREEN, SPLITSCREEN, SETSPLIT, FULLSCREEN, SCREENMODE
 
 Type HELP "name for one of them.
 

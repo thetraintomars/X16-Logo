@@ -208,6 +208,13 @@ I don't know how to triangel  in house
 The square was drawn, so the first line of `house` worked. The second
 line has the mistake.
 
+## When the message scrolls away
+
+While you're drawing, only a few lines of text show under the picture,
+and a long message can scroll off before you've read it. `lasterror`
+prints the last error message again, with its line. If you'd like more
+room while you test, `setsplit 12` gives the text 12 rows (chapter 2).
+
 ## Reading a message well
 
 When you see an error message:

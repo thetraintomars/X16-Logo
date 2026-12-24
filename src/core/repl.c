@@ -767,6 +767,7 @@ BANKED_ENTRY void repl_run_impl(void)
                     eval_reset();
                 err_last = NIL;   /* ERROR: only caught errors */
                 if (err_msg[0]) {   /* THROW "TOPLEVEL: nothing */
+                    pause_op(ERR_KEEP);   /* for LASTERROR */
                     con_puts(err_msg);
                     con_putc('\n');
                     if (err_line != NIL) {   /* the line, as UCBLogo */

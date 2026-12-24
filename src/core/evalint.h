@@ -71,7 +71,8 @@ bool test_get(void);              /* IFTRUE/IFFALSE: run the list?       */
 extern obj catch_trees;           /* ... and the list to run             */
 obj repeat_next_slow(obj i, obj count); /* REPEAT counts beyond fixnums (evalslow.c) */
 /* PAUSE and CONTINUE (core/pause.c, through far.c) */
-enum { PAUSE_START, PAUSE_CONTINUE, PAUSE_RESET };
+enum { PAUSE_START, PAUSE_CONTINUE, PAUSE_RESET,
+       ERR_KEEP, ERR_SHOW };   /* LASTERROR (pause.c): keep, print again */
 obj pause_op(uint8_t op);
 
 #endif
