@@ -1,0 +1,86 @@
+; retropalettes.lg: colours 0-15 as on other old computers.
+; LOAD "utils/retropalettes.lg, then one of
+;   EGA.PALETTE       the PC's 16 CGA/EGA colours (brown at 6)
+;   MSX.PALETTE       the MSX1 (TMS9918) colours; 0 is black, not clear
+;   SPECTRUM.PALETTE  the ZX Spectrum: 0-7 normal, 8-15 BRIGHT
+;   CPC.PALETTE       the Amstrad CPC's inks as BASIC sets them at start
+;   BBC.PALETTE       the BBC Micro's 8 colours (8-15 as 0-7: see below)
+;   C64.PALETTE       back to the X16's own, which copy the C64's
+; Each sets colours 0-15 with SETPALETTE, so anything already drawn in
+; them changes at once. Colours 16-255 are left alone.
+;
+; Each machine's own colour numbers are kept, so a program written for
+; it can use the same numbers. The text strip is drawn in colours 1 on
+; 6 (white on blue on the X16), so it changes too: yellow on blue on the
+; CPC, blue on yellow on the Spectrum, but brown or dark red behind the
+; text on the EGA and MSX ones. C64.PALETTE puts it right.
+;
+; Colour 0 is the background (SETBACKGROUND 0): if it's showing, the new
+; colour 0 shows at once.
+;
+; The X16 has 16 levels for each of red, green and blue, so the values
+; below (0-255, as references give them) come out to the nearest one.
+; Sources: EGA, the standard 16 CGA colours (Wikipedia, "Enhanced
+; Graphics Adapter"); MSX, the TMS9918's gamma-corrected table
+; (Wikipedia, "Texas Instruments TMS9918"); C64, the X16's power-on
+; palette (VERA). REVIEW: the Spectrum's (215 normal, 255 bright, the
+; usual emulator choice), the CPC's (levels 0, 128, 255; the inks from
+; the CPC manual's start-up table) and the BBC's weren't checked
+; against a reference. Colour values are facts, so no licence applies.
+
+; PALETTE.LOAD list: colours 0-15 from 16 lists [red green blue], each
+; 0-255
+to palette.load :rgbs
+  ; each to the nearest of the X16's 16 levels, then in percent
+  foreach :rgbs [setpalette # - 1 map [round (round ? / 17) * 100 / 15] ?]
+  if equalp background 0 [setbackground 0]
+end
+
+to ega.palette
+  palette.load [[0 0 0] [0 0 170] [0 170 0] [0 170 170] [170 0 0] ~
+    [170 0 170] [170 85 0] [170 170 170] [85 85 85] [85 85 255] ~
+    [85 255 85] [85 255 255] [255 85 85] [255 85 255] [255 255 85] ~
+    [255 255 255]]
+end
+
+; colour 0 is transparent on the MSX: black here
+to msx.palette
+  palette.load [[0 0 0] [0 0 0] [10 173 30] [52 200 76] [43 45 227] ~
+    [81 75 251] [189 41 37] [30 226 239] [251 44 43] [255 95 76] ~
+    [189 162 43] [215 180 84] [10 140 24] [175 50 154] [178 178 178] ~
+    [255 255 255]]
+end
+
+; 0-7 black blue red magenta green cyan yellow white, 8-15 BRIGHT
+to spectrum.palette
+  palette.load [[0 0 0] [0 0 215] [215 0 0] [215 0 215] [0 215 0] ~
+    [0 215 215] [215 215 0] [215 215 215] [0 0 0] [0 0 255] ~
+    [255 0 0] [255 0 255] [0 255 0] [0 255 255] [255 255 0] ~
+    [255 255 255]]
+end
+
+; inks 0-15 at start: 0 blue paper, 1 yellow pen; 14 and 15 flash on
+; the CPC (blue and yellow, pink and sky blue): the first colour here
+to cpc.palette
+  palette.load [[0 0 128] [255 255 0] [0 255 255] [255 0 0] ~
+    [255 255 255] [0 0 0] [0 0 255] [255 0 255] [0 128 128] ~
+    [128 128 0] [128 128 255] [255 128 128] [0 255 0] [128 255 128] ~
+    [0 0 128] [255 128 128]]
+end
+
+; 0-7 black red green yellow blue magenta cyan white; 8-15 flash
+; between a colour and its opposite on the BBC: the first colour here
+to bbc.palette
+  palette.load [[0 0 0] [255 0 0] [0 255 0] [255 255 0] [0 0 255] ~
+    [255 0 255] [0 255 255] [255 255 255] [0 0 0] [255 0 0] ~
+    [0 255 0] [255 255 0] [0 0 255] [255 0 255] [0 255 255] ~
+    [255 255 255]]
+end
+
+; the X16's colours at power-on (VERA's), which copy the C64's
+to c64.palette
+  palette.load [[0 0 0] [255 255 255] [136 0 0] [170 255 238] ~
+    [204 68 204] [0 204 85] [0 0 170] [238 238 119] [221 136 85] ~
+    [102 68 0] [255 119 119] [51 51 51] [119 119 119] [170 255 102] ~
+    [0 136 255] [187 187 187]]
+end
