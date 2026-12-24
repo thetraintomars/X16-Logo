@@ -1,0 +1,116 @@
+; holynight.lg: "O Holy Night" for X16 Logo (2026-12-24).
+; LOAD "holynight.lg, then HOLY.NIGHT. It plays in the background, so a
+; picture can be drawn meanwhile; STOPSONG or QUIET ends it.
+;
+; The music: "Cantique de Noel" ("Minuit, chretiens"), Adolphe Adam,
+; 1847 (died 1856); public domain. The harmony and notes come from the
+; hymn setting in Timeless Truths' hymnal (#868), whose MIDI file
+; (hymnary.org/media/fetch/88810) is marked PUBLIC DOMAIN. Its 4/4
+; dotted rhythms are written back in Adam's 12/8, one step an eighth
+; note. This arrangement (instruments, the piano's repeated chords,
+; the timpani and the crash) was written for X16 Logo.
+; REVIEW: the notes were converted by a script, not checked by a
+; musician; listen against a public-domain score (IMSLP, CPDL) before a
+; public release.
+;
+; The voices: 17 the tune (FM strings), 18 and 19 the inner parts (FM
+; piano, struck on every eighth as in Adam's accompaniment), 1 the bass
+; (PSG triangle), 20 and 21 timpani (FM, soft and loud), and the kit's
+; one crash on 22.
+;
+; The patterns don't all fit in the 2 KB the songs have, so the song is
+; played in two halves: the verse first, then, while its last pattern
+; (v6) plays, a WHEN [beat] handler writes the chorus over the verse's
+; patterns v1-v5 (and v7) and queues it, to follow straight on.
+
+to holy.night
+  holy.voices
+  holy.verse
+  make "holy.chorus.due "true
+  when [beat] [if and :holy.chorus.due equalp currentpattern "v6 [holy.chorus]]
+  playsong [v1 v2 v3 v4 v5 v6]
+end
+
+to holy.voices
+  settempo 36 ; 4 eighths a beat: a dotted quarter is 48
+  setinstrument 17 48 ; the tune: strings, with a little vibrato
+  setvolume 17 58
+  setwobble 5
+  setvibrato 17 2
+  setinstrument 18 0 ; the inner parts: piano
+  setinstrument 19 0
+  setvolume 18 30
+  setvolume 19 28
+  setwave 1 "triangle ; the bass
+  setenvelope 1 [2 6 48 20]
+  setvolume 1 50
+  setinstrument 20 47 ; timpani, soft
+  setvolume 20 40
+  setinstrument 21 47 ; timpani, loud
+  setvolume 21 63
+end
+
+; "O holy night ... and the soul felt its worth. A thrill of hope ..."
+to holy.verse
+  pattern "v1 [[17 g4 - - g4 - g4 b-4 - - - - b-4 c5 - c5 a-4 - c5 e-5 - - - - -]
+    [18 e-4 e-4 e-4 e-4 e-4 e-4 g4 g4 g4 g4 g4 g4 a-4 a-4 a-4 a-4 a-4 a-4 b-4 b-4 b-4 b-4 b-4 b-4]
+    [19 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 g4 g4 g4 g4 g4 g4]
+    [1 e-3 - - e-3 - e-3 e-3 - - - - e-3 a-2 - a-2 c3 - a-2 e-3 - - - - -]]
+  pattern "v2 [[17 b-4 . b-4 g4 - f4 e-4 - - g4 - a-4 b-4 - - c5 - d5 e-5 - - - - -]
+    [18 b-4 . b-4 g4 g4 f4 e-4 e-4 e-4 e-4 e-4 e-4 f4 f4 f4 a-4 a-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4]
+    [19 g4 . g4 e-4 e-4 a-4 g4 g4 g4 e-4 e-4 e-4 d4 d4 d4 f4 f4 a-4 g4 g4 g4 g4 g4 g4]
+    [1 e-3 . e-3 b-2 - b-2 c3 - - c3 - c3 b-2 - - b-2 - b-2 e-3 - - - - -]]
+  pattern "v3 [[17 g4 - - g4 - g4 b-4 - - - - b-4 c5 - c5 a-4 - c5 e-5 - - - - -]
+    [18 e-4 e-4 e-4 e-4 e-4 e-4 f4 f4 f4 f4 f4 f4 g4 g4 g4 a-4 a-4 a-4 b-4 b-4 b-4 b-4 b-4 b-4]
+    [19 e-4 e-4 e-4 e-4 e-4 e-4 d4 d4 d4 d4 d4 d4 e-4 e-4 e-4 e-4 e-4 e-4 g4 g4 g4 g4 g4 g4]
+    [1 e-3 - - e-3 - e-3 d3 - - - - d3 c3 - c3 c3 - a-2 e-2 - - - - -]]
+  pattern "v4 [[17 b-4 . b-4 a4 - g4 d5 - - b-4 - c5 d5 - - e-5 - d5 g4 - - - - -]
+    [18 b-4 . b-4 a4 a4 g4 b-4 b-4 b-4 b-4 b-4 b-4 a4 a4 a4 a4 a4 a4 g4 g4 g4 g4 g4 g4]
+    [19 g4 . g4 g4 g4 g4 g4 g4 g4 g4 g4 g4 f+4 f+4 f+4 f+4 f+4 f+4 g4 g4 g4 g4 g4 g4]
+    [1 e-2 . e-3 e-3 - e-3 d3 - - d3 - d3 d3 - - d3 - d3 g2 - - - - -]]
+  pattern "v5 [[17 - - - - . b-4 b-4 - - c5 - - f4 - - b-4 - - c5 - b-4 e-5 - g4]
+    [18 g4 g4 g4 g4 . g4 a-4 a-4 a-4 a-4 a-4 a-4 f4 f4 f4 a-4 a-4 a-4 g4 g4 g4 g4 g4 g4]
+    [19 g4 g4 g4 g4 . e-4 f4 f4 f4 f4 f4 f4 a-4 a-4 a-4 f4 f4 f4 e-4 e-4 e-4 e-4 e-4 e-4]
+    [1 - - - - . e-3 d3 - - b-2 - - d3 - - b-2 - - e-3 - e-3 b-2 - b-2]]
+  pattern "v6 [[17 c5 - - b-4 . b-4 b-4 - - c5 - - f4 - - b-4 - - c5 - b-4 e-5 - g4]
+    [18 g4 g4 g4 g4 . b-4 a-4 a-4 a-4 a-4 a-4 a-4 f4 f4 f4 a-4 a-4 a-4 g4 g4 g4 g4 g4 g4]
+    [19 e-4 e-4 e-4 e-4 . e-4 f4 f4 f4 f4 f4 f4 a-4 a-4 a-4 f4 f4 f4 e-4 e-4 e-4 e-4 e-4 e-4]
+    [1 e-3 - - e-3 . e-3 d3 - - b-2 - - d3 - - b-2 - - e-3 - e-3 b-2 - b-2]]
+end
+
+; "Fall on your knees ... O night divine": over v1-v5, and v7 for the end
+to holy.chorus
+  make "holy.chorus.due "false
+  pattern "v1 [[17 b-4 - - - . . e-5 - - - - - - - - d5 - c5 d5 - - - - -]
+    [18 g4 g4 g4 g4 . . c5 c5 c5 c5 c5 c5 c5 c5 c5 c5 c5 c5 b-4 b-4 b-4 b-4 b-4 b-4]
+    [19 e-4 e-4 e-4 e-4 . . g4 g4 g4 g4 g4 g4 g4 g4 g4 f4 f4 e-4 g4 g4 g4 g4 g4 g4]
+    [1 e-3 - - - . . c3 - - - - - - - - c3 - c3 g2 - - - - -]
+    [20 . . . . . . c3 . . . . . c3 . . . . . g2 . . . . .]]
+  pattern "v2 [[17 - - - d5 - - f5 - - - - - - - c5 c5 - c5 e-5 - - - - -]
+    [18 b-4 b-4 b-4 b-4 b-4 b-4 c5 c5 c5 c5 c5 c5 c5 c5 a-4 a-4 a-4 a-4 c5 c5 c5 c5 c5 c5]
+    [19 g4 g4 g4 g4 g4 g4 a-4 a-4 a-4 a-4 a-4 a-4 a-4 a-4 f4 f4 f4 f4 g4 g4 g4 g4 g4 g4]
+    [1 - - - g2 - - f2 - - - - - - - f2 f2 - f2 c3 - - - - -]
+    [20 g2 . . . . . f2 . . . . . f2 . . . . . c3 . . . . .]]
+  pattern "v3 [[17 e-5 - - - . e-5 g5 - - - - - f5 - - - - b-4 e-5 - - c+5 - -]
+    [18 c5 c5 c5 c5 . c5 e-5 e-5 e-5 e-5 e-5 e-5 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 c+5 c+5 c+5]
+    [19 g4 g4 g4 g4 . g4 b-4 b-4 b-4 b-4 b-4 b-4 a-4 a-4 a-4 a-4 a-4 a-4 g4 g4 g4 b-3 b-3 b-3]
+    [1 c3 - - - . c3 b-2 - - - - - a-2 - - - - a-2 g2 - - b-2 - -]
+    [21 [c3 24] [c3 31] [c3 38] [c3 45] [e-2 52] [c3 60] b-2 . . . . . [a-2 40] . . . . . [g2 40] . . . . .]
+    [kit . . . . . . crash . . . . . . . . . . . . . . . . .]]
+  pattern "v4 [[17 c5 - - d5 - c5 b-4 - - - - - a-4 - b-4 c5 - b-4 b-4 - - - - -]
+    [18 c5 c5 c5 b-4 b-4 a-4 g4 g4 g4 g4 g4 g4 a-4 a-4 a-4 a-4 a-4 a-4 g4 g4 g4 g4 g4 g4]
+    [19 a-4 a-4 a-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 e-4 d4 d4 d4 f4 f4 f4 e-4 e-4 e-4 e-4 e-4 e-4]
+    [1 a-2 - - a-2 - - b-2 - - - - - d3 - b-2 b-2 - b-2 e-3 - - - - -]
+    [20 a-2 . . . . . b-2 . . . . . b-2 . . . . . e-3 . . . . .]]
+  pattern "v5 [[17 - - - - . e-5 f5 - - - - - - - - - - b-4 g5 - - c+5 - -]
+    [18 g4 g4 g4 g4 . b-4 d5 d5 d5 d5 d5 d5 d5 d5 d5 d5 d5 b-4 e-5 e-5 e-5 c+5 c+5 c+5]
+    [19 e-4 e-4 e-4 e-4 . g4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4 b-4]
+    [1 - - - - . e-3 b-2 - - - - - - - - - - d3 e-3 - - - - -]
+    [20 e-3 . . . . . b-2 . . . . . b-2 . . . . . e-3 . . . . .]]
+  pattern "v7 [[17 c5 - - f5 - - e-5 - - - - - d5 - d5 e-5 - f5 e-5 - - - - - - - - - - - - - - - - -]
+    [18 c5 c5 c5 c5 c5 c5 b-4 b-4 b-4 b-4 b-4 b-4 d5 d5 b-4 b-4 b-4 b-4 b-4 - - - - - - - - - - - - - - - - -]
+    [19 a-4 a-4 a-4 a-4 a-4 a-4 g4 g4 g4 g4 g4 g4 f4 f4 f4 g4 g4 a-4 g4 - - - - - - - - - - - - - - - - -]
+    [1 a-2 - - a-2 - - b-2 - - - - - f3 - b-2 b-2 - b-2 e-2 - - - - - - - - - - - - - - - - -]
+    [21 a-2 . . . . . b-2 . . . b-2 . b-2 . b-2 b-2 b-2 b-2 e-2 . . . . . . . . . . . . . . . . .]]
+  playsong [v1 v2 v3 v4 v5 v7] ; starts when v6 ends
+end
