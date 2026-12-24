@@ -1,70 +1,79 @@
-; palettefile.lg: colours 0-15 to and from palette files, for drawing
-; programs such as Pixelorama, Aseprite and GIMP.
+; palettefile.lg: the X16's palette to and from palette files, for
+; drawing programs such as Pixelorama, Aseprite and GIMP.
 ; LOAD "utils/palettefile.lg, then
-;   PALETTE.SAVE "name.pal   colours 0-15 as a JASC-PAL file
-;   PALETTE.SAVE "name.gpl   ... or a GIMP palette (by the name's end)
-;   PALETTE.READ "name.pal   colours 0-15 from a .pal or .gpl file
+;   PALETTE.SAVE "name.pal       all 256 colours as a JASC-PAL file
+;   PALETTE.SAVE "name.gpl       ... or a GIMP palette (by the name's end)
+;   (PALETTE.SAVE "name.pal 16)  only colours 0 to 15 (or 0 to n-1)
+;   PALETTE.READ "name.pal       colours from a .pal or .gpl file
 ; PALETTE.SAVE writes the colours as the X16 shows them (each of red,
 ; green and blue one of 16 levels, 0 17 34 ... 255), so a picture drawn
-; with the file matches the screen. PALETTE.READ takes the first 16
-; colours in the file, each to the nearest of those levels; with fewer,
-; the rest stay as they were. Lines that aren't colours are skipped,
-; so it reads both kinds of file, Windows line endings included.
+; with the file matches the screen. PALETTE.READ sets colour 0, 1, 2
+; ... from the file's colours in order, up to 256, each to the nearest
+; of those levels; colours past the file's last stay as they were.
+; Lines that aren't colours are skipped, so it reads both kinds of
+; file, Windows line endings included. All 256 take some seconds.
+; Some colours have jobs: 0 is the background, the text strip is 1 on
+; 6, and in 640x480 HIRES copies its four colours to 240-243.
 ; Works with utils/retropalettes.lg: CPC.PALETTE PALETTE.SAVE "cpc.pal
 ; tools/palettes.py does the same on a computer (utils/README.md).
 
-to palette.save :file
+to palette.save :file [:count 256]
   localmake "gpl equalp palfile.ext :file ".gpl
   openwrite :file
   setwrite :file
   ifelse :gpl [
     print [GIMP Palette]
     print [Name: X16 Logo]
-    print [Columns: 8]
+    print [Columns: 16]
     print "#
   ] [
     print "JASC-PAL
     print "0100
-    print 16
+    print :count
   ]
-  for [i 0 15] [print palfile.rgb :i]
+  localmake "last :count - 1 ; FOR takes each item as it is: not :count - 1
+  for [i 0 :last] [print palfile.rgb :i]
   setwrite []
   close :file
 end
 
 to palette.read :file
   localmake "n 0
+  ; the X16's 16 levels in percent, as SETPALETTE takes them: a value
+  ; v (0-255) is level round v / 17
+  localmake "pct [0 7 13 20 27 33 40 47 53 60 67 73 80 87 93 100]
   openread :file
   setread :file
-  while [and not eofp :n < 16] [
+  while [and not eofp :n < 256] [
     localmake "l readlist
     if palfile.colourp :l [
-      setpalette :n map [round (round ? / 17) * 100 / 15] ~
-      (list first :l item 2 :l item 3 :l)
+      setpalette :n (list item 1 + round (first :l) / 17 :pct ~
+      item 1 + round (item 2 :l) / 17 :pct ~
+      item 1 + round (item 3 :l) / 17 :pct)
       make "n :n + 1
     ]
   ]
   setread []
   close :file
   if equalp background 0 [setbackground 0]
-  if :n < 16 [print (sentence [Only] :n [colours in] :file)]
+  if :n = 0 [print (sentence [No colours in] :file)]
 end
 
 ; colour i as the X16 shows it: [r g b], each 0-255 (PALETTE gives
-; percent, the nearest of 16 levels: back to that level, times 17)
+; percent, the nearest of 16 levels: back to that level, times 17;
+; written out rather than with MAP, which is slower)
 to palfile.rgb :i
-  output map [17 * round ? * 15 / 100] palette :i
+  localmake "c palette :i
+  output (list 17 * round (first :c) * 3 / 20 ~
+  17 * round (item 2 :c) * 3 / 20 17 * round (last :c) * 3 / 20)
 end
 
-; a line of a palette file that is a colour: three numbers 0-255 first
+; a line of a palette file that is a colour: three numbers first (the
+; headers aren't; a number outside 0-255 stops PALETTE.READ with an
+; error from ITEM)
 to palfile.colourp :l
   if (count :l) < 3 [output "false]
-  output (and palfile.bytep first :l palfile.bytep item 2 :l ~
-  palfile.bytep item 3 :l)
-end
-
-to palfile.bytep :x
-  output and numberp :x [and :x >= 0 :x <= 255]
+  output (and numberp first :l numberp item 2 :l numberp item 3 :l)
 end
 
 ; the last four characters of a file name, in lower case

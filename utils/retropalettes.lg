@@ -39,8 +39,8 @@
 ; 128 and 255; the inks from the CPC manual's start-up table); the
 ; BBC's. Colour values are facts, so no licence applies.
 
-; PALETTE.LOAD list: colours 0-15 from 16 lists [red green blue], each
-; 0-255
+; PALETTE.LOAD list: colours 0, 1, 2 ... from lists [red green blue],
+; each 0-255 (16 here; up to 256 work)
 to palette.load :rgbs
   ; each to the nearest of the X16's 16 levels, then in percent
   foreach :rgbs [setpalette # - 1 map [round (round ? / 17) * 100 / 15] ?]

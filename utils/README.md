@@ -12,14 +12,18 @@ use them; `LOAD "utils/name.lg` brings one in.
   `MAC.PALETTE`, and `C64.PALETTE` to go back to the X16's own (which
   copy the C64's). `PALETTE.LOAD` sets your own 16 from `[r g b]`
   lists, 0-255.
-- `palettefile.lg`: colours 0-15 to and from palette files for drawing
-  programs (Pixelorama, Aseprite, GIMP): `PALETTE.SAVE "name.pal` (or
-  `.gpl`) writes them as the X16 shows them, `PALETTE.READ "name.pal`
-  reads the first 16 colours of a `.pal` or `.gpl` file. On a computer,
-  `python3 tools/palettes.py export` writes every palette in
-  `retropalettes.lg` as `.pal` and `.gpl` files (to `build/palettes/`),
-  and `python3 tools/palettes.py import file.pal` prints a
-  `NAME.PALETTE` procedure to add to `retropalettes.lg`.
+- `palettefile.lg`: the whole palette to and from palette files for
+  drawing programs (Pixelorama, Aseprite, GIMP), so colours and colour
+  cycling can be designed there: `PALETTE.SAVE "name.pal` (or `.gpl`)
+  writes all 256 colours as the X16 shows them (`(PALETTE.SAVE
+  "name.pal 16)` only 0-15), `PALETTE.READ "name.pal` sets colours 0, 1,
+  2 ... from a `.pal` or `.gpl` file, up to 256. On the X16 all 256 take
+  about 4 seconds to save and 6 to read. On a computer, `python3
+  tools/palettes.py export` writes every palette in `retropalettes.lg`
+  as `.pal` and `.gpl` files (to `build/palettes/`; `--full` adds the
+  X16's own colours 16-255, for all 256), and `python3
+  tools/palettes.py import file.pal` prints a `NAME.PALETTE` procedure,
+  up to 256 colours, to add to `retropalettes.lg`.
 
 `make run` copies this folder to the emulator's SD card, as it does
 `examples/` and `demos/`.
