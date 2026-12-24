@@ -1,0 +1,75 @@
+; palettefile.lg: colours 0-15 to and from palette files, for drawing
+; programs such as Pixelorama, Aseprite and GIMP.
+; LOAD "utils/palettefile.lg, then
+;   PALETTE.SAVE "name.pal   colours 0-15 as a JASC-PAL file
+;   PALETTE.SAVE "name.gpl   ... or a GIMP palette (by the name's end)
+;   PALETTE.READ "name.pal   colours 0-15 from a .pal or .gpl file
+; PALETTE.SAVE writes the colours as the X16 shows them (each of red,
+; green and blue one of 16 levels, 0 17 34 ... 255), so a picture drawn
+; with the file matches the screen. PALETTE.READ takes the first 16
+; colours in the file, each to the nearest of those levels; with fewer,
+; the rest stay as they were. Lines that aren't colours are skipped,
+; so it reads both kinds of file, Windows line endings included.
+; Works with utils/retropalettes.lg: CPC.PALETTE PALETTE.SAVE "cpc.pal
+; tools/palettes.py does the same on a computer (utils/README.md).
+
+to palette.save :file
+  localmake "gpl equalp palfile.ext :file ".gpl
+  openwrite :file
+  setwrite :file
+  ifelse :gpl [
+    print [GIMP Palette]
+    print [Name: X16 Logo]
+    print [Columns: 8]
+    print "#
+  ] [
+    print "JASC-PAL
+    print "0100
+    print 16
+  ]
+  for [i 0 15] [print palfile.rgb :i]
+  setwrite []
+  close :file
+end
+
+to palette.read :file
+  localmake "n 0
+  openread :file
+  setread :file
+  while [and not eofp :n < 16] [
+    localmake "l readlist
+    if palfile.colourp :l [
+      setpalette :n map [round (round ? / 17) * 100 / 15] ~
+      (list first :l item 2 :l item 3 :l)
+      make "n :n + 1
+    ]
+  ]
+  setread []
+  close :file
+  if equalp background 0 [setbackground 0]
+  if :n < 16 [print (sentence [Only] :n [colours in] :file)]
+end
+
+; colour i as the X16 shows it: [r g b], each 0-255 (PALETTE gives
+; percent, the nearest of 16 levels: back to that level, times 17)
+to palfile.rgb :i
+  output map [17 * round ? * 15 / 100] palette :i
+end
+
+; a line of a palette file that is a colour: three numbers 0-255 first
+to palfile.colourp :l
+  if (count :l) < 3 [output "false]
+  output (and palfile.bytep first :l palfile.bytep item 2 :l ~
+  palfile.bytep item 3 :l)
+end
+
+to palfile.bytep :x
+  output and numberp :x [and :x >= 0 :x <= 255]
+end
+
+; the last four characters of a file name, in lower case
+to palfile.ext :f
+  if (count :f) < 4 [output "]
+  output lowercase (word item (count :f) - 3 :f item (count :f) - 2 :f ~
+  item (count :f) - 1 :f last :f)
+end

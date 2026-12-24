@@ -277,6 +277,11 @@ speed (run `make emu-logo-test` first to build `build/x16test`).
 the X16 build (per function and per source line) from an emulator trace.
 `tools/emu_screenshot.sh prog.lg out.png` saves the X16 screen after a
 program runs (shapes are exact; the emulator's GIF output may change colours).
+`tools/palettes.py export` writes the palettes in
+[utils/retropalettes.lg](utils/retropalettes.lg) as `.pal` and `.gpl`
+files for drawing programs such as Pixelorama, in the colours the X16
+shows; `tools/palettes.py import file.pal` turns one back into a Logo
+procedure ([utils/README.md](utils/README.md)).
 
 To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
