@@ -13,7 +13,9 @@ type the name its first lines give.
   night, by palette cycling: `LOAD "demos/snow.lg`, then `SNOW`; any key ends it. About
   170 flakes in three layers fall at once, yet each step changes only a
   few palette entries (guide chapter 40); a `WHEN [every 3]` handler
-  moves them while the tracks are still being drawn.
+  moves them while the tracks are still being drawn. `SNOW.ALT` draws
+  10 tracks one at a time, then the other 26 side by side, a few rows
+  of each in turn, so snow soon falls across the whole sky.
 - `twinkle.lg`: the start of "Twinkle, Twinkle, Little Star" with
   TONE, one note to a procedure, as in guide chapter 7:
   `LOAD "demos/twinkle.lg`, then `TWINKLE`.

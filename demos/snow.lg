@@ -1,5 +1,5 @@
 ; snow.lg: snow falling on a street at night, by palette cycling.
-; LOAD "demos/snow.lg, then SNOW. Any key ends it.
+; LOAD "demos/snow.lg, then SNOW (or SNOW.ALT). Any key ends it.
 ;
 ; Hundreds of flakes fall, but nothing is redrawn while they do. Each
 ; flake runs down a TRACK: a column of pixels coloured with a run of
@@ -25,6 +25,40 @@
 ; Colours 16-127 are changed while it runs and put back at the end.
 
 to snow
+  snow.start
+  ; tracks: random places, random starting points along the run; each
+  ; layer's name, width and how many. A key ends it even while they're
+  ; still being drawn (it's left for SNOW.FINISH to see)
+  foreach [[far 1 14] [mid 1 12] [near 2 10]] [
+    repeat item 3 ? [if not keyp [snow.track first ? item 2 ?]]
+  ]
+  snow.finish
+end
+
+; SNOW.ALT: the same, but only 10 tracks of the 36 are drawn one after
+; another; the other 26 are then drawn together, six rows of each in
+; turn, so snow soon falls across the whole sky
+to snow.alt
+  snow.start
+  foreach [[far 1 4] [mid 1 3] [near 2 3]] [
+    repeat item 3 ? [if not keyp [snow.track first ? item 2 ?]]
+  ]
+  localmake "tracks []
+  foreach [[far 1 10] [mid 1 9] [near 2 7]] [
+    repeat item 3 ? [
+      if not keyp [make "tracks fput track.new first ? item 2 ? :tracks]
+    ]
+  ]
+  ; six rows of every track still going, until all have stopped
+  while [and not emptyp :tracks not keyp] [
+    make "tracks filter [track.rows ?] :tracks
+  ]
+  snow.finish
+end
+
+; SNOW.START: the colours, the street and the layers, and the snow
+; moving (there are no tracks yet, so none shows)
+to snow.start
   snow.colours
   cs ht fullscreen
   street.night
@@ -34,12 +68,10 @@ to snow
   snow.layer "near 32 32 [100 100 100]
   make "tick 0 make "near 0 make "mid 0 make "far 0
   when [every 3] [snow.tick]
-  ; tracks: random places, random starting points along the run; each
-  ; layer's name, width and how many. A key ends it even while they're
-  ; still being drawn (it's left for the loop below to see)
-  foreach [[far 1 14] [mid 1 12] [near 2 10]] [
-    repeat item 3 ? [if not keyp [snow.track first ? item 2 ?]]
-  ]
+end
+
+; SNOW.FINISH: snow until a key is pressed, then everything put back
+to snow.finish
   until [keyp] [wait 1]
   ignore readchar
   snow.end
@@ -195,4 +227,56 @@ to snow.track :name :width
       make "y :y + 1
     ]
   ]
+end
+
+; TRACK.NEW name width: a track of the layer, as SNOW.TRACK's, but to
+; be drawn six rows at a time with TRACK.ROWS, so that many can be drawn
+; side by side (SNOW.ALT): its numbers are kept in an array, [x y colour
+; drift first last width]. SNOW.TRACK keeps them in its own variables
+; instead, which is a third quicker
+to track.new :name :width
+  localmake "first thing word :name ".first
+  localmake "last :first + thing word :name ".count
+  localmake "x random 320 - :width
+  localmake "y 0
+  while [memberp pixel :x :y [24 25 26 27]] [make "y :y + 1]
+  output listtoarray (list :x :y :first + random :last - :first ~
+  pick [-1 1] :first :last :width)
+end
+
+; TRACK.ROWS track: draws the track's next six rows, perhaps drifting a
+; step sideways first; outputs FALSE when the track has ended (at the
+; street, the clouds or the edge of the screen), else TRUE. Its numbers
+; are taken out of the array once for the six rows, and put back after
+to track.rows :t
+  localmake "x item 1 :t
+  localmake "y item 2 :t
+  localmake "c item 3 :t
+  localmake "drift item 4 :t
+  localmake "first item 5 :t
+  localmake "last item 6 :t
+  localmake "width item 7 :t
+  if 0 = random 4 [make "drift pick [-1 0 1]]
+  make "x :x + :drift
+  if or :x < 0 :x > 319 - :width [output "false]
+  repeat 6 [
+    ; anything but sky or another track ends it
+    localmake "p pixel :x :y
+    if :p <> 0 [if :p < 32 [output "false]]
+    (setpixel :x :y :c)
+    if :width > 1 [
+      make "p pixel :x + 1 :y
+      if :p <> 0 [if :p < 32 [output "false]]
+      (setpixel :x + 1 :y :c)
+    ]
+    ; the next row, the next colour of the run
+    make "c :c + 1
+    if :c = :last [make "c :first]
+    make "y :y + 1
+  ]
+  setitem 1 :t :x
+  setitem 2 :t :y
+  setitem 3 :t :c
+  setitem 4 :t :drift
+  output "true
 end
