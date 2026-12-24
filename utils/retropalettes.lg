@@ -5,15 +5,20 @@
 ;   SPECTRUM.PALETTE  the ZX Spectrum: 0-7 normal, 8-15 BRIGHT
 ;   CPC.PALETTE       the Amstrad CPC's inks as BASIC sets them at start
 ;   BBC.PALETTE       the BBC Micro's 8 colours (8-15 as 0-7: see below)
+;   VIC20.PALETTE     the Commodore VIC-20's 16
+;   INTELLIVISION.PALETTE  Mattel's console: primaries, then pastels
+;   CGA.PALETTE       the PC's CGA 4-colour palettes, all four at once
+;   MAC.PALETTE       the Macintosh's 16 (System 7's): 0 white, 15 black
 ;   C64.PALETTE       back to the X16's own, which copy the C64's
 ; Each sets colours 0-15 with SETPALETTE, so anything already drawn in
 ; them changes at once. Colours 16-255 are left alone.
 ;
 ; Each machine's own colour numbers are kept, so a program written for
 ; it can use the same numbers. The text strip is drawn in colours 1 on
-; 6 (white on blue on the X16), so it changes too: yellow on blue on the
-; CPC, blue on yellow on the Spectrum, but brown or dark red behind the
-; text on the EGA and MSX ones. C64.PALETTE puts it right.
+; 6 (white on blue on the X16), so it changes too: white on blue on the
+; VIC-20, yellow on blue on the CPC and Mac, blue on yellow on the
+; Spectrum and Intellivision, but hard to read on the EGA, MSX, BBC and
+; CGA ones. C64.PALETTE puts it right.
 ;
 ; Colour 0 is the background (SETBACKGROUND 0): if it's showing, the new
 ; colour 0 shows at once.
@@ -23,10 +28,16 @@
 ; Sources: EGA, the standard 16 CGA colours (Wikipedia, "Enhanced
 ; Graphics Adapter"); MSX, the TMS9918's gamma-corrected table
 ; (Wikipedia, "Texas Instruments TMS9918"); C64, the X16's power-on
-; palette (VERA). REVIEW: the Spectrum's (215 normal, 255 bright, the
-; usual emulator choice), the CPC's (levels 0, 128, 255; the inks from
-; the CPC manual's start-up table) and the BBC's weren't checked
-; against a reference. Colour values are facts, so no licence applies.
+; palette (VERA); CGA, its RGBI colours (Wikipedia, "Color Graphics
+; Adapter"); the Mac, VIC-20 and Intellivision, Lospec's lists
+; (lospec.com/palette-list: macintosh-ii, commodore-vic-20,
+; intellivision). REVIEW (not checked against a second reference):
+; the VIC-20's and Intellivision's colour numbers, matched to Lospec's
+; colours by name (the VIC-20's also by the chip's colour signals on
+; Wikipedia's "MOS Technology VIC" page); the Spectrum's values (215
+; normal, 255 bright, the usual emulator choice); the CPC's (levels 0,
+; 128 and 255; the inks from the CPC manual's start-up table); the
+; BBC's. Colour values are facts, so no licence applies.
 
 ; PALETTE.LOAD list: colours 0-15 from 16 lists [red green blue], each
 ; 0-255
@@ -75,6 +86,47 @@ to bbc.palette
     [255 0 255] [0 255 255] [255 255 255] [0 0 0] [255 0 0] ~
     [0 255 0] [255 255 0] [0 0 255] [255 0 255] [0 255 255] ~
     [255 255 255]]
+end
+
+; the VIC-20's 16: 0-7 black white red cyan purple green blue yellow,
+; 8-15 orange, light orange, then light red, cyan, purple, green, blue,
+; yellow (the light ones only as the background, auxiliary colour and
+; border on a VIC-20)
+to vic20.palette
+  palette.load [[0 0 0] [255 255 255] [119 45 38] [133 212 220] ~
+    [168 95 180] [85 158 74] [66 52 139] [189 204 113] [168 115 74] ~
+    [233 178 135] [182 104 98] [197 255 255] [233 157 245] ~
+    [146 223 135] [126 112 202] [255 255 176]]
+end
+
+; the Intellivision's: 0-7 the primary colours (black blue red tan
+; dark green green yellow white), 8-15 the pastels (grey cyan orange
+; brown pink light blue yellow-green purple)
+to intellivision.palette
+  palette.load [[12 0 5] [0 45 255] [255 62 0] [201 212 100] ~
+    [0 120 15] [0 167 32] [250 234 39] [255 252 255] [167 168 168] ~
+    [90 203 255] [255 166 0] [60 88 0] [255 50 118] [189 149 255] ~
+    [108 205 48] [200 26 125]]
+end
+
+; the PC's CGA in 320x200: its two 4-colour palettes, each bright and
+; dim, as four groups of four, each starting with black: 0-3 palette 1
+; bright (cyan magenta white), 4-7 palette 0 bright (green red yellow),
+; 8-11 palette 1 dim (cyan magenta grey), 12-15 palette 0 dim (green
+; red brown). For CGA's 16 text colours, EGA.PALETTE
+to cga.palette
+  palette.load [[0 0 0] [85 255 255] [255 85 255] [255 255 255] ~
+    [0 0 0] [85 255 85] [255 85 85] [255 255 85] [0 0 0] [0 170 170] ~
+    [170 0 170] [170 170 170] [0 0 0] [0 170 0] [170 0 0] [170 85 0]]
+end
+
+; the Macintosh's 16 colours (Macintosh II on, System 7 included): 0 is
+; white and 15 black, so the background is white
+to mac.palette
+  palette.load [[255 255 255] [255 255 0] [255 101 0] [220 0 0] ~
+    [255 0 151] [54 0 151] [0 0 202] [0 151 255] [0 168 0] [0 101 0] ~
+    [101 54 0] [151 101 54] [185 185 185] [134 134 134] [69 69 69] ~
+    [0 0 0]]
 end
 
 ; the X16's colours at power-on (VERA's), which copy the C64's
