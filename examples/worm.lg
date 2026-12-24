@@ -42,23 +42,23 @@ make "head 3
 make "food 4
 
 to setup.tiles
-deftile :wall [XXXXXXX. XXXXXXX. XXXXXXX. ........ XXX.XXXX XXX.XXXX XXX.XXXX ........]
-deftile :body [..XXXX.. .XXXXXX. XXXXXXXX XXXXXXXX XXXXXXXX XXXXXXXX .XXXXXX. ..XXXX..]
-deftile :head [..XXXX.. .XXXXXX. XX.XX.XX XXXXXXXX XXXXXXXX X.XXXX.X .X....X. ..XXXX..]
-deftile :food [....X... ...X.... .XX.XX.. XXXXXXX. XXXXXXX. XXXXXXX. .XXXXX.. ..X.X...]
+  deftile :wall [XXXXXXX. XXXXXXX. XXXXXXX. ........ XXX.XXXX XXX.XXXX XXX.XXXX ........]
+  deftile :body [..XXXX.. .XXXXXX. XXXXXXXX XXXXXXXX XXXXXXXX XXXXXXXX .XXXXXX. ..XXXX..]
+  deftile :head [..XXXX.. .XXXXXX. XX.XX.XX XXXXXXXX XXXXXXXX X.XXXX.X .X....X. ..XXXX..]
+  deftile :food [....X... ...X.... .XX.XX.. XXXXXXX. XXXXXXX. XXXXXXX. .XXXXX.. ..X.X...]
 end
 
 to build.walls
-; bricks round the edge, in red (colour 2) on transparent (0)
-cleartiles
-repeat 40 [
-  (settile (list repcount - 1 0) :wall 2 0)
-  (settile (list repcount - 1 24) :wall 2 0)
-]
-repeat 23 [
-  (settile (list 0 repcount) :wall 2 0)
-  (settile (list 39 repcount) :wall 2 0)
-]
+  ; bricks round the edge, in red (colour 2) on transparent (0)
+  cleartiles
+  repeat 40 [
+    (settile (list repcount - 1 0) :wall 2 0)
+    (settile (list repcount - 1 24) :wall 2 0)
+  ]
+  repeat 23 [
+    (settile (list 0 repcount) :wall 2 0)
+    (settile (list 39 repcount) :wall 2 0)
+  ]
 end
 
 
@@ -81,32 +81,32 @@ end
 make "slots 1000
 
 to slot :n
-; which array slot cell number :n lives in
-output 1 + remainder :n :slots
+  ; which array slot cell number :n lives in
+  output 1 + remainder :n :slots
 end
 
 to new.worm
-make "xs array :slots
-make "ys array :slots
-make "front 0
-make "back 0
+  make "xs array :slots
+  make "ys array :slots
+  make "front 0
+  make "back 0
 end
 
 to add.head :x :y
-; a new cell at the head of the queue
-make "front :front + 1
-setitem slot :front :xs :x
-setitem slot :front :ys :y
+  ; a new cell at the head of the queue
+  make "front :front + 1
+  setitem slot :front :xs :x
+  setitem slot :front :ys :y
 end
 
 to remove.tail
-; the oldest cell leaves the queue, and its tile goes
-make "back :back + 1
-settile (list item slot :back :xs item slot :back :ys) 0
+  ; the oldest cell leaves the queue, and its tile goes
+  make "back :back + 1
+  settile (list item slot :back :xs item slot :back :ys) 0
 end
 
 to worm.length
-output :front - :back
+  output :front - :back
 end
 
 
@@ -116,19 +116,19 @@ end
 ; (1, 0) is right, (-1, 0) left, (0, -1) up, (0, 1) down (rows count
 ; down the screen).
 
-to step
-localmake "x :hx + :dx
-localmake "y :hy + :dy
-localmake "there tile (list :x :y)        ; what's in the next cell?
-if or :there = :wall :there = :body [crash stop]
-(settile (list :hx :hy) :body 5 0)        ; the old head becomes body
-make "hx :x
-make "hy :y
-add.head :x :y
-(settile (list :x :y) :head 13 0)         ; the new head, light green
-make "lastdx :dx                          ; which way it really went
-make "lastdy :dy                          ; (see STEER)
-ifelse :there = :food [eat] [remove.tail]
+to worm.step
+  localmake "x :hx + :dx
+  localmake "y :hy + :dy
+  localmake "there tile (list :x :y) ; what's in the next cell?
+  if or :there = :wall :there = :body [crash stop]
+  (settile (list :hx :hy) :body 5 0) ; the old head becomes body
+  make "hx :x
+  make "hy :y
+  add.head :x :y
+  (settile (list :x :y) :head 13 0) ; the new head, light green
+  make "lastdx :dx ; which way it really went
+  make "lastdy :dy ; (see STEER)
+  ifelse :there = :food [eat] [remove.tail]
 end
 
 
@@ -144,50 +144,50 @@ end
 ; would otherwise sneak a reversal through.
 
 to steer :key
-localmake "k ascii :key
-if or :k = 145 memberp :key [w W] [turn 0 -1]
-if or :k = 17 memberp :key [s S] [turn 0 1]
-if or :k = 157 memberp :key [a A] [turn -1 0]
-if or :k = 29 memberp :key [d D] [turn 1 0]
-if memberp :key [q Q] [make "quit "true make "done "true]
+  localmake "k ascii :key
+  if or :k = 145 memberp :key [w W] [turn 0 -1]
+  if or :k = 17 memberp :key [s S] [turn 0 1]
+  if or :k = 157 memberp :key [a A] [turn -1 0]
+  if or :k = 29 memberp :key [d D] [turn 1 0]
+  if memberp :key [q Q] [make "quit "true make "done "true]
 end
 
 to turn :x :y
-if and (:x + :lastdx) = 0 (:y + :lastdy) = 0 [stop]   ; straight back: no
-make "dx :x
-make "dy :y
+  if and (:x + :lastdx) = 0 (:y + :lastdy) = 0 [stop] ; straight back: no
+  make "dx :x
+  make "dy :y
 end
 
 
 ; ---- 5. Food, growing, and speed ------------------------------------------
 
 to place.food
-; a random empty cell inside the walls (columns 1-38, rows 1-23).
-; RANDOM 38 is a whole number from 0 to 37.
-localmake "x 1 + random 38
-localmake "y 1 + random 23
-if not equalp tile (list :x :y) 0 [place.food stop]   ; taken: try again
-(settile (list :x :y) :food 7 0)          ; yellow
+  ; a random empty cell inside the walls (columns 1-38, rows 1-23).
+  ; RANDOM 38 is a whole number from 0 to 37.
+  localmake "x 1 + random 38
+  localmake "y 1 + random 23
+  if not equalp tile (list :x :y) 0 [place.food stop] ; taken: try again
+  (settile (list :x :y) :food 7 0) ; yellow
 end
 
 to eat
-; the tail stays where it is (that's the growing), a new meal appears,
-; and every third meal the worm speeds up
-make "score :score + 1
-bgtone 880 3                              ; a short beep, in the background
-place.food
-if equalp 0 remainder :score 3 [faster]
-say.score
+  ; the tail stays where it is (that's the growing), a new meal appears,
+  ; and every third meal the worm speeds up
+  make "score :score + 1
+  bgtone 880 3 ; a short beep, in the background
+  place.food
+  if equalp 0 remainder :score 3 [faster]
+  say.score
 end
 
 to faster
-; STEP runs every :DELAY frames. To speed up, remove that handler
-; (WHEN with an empty list) and set one with a smaller :DELAY. Never
-; less than 3 frames: 20 steps a second is quick enough!
-if :delay <= 3 [stop]
-when (list "every :delay) []
-make "delay :delay - 1
-when (list "every :delay) [step]
+  ; STEP runs every :DELAY frames. To speed up, remove that handler
+  ; (WHEN with an empty list) and set one with a smaller :DELAY. Never
+  ; less than 3 frames: 20 steps a second is quick enough!
+  if :delay <= 3 [stop]
+  when (list "every :delay) []
+  make "delay :delay - 1
+  when (list "every :delay) [worm.step]
 end
 
 
@@ -203,52 +203,52 @@ end
 make "game "worm
 
 to worm
-if not equalp :game "worm [
-  print [Another game was loaded after this one. Load it again:]
-  print [load "examples/worm.lg]
-  stop
-]
-cs ht
-setup.tiles
-build.walls
-new.worm
-make "hx 20 make "hy 12                   ; the head starts in the middle,
-make "dx 1 make "dy 0                     ; heading right
-make "lastdx 1 make "lastdy 0
-add.head 18 12 (settile [18 12] :body 5 0)   ; a worm 3 cells long
-add.head 19 12 (settile [19 12] :body 5 0)
-add.head 20 12 (settile [20 12] :head 13 0)
-make "score 0
-make "delay 8                             ; 8 frames: 7 steps a second
-make "done "false
-make "quit "false
-place.food
-say.score
-; handlers last: one can run between any two instructions once set
-clearwhens
-when (list "every :delay) [step]
-when [key] [steer readchar]
-until [:done] [wait 1]
-clearwhens
-finish
+  if not equalp :game "worm [
+    print [Another game was loaded after this one. Load it again:]
+    print [load "examples/worm.lg]
+    stop
+  ]
+  cs ht
+  setup.tiles
+  build.walls
+  new.worm
+  make "hx 20 make "hy 12 ; the head starts in the middle,
+  make "dx 1 make "dy 0 ; heading right
+  make "lastdx 1 make "lastdy 0
+  add.head 18 12 (settile [18 12] :body 5 0) ; a worm 3 cells long
+  add.head 19 12 (settile [19 12] :body 5 0)
+  add.head 20 12 (settile [20 12] :head 13 0)
+  make "score 0
+  make "delay 8 ; 8 frames: 7 steps a second
+  make "done "false
+  make "quit "false
+  place.food
+  say.score
+  ; handlers last: one can run between any two instructions once set
+  clearwhens
+  when (list "every :delay) [worm.step]
+  when [key] [steer readchar]
+  until [:done] [wait 1]
+  clearwhens
+  finish
 end
 
 to finish
-; leave the screen as we found it: once the player has seen the end
-; (at once, after Q), clear the garden's tiles and the drawing, and go back to the text
-; screen
-if not :quit [print [Press a key.] ignore readchar]
-cleartiles cs ts
+  ; leave the screen as we found it: once the player has seen the end
+  ; (at once, after Q), clear the garden's tiles and the drawing, and go back to the text
+  ; screen
+  if not :quit [print [Press a key.] ignore readchar]
+  cleartiles cs ts
 end
 
 to crash
-bgtone 110 20
-(print [Crash! Length] worm.length [Score] :score)
-print [Type WORM to play again.]
-make "done "true
+  bgtone 110 20
+  (print [Crash! Length] worm.length [Score] :score)
+  print [Type WORM to play again.]
+  make "done "true
 end
 
 to say.score
-cleartext
-(print [Length] worm.length [Score] :score [-- arrows or W A S D, Q quits])
+  cleartext
+  (print [Length] worm.length [Score] :score [-- arrows or W A S D, Q quits])
 end

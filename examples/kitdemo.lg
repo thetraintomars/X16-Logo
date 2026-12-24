@@ -3,17 +3,17 @@
 ; at once. A kit step names its drums: [kick hat] hits both together,
 ; [hat 30] is a softer hit, - holds and . rests.
 to demo
-setinstrument 20 33       ; FM bass on voice 20
-setvolume 20 50
-pattern "groove [[kit [kick hat] [hat 30] hat [hat 30] [snare hat] [hat 30] hat [kick 40]
-                      [kick hat] [kick 50] hat [hat 30] [snare hat] [hat 30] openhat .]
-                 [20 c2 - - . c2 . g1 - c2 - - . a1 - g1 -]]
-pattern "fill   [[kit [kick hat] [hat 30] hat [hat 30] [snare hat] [hat 30] hat [kick 40]
-                      tom1 tom1 tom3 tom3 [snare 50] snare [snare 50] snare]
-                 [20 c2 - - . c2 . g1 - f1 - - - g1 - - -]]
-pattern "crash  [[kit [crash kick] . [hat 30] . [snare hat] . [hat 30] . 
-                      [kick hat] [kick 50] hat [hat 30] [snare hat] [hat 30] openhat .]
-                 [20 c2 - - . c2 . g1 - c2 - - . a1 - g1 -]]
-settempo 112
-loopsong [crash groove groove fill]
+  setinstrument 20 33 ; FM bass on voice 20
+  setvolume 20 50
+  pattern "groove [[kit [kick hat] [hat 30] hat [hat 30] [snare hat] [hat 30] hat [kick 40]
+      [kick hat] [kick 50] hat [hat 30] [snare hat] [hat 30] openhat .]
+    [20 c2 - - . c2 . g1 - c2 - - . a1 - g1 -]]
+  pattern "fill [[kit [kick hat] [hat 30] hat [hat 30] [snare hat] [hat 30] hat [kick 40]
+      tom1 tom1 tom3 tom3 [snare 50] snare [snare 50] snare]
+    [20 c2 - - . c2 . g1 - f1 - - - g1 - - -]]
+  pattern "crash [[kit [crash kick] . [hat 30] . [snare hat] . [hat 30] .
+      [kick hat] [kick 50] hat [hat 30] [snare hat] [hat 30] openhat .]
+    [20 c2 - - . c2 . g1 - c2 - - . a1 - g1 -]]
+  settempo 112
+  loopsong [crash groove groove fill]
 end
