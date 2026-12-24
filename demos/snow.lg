@@ -14,13 +14,14 @@
 ; the middle ones grey and slower; far ones dim, small and slowest.
 ; Each layer has its own run of colours, and a WHEN [every 3] handler
 ; moves all three at their own speeds while the program draws.
-; The street is drawn first; tracks are drawn only where the sky is, so
-; flakes pass behind the houses and stop on the roofs and the ground.
-; The cycling starts before the tracks are drawn, so the snow gets
-; heavier as more tracks appear (drawing them all takes
-; about 40 seconds on the X16).
+; The street is drawn first (about 7 seconds on the X16); tracks are
+; drawn only where the sky is, so flakes come out of the clouds, pass
+; behind the houses and stop on the roofs and the ground. The cycling
+; starts before the tracks are drawn, so the snow gets heavier as more
+; tracks appear (drawing them all takes about 30 seconds more).
 ;
-; The houses are chapter 4's (square walls, triangle roof), filled.
+; The houses are chapter 4's (square walls, triangle roof), filled,
+; under bands of grey cloud, with the words in the snow below.
 ; Colours 16-127 are changed while it runs and put back at the end.
 
 to snow
@@ -57,9 +58,12 @@ to snow.colours
   setpalette 18 [30 22 40] ; roof
   setpalette 19 [100 85 35] ; lit window
   setpalette 20 [35 20 10] ; door
-  setpalette 21 [95 95 80] ; moon
-  setpalette 22 [90 85 55] ; stars
-  setpalette 23 [100 40 35] ; the words
+  setpalette 23 [70 12 12] ; the words
+  ; the clouds: bands of grey, lightest at the top
+  setpalette 24 [36 38 46]
+  setpalette 25 [27 29 40]
+  setpalette 26 [19 21 34]
+  setpalette 27 [12 15 29]
 end
 
 to snow.end
@@ -73,20 +77,37 @@ end
 ; ---- the street ----------------------------------------------------
 
 to street.night
-  ; the ground
-  pu setxy -160 -119 pd
-  setpc 16 filled 16 [repeat 2 [fd 80 rt 90 fd 320 rt 90]]
-  ; the moon and some stars
-  pu setxy 110 85 pd
-  setpc 21 filled 21 [repeat 36 [fd 3 rt 10]]
-  repeat 40 [(setpixel random 320 random 90 22)]
+  ; the ground, the bottom 40 rows
+  pu setxy -160 -119 seth 0 pd
+  setpc 16 filled 16 [repeat 2 [fd 40 rt 90 fd 320 rt 90]]
+  clouds
   ; four houses, as in chapter 4
-  pu setxy -150 -39 seth 0 pd
+  pu setxy -150 -79 seth 0 pd
   repeat 4 [house.night pu rt 90 fd 75 lt 90 pd]
-  ; the words
-  pu setxy -150 100 pd setpc 23
+  ; the words, in the middle of the snow (8 pixels a letter)
+  pu setxy -60 -103 seth 0 pd setpc 23
   label [Merry Christmas]
   pu home seth 0
+end
+
+; CLOUDS: grey bands across the top of the sky, down to a ragged edge.
+; Each band's lower edge is a wavy line, drawn as a curve and filled
+; above with FILLAT: the deepest band first, then each lighter one over
+; the top of it. The depth at each x is a sum of two waves.
+to clouds
+  ; the full depth every 4 pixels across, worked out once
+  localmake "depths []
+  for [x 0 324 4] [
+    make "depths lput 26 + 9 * (sin :x * 3) + 5 * (sin :x * 8 + 50) :depths
+  ]
+  foreach [[1 27] [0.8 26] [0.55 25] [0.3 24]] [
+    localmake "f first ?
+    setpc last ?
+    pu setxy -160 119 - :f * first :depths pd
+    foreach bf :depths [setxy (ifelse # < 80 [4 * #] [319]) - 160 119 - :f * ?]
+    pu
+    (fillat 0 0 last ?)
+  ]
 end
 
 to house.night
@@ -140,25 +161,38 @@ to snow.tick
 end
 
 ; SNOW.TRACK name width: a track of the layer, width pixels wide, from
-; the top of the screen down to the first part of the street (colours
-; 16-31; other tracks don't stop it). It
-; drifts a little sideways as it goes, as snow does.
+; the bottom of the clouds (the snow falls out of them) down to the
+; first part of the street; other tracks don't stop it. It drifts a
+; little sideways as it goes, as snow does.
 to snow.track :name :width
   localmake "first thing word :name ".first
-  localmake "count thing word :name ".count
+  localmake "last :first + thing word :name ".count
   localmake "x random 320 - :width
-  localmake "start random :count
-  localmake "drift pick [-1 1]
+  ; start just under the clouds
   localmake "y 0
-  while [:y < 240] [
-    if 0 = remainder :y 24 [make "drift pick [-1 0 1]]
-    if 0 = remainder :y 6 [make "x :x + :drift]
+  while [memberp pixel :x :y [24 25 26 27]] [make "y :y + 1]
+  localmake "c :first + random :last - :first
+  localmake "drift pick [-1 1]
+  forever [
+    ; six rows at a time, then perhaps a new drift
+    if 0 = random 4 [make "drift pick [-1 0 1]]
+    make "x :x + :drift
     if or :x < 0 :x > 319 - :width [stop]
-    localmake "p pixel :x :y
-    if and :p > 15 :p < 32 [stop]
-    localmake "c :first + remainder :y + :start :count
-    (setpixel :x :y :c)
-    if :width > 1 [(setpixel :x + 1 :y :c)]
-    make "y :y + 1
+    repeat 6 [
+      ; stop at the street (and the clouds, and the bottom: anything but
+      ; sky or another track)
+      localmake "p pixel :x :y
+      if :p <> 0 [if :p < 32 [stop]]
+      (setpixel :x :y :c)
+      if :width > 1 [
+        localmake "p pixel :x + 1 :y
+        if :p <> 0 [if :p < 32 [stop]]
+        (setpixel :x + 1 :y :c)
+      ]
+      ; the next row, the next colour of the run
+      make "c :c + 1
+      if :c = :last [make "c :first]
+      make "y :y + 1
+    ]
   ]
 end
