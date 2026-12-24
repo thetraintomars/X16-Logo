@@ -26,34 +26,57 @@
 
 to snow
   snow.start
-  ; tracks: random places, random starting points along the run; each
-  ; layer's name, width and how many. A key ends it even while they're
-  ; still being drawn (it's left for SNOW.FINISH to see)
-  foreach [[far 1 14] [mid 1 12] [near 2 10]] [
-    repeat item 3 ? [if not keyp [snow.track first ? item 2 ?]]
-  ]
+  ; a key ends it even while the tracks are still being drawn (it's left
+  ; for SNOW.FINISH to see)
+  foreach snow.plan [if not keyp [apply "snow.track ?]]
   snow.finish
 end
 
-; SNOW.ALT: the same, but only 10 tracks of the 36 are drawn one after
-; another; the other 26 are then drawn together, six rows of each in
-; turn, so snow soon falls across the whole sky
+; SNOW.ALT: the same, but only the first 10 tracks of the 36 are drawn
+; one after another; the other 26 are then drawn together, six rows of
+; each in turn, so snow soon falls across the whole sky
 to snow.alt
   snow.start
-  foreach [[far 1 4] [mid 1 3] [near 2 3]] [
-    repeat item 3 ? [if not keyp [snow.track first ? item 2 ?]]
+  localmake "plan snow.plan
+  repeat 10 [
+    if not keyp [apply "snow.track first :plan]
+    make "plan bf :plan
   ]
   localmake "tracks []
-  foreach [[far 1 10] [mid 1 9] [near 2 7]] [
-    repeat item 3 ? [
-      if not keyp [make "tracks fput track.new first ? item 2 ? :tracks]
-    ]
-  ]
+  foreach :plan [if not keyp [make "tracks fput apply "track.new ? :tracks]]
   ; six rows of every track still going, until all have stopped
   while [and not emptyp :tracks not keyp] [
     make "tracks filter [track.rows ?] :tracks
   ]
   snow.finish
+end
+
+; SNOW.PLAN: the tracks to draw, in order, each as [layer width x].
+; Each layer's tracks are spread evenly across the screen: one to each
+; of as many equal slots, at a random place in the middle half of it. The slots are
+; taken in an order that keeps filling the widest gaps: each one a
+; "step" of slots on from the one before, round and round (step and
+; count have no common factor, so every slot comes once). Then the
+; layers are dealt out together, so the sizes come mixed: a track that
+; is a quarter of the way through its layer comes about a quarter of the
+; way through the plan
+to snow.plan
+  localmake "all []
+  ; each layer: name, width, how many tracks, the step between slots
+  foreach [[far 1 14 9] [mid 1 12 7] [near 2 10 7]] [
+    localmake "layer ?
+    localmake "n item 3 :layer
+    localmake "w 320 / :n
+    localmake "start random :n
+    for [i 0 [:n - 1]] [
+      localmake "slot remainder :start + :i * item 4 :layer :n
+      localmake "x int :w * (:slot + 0.25) + random int :w / 2
+      make "all fput (list (:i + 0.5) / :n first :layer item 2 :layer :x) ~
+      :all
+    ]
+  ]
+  ; in order of how far through its layer each is; then without that
+  output map [bf ?] (sort :all [[a b] (first :a) < (first :b)])
 end
 
 ; SNOW.START: the colours, the street and the layers, and the snow
@@ -192,14 +215,13 @@ to snow.tick
   ]
 end
 
-; SNOW.TRACK name width: a track of the layer, width pixels wide, from
+; SNOW.TRACK name width x: a track of the layer, width pixels wide, from
 ; the bottom of the clouds (the snow falls out of them) down to the
-; first part of the street; other tracks don't stop it. It drifts a
-; little sideways as it goes, as snow does.
-to snow.track :name :width
+; first part of the street, starting at column x; other tracks don't
+; stop it. It drifts a little sideways as it goes, as snow does.
+to snow.track :name :width :x
   localmake "first thing word :name ".first
   localmake "last :first + thing word :name ".count
-  localmake "x random 320 - :width
   ; start just under the clouds
   localmake "y 0
   while [memberp pixel :x :y [24 25 26 27]] [make "y :y + 1]
@@ -229,15 +251,14 @@ to snow.track :name :width
   ]
 end
 
-; TRACK.NEW name width: a track of the layer, as SNOW.TRACK's, but to
+; TRACK.NEW name width x: a track of the layer, as SNOW.TRACK's, but to
 ; be drawn six rows at a time with TRACK.ROWS, so that many can be drawn
 ; side by side (SNOW.ALT): its numbers are kept in an array, [x y colour
 ; drift first last width]. SNOW.TRACK keeps them in its own variables
 ; instead, which is a third quicker
-to track.new :name :width
+to track.new :name :width :x
   localmake "first thing word :name ".first
   localmake "last :first + thing word :name ".count
-  localmake "x random 320 - :width
   localmake "y 0
   while [memberp pixel :x :y [24 25 26 27]] [make "y :y + 1]
   output listtoarray (list :x :y :first + random :last - :first ~
