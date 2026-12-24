@@ -26,13 +26,19 @@
 ; under bands of grey cloud, with the words in the snow below.
 ; Colours 16-127 are changed while it runs and put back at the end.
 ;
-; Santa's sleigh drifts across between the clouds and the roofs: the
-; sprites and their WHEN handlers are sleigh.lg's (SLEIGH.START), so
-; that file is loaded too if it hasn't been. Sprites are drawn in front
-; of the turtle's drawing, so the sleigh passes in front of the snow.
+; Once all the snow is falling, Santa's sleigh drifts across between
+; the clouds and the roofs: the sprites and their WHEN handlers are
+; sleigh.lg's (SLEIGH.START), so that file is loaded too if it hasn't
+; been. Sprites are drawn in front of the turtle's drawing, so the
+; sleigh passes in front of the snow.
+;
+; "We Wish You a Merry Christmas" (wewish.lg, loaded the same way)
+; starts once the houses are drawn and plays over and over in the
+; background.
 
-; sleigh.lg, from the same folder, for Santa's sleigh
+; sleigh.lg and wewish.lg, from the same folder
 if not procedurep "sleigh.start [load "demos/sleigh.lg]
+if not procedurep "wish.patterns [load "demos/wewish.lg]
 
 to snow
   recycle
@@ -92,8 +98,8 @@ to snow.plan
   output map [bf ?] (sort :all [[a b] (first :a) < (first :b)])
 end
 
-; SNOW.START: the colours, the street and the layers, the snow moving
-; (there are no tracks yet, so none shows), and Santa on his way
+; SNOW.START: the colours, the street (and the music), the layers, and
+; the snow moving (there are no tracks yet, so none shows)
 to snow.start
   snow.colours
   cs ht fullscreen
@@ -104,12 +110,21 @@ to snow.start
   snow.layer "near 32 32 [100 100 100]
   make "tick 0 make "near 0 make "mid 0 make "far 0
   when [every 3] [snow.tick]
-  ; Santa, between the clouds and the roofs (sleigh.lg)
-  sleigh.start 58
 end
 
-; SNOW.FINISH: snow until a key is pressed, then everything put back
+; SNOW.MUSIC: wewish.lg's tune, round and round in the background
+to snow.music
+  erasepatterns
+  wish.voice
+  wish.patterns
+  loopsong :wish.song
+end
+
+; SNOW.FINISH: once every track is drawn, Santa sets off between the
+; clouds and the roofs (sleigh.lg); snow until a key is pressed, then
+; everything put back
 to snow.finish
+  if not keyp [sleigh.start 58]
   until [keyp] [wait 1 sleigh.check]
   ignore readchar
   snow.end
@@ -138,6 +153,7 @@ end
 
 to snow.end
   clearwhens
+  stopsong
   sleigh.stop
   cs
   for [i 16 127] [setpalette :i item :i - 15 :snow.saved]
@@ -151,9 +167,11 @@ to street.night
   ; the ground, the bottom 40 rows
   pu setxy -160 -119 seth 0 pd
   setpc 16 filled 16 [repeat 2 [fd 40 rt 90 fd 320 rt 90]]
-  ; four houses, as in chapter 4, then the clouds above them
+  ; four houses, as in chapter 4, then the music, then the clouds above
+  ; them
   pu setxy -150 -79 seth 0 pd
   repeat 4 [house.night pu rt 90 fd 75 lt 90 pd]
+  snow.music
   clouds
   ; the words, in the middle of the snow (8 pixels a letter)
   pu setxy -64 -103 seth 0 pd setpc 23

@@ -27,8 +27,10 @@ type the name its first lines give.
   `WHEN [every 3]` handler moves them while the tracks are still being
   drawn: 10 one at a time, then the other 26 side by side, so snow soon
   falls across the whole sky. `SNOW.SINGLE` draws all 36 one at a time.
-  Santa's sleigh from `sleigh.lg` drifts across above the houses; it is
-  loaded for you if it isn't already.
+  Once all the snow is falling, Santa's sleigh from `sleigh.lg` drifts
+  across above the houses, and "We Wish You a Merry Christmas" from
+  `wewish.lg` plays over and over from when the houses are drawn; both
+  files are loaded for you if they aren't already.
 - `twinkle.lg`: the start of "Twinkle, Twinkle, Little Star" with
   TONE, one note to a procedure, as in guide chapter 7:
   `LOAD "demos/twinkle.lg`, then `TWINKLE`.
