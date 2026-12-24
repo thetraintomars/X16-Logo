@@ -18,7 +18,7 @@
 to sleigh
   recycle
   cs fullscreen
-  setbackground [5 8 25]
+  setbackground [5 8 25] ; the same night sky as snow.lg
   ; making the shapes takes about 4 seconds on the X16, so it's done
   ; only if shape 1 isn't the sleigh's already (from the last time)
   if not and namep "sleigh.back [equalp getsh 1 :sleigh.back] [
@@ -29,7 +29,7 @@ to sleigh
   foreach [1 2 3 6] [tell # setsh ? pu]
   tell [1 2 3 4] window
   make "wave 0
-  when [every 30] [sleigh.legs]
+  when [every 60] [sleigh.legs]
   when [every 20] [sleigh.wave]
   sleigh.go
   until [keyp] [
@@ -59,7 +59,7 @@ to sleigh.go
   tell [1 2 3 4] showturtle setvelocity [12 0]
 end
 
-; SLEIGH.LEGS, twice a second: each reindeer to its other picture, the
+; SLEIGH.LEGS, once a second: each reindeer to its other picture, the
 ; two always opposite, slowly, as if swimming through the air
 to sleigh.legs
   ask 3 [setsh ifelse shape = 3 [5] [3]]
