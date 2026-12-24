@@ -32,6 +32,8 @@ And a list of the music the game needs:
 
 ```logo
 to sound.setup
+erasepatterns
+foreach [17 18] [settremolo ? 0 setvibrato ? 0]
 setwave 1 "noise
 setenvelope 1 [0 4 0 2]
 setvolume 1 40
@@ -51,6 +53,12 @@ setenvelope 6 [0 6 0 4]
 music.patterns
 end
 ```
+
+The first two lines clear away whatever ran before: other programs'
+patterns, which would take the room this one needs (chapter 51), and
+any wobble left on the FM voices (chapter 48). Everything else the
+soundtrack relies on is set here too, so it sounds the same however
+the X16 has been used since it was turned on.
 
 ## The music
 
@@ -146,6 +154,23 @@ stopsong
 A real game calls these from its own procedures: `start.game` when a
 key is pressed on the title screen, `coin.sound` when the player
 touches a coin, and so on. Part 7 builds some games to put them in.
+
+## A longer piece
+
+Three examples in the `examples` folder play whole pieces with the
+built-in tracker. Load one and type the procedure's name to hear it:
+
+| File | Start it with | What it plays |
+|---|---|---|
+| `songdemo.lg` | `demo` | a short tune with a bass, a counter-tune and hi-hats |
+| `kitdemo.lg` | `demo` | a rock beat on the drum kit, with a fill |
+| `holynight.lg` | `holy.night` | Adolphe Adam's "O Holy Night" (1847), with timpani |
+
+`holynight.lg` is longer than the 2 KB the patterns share. It plays
+its verse, and while the verse's last pattern plays, a `when [beat]`
+handler writes the chorus over the verse's patterns and queues it with
+`playsong`, which starts it as soon as the verse ends. Its comments
+explain how; it's a way to fit any long song in.
 
 ## Coming later: MIDI
 

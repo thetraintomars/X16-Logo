@@ -305,7 +305,7 @@ erasepatterns
 `erasepattern` takes one pattern's name, and `erasepatterns` erases
 them all. A song that's playing stops first. A program with songs can
 start with `erasepatterns`, so it has all the room whatever ran
-before; the examples `kitdemo.lg` and `holynight.lg` do.
+before; the three music examples in chapter 54 do.
 
 ## Things to try
 

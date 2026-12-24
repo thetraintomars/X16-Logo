@@ -170,7 +170,11 @@ lists the library's procedures without loading them.
 
 [examples/](examples/) has Graham Hutton's minimax tic-tac-toe (from
 *Programming in Haskell*, written independently in Logo), plain and with
-the exercise's optimisations.
+the exercise's optimisations, and three pieces of music for the
+built-in tracker: [songdemo.lg](examples/songdemo.lg) (a short tune,
+`DEMO`), [kitdemo.lg](examples/kitdemo.lg) (a rock beat on the drum
+kit, `DEMO`) and [holynight.lg](examples/holynight.lg) (Adolphe Adam's
+"O Holy Night", 1847, public domain, with timpani, `HOLY.NIGHT`).
 
 ## Requirements
 

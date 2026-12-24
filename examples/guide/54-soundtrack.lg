@@ -2,6 +2,8 @@
 ; (docs/guide/54-soundtrack.md; made by tools/check_guide.py)
 
 to sound.setup
+erasepatterns
+foreach [17 18] [settremolo ? 0 setvibrato ? 0]
 setwave 1 "noise
 setenvelope 1 [0 4 0 2]
 setvolume 1 40
