@@ -276,6 +276,14 @@ wait 120
 stopsong
 ```
 
+### A whole beat
+
+[examples/kitdemo.lg](../../examples/kitdemo.lg) puts it together: a
+rock beat with an FM bass, softer hi-hats between the beats, an open
+hi-hat at the end of the bar, a crash to start, and a fill on the toms
+and snare every fourth bar. Load it and type `demo`; `fade 120` ends it
+gently.
+
 ## Space
 
 The patterns share about 2 KB of memory. A plain step takes 2 bytes,
@@ -295,3 +303,9 @@ patterns played several times are the way to fit a long song in.
 - Use a held note across patterns for a long chord at the end of a
   song.
 - Find the fastest tempo at which the tune still sounds like a tune.
+- Give `rock` a fill: a pattern with `tom1 tom1 tom3 tom3` where the
+  last beat's hi-hats were, and play `[rock rock rock fill]`.
+- Make the kit's hi-hat a PSG one with `setdrum`, and try different
+  envelopes until it sounds right next to the FM kick and snare.
+- Play a drum that has no name, such as `drum83` (a jingle bell)
+  or `drum85` (castanets), and give it a place in a beat.

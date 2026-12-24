@@ -121,7 +121,7 @@ programs fast enough.
 50. [A tracker in Logo](50-logo-tracker.md): patterns from lists,
     played with WHEN
 51. [The built-in tracker](51-patterns.md): PATTERN and songs that
-    play in the background, step volumes and held notes
+    play in the background, step volumes, held notes and drum kits
 52. [Music that changes](52-changing-music.md): sections, layers,
     tempo, fading, and pictures in time with the beat
 53. [Sound effects with music](53-effects.md): sharing the voices,
