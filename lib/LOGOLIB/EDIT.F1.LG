@@ -1,4 +1,4 @@
-; EDIT.F1 lines line: F1 in the editor: HELP on the word at the cursor, then a key goes back to the text, unchanged.
+; EDIT.F1 lines line: F1 in the editor: HELP on the word at the cursor, then a key clears it and goes back to the text, unchanged.
 ; Called by the editor's round trip (LIB.EDLOOP.LG) with the text as a
 ; list of lines and the cursor's line number; :ED.COL is the cursor's
 ; column. The word is the one the cursor is on, or just after; with
@@ -17,6 +17,7 @@ to edit.f1 :ed.lines :ed.line
   print "
   type [Press a key to go back to the text.]
   ignore readchar
+  cleartext ; the help goes, so leaving the editor finds a clean screen
   if not equalp :ed.mode "textscreen [run (list :ed.mode)]
   output :ed.lines
 end

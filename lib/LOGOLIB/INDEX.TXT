@@ -33,7 +33,7 @@ EDALL: edit everything (unburied procedures, variables, property lists).
 edit
 EDIT contents (or a name, or a list of names): edit in the full-screen
 edit.f1
-EDIT.F1 lines line: F1 in the editor: HELP on the word at the cursor, then a key goes back to the text, unchanged.
+EDIT.F1 lines line: F1 in the editor: HELP on the word at the cursor, then a key clears it and goes back to the text, unchanged.
 edit.f7
 EDIT.F7 lines line: F7 in the editor: tidy the text: indent procedure bodies and open brackets by 2, one space between words and around operators.
 edit.f8
