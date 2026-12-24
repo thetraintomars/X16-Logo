@@ -1,0 +1,147 @@
+; sleigh.lg: Santa's sleigh and two reindeer crossing the night sky,
+; as sprites. LOAD "demos/sleigh.lg, then SLEIGH. Any key ends it.
+;
+; Each picture is a turtle shape (guide chapter 43): 16 rows of 16
+; colours, made with PUTSH from rows of letters. The sleigh is 32 pixels
+; wide, so it is two turtles side by side; each reindeer is one more.
+; All four move together by themselves (SETVELOCITY, chapter 11), so
+; the program does nothing to move them, and wrap round at the edge of
+; the screen one by one. A WHEN handler swaps each reindeer between two
+; pictures, legs apart and legs together, so they gallop.
+;
+; Turtles 1-4 are used and shapes 1-6 made; colours 1-15 as the X16
+; starts (chapter 6).
+
+to sleigh
+  recycle
+  cs fullscreen
+  setbackground [5 8 25]
+  ; making the shapes takes about 4 seconds on the X16, so it's done
+  ; only if shape 1 isn't the sleigh's already (from the last time)
+  if not and namep "sleigh.back [equalp getsh 1 :sleigh.back] [
+    sleigh.shapes
+  ]
+  ; left to right: the back of the sleigh, its front, the back reindeer
+  ; and the leader, 16 pixels apart (a shape's width)
+  foreach [1 2 3 6] [
+    tell # setsh ? pu setxy -120 + 16 * (# - 1) 40 showturtle
+  ]
+  tell [1 2 3 4] setvelocity [40 0]
+  when [every 8] [sleigh.legs]
+  until [keyp] [wait 1]
+  ignore readchar
+  ; everything put back
+  clearwhens
+  tell [1 2 3 4] setvelocity [0 0] hideturtle setsh "triangle
+  tell 1 home showturtle
+  setbackground 0
+  cs textscreen
+end
+
+; SLEIGH.LEGS: each reindeer to its other picture; the two are always
+; in step with each other's opposite, as galloping animals are
+to sleigh.legs
+  ask 3 [setsh ifelse shape = 3 [5] [3]]
+  ask 4 [setsh ifelse shape = 6 [4] [6]]
+end
+
+; ---- the pictures --------------------------------------------------
+
+; SLEIGH.SHAPES: shapes 1-6: the sleigh's back and front, the back
+; reindeer with legs apart and together, and the leader the same. The
+; reindeer share their head and body, so each part is made once and
+; the pictures put together from the parts; the back reindeer's reins
+; run forward to the leader
+to sleigh.shapes
+  ; the colour of each letter, as the X16 starts (chapter 6): . is
+  ; see-through
+  foreach [[. 0] [W 1] [R 2] [Y 7] [N 9] [F 10] [K 11] [L 15]] [
+    pprop "sleigh.colours first ? last ?
+  ]
+  make "sleigh.back pic [
+    ................
+    ................
+    ................
+    ................
+    ........NNN....R
+    .......NNNNN...F
+    .......NNNNN...W
+    .......NNNNN..RW
+    .RR....NNNNN.RRR
+    .RRRRRRRRRRRRRRR
+    .RYYYYYYYYYYYYYY
+    ..RRRRRRRRRRRRRR
+    ...K.....K......
+    ...K.....K......
+    .KKKKKKKKKKKKKKK
+    ................
+  ]
+  make "sleigh.front pic [
+    ................
+    ..W.............
+    .RR.............
+    RRR.............
+    RRR.............
+    FFF.............
+    WWW.............
+    WWWRRR.YYYYYYYYY
+    RRRRR...........
+    RRRRRRRRRR......
+    YYYYYYYYYRR.....
+    RRRRRRRRRR......
+    ...K.....K......
+    ...K.....K....K.
+    KKKKKKKKKKKKKK..
+    ................
+  ]
+  ; a reindeer facing right: its head and body, then two sets of legs
+  make "top pic [
+    ...........N.N..
+    ............N...
+    ...........NNN..
+    ...........NNNNK
+    ...........NN...
+    ..........RR....
+    ..NNNNNNNNNN....
+    YNNNNNNNNNNN....
+    .NNNNNNNNNN.....
+    ..LNNNNNNN......
+  ]
+  make "apart pic [
+    ..N.N....N.N....
+    .N...N..N...N...
+    .N...N..N...N...
+  ]
+  make "together pic [
+    ...NN....NN.....
+    ...NN....NN.....
+    ...NN....NN.....
+  ]
+  make "blank pic [
+    ................
+    ................
+    ................
+  ]
+  ; the back reindeer's 8th row, with the reins going on to the leader
+  make "reins first pic [YNNNNNNNNNNNYYYY]
+  make "deer.apart (sentence :top :apart :blank)
+  make "deer.together (sentence :top :together :blank)
+  putsh 1 :sleigh.back
+  putsh 2 :sleigh.front
+  putsh 3 sleigh.reins :deer.apart
+  putsh 4 :deer.apart
+  putsh 5 sleigh.reins :deer.together
+  putsh 6 :deer.together
+end
+
+; SLEIGH.REINS rows: the rows with the 8th changed for the reins
+to sleigh.reins :rows
+  output map [ifelse # = 8 [:reins] [?]] :rows
+end
+
+; PIC rows: a shape from rows of letters, one colour each (as in
+; chapter 43, but each letter's colour looked up on a property list,
+; which is quicker than CASE)
+to pic :rows
+  output map [map.se [gprop "sleigh.colours ?] ?] :rows
+end
