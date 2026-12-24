@@ -9,6 +9,11 @@ type the name its first lines give.
   then `HOLY.NIGHT`. It's longer than the 2 KB the patterns share, so a
   `WHEN [beat]` handler writes the chorus over the verse's patterns
   while the verse ends (guide chapter 54).
+- `snow.lg`: snow falling on chapter 4's street at night, by palette
+  cycling: `LOAD "demos/snow.lg`, then `SNOW`; any key ends it. About
+  170 flakes in three layers fall at once, yet each step changes only a
+  few palette entries (guide chapter 40); a `WHEN [every 3]` handler
+  moves them while the tracks are still being drawn.
 - `twinkle.lg`: the start of "Twinkle, Twinkle, Little Star" with
   TONE, one note to a procedure, as in guide chapter 7:
   `LOAD "demos/twinkle.lg`, then `TWINKLE`.

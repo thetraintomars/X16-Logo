@@ -1,0 +1,162 @@
+; snow.lg: snow falling on a street at night, by palette cycling.
+; LOAD "demos/snow.lg, then SNOW. Any key ends it.
+;
+; Hundreds of flakes fall, but nothing is redrawn while they do. Each
+; flake runs down a TRACK: a column of pixels coloured with a run of
+; palette entries in turn (32, 33, 34 ... 63, 32, 33 ...). All but one
+; of the run are the colour of the sky, so the track can't be seen; the
+; one that's white shows as a flake every 32 pixels down the track.
+; Moving the white one along the run, one entry each step, moves every
+; one of those flakes down one pixel at once: two SETPALETTE commands a
+; step, however many flakes there are (guide chapter 40).
+;
+; Three layers make the depth: near flakes are white, wide and quick;
+; the middle ones grey and slower; far ones dim, small and slowest.
+; Each layer has its own run of colours, and a WHEN [every 3] handler
+; moves all three at their own speeds while the program draws.
+; The street is drawn first; tracks are drawn only where the sky is, so
+; flakes pass behind the houses and stop on the roofs and the ground.
+; The cycling starts before the tracks are drawn, so the snow gets
+; heavier as more tracks appear (drawing them all takes
+; about 40 seconds on the X16).
+;
+; The houses are chapter 4's (square walls, triangle roof), filled.
+; Colours 16-127 are changed while it runs and put back at the end.
+
+to snow
+  snow.colours
+  cs ht fullscreen
+  street.night
+  ; the layers: name, first colour, how many, flake colour
+  snow.layer "far 96 24 [35 38 50]
+  snow.layer "mid 64 28 [65 68 78]
+  snow.layer "near 32 32 [100 100 100]
+  make "tick 0 make "near 0 make "mid 0 make "far 0
+  when [every 3] [snow.tick]
+  ; tracks: random places, random starting points along the run
+  repeat 14 [snow.track "far 1]
+  repeat 12 [snow.track "mid 1]
+  repeat 10 [snow.track "near 2]
+  until [keyp] [wait 1]
+  ignore readchar
+  snow.end
+end
+
+; ---- the colours ---------------------------------------------------
+
+to snow.colours
+  make "sky [5 8 25]
+  ; what was there, to put back
+  make "snow.saved []
+  for [i 16 127] [make "snow.saved lput palette :i :snow.saved]
+  setbackground :sky
+  setpalette 16 [88 90 96] ; snow on the ground and roofs
+  setpalette 17 [55 18 15] ; brick
+  setpalette 18 [30 22 40] ; roof
+  setpalette 19 [100 85 35] ; lit window
+  setpalette 20 [35 20 10] ; door
+  setpalette 21 [95 95 80] ; moon
+  setpalette 22 [90 85 55] ; stars
+  setpalette 23 [100 40 35] ; the words
+end
+
+to snow.end
+  clearwhens
+  cs
+  for [i 16 127] [setpalette :i item :i - 15 :snow.saved]
+  setbackground 0
+  textscreen
+end
+
+; ---- the street ----------------------------------------------------
+
+to street.night
+  ; the ground
+  pu setxy -160 -119 pd
+  setpc 16 filled 16 [repeat 2 [fd 80 rt 90 fd 320 rt 90]]
+  ; the moon and some stars
+  pu setxy 110 85 pd
+  setpc 21 filled 21 [repeat 36 [fd 3 rt 10]]
+  repeat 40 [(setpixel random 320 random 90 22)]
+  ; four houses, as in chapter 4
+  pu setxy -150 -39 seth 0 pd
+  repeat 4 [house.night pu rt 90 fd 75 lt 90 pd]
+  ; the words
+  pu setxy -150 100 pd setpc 23
+  label [Merry Christmas]
+  pu home seth 0
+end
+
+to house.night
+  ; FILLED draws the edge in the pen colour, so set that too
+  setpc 17 filled 17 [repeat 4 [fd 60 rt 90]]
+  fd 60 rt 30
+  setpc 18 filled 18 [repeat 3 [fd 60 rt 120]]
+  ; snow along the roof's two slopes, then round to the corner
+  setpc 16 fd 60 rt 120 fd 60 rt 120 pu fd 60 rt 120 pd
+  pu lt 30 bk 60 pd
+  ; a door and two windows, then back where it started
+  pu rt 90 fd 24 lt 90 pd
+  setpc 20 filled 20 [repeat 2 [fd 22 rt 90 fd 12 rt 90]]
+  pu lt 90 fd 16 rt 90 fd 32 pd
+  setpc 19 filled 19 [repeat 4 [fd 12 rt 90]]
+  pu rt 90 fd 32 lt 90 pd
+  filled 19 [repeat 4 [fd 12 rt 90]]
+  pu lt 90 fd 40 rt 90 bk 32 pd
+end
+
+; ---- the snow ------------------------------------------------------
+
+; SNOW.LAYER name first count colour: count palette entries from first
+; make the layer's run, all sky but the first, which is the flake colour
+to snow.layer :name :first :count :colour
+  make word :name ".first :first
+  make word :name ".count :count
+  repeat :count [setpalette :first + repcount - 1 :sky]
+  setpalette :first :colour
+end
+
+; SNOW.TICK, every 3 frames: the near flakes fall a pixel each time, the
+; middle ones 2 times in 3 and the far ones every other time. One
+; handler for all three: each handler call costs time of its own, and
+; three handlers left too little for the drawing
+to snow.tick
+  make "tick :tick + 1
+  setpalette 32 + :near :sky
+  make "near remainder :near + 1 32
+  setpalette 32 + :near [100 100 100]
+  if 0 < remainder :tick 3 [
+    setpalette 64 + :mid :sky
+    make "mid remainder :mid + 1 28
+    setpalette 64 + :mid [65 68 78]
+  ]
+  if 0 = remainder :tick 2 [
+    setpalette 96 + :far :sky
+    make "far remainder :far + 1 24
+    setpalette 96 + :far [35 38 50]
+  ]
+end
+
+; SNOW.TRACK name width: a track of the layer, width pixels wide, from
+; the top of the screen down to the first part of the street (colours
+; 16-31; other tracks don't stop it). It
+; drifts a little sideways as it goes, as snow does.
+to snow.track :name :width
+  localmake "first thing word :name ".first
+  localmake "count thing word :name ".count
+  localmake "x random 320 - :width
+  localmake "start random :count
+  localmake "drift pick [-1 1]
+  localmake "y 0
+  while [:y < 240] [
+    if 0 = remainder :y 24 [make "drift pick [-1 0 1]]
+    if 0 = remainder :y 6 [make "x :x + :drift]
+    if or :x < 0 :x > 319 - :width [stop]
+    localmake "p pixel :x :y
+    if and :p > 15 :p < 32 [stop]
+    localmake "c :first + remainder :y + :start :count
+    (setpixel :x :y :c)
+    if :width > 1 [(setpixel :x + 1 :y :c)]
+    make "y :y + 1
+  ]
+end
