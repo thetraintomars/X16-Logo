@@ -33,10 +33,12 @@ to snow
   snow.layer "near 32 32 [100 100 100]
   make "tick 0 make "near 0 make "mid 0 make "far 0
   when [every 3] [snow.tick]
-  ; tracks: random places, random starting points along the run
-  repeat 14 [snow.track "far 1]
-  repeat 12 [snow.track "mid 1]
-  repeat 10 [snow.track "near 2]
+  ; tracks: random places, random starting points along the run; each
+  ; layer's name, width and how many. A key ends it even while they're
+  ; still being drawn (it's left for the loop below to see)
+  foreach [[far 1 14] [mid 1 12] [near 2 10]] [
+    repeat item 3 ? [if not keyp [snow.track first ? item 2 ?]]
+  ]
   until [keyp] [wait 1]
   ignore readchar
   snow.end
