@@ -52,3 +52,22 @@ erall
 print cube 2
 (load "two.lg "loud)
 (save "two.lg [loud])
+; a file that loads another, then uses its procedures (one line at a
+; time, as UCBLogo)
+ern "startup
+openwrite "inner.lg
+setwrite "inner.lg
+print [to twice :x]
+print [output 2 * :x]
+print "end
+setwrite [] close "inner.lg
+openwrite "outer.lg
+setwrite "outer.lg
+print [(load "inner.lg "quiet)]
+print [print twice 21]
+print [define "thrice [[x] [output 3 * :x]]]
+print [print thrice 5]
+setwrite [] close "outer.lg
+load "outer.lg
+erasefile "inner.lg
+erasefile "outer.lg

@@ -20,7 +20,7 @@ started
 after
 true
 I can't open file nofile.lg  in load
-[run ( .load :load.file :load.how )]
+[foreach ( .load :load.file :load.how ) [run ?]]
 x
 save doesn't like [a b] as input
 sq defined
@@ -34,3 +34,5 @@ started
 8
 load doesn't like loud as input
 save doesn't like [loud] as input
+42
+15

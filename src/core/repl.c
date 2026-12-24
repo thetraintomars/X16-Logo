@@ -50,7 +50,7 @@ static bool interactive;
    is a LOAD (procedures keep their source, aren't buried, nothing is
    printed) rather than the library */
 static int8_t in_file = -1;
-static bool loading;
+static uint8_t loading;   /* read_file's load: 0 a library file */
 static bool load_verbose;   /* LOAD says "x defined" (not (LOAD "f "QUIET), EDIT) */
 #define IN_EDITOR HAL_FILES   /* in_file: reading the editor's text back */
 
@@ -315,7 +315,11 @@ static void define_procedure(obj toks)
    runs Logo code: it happens in the middle of parsing a line) and is
    collected for LOAD, which runs them all once the file is read. Errors
    close the file and pass on. name is for messages. */
-static obj read_file(int8_t h, bool load, const char *name)
+/* load: 0 a library file (procedures only), 1 the editor's text (its
+   other instructions as one list), 2 LOAD (one list per instruction, so
+   each is parsed only after the one before has run: a file can LOAD
+   another, then call its procedures, as in UCBLogo) */
+static obj read_file(int8_t h, uint8_t load, const char *name)
 {
     lbuild run;
     lb_init(&run);
@@ -341,6 +345,8 @@ static obj read_file(int8_t h, bool load, const char *name)
         obj first = car(toks);
         if (is_to_word(first)) {
             define_procedure(toks);
+        } else if (load == 2) {
+            lb_add(&run, toks);   /* LOAD runs each in turn */
         } else if (load) {
             for (obj t = toks; t != NIL; t = cdr(t))
                 lb_add(&run, car(t));   /* one list: RUN runs them in turn */
@@ -395,15 +401,15 @@ BANKED_ENTRY obj autoload_impl(obj word)
     if (h < 0)
         return NIL;
     PROTECT(word);
-    read_file(h, false, name);
+    read_file(h, 0, name);
     UNPROTECT(1);
     return word_proc(word);
 }
 
 /* .LOAD "name [QUIET]: define the file's procedures (keeping their
    source; each says "x defined" unless QUIET) and output its other
-   instructions as one list. LOAD (lib/LOGOLIB/LOAD.LG)
-   runs that, then STARTUP. */
+   instructions, a list for each. LOAD (lib/LOGOLIB/LOAD.LG) runs them
+   in turn, then STARTUP. */
 BANKED_ENTRY obj p_dotload(void)
 {
     load_verbose = !quiet_arg(1);   /* (LOAD "f "QUIET): no "x defined" */
@@ -411,7 +417,7 @@ BANKED_ENTRY obj p_dotload(void)
     int8_t h = hal_fopen(name, 'r');
     if (h < 0)
         err_cant_open(name);
-    return read_file(h, true, name);
+    return read_file(h, 2, name);
 }
 
 /* ---- EDIT ------------------------------------------------------------
@@ -517,7 +523,7 @@ run:
                 err_cant_open(txt_b);
         }
         load_verbose = false;   /* the editor's text: nothing to report */
-        obj run = read_file(IN_EDITOR, true, "");
+        obj run = read_file(IN_EDITOR, 1, "");
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;
         return run;
