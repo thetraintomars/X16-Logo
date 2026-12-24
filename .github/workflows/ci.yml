@@ -11,11 +11,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Cache llvm-mos
         id: cache-llvm-mos
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/opt/llvm-mos
           key: llvm-mos-linux-${{ env.LLVM_MOS_VERSION }}
@@ -34,7 +34,7 @@ jobs:
         run: make test HOST_CC=clang
 
       - name: Upload X16 build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: x16-prg
           path: |
