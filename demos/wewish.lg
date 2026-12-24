@@ -1,0 +1,70 @@
+; wewish.lg: "We Wish You a Merry Christmas" for X16 Logo, the tune with
+; a few drum accents (2026-12-24). LOAD "demos/wewish.lg, then WE.WISH.
+; It plays in the background, so a picture can be drawn meanwhile;
+; STOPSONG or QUIET ends it.
+;
+; The music: the West Country carol as it is known today, in G major,
+; 3/4: verse, "Good tidings" chorus, verse, chorus. Only the tune is
+; used; the drum accents were written for X16 Logo.
+; REVIEW (copyright): this famous form of the tune was made popular, and
+; may have been shaped, by Arthur Warrell's arrangement "A Merry
+; Christmas" (Oxford University Press, 1935). IMSLP lists that
+; arrangement as public domain in Canada and life+50/life+70 countries
+; (Warrell died in 1939) but probably still under copyright in the
+; United States, until about 2031. Older traditional versions use
+; different tunes. Warrell's four-part harmony is not used here. Decide
+; whether the tune is safe to publish before a public release.
+; REVIEW (notes): written out from the tune as it is sung, not copied
+; from a score; check by ear, especially the chorus's last line.
+;
+; The voices: 17 the tune (FM harpsichord); the drum kit on the FM
+; voices left over: a soft kick where each verse starts, a tambourine in
+; the chorus's long notes and at the end of each verse and chorus, a
+; snare into the chorus, and a crash on the last note. A step is a
+; quarter of a beat, so a bar of 3/4 is 12 steps; each pattern is two
+; bars.
+to we.wish
+  erasepatterns ; the room, whatever played before (and no song now)
+  wish.voice
+  wish.patterns
+  playsong :wish.song
+end
+to wish.voice
+  settempo 144
+  settremolo 17 0 ; no wobble left from before
+  setvibrato 17 0
+  setpan 17 "both
+  setinstrument 17 6 ; harpsichord
+  setvolume 17 58
+end
+to wish.patterns
+  ; the first "We"
+  pattern "wish.up [[17 d4 - - -] [kit . . . .]]
+  ; We wish you a merry Christmas, we
+  pattern "wish.v1 [[17 g4 - - - g4 - a4 - g4 - f#4 - e4 - - - c4 - - - e4 - - -]
+    [kit [kick 40] . . . . . . . . . . . . . . . . . . . . . . .]]
+  ; wish you a merry Christmas, we
+  pattern "wish.v2 [[17 a4 - - - a4 - b4 - a4 - g4 - f#4 - - - d4 - - - d4 - - -]]
+  ; wish you a merry Christmas and a
+  pattern "wish.v3 [[17 b4 - - - b4 - c5 - b4 - a4 - g4 - - - e4 - - - d4 - d4 -]]
+  ; happy new year. Good
+  pattern "wish.v4 [[17 e4 - - - a4 - - - f#4 - - - g4 - - - - - - - d4 - - -]
+    [kit . . . . . . . . . . . . [kick tambourine 40] . . . . . . . [snare 35] . . .]]
+  ; tidings we bring to
+  pattern "wish.c1 [[17 g4 - - - g4 - - - g4 - - - f#4 - - - - - - - f#4 - - -]
+    [kit . . . . . . . . . . . . . . . . [tambourine 35] . . . . . . .]]
+  ; you and your kin; good
+  pattern "wish.c2 [[17 g4 - - - f#4 - - - e4 - - - d4 - - - - - - - a4 - - -]
+    [kit . . . . . . . . . . . . . . . . [tambourine 35] . . . . . . .]]
+  ; tidings for Christmas and a
+  pattern "wish.c3 [[17 b4 - - - a4 - - - g4 - - - d5 - - - d4 - - - d4 - d4 -]]
+  ; happy new year. We
+  pattern "wish.c4 [[17 e4 - - - a4 - - - f#4 - - - g4 - - - - - - - d4 - - -]
+    [kit . . . . . . . . . . . . [kick tambourine 40] . . . . . . . . . . .]]
+  ; happy new year, the end
+  pattern "wish.end [[17 e4 - - - a4 - - - f#4 - - - g4 - - - - - - - - - - -]
+    [kit . . . . . . . . . . . . [kick crash 50] . . . . . . . . . . .]]
+end
+make "wish.song [wish.up wish.v1 wish.v2 wish.v3 wish.v4 wish.c1 wish.c2
+  wish.c3 wish.c4 wish.v1 wish.v2 wish.v3 wish.v4 wish.c1 wish.c2 wish.c3
+  wish.end]

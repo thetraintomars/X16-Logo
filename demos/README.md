@@ -32,6 +32,12 @@ type the name its first lines give.
 - `twinkle.lg`: the start of "Twinkle, Twinkle, Little Star" with
   TONE, one note to a procedure, as in guide chapter 7:
   `LOAD "demos/twinkle.lg`, then `TWINKLE`.
+- `wewish.lg`: "We Wish You a Merry Christmas", the tune on one FM voice
+  with a few drum accents (a kick, a tambourine, a snare into the chorus
+  and a crash at the end): `LOAD "demos/wewish.lg`, then `WE.WISH`.
+  REVIEW before release: this famous form of the tune may come from
+  Arthur Warrell's 1935 arrangement, probably still under US copyright
+  (see the file).
 
 `make run` copies this folder to the emulator's SD card, as it does
 `examples/` and `utils/`.
