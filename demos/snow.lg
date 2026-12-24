@@ -145,8 +145,8 @@ to street.night
   repeat 4 [house.night pu rt 90 fd 75 lt 90 pd]
   clouds
   ; the words, in the middle of the snow (8 pixels a letter)
-  pu setxy -60 -103 seth 0 pd setpc 23
-  label [Merry Christmas]
+  pu setxy -64 -103 seth 0 pd setpc 23
+  label [Merry Christmas!]
   pu home seth 0
 end
 
