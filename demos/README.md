@@ -9,11 +9,12 @@ type the name its first lines give.
   then `HOLY.NIGHT`. It's longer than the 2 KB the patterns share, so a
   `WHEN [beat]` handler writes the chorus over the verse's patterns
   while the verse ends (guide chapter 54).
-- `sleigh.lg`: Santa's sleigh and two galloping reindeer crossing the
-  night sky as sprites: `LOAD "demos/sleigh.lg`, then `SLEIGH`; any key
-  ends it. Six turtle shapes made with PUTSH (guide chapter 43), four
-  turtles moving together by themselves with SETVELOCITY, and a WHEN
-  handler that swaps the reindeer's legs.
+- `sleigh.lg`: Santa's sleigh and two reindeer drifting across the
+  night sky as sprites, Santa waving: `LOAD "demos/sleigh.lg`, then
+  `SLEIGH`; any key ends it. Eight turtle shapes made with PUTSH (guide
+  chapter 43), four turtles moving together by themselves with
+  SETVELOCITY, and WHEN handlers that swap the reindeer's legs and
+  Santa's arm.
 - `snow.lg`: snow falling from the clouds on chapter 4's street at
   night, by palette cycling: `LOAD "demos/snow.lg`, then `SNOW`; any
   key ends it. About 170 flakes in three layers fall at once, yet each

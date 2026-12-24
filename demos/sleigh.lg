@@ -1,15 +1,18 @@
-; sleigh.lg: Santa's sleigh and two reindeer crossing the night sky,
-; as sprites. LOAD "demos/sleigh.lg, then SLEIGH. Any key ends it.
+; sleigh.lg: Santa's sleigh and two reindeer drifting across the night
+; sky in the distance, as sprites. LOAD "demos/sleigh.lg, then SLEIGH.
+; Any key ends it.
 ;
 ; Each picture is a turtle shape (guide chapter 43): 16 rows of 16
 ; colours, made with PUTSH from rows of letters. The sleigh is 32 pixels
 ; wide, so it is two turtles side by side; each reindeer is one more.
 ; All four move together by themselves (SETVELOCITY, chapter 11), so
-; the program does nothing to move them, and wrap round at the edge of
-; the screen one by one. A WHEN handler swaps each reindeer between two
-; pictures, legs apart and legs together, so they gallop.
+; the program does nothing to move them. WHEN handlers swap pictures:
+; the reindeer's legs, slowly, as if swimming through the air, and
+; Santa's arm as he waves. In WINDOW mode the turtles carry on past the
+; edge of the screen; once all four are past it, they wait a few
+; seconds out of sight and start again from the left.
 ;
-; Turtles 1-4 are used and shapes 1-6 made; colours 1-15 as the X16
+; Turtles 1-4 are used and shapes 1-8 made; colours 1-15 as the X16
 ; starts (chapter 6).
 
 to sleigh
@@ -22,33 +25,59 @@ to sleigh
     sleigh.shapes
   ]
   ; left to right: the back of the sleigh, its front, the back reindeer
-  ; and the leader, 16 pixels apart (a shape's width)
-  foreach [1 2 3 6] [
-    tell # setsh ? pu setxy -120 + 16 * (# - 1) 40 showturtle
+  ; and the leader
+  foreach [1 2 3 6] [tell # setsh ? pu]
+  tell [1 2 3 4] window
+  make "wave 0
+  when [every 30] [sleigh.legs]
+  when [every 20] [sleigh.wave]
+  sleigh.go
+  until [keyp] [
+    wait 1
+    ; past the right edge (the back of the sleigh too): out of sight
+    ; for 5 seconds, then off again
+    if (ask 1 [xcor]) > 172 [
+      tell [1 2 3 4] setvelocity [0 0] hideturtle
+      repeat 300 [if not keyp [wait 1]]
+      sleigh.go
+    ]
   ]
-  tell [1 2 3 4] setvelocity [40 0]
-  when [every 8] [sleigh.legs]
-  until [keyp] [wait 1]
   ignore readchar
   ; everything put back
   clearwhens
-  tell [1 2 3 4] setvelocity [0 0] hideturtle setsh "triangle
+  tell [1 2 3 4] setvelocity [0 0] hideturtle wrap setsh "triangle
   tell 1 home showturtle
   setbackground 0
   cs textscreen
 end
 
-; SLEIGH.LEGS: each reindeer to its other picture; the two are always
-; in step with each other's opposite, as galloping animals are
+; SLEIGH.GO: the four just out of sight past the left edge, 16 pixels
+; apart (a shape's width), drifting right at 12 steps a second: about
+; half a minute to cross
+to sleigh.go
+  foreach [1 2 3 4] [ask ? [setxy -224 + 16 * (? - 1) 50]]
+  tell [1 2 3 4] showturtle setvelocity [12 0]
+end
+
+; SLEIGH.LEGS, twice a second: each reindeer to its other picture, the
+; two always opposite, slowly, as if swimming through the air
 to sleigh.legs
   ask 3 [setsh ifelse shape = 3 [5] [3]]
   ask 4 [setsh ifelse shape = 6 [4] [6]]
 end
 
+; SLEIGH.WAVE: Santa's arm, a third of a second at a time: up to the
+; left, straight up, and so on three times, then down for a while
+to sleigh.wave
+  make "wave remainder :wave + 1 10
+  ask 1 [setsh item :wave + 1 [7 8 7 8 7 8 1 1 1 1]]
+end
+
 ; ---- the pictures --------------------------------------------------
 
-; SLEIGH.SHAPES: shapes 1-6: the sleigh's back and front, the back
-; reindeer with legs apart and together, and the leader the same. The
+; SLEIGH.SHAPES: shapes 1-8: the sleigh's back and front, the back
+; reindeer with legs apart and together, the leader the same, and the
+; back of the sleigh with Santa's arm up, two ways. The
 ; reindeer share their head and body, so each part is made once and
 ; the pictures put together from the parts; the back reindeer's reins
 ; run forward to the leader
@@ -124,19 +153,28 @@ to sleigh.shapes
   ]
   ; the back reindeer's 8th row, with the reins going on to the leader
   make "reins first pic [YNNNNNNNNNNNYYYY]
+  ; Santa's arm raised: rows 5-7 of the back of the sleigh, as he waves
+  ; to the left and straight up
+  make "arm sleigh.with :sleigh.back 7 first pic [.......NNNNN.R.W]
+  make "wave.left sleigh.with sleigh.with :arm ~
+  5 first pic [........NNN.W..R] 6 first pic [.......NNNNNR..F]
+  make "wave.up sleigh.with sleigh.with :arm ~
+  5 first pic [........NNN..W.R] 6 first pic [.......NNNNN.R.F]
   make "deer.apart (sentence :top :apart :blank)
   make "deer.together (sentence :top :together :blank)
   putsh 1 :sleigh.back
   putsh 2 :sleigh.front
-  putsh 3 sleigh.reins :deer.apart
+  putsh 3 sleigh.with :deer.apart 8 :reins
   putsh 4 :deer.apart
-  putsh 5 sleigh.reins :deer.together
+  putsh 5 sleigh.with :deer.together 8 :reins
   putsh 6 :deer.together
+  putsh 7 :wave.left
+  putsh 8 :wave.up
 end
 
-; SLEIGH.REINS rows: the rows with the 8th changed for the reins
-to sleigh.reins :rows
-  output map [ifelse # = 8 [:reins] [?]] :rows
+; SLEIGH.WITH rows n row: the rows with the nth one changed to row
+to sleigh.with :rows :n :row
+  output map [ifelse # = :n [:row] [?]] :rows
 end
 
 ; PIC rows: a shape from rows of letters, one colour each (as in
