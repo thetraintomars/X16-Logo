@@ -1,0 +1,38 @@
+; twinkle.lg: the start of "Twinkle, Twinkle, Little Star" with TONE.
+; LOAD "demos/twinkle.lg, then TWINKLE. The procedures are guide
+; chapter 7's, one note to a procedure. The tune is traditional (the
+; French "Ah! vous dirai-je, maman", 18th century): public domain.
+
+to a
+  tone 440 15
+end
+
+to c
+  tone 262 15
+end
+
+to d
+  tone 294 15
+end
+
+to e
+  tone 330 15
+end
+
+to f
+  tone 349 15
+end
+
+to g
+  tone 392 15
+end
+
+to twinkle
+  c c g g a a g wait 15
+  f f e e d d c wait 15
+  g g f f e e d wait 15
+  g g f f e e d wait 15
+  c c g g a a g wait 15
+  f f e e d d c
+end
+

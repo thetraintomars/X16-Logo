@@ -3,6 +3,9 @@
 Logo programs that show what X16 Logo can do, each checked against
 UCBLogo 6.2.5.
 
+Larger showpieces are in [demos/](../demos/README.md), and small
+procedures to copy into your own programs in [utils/](../utils/README.md).
+
 `guide/` holds the procedures from each chapter of the beginner's
 guide, [Learning X16 Logo](../docs/guide/README.md), made from the
 guide's text by `tools/check_guide.py`: `LOAD "examples/guide/05-inputs.lg`.

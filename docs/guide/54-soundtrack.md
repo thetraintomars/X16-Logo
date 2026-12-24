@@ -157,14 +157,15 @@ touches a coin, and so on. Part 7 builds some games to put them in.
 
 ## A longer piece
 
-Three examples in the `examples` folder play whole pieces with the
-built-in tracker. Load one and type the procedure's name to hear it:
+Three programs play whole pieces with the built-in tracker: two in the
+`examples` folder and one in `demos`. Load one, such as
+`load "demos/holynight.lg`, and type the procedure's name to hear it:
 
 | File | Start it with | What it plays |
 |---|---|---|
-| `songdemo.lg` | `demo` | a short tune with a bass, a counter-tune and hi-hats |
-| `kitdemo.lg` | `demo` | a rock beat on the drum kit, with a fill |
-| `holynight.lg` | `holy.night` | Adolphe Adam's "O Holy Night" (1847), with timpani |
+| `examples/songdemo.lg` | `demo` | a short tune with a bass, a counter-tune and hi-hats |
+| `examples/kitdemo.lg` | `demo` | a rock beat on the drum kit, with a fill |
+| `demos/holynight.lg` | `holy.night` | Adolphe Adam's "O Holy Night" (1847), with timpani |
 
 `holynight.lg` is longer than the 2 KB the patterns share. It plays
 its verse, and while the verse's last pattern plays, a `when [beat]`

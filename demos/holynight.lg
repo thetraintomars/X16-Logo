@@ -1,5 +1,5 @@
 ; holynight.lg: "O Holy Night" for X16 Logo (2026-12-24).
-; LOAD "holynight.lg, then HOLY.NIGHT. It plays in the background, so a
+; LOAD "demos/holynight.lg, then HOLY.NIGHT. It plays in the background, so a
 ; picture can be drawn meanwhile; STOPSONG or QUIET ends it.
 ;
 ; The music: "Cantique de Noel" ("Minuit, chretiens"), Adolphe Adam,

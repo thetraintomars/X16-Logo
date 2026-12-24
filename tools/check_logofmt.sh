@@ -8,7 +8,8 @@
 # file in examples/ and tests/ and every LOGOLIB .LG file.
 set -u
 BIN="$1"; shift
-[ $# -eq 0 ] && set -- examples/*.lg examples/*/*.lg tests/*.lg lib/LOGOLIB/*.LG
+shopt -s nullglob
+[ $# -eq 0 ] && set -- examples/*.lg examples/*/*.lg demos/*.lg utils/*.lg tests/*.lg lib/LOGOLIB/*.LG
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"; rm -f lib/fmtcheck.tmp' EXIT
 fail=0; n=0
