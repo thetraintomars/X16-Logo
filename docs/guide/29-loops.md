@@ -121,6 +121,44 @@ Without a step, FOR counts by 1 (or by -1, if the end is smaller than
 the start). FOR is clearer than REPEAT with `repcount` when the numbers
 don't start at 1, or go down, or go up in steps.
 
+Each member of the list is one value. A variable works, but a sum
+doesn't: in `for [i 0 :n - 1]` the end is just `:n`, and the `- 1` is
+ignored, so the loop goes one further than it looks:
+
+```logo
+make "n 3
+for [i 0 :n - 1] [type :i type "| |]
+print "
+```
+
+```text
+0 1 2 3
+```
+
+Put the sum in a list of its own: FOR runs a member that is a list
+and uses its value. (Round brackets don't work there.)
+
+```logo
+for [i 0 [:n - 1]] [type :i type "| |]
+print "
+```
+
+```text
+0 1 2
+```
+
+Or work the number out first, and give FOR the variable:
+
+```logo
+make "last :n - 1
+for [i 0 :last] [type :i type "| |]
+print "
+```
+
+```text
+0 1 2
+```
+
 FOR loops can go inside each other. This prints a multiplication table:
 
 ```logo
