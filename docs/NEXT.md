@@ -2211,6 +2211,24 @@ long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
 
+- *Ideas for later (Tim, 2026-12-24): for the game-making guide (part
+  7) or the Forth implementation (PLAN §11).* Using VERA's two layers
+  for foreground/background or parallax. Today layer 0 is the turtle's
+  bitmap (320x240 at 256 colours, 76.8 KB; 640x480 at 4 colours, also
+  76.8 KB), layer 1 the text and tiles (tiles over the drawing are
+  already a foreground), the turtles sprites between them. Limits: 128
+  KB of video memory (two 256-colour 320x240 bitmaps don't fit, two
+  16-colour ones of 38.4 KB do; in 640x480 no second bitmap); VERA's
+  scroll registers move only tile layers, not bitmaps; the text needs a
+  layer. Options, cheapest first:
+  1. SETTILESCROLL (a name to agree): hardware-scroll layer 1's tiles
+     over the still drawing, in FULLSCREEN only (the text shares the
+     layer). Two-level parallax with what VERA has; suggested for a
+     C64-style demo.
+  2. A mode with two 16-colour drawing layers in 320x240 (a turtle
+     draws on the back or the front); text elsewhere. Large.
+  3. A scrolling tile background on layer 0 instead of the bitmap: a
+     console-style game mode, away from turtle graphics. Large.
 - *Not a bug (2026-12-19, re-examined 2026-12-20):* `pu setxy 0 -120 pd
   setxy 0 119` drawing 2 pixels. The screen's rows run from y = -119 to
   120 (py: y 0 is row 120, the row below the middle, as x 0 is the
