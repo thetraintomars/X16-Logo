@@ -3,6 +3,7 @@
 ; at once. A kit step names its drums: [kick hat] hits both together,
 ; [hat 30] is a softer hit, - holds and . rests.
 to demo
+  erasepatterns ; the room, whatever played before (and no song now)
   setinstrument 20 33 ; FM bass on voice 20
   setvolume 20 50
   pattern "groove [[kit [kick hat] [hat 30] hat [hat 30] [snare hat] [hat 30] hat [kick 40]

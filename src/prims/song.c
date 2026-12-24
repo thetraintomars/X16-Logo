@@ -216,13 +216,15 @@ static uint8_t find(uint8_t n)
 }
 
 /* a whole number lo..hi, else x is the mistake */
-__attribute__((noinline)) static int32_t int_of(obj x, int32_t lo, int32_t hi)
+/* x, a whole number lo-hi (all of 0-32767) */
+__attribute__((noinline)) static uint16_t int_of(obj x, uint16_t lo, uint16_t hi)
 {
     num nv;
     int32_t v;
-    if (!num_of(x, &nv) || !num_to_int(&nv, &v) || v < lo || v > hi)
+    if (!num_of(x, &nv) || !num_to_int(&nv, &v) || (uint32_t)v > 32767u
+        || (uint16_t)v < lo || (uint16_t)v > hi)
         err_bad_input(x);
-    return v;
+    return (uint16_t)v;
 }
 
 static SDATA bool wide;   /* a step had a volume (tracks' first pass) */
@@ -363,7 +365,7 @@ static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off, uint8_t w)
 
 /* kit_need: the drums every stored pattern's kit hits, but pattern
    skip's (PAT_MAX: none) */
-static void need(uint8_t skip)
+__attribute__((noinline)) static void need(uint8_t skip)
 {
     for (uint8_t k = 0; k < 8; ++k)
         kit_need[k] = 0;
@@ -383,6 +385,59 @@ static void need(uint8_t skip)
     }
 }
 
+/* take pattern p (old bytes) out of the store: the later ones move down
+   (interrupts off; p is not the one playing) */
+__attribute__((noinline)) static void take_out(uint8_t p, uint16_t old)
+{
+    uint16_t at = off_of(p);
+    uint8_t *d = STORE + at;
+    for (uint16_t n = (uint16_t)(used - at - old); n; --n, ++d)
+        *d = d[old];
+    used = (uint16_t)(used - old);
+    for (uint8_t q = 0; q < PAT_MAX; ++q) {
+        uint16_t o = off_of(q);
+        if (pd_steps[q] && o > at) {
+            o = (uint16_t)(o - old);
+            pd_lo[q] = (uint8_t)o;
+            pd_hi[q] = (uint8_t)(o >> 8);
+        }
+    }
+    uint16_t ptr = (uint16_t)(sg_ptr_lo | sg_ptr_hi << 8);
+    if (sg_on && sg_pat != p && ptr > PTR(at)) {
+        ptr = (uint16_t)(ptr - old);
+        sg_ptr_lo = (uint8_t)ptr;
+        sg_ptr_hi = (uint8_t)(ptr >> 8);
+    }
+    pd_steps[p] = 0;   /* free */
+}
+
+static obj op_stop(void);
+
+/* the bytes pattern p takes in the store */
+__attribute__((noinline)) static uint16_t pat_size(uint8_t p)
+{
+    return (uint16_t)(pd_ntr[p] + (uint16_t)pd_steps[p] * pd_ntr[p] * (pd_w[p] ? 3 : 2));
+}
+
+/* ERASEPATTERN "name, ERASEPATTERNS (all) (2026-12-24): a song playing
+   stops first */
+__attribute__((noinline)) static obj op_erase(bool all)
+{
+    uint8_t p = PAT_MAX;
+    if (!all && (p = find(name_text(pargs[0]))) == PAT_MAX)
+        err_bad_input(pargs[0]);
+    op_stop();
+    SEI();
+    for (uint8_t q = 0; q < PAT_MAX; ++q)
+        if (pd_steps[q] && (all || q == p)) {
+            take_out(q, pat_size(q));
+            pd_name[q][0] = 0;
+        }
+    CLI();
+    need(PAT_MAX);
+    return NOVALUE;
+}
+
 static obj op_pattern(void)
 {
     uint8_t n = name_text(pargs[0]);
@@ -400,7 +455,7 @@ static obj op_pattern(void)
     uint16_t size = (uint16_t)(ntr + (uint16_t)steps * ntr * w);
     n = name_text(pargs[0]);   /* (the steps used txt_a) */
     uint8_t p = find(n);
-    uint16_t old = p < PAT_MAX ? (uint16_t)(pd_ntr[p] + (uint16_t)pd_steps[p] * pd_ntr[p] * (pd_w[p] ? 3 : 2)) : 0;
+    uint16_t old = p < PAT_MAX ? pat_size(p) : 0;
     if (used - old + size > STORE_SIZE)
         err_simple(0, BSTR("No room for that pattern"));
     /* the drums with it (and not the one it replaces): KIT_SLOTS at most,
@@ -426,27 +481,8 @@ static obj op_pattern(void)
     bool playing = sg_on && sg_pat == p && pd_steps[p];
     if (playing)
         release_all();
-    if (old) {   /* take the old one out: the later ones move down */
-        uint16_t at = off_of(p);
-        for (uint16_t k = at; k + old < used; ++k)
-            STORE[k] = STORE[k + old];
-        used = (uint16_t)(used - old);
-        for (uint8_t q = 0; q < PAT_MAX; ++q) {
-            uint16_t o = off_of(q);
-            if (pd_steps[q] && o > at) {
-                o = (uint16_t)(o - old);
-                pd_lo[q] = (uint8_t)o;
-                pd_hi[q] = (uint8_t)(o >> 8);
-            }
-        }
-        uint16_t ptr = (uint16_t)(sg_ptr_lo | sg_ptr_hi << 8);
-        if (sg_on && !playing && ptr > PTR(at)) {
-            ptr = (uint16_t)(ptr - old);
-            sg_ptr_lo = (uint8_t)ptr;
-            sg_ptr_hi = (uint8_t)(ptr >> 8);
-        }
-        pd_steps[p] = 0;   /* free while it is written */
-    }
+    if (old)   /* take the old one out (free while it is written) */
+        take_out(p, old);
     CLI();
     tracks(l, ntr, true, used, w);
     n = name_text(pargs[0]);
@@ -645,6 +681,10 @@ BANKED_ENTRY obj song_dispatch(uint8_t op)
         return op_current();
     case SOP_FADE:
         return op_fade();
+    case SOP_ERASE:
+        return op_erase(false);
+    case SOP_ERASEALL:
+        return op_erase(true);
     default:
         return op_beat();
     }

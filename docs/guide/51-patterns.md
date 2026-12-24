@@ -292,6 +292,21 @@ room for about five patterns of 64 steps with four tracks each, or a
 lot of short ones. `pattern` says so if a new one doesn't fit. Shorter
 patterns played several times are the way to fit a long song in.
 
+Patterns stay in memory until they're replaced or erased: stopping a
+song doesn't free them, and nor does loading another file. So the
+patterns of one program can leave no room for the next one's. To free
+the room, erase them:
+
+```logo
+erasepattern "rock
+erasepatterns
+```
+
+`erasepattern` takes one pattern's name, and `erasepatterns` erases
+them all. A song that's playing stops first. A program with songs can
+start with `erasepatterns`, so it has all the room whatever ran
+before; the examples `kitdemo.lg` and `holynight.lg` do.
+
 ## Things to try
 
 - Turn chapter 50's `chorus` into a `pattern` and play

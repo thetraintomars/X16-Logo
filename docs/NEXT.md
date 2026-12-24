@@ -7,6 +7,17 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-24 (ERASEPATTERN, Tim):** `ERASEPATTERN "name` and
+`ERASEPATTERNS` free patterns' room in the store; either stops a song
+playing first (the simple rule kept song.c small: bank 23 must leave
+2 KB for patterns). Patterns stayed through LOAD, so after
+holynight.lg (1979 bytes) kitdemo.lg had no room; both demos now start
+with ERASEPATTERNS. song.c: take_out (shared with PATTERN's replace,
+now through the resident memmove), pat_size, op_erase; int_of now
+compares 16-bit values, which saved more than the new code took: bank
+23 is 6071 bytes (was 6100), so the store is 2117 bytes (was 2088).
+tests/erasepat.lg.
+
 **2026-12-23 (the drum kit, Tim's decisions):** FM drums from the ROM
 (ideal for a wavetable card later), loaded onto free FM voices first
 and swapped only when there aren't enough (approach C); names for the

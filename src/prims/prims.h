@@ -435,6 +435,8 @@ obj p_settempo(void);
 obj p_mute(void);
 obj p_unmute(void);
 obj p_nextpattern(void);
+obj p_erasepattern(void);
+obj p_erasepatterns(void);
 obj p_currentpattern(void);
 obj p_beatnumber(void);
 obj p_fade(void);

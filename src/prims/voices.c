@@ -453,3 +453,5 @@ obj p_nextpattern(void) { return song_op(SOP_NEXTPATTERN); }
 obj p_currentpattern(void) { return song_op(SOP_CURRENT); }
 obj p_beatnumber(void) { return song_op(SOP_BEATNUMBER); }
 obj p_fade(void) { return song_op(SOP_FADE); }
+obj p_erasepattern(void) { return song_op(SOP_ERASE); }
+obj p_erasepatterns(void) { return song_op(SOP_ERASEALL); }

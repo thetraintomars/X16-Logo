@@ -927,7 +927,8 @@ and its steps, a step a quarter beat: a pitch, `-` to hold, `.` for
 silence, or `[pitch volume]` for a note with a volume of its own,
 0-63, below the voice's), `PLAYSONG [names]`, `LOOPSONG [names]`, `STOPSONG`,
 `SONGP/SONG?`, `SETTEMPO bpm`, `MUTE v`, `UNMUTE v`, `NEXTPATTERN`,
-`CURRENTPATTERN`, `BEATNUMBER`, `FADE 60ths` and `WHEN [beat]` play music in the
+`CURRENTPATTERN`, `BEATNUMBER`, `FADE 60ths`, `ERASEPATTERN "name`, `ERASEPATTERNS`
+and `WHEN [beat]` play music in the
 background from the 60 Hz interrupt (code bank 23; minimum RAM 320 KB, 328 KB since code bank 24).
 A PLAYSONG or LOOPSONG while a song plays starts when the pattern
 playing ends. At a pattern's end the voices the next one doesn't use

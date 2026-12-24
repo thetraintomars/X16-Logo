@@ -15,7 +15,7 @@
 enum {   /* song_op's op: one per primitive */
     SOP_PATTERN, SOP_PLAYSONG, SOP_LOOPSONG, SOP_STOPSONG, SOP_SONGP,
     SOP_SETTEMPO, SOP_MUTE, SOP_UNMUTE, SOP_NEXTPATTERN, SOP_CURRENT,
-    SOP_BEATNUMBER, SOP_FADE, SOP_KITPOOL,
+    SOP_BEATNUMBER, SOP_FADE, SOP_KITPOOL, SOP_ERASE, SOP_ERASEALL,
 };
 obj song_op(uint8_t op);         /* resident (far.c): into bank 23 */
 obj song_dispatch(uint8_t op);   /* bank 23 */

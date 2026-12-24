@@ -24,7 +24,7 @@
 ; patterns v1-v5 (and v7) and queues it, to follow straight on.
 
 to holy.night
-  stopsong
+  erasepatterns ; the room, whatever played before (and no song now)
   holy.voices
   holy.verse
   make "holy.chorus.due "true

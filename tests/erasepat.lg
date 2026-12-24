@@ -1,0 +1,38 @@
+; ERASEPATTERN and ERASEPATTERNS (2026-12-24): patterns freed, so their
+; room is there for others; a song playing stops first
+pattern "a [[1 c4 - e4 -]]
+pattern "b [[2 g4 - - -] [kit kick . snare .]]
+pattern "c [[3 e4 - - -]]
+erasepattern "b
+playsong [a c]
+show songp
+erasepattern "c
+show songp
+show currentpattern
+playsong [a] wait 10
+erasepatterns
+show songp
+; erased patterns are gone
+playsong [a]
+erasepattern "nothing
+; the room is back: two patterns of 1032 bytes each fill the X16's
+; store (2117 bytes); six rounds of them (12384) only fit anywhere if
+; ERASEPATTERNS frees them, and one more only if ERASEPATTERN does
+to holds :n
+  output ifelse :n = 0 [[]] [fput "- holds :n - 1]
+end
+to track :v
+  output fput :v fput "c4 holds 63
+end
+to big :name
+  pattern :name map [track ?] [17 18 19 20 21 22 1 2]
+end
+repeat 6 [big word "r repcount big word "s repcount erasepatterns]
+big "a1
+big "a2
+erasepattern "a1
+big "a3
+playsong [a2 a3] wait 10
+show currentpattern
+stopsong
+erasepatterns
