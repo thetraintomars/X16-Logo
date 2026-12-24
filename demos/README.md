@@ -4,6 +4,11 @@ Larger programs that show off what X16 Logo can do, or work through an
 idea at length: too long or too elaborate for the guide. Load one and
 type the name its first lines give.
 
+- `deckthehalls.lg`: "Deck the Halls" (the Welsh tune "Nos Galan"), the
+  tune alone on one FM voice, ready to be arranged:
+  `LOAD "demos/deckthehalls.lg`, then `DECK.HALLS`. Each of its five
+  patterns is one line of the carol, and `:DECK.SONG` lists them in
+  order.
 - `holynight.lg`: Adolphe Adam's "O Holy Night" (1847, public domain)
   on the built-in tracker, with timpani: `LOAD "demos/holynight.lg`,
   then `HOLY.NIGHT`. It's longer than the 2 KB the patterns share, so a

@@ -1,0 +1,51 @@
+; deckthehalls.lg: "Deck the Halls" for X16 Logo, the tune alone
+; (2026-12-24). LOAD "demos/deckthehalls.lg, then DECK.HALLS. It plays in
+; the background, so a picture can be drawn meanwhile; STOPSONG or QUIET
+; ends it. LOOPSONG :DECK.SONG plays it over and over.
+;
+; The music: "Nos Galan", a traditional Welsh dance tune (18th century or
+; earlier), the tune of "Deck the Hall" (English words by Thomas Oliphant,
+; 1862); Hymnary.org lists the tune, NOS GALAN, as public domain. The
+; melody is written out here in F major, 4/4, as it stands in the
+; traditional carol; its opening agrees with Hymnary.org's incipit for
+; the tune (54321 23123 42321).
+; REVIEW: written out from the traditional melody, not copied from a
+; printed score; check it by ear, or against a public-domain score, before
+; a public release.
+;
+; One voice: 17, an FM piano. A step is a quarter of a beat, so an eighth
+; note is 2 steps and a quarter note 4. Each pattern is two bars, one line
+; of the carol.
+to deck.halls
+  erasepatterns ; the room, whatever played before (and no song now)
+  deck.voice
+  deck.patterns
+  playsong :deck.song
+end
+to deck.voice
+  settempo 112
+  settremolo 17 0 ; no wobble left from before
+  setvibrato 17 0
+  setpan 17 "both
+  setinstrument 17 0 ; piano
+  setvolume 17 58
+end
+to deck.patterns
+  ; Deck the hall with boughs of holly (and 'Tis the season, Troll the
+  ; ancient Yuletide carol)
+  pattern "deck.a [[17 c5 - - - - - b-4 - a4 - - - g4 - - -
+      f4 - - - g4 - - - a4 - - - f4 - - -]]
+  ; Fa la la la la, la la la la
+  pattern "deck.b [[17 g4 - a4 - b-4 - g4 - a4 - - - - - g4 -
+      f4 - - - e4 - - - f4 - - - - - - -]]
+  ; Don we now our gay apparel
+  pattern "deck.c [[17 g4 - - - - - a4 - b-4 - - - g4 - - -
+      a4 - - - - - b-4 - c5 - - - g4 - - -]]
+  ; Fa la la, la la la, la la la
+  pattern "deck.d [[17 a4 - b-4 - c5 - - - d5 - e5 - f5 - - -
+      e5 - - - d5 - - - c5 - - - - - - -]]
+  ; Fa la la la la, la la la la (the last line)
+  pattern "deck.e [[17 d5 - d5 - d5 - d5 - c5 - - - - - b-4 -
+      a4 - - - g4 - - - f4 - - - - - - -]]
+end
+make "deck.song [deck.a deck.b deck.a deck.b deck.c deck.d deck.a deck.e]
