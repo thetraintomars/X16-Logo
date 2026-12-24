@@ -1,5 +1,5 @@
 ; snow.lg: snow falling on a street at night, by palette cycling.
-; LOAD "demos/snow.lg, then SNOW (or SNOW.ALT). Any key ends it.
+; LOAD "demos/snow.lg, then SNOW (or SNOW.SINGLE). Any key ends it.
 ;
 ; Hundreds of flakes fall, but nothing is redrawn while they do. Each
 ; flake runs down a TRACK: a column of pixels coloured with a run of
@@ -17,37 +17,42 @@
 ; The street is drawn first (about 7 seconds on the X16); tracks are
 ; drawn only where the sky is, so flakes come out of the clouds, pass
 ; behind the houses and stop on the roofs and the ground. The cycling
-; starts before the tracks are drawn, so the snow gets heavier as more
-; tracks appear (drawing them all takes about 30 seconds more).
+; starts before the tracks are drawn: 10 are drawn one after another,
+; then the other 26 side by side, so the snow soon falls across the
+; whole sky and gets heavier as they reach the ground (about 35 seconds
+; more). SNOW.SINGLE draws all 36 one after another instead.
 ;
 ; The houses are chapter 4's (square walls, triangle roof), filled,
 ; under bands of grey cloud, with the words in the snow below.
 ; Colours 16-127 are changed while it runs and put back at the end.
 
 to snow
+  recycle
   snow.start
-  ; a key ends it even while the tracks are still being drawn (it's left
-  ; for SNOW.FINISH to see)
-  foreach snow.plan [if not keyp [apply "snow.track ?]]
-  snow.finish
-end
-
-; SNOW.ALT: the same, but only the first 10 tracks of the 36 are drawn
-; one after another; the other 26 are then drawn together, six rows of
-; each in turn, so snow soon falls across the whole sky
-to snow.alt
-  snow.start
+  ; the first 10 tracks one after another
   localmake "plan snow.plan
   repeat 10 [
     if not keyp [apply "snow.track first :plan]
     make "plan bf :plan
   ]
+  ; the other 26 side by side: six rows of each in turn, until all have
+  ; stopped. A key ends it even while the tracks are still being drawn
+  ; (it's left for SNOW.FINISH to see)
   localmake "tracks []
   foreach :plan [if not keyp [make "tracks fput apply "track.new ? :tracks]]
-  ; six rows of every track still going, until all have stopped
   while [and not emptyp :tracks not keyp] [
     make "tracks filter [track.rows ?] :tracks
   ]
+  snow.finish
+end
+
+; SNOW.SINGLE: the same, but all 36 tracks are drawn one after another,
+; so the snow gets heavier as each is added; quicker in all, but the
+; sky fills more slowly
+to snow.single
+  recycle
+  snow.start
+  foreach snow.plan [if not keyp [apply "snow.track ?]]
   snow.finish
 end
 
@@ -135,10 +140,10 @@ to street.night
   ; the ground, the bottom 40 rows
   pu setxy -160 -119 seth 0 pd
   setpc 16 filled 16 [repeat 2 [fd 40 rt 90 fd 320 rt 90]]
-  clouds
-  ; four houses, as in chapter 4
+  ; four houses, as in chapter 4, then the clouds above them
   pu setxy -150 -79 seth 0 pd
   repeat 4 [house.night pu rt 90 fd 75 lt 90 pd]
+  clouds
   ; the words, in the middle of the snow (8 pixels a letter)
   pu setxy -60 -103 seth 0 pd setpc 23
   label [Merry Christmas]
@@ -253,7 +258,7 @@ end
 
 ; TRACK.NEW name width x: a track of the layer, as SNOW.TRACK's, but to
 ; be drawn six rows at a time with TRACK.ROWS, so that many can be drawn
-; side by side (SNOW.ALT): its numbers are kept in an array, [x y colour
+; side by side (SNOW): its numbers are kept in an array, [x y colour
 ; drift first last width]. SNOW.TRACK keeps them in its own variables
 ; instead, which is a third quicker
 to track.new :name :width :x
