@@ -24,6 +24,7 @@
 ; patterns v1-v5 (and v7) and queues it, to follow straight on.
 
 to holy.night
+  stopsong
   holy.voices
   holy.verse
   make "holy.chorus.due "true
@@ -31,11 +32,16 @@ to holy.night
   playsong [v1 v2 v3 v4 v5 v6]
 end
 
+; every setting the song relies on, as a voice keeps its own until it is
+; changed: a vibrato, tremolo, pan or LFO wave left from earlier would
+; stay through LOAD (only a restart clears them)
 to holy.voices
   settempo 36 ; 4 eighths a beat: a dotted quarter is 48
+  foreach [17 18 19 20 21] [settremolo ? 0 setvibrato ? 0]
+  foreach [1 17 18 19 20 21 22] [setpan ? "both]
+  (setwobble 5 "triangle)
   setinstrument 17 48 ; the tune: strings, with a little vibrato
   setvolume 17 58
-  setwobble 5
   setvibrato 17 2
   setinstrument 18 0 ; the inner parts: piano
   setinstrument 19 0
