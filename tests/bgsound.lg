@@ -72,4 +72,23 @@ print soundp
 bgplay [l8 c d e f g a b >c<]
 repeat 36 [fd 60 bk 60 rt 10]
 quiet
+; a note on a voice, held or not, and a song count too (2026-12-25)
+note 1 "c4 30
+print soundp
+wait 60
+print soundp
+noteon 18 "e4
+print soundp
+noteoff 18
+wait 120
+print soundp
+pattern "bgs [[2 c4 d4 e4]]
+playsong [bgs]
+print soundp
+while [songp] [wait 10]
+wait 60
+print soundp
+playsong [bgs]
+quiet
+print soundp
 bgplay [c [d]]

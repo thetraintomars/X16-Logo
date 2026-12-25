@@ -28,7 +28,8 @@ playsong [verse verse]
 
 `playsong` doesn't wait: the song plays in the background and the
 prompt comes back at once. `songp` (or `song?`) says whether a song is
-still playing, and `stopsong` stops it:
+still playing, and `stopsong` stops it. `soundp` is `true` while a
+song plays too, as it is for any other sound:
 
 ```logo
 stopsong

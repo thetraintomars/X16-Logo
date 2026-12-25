@@ -45,6 +45,12 @@ __attribute__((noinline)) void voices_quiet_far(void)
     FARV(BANK_VOICES, voices_quiet());
 }
 
+/* SOUNDP (prims/sound.c, bank 11): NOTE's voices and songs (bank 22) */
+__attribute__((noinline)) bool voices_busy_far(void)
+{
+    return FAR(BANK_VOICES, voices_busy());
+}
+
 __attribute__((noinline)) void mouse_start(void)
 {
     FARV(BANK_SOUND, mouse_start_x16());

@@ -59,7 +59,8 @@ Stops every sound and song.
 
 ### SOUNDP, SOUND?
 `SOUNDP`
-TRUE while any sound is playing.
+TRUE while any sound is playing: BGTONE's and BGPLAY's notes, a
+note on a voice (its release too), or a song. After QUIET, FALSE.
 
 ```logo
 quiet

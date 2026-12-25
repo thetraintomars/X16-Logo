@@ -32,7 +32,7 @@ ALLOWED = {"treeify_list", "macro_check", "goto_jump", "scrunch_op", "pixel_pos"
            "logo_setup", "err_where", "err_obj", "err_prim_name",
            "turtle_pixel", "turtle_select", "turtle_each", "turtle_resize",
            "hi_clear", "hi_read", "hi_span", "hi_scan", "hi_leaves", "hi_solid", "gfx_plot", "gfx_line",
-           "gfx_set_mode", "gfx_hires_colors", "gfx_dither", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "gfx_read_far", "fill_at", "mouse_start", "vs_start", "voices_quiet_far", "song_op", "sound_stop_all", "fmv_lfo", "snd_sum_regs_far", "turtle_outline", "edit_fill", "edit_op", "edit_hide",
+           "gfx_set_mode", "gfx_hires_colors", "gfx_dither", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "gfx_read_far", "fill_at", "mouse_start", "vs_start", "voices_quiet_far", "voices_busy_far", "song_op", "sound_stop_all", "fmv_lfo", "snd_sum_regs_far", "turtle_outline", "edit_fill", "edit_op", "edit_hide",
            "test_reports",   # the test build's end-of-run reports (main.c)
            # Step 9, turtle motion (services/motion.h)
            "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",

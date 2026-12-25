@@ -459,6 +459,10 @@ void voice_release(uint8_t v);
 bool voice_busy(uint8_t v);
 uint8_t voice_level(uint8_t v);
 void voices_quiet(void);   /* the FM voices' notes too */
+/* voices_busy: true while any voice (PSG or FM) sounds, its release
+   included, or a song plays: SOUNDP (prims/sound.c). X16: bank 22,
+   reached from bank 11 through voices_busy_far (x16/sound.c). */
+bool voices_busy(void);
 
 /* FM voices (2026-12-23): instrument voices, Logo's 17 .. 16+FM_VOICES,
  * numbered 0..FM_VOICES-1 here. Each plays its instrument (a ROM patch

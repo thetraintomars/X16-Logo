@@ -23,6 +23,7 @@ void vs_remove(void);            /* resident; at exit */
 void snd_all_off(void);          /* code bank 11 */
 void vs_start(void);             /* resident: vs_install from any bank */
 void voices_quiet_far(void);     /* resident: voices_quiet (bank 22) */
+bool voices_busy_far(void);      /* resident: voices_busy (bank 22) */
 
 /* the mouse, sampled by the dispatcher's mouse task once mouse_start
    (sndbank.c) has turned it on (golden RAM, mouseirq.s): position in pixels, buttons

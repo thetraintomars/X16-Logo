@@ -51,6 +51,12 @@
 #include "hal/hal.h"
 #include "prims/prims.h"
 
+#if defined(HAL_X16)
+#include "hal/x16/sound.h"   /* voices_busy_far: bank 22 from bank 11 */
+#else
+#define voices_busy_far() voices_busy()
+#endif
+
 #define TONE_VOICE  15   /* Logo voice 16 (it was 1 until 2026-12-23) */
 
 /* input i as a whole number, fractions dropped (UCBLogo's TONE) */
@@ -144,7 +150,11 @@ obj p_quiet(void)
     return NOVALUE;
 }
 
-obj p_soundp(void) { return truth_obj(snd_bg_busy() || fm_bg_busy()); }
+/* SOUNDP: BGTONE's and BGPLAY's queues, NOTE's voices and songs */
+obj p_soundp(void)
+{
+    return truth_obj(snd_bg_busy() || fm_bg_busy() || voices_busy_far());
+}
 
 /* PLAY and BGPLAY start on the piano (the ROM gives each FM channel a
    different instrument, and theirs are the last two), until INSTRUMENT

@@ -180,6 +180,20 @@ void voice_release(uint8_t v)
 
 bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
 
+/* noinline: reached through FAR (voices_busy_far, sound.c) */
+__attribute__((noinline)) bool voices_busy(void)
+{
+    if (sg_on)
+        return true;
+    for (uint8_t v = 0; v < VOICES; ++v)
+        if (v_phase[v])
+            return true;
+    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
+        if (fv_state[ch])
+            return true;
+    return false;
+}
+
 uint8_t voice_level(uint8_t v)
 {
     uint8_t l = v_phase[v] ? v_lvl_hi[v] : 0;
