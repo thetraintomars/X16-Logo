@@ -9,6 +9,10 @@ An educational implementation of the **Logo** programming language for the
 VERA video chip, sound on the VERA PSG and YM2151, and the full set of word,
 list, variable and procedure primitives (UCBLogo dialect).
 
+<p align="center">
+  <img src="assets/screenshots/turtle-square.gif" width="320" alt="The X16 Logo turtle, striped in rainbow colours, drawing a yellow square on a black screen: it walks each side and turns at each corner">
+</p>
+
 > **Status:** Steps 1–7 of 9 are done: the interpreter core, turtle
 > graphics, the word, list, array and property-list primitives with the
 > Logo library (checked against UCBLogo 6.2.5), sound (PSG tones, a
@@ -28,9 +32,27 @@ cursor.
 
 ## Turtle graphics
 
+<table>
+<tr>
+<td>
+
 ```logo
-repeat 36 [repeat 4 [fd 60 rt 90] rt 10]
+to square :size
+  repeat 4 [fd :size rt 90]
+end
+
+cs ht fs
+repeat 36 [
+  setpc item 1 + remainder repcount 6 [2 8 7 5 14 4]
+  square 80
+  rt 10
+]
 ```
+
+</td>
+<td><img src="assets/screenshots/rotating-squares.png" width="360" alt="36 squares in red, orange, yellow, green, blue and purple, each turned 10 degrees from the last, making a round rosette on a black screen"></td>
+</tr>
+</table>
 
 The screen is 320×240 with the origin in the middle; positions are
 limited to ±8191. Logo starts with the text screen; the first turtle
@@ -123,6 +145,11 @@ if :size < 5 [stop]
 fd :size lt 30 tree :size * 0.7 rt 60 tree :size * 0.7 lt 30 bk :size
 end
 ```
+
+<p align="center">
+  <img src="assets/screenshots/editor.png" width="640" alt="The full-screen editor in 80 by 60 text, white on blue, showing six procedures of the worm game (worm.step, steer, turn, place.food, eat and faster) with the function keys F2 Save to F10 Quit along the bottom">
+  <br><em>The full-screen editor at 80×60, with the procedures of <a href="examples/worm.lg">examples/worm.lg</a></em>
+</p>
 
 | Topic | Commands and operations |
 |---|---|

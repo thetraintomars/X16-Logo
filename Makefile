@@ -64,7 +64,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare vscode
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare vscode screenshots
 
 all: x16 host
 
@@ -124,6 +124,12 @@ test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 # reference and the library's index
 vscode:
 	@python3 tools/make_vscode.py
+
+# the README's pictures (assets/screenshots), from the emulator: needs
+# python3 with Pillow; about a minute and a half, in the emulator's window
+PYTHON ?= python3
+screenshots: $(X16_PRG)
+	@X16EMU="$(X16EMU)" $(PYTHON) tools/make_screenshots.py
 
 # the beginner's guide (docs/guide) and the reference (docs/reference):
 # every example runs without an error and HELP's files are up to date,
