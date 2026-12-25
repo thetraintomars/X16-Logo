@@ -24,3 +24,4 @@ __pycache__/
 
 # scratch files (hand-run tests, LOGO_FSROOT for them); clean out now and then
 /tmp/
+*.vsix

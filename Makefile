@@ -64,7 +64,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare vscode
 
 all: x16 host
 
@@ -118,6 +118,12 @@ test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float tools/test_float.c && $(BUILD)/host/test_float
 	@python3 tools/check_guide.py
 	@python3 tools/make_help.py --check
+	@python3 tools/make_vscode.py --check
+
+# the VS Code grammar and themes (editors/vscode), from prims.def, the
+# reference and the library's index
+vscode:
+	@python3 tools/make_vscode.py
 
 # the beginner's guide (docs/guide) and the reference (docs/reference):
 # every example runs without an error and HELP's files are up to date,

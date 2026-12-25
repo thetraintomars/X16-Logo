@@ -1,0 +1,149 @@
+{
+  "$schema": "vscode://schemas/color-theme",
+  "name": "X16 Logo Classic",
+  "type": "dark",
+  "comment": "Made by tools/make_vscode.py: edit that, not this.",
+  "colors": {
+    "editor.background": "#0000AA",
+    "editor.foreground": "#FFFFFF",
+    "editor.lineHighlightBackground": "#1111BB",
+    "editor.selectionBackground": "#3344DD",
+    "editorCursor.foreground": "#FFFFFF",
+    "editorLineNumber.foreground": "#AAAADD",
+    "editorLineNumber.activeForeground": "#FFFFFF",
+    "editorIndentGuide.background1": "#1111BB",
+    "editorBracketMatch.border": "#AAFFEE",
+    "editorWhitespace.foreground": "#3344DD",
+    "sideBar.background": "#000077",
+    "sideBar.foreground": "#FFFFFF",
+    "activityBar.background": "#000077",
+    "activityBar.foreground": "#FFFFFF",
+    "statusBar.background": "#000077",
+    "statusBar.foreground": "#FFFFFF",
+    "titleBar.activeBackground": "#000077",
+    "titleBar.activeForeground": "#FFFFFF",
+    "tab.activeBackground": "#0000AA",
+    "tab.inactiveBackground": "#000077",
+    "tab.activeForeground": "#FFFFFF",
+    "tab.inactiveForeground": "#AAAADD",
+    "editorGroupHeader.tabsBackground": "#000077",
+    "panel.background": "#000077",
+    "terminal.background": "#000077",
+    "terminal.foreground": "#FFFFFF",
+    "input.background": "#1111BB",
+    "dropdown.background": "#1111BB",
+    "list.activeSelectionBackground": "#3344DD",
+    "list.hoverBackground": "#1111BB",
+    "focusBorder": "#AAFFEE"
+  },
+  "tokenColors": [
+    {
+      "name": "Comments",
+      "scope": "comment",
+      "settings": {
+        "foreground": "#AAAADD",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Control: IF, REPEAT, TO, END ...",
+      "scope": "keyword.control",
+      "settings": {
+        "foreground": "#EEEE77",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Procedure being defined",
+      "scope": "entity.name.function",
+      "settings": {
+        "foreground": "#FF9999",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": ":names and inputs",
+      "scope": [
+        "variable.other",
+        "variable.parameter"
+      ],
+      "settings": {
+        "foreground": "#FFAA77"
+      }
+    },
+    {
+      "name": "Template slots: ? ?1 ?REST #",
+      "scope": "variable.language",
+      "settings": {
+        "foreground": "#FF9999",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "\"words and |bars|",
+      "scope": [
+        "string.unquoted",
+        "string.quoted"
+      ],
+      "settings": {
+        "foreground": "#AAFFEE"
+      }
+    },
+    {
+      "name": "Numbers, TRUE and FALSE",
+      "scope": [
+        "constant.numeric",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#FFAAFF"
+      }
+    },
+    {
+      "name": "Backslash, ~ at a line's end",
+      "scope": "constant.character.escape",
+      "settings": {
+        "foreground": "#FF9999"
+      }
+    },
+    {
+      "name": "Primitives",
+      "scope": "support.function.builtin",
+      "settings": {
+        "foreground": "#AAFF66"
+      }
+    },
+    {
+      "name": "Turtle and screen",
+      "scope": "support.function.turtle",
+      "settings": {
+        "foreground": "#33EE77"
+      }
+    },
+    {
+      "name": "Sound",
+      "scope": "support.function.sound",
+      "settings": {
+        "foreground": "#AADDFF"
+      }
+    },
+    {
+      "name": "Operators and brackets",
+      "scope": [
+        "keyword.operator",
+        "punctuation"
+      ],
+      "settings": {
+        "foreground": "#DDDDDD"
+      }
+    },
+    {
+      "name": "Library procedures",
+      "scope": "support.other.library",
+      "settings": {
+        "fontStyle": "italic"
+      }
+    }
+  ],
+  "semanticHighlighting": false
+}

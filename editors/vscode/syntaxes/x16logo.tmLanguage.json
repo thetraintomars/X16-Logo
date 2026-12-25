@@ -1,0 +1,203 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "X16 Logo",
+  "scopeName": "source.x16logo",
+  "comment": "Made by tools/make_vscode.py: edit that, not this.",
+  "fileTypes": [
+    "lg",
+    "LG"
+  ],
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#definition"
+    },
+    {
+      "include": "#end"
+    },
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "match": ";.*$",
+      "name": "comment.line.semicolon.x16logo"
+    },
+    "definition": {
+      "comment": "TO name :input [:input default] [:rest] number",
+      "begin": "(?i)^\\s*(to|\\.macro)\\s+([^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>\"|\\\\](?:\\\\.|[^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>\"|\\\\])*)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.definition.x16logo storage.type.function.x16logo"
+        },
+        "2": {
+          "name": "entity.name.function.x16logo"
+        }
+      },
+      "end": "$",
+      "name": "meta.definition.procedure.x16logo",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#continuation"
+        },
+        {
+          "match": ":[^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>\"|\\\\](?:\\|[^|]*\\|?|\\\\.|[^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>\"|\\\\])*",
+          "name": "variable.parameter.x16logo"
+        },
+        {
+          "include": "#brackets"
+        },
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "end": {
+      "match": "(?i)^\\s*(end)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])",
+      "captures": {
+        "1": {
+          "name": "keyword.control.definition.x16logo storage.type.function.x16logo"
+        }
+      }
+    },
+    "continuation": {
+      "match": "~\\s*$",
+      "name": "constant.character.escape.continuation.x16logo"
+    },
+    "code": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#continuation"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#bars"
+        },
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#template"
+        },
+        {
+          "include": "#brackets"
+        },
+        {
+          "include": "#operator"
+        },
+        {
+          "include": "#names"
+        }
+      ]
+    },
+    "quoted": {
+      "comment": "a quoted word runs to a space, a bracket or ; (operators are part of it)",
+      "match": "\"(?:\\|[^|]*\\|?|\\\\.|[^\\s\\[\\]\\(\\)\\{\\};|\\\\])*",
+      "name": "string.unquoted.word.x16logo"
+    },
+    "variable": {
+      "match": ":[^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>\"|\\\\](?:\\|[^|]*\\|?|\\\\.|[^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>\"|\\\\])*",
+      "name": "variable.other.x16logo"
+    },
+    "bars": {
+      "match": "\\|[^|]*\\|?",
+      "name": "string.quoted.other.bars.x16logo"
+    },
+    "escape": {
+      "match": "\\\\.",
+      "name": "constant.character.escape.x16logo"
+    },
+    "number": {
+      "match": "(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])",
+      "name": "constant.numeric.x16logo"
+    },
+    "constant": {
+      "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:true|false)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])",
+      "name": "constant.language.boolean.x16logo"
+    },
+    "template": {
+      "comment": "a template's slots: ? ?1 ?2 ... ?REST, and # (FOREACH's position)",
+      "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:\\?(?:rest|\\d+)?|#)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])",
+      "name": "variable.language.template.x16logo"
+    },
+    "brackets": {
+      "patterns": [
+        {
+          "match": "[\\[\\]]",
+          "name": "punctuation.section.list.x16logo"
+        },
+        {
+          "match": "\\{",
+          "name": "punctuation.section.array.x16logo"
+        },
+        {
+          "match": "(\\})(@-?\\d+)?",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.array.x16logo"
+            },
+            "2": {
+              "name": "constant.numeric.origin.x16logo"
+            }
+          }
+        },
+        {
+          "match": "[()]",
+          "name": "punctuation.section.parens.x16logo"
+        }
+      ]
+    },
+    "operator": {
+      "match": "<=|>=|<>|[+\\-*/=<>]",
+      "name": "keyword.operator.x16logo"
+    },
+    "names": {
+      "patterns": [
+        {
+          "name": "keyword.control.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:\\.defmacro|runresult|do\\.until|do\\.while|forever|iffalse|\\.macro|define|ifelse|iftrue|output|repeat|catch|throw|until|while|case|cond|goto|stop|test|wait|end|for|iff|ift|run|tag|if|op|to)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        },
+        {
+          "name": "support.function.turtle.x16logo support.other.library.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:atari\\.shape|filled|setpen|setbg|lead|arc|pen|ppt|bg|pe|px)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        },
+        {
+          "name": "support.function.turtle.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:sethirescolors|setbackground|clearscreen|setpencolor|setvelocity|splitscreen|background|cleartiles|clearwhens|fullscreen|hideturtle|penreverse|screenmode|setheading|setpalette|setscrunch|showturtle|textscreen|joystick\\?|joystickp|setdither|clickpos|distance|joystick|mousepos|pencolor|pendown\\?|pendownp|penerase|penpaint|setpixel|setspeed|setsplit|settrail|velocity|button\\?|buttonp|deftile|forward|heading|palette|pendown|penmode|scrunch|settile|towards|button|fillat|setpos|setres|shown\\?|shownp|window|clean|fence|getsh|hires|label|lores|penup|pixel|putsh|right|setpc|setsh|setsp|setxy|shape|speed|whens|back|each|fill|home|left|line|seth|setx|sety|tell|tile|when|wrap|xcor|ycor|ask|pos|res|who|bk|cs|fd|fs|ht|lt|pc|pd|pu|rt|ss|st|ts)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        },
+        {
+          "name": "support.function.sound.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:currentpattern|erasepatterns|setinstrument|erasepattern|nextpattern|setenvelope|beatnumber|instrument|settremolo|setvibrato|setvolume|setwobble|loopsong|playsong|setpulse|settempo|stopsong|noteoff|pattern|setdrum|setwave|bgplay|bgtone|noteon|setpan|sound\\?|soundp|unmute|voice\\?|voicep|quiet|song\\?|songp|fade|mute|note|play|tone)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        },
+        {
+          "name": "support.function.builtin.x16logo support.other.library.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:choose\\.file|unburyname|cascade\\.2|unburyall|buryname|crossmap|editfile|namelist|transfer|buryall|combine|dequeue|edit\\.f1|edit\\.f7|edit\\.f8|edit\\.f9|editall|library|stepped|arccos|arcsin|global|pllist|remdup|remove|timeit|traced|edall|edpls|filep|queue|savel|cseq|edit|edns|edpl|edps|help|iseq|load|pick|popl|push|rseq|edn|pon|pop|ed)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        },
+        {
+          "name": "support.function.builtin.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:printdepthlimit|printwidthlimit|greaterequal\\?|greaterequalp|\\.impliedshow|backslashed\\?|backslashedp|\\.voicelevel|arraytolist|listtoarray|macroexpand|readrawline|setwritepos|\\.polystart|difference|fullprintp|lessequal\\?|lessequalp|openappend|openupdate|primitive\\?|primitivep|primitives|procedure\\?|procedurep|procedures|resettimer|setreadpos|startup\\.lg|substring\\?|substringp|\\.setfirst|butfirsts|cleartext|erasefile|lasterror|localmake|lowercase|mdsetitem|nodribble|notequal\\?|notequalp|openwrite|radarctan|readchars|remainder|setcursor|setprefix|uppercase|\\.edlines|\\.polyend|\\.setitem|butfirst|closeall|contents|continue|defined\\?|definedp|fulltext|greater\\?|greaterp|openread|preparse|printout|quotient|rawascii|readchar|readlist|readword|repcount|rerandom|runparse|sentence|setwrite|stepped\\?|steppedp|vbarred\\?|vbarredp|writepos|\\.edtext|allopen|before\\?|beforep|buried\\?|buriedp|butlast|cascade|copydef|dribble|foreach|mdarray|member\\?|memberp|number\\?|numberp|product|readpos|recycle|remprop|reverse|setitem|setread|traced\\?|tracedp|untrace|\\.setbf|arctan|array\\?|arrayp|ashift|bitand|bitnot|bitxor|buried|cursor|editor|empty\\?|emptyp|equal\\?|equalp|filter|firsts|gensym|ignore|invoke|lshift|macro\\?|macrop|map\\.se|mditem|member|modulo|plist\\?|plistp|plists|prefix|quoted|radcos|radsin|random|reader|reduce|resett|unbury|unstep|writer|\\.edit|\\.load|apply|arity|array|ascii|bitor|close|count|erall|erase|erpls|error|files|first|gprop|less\\?|lessp|list\\?|listp|local|log10|minus|name\\?|namep|names|nodes|parse|pause|plist|poall|popls|power|pprop|print|round|thing|timer|trace|word\\?|wordp|bury|char|dirs|eof\\?|eofp|erns|erpl|erps|find|form|fput|item|key\\?|keyp|last|list|lput|make|more|name|pons|pops|pots|save|show|sort|sqrt|step|text|type|word|\\.eq|abs|and|bfs|bye|cos|dir|erf|ern|exp|int|map|not|pot|rcs|sin|sum|bf|bl|co|ct|er|gc|ln|or|po|pr|rc|rl|rw|se)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        }
+      ]
+    }
+  }
+}
