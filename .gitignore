@@ -6,6 +6,7 @@
 
 # emulator / OS artifacts
 *.gif
+!/assets/screenshots/*.gif
 *.ppm
 dump.bin
 .DS_Store
