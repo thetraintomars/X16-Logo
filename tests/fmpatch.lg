@@ -10,6 +10,15 @@ make "bad [[setinstrument 17 [1 2 3]] [setinstrument 17 lput 0 :flute]
   [setinstrument 17 fput 256 butfirst :flute] [setinstrument 17 fput -1 butfirst :flute]
   [setinstrument 17 fput "x butfirst :flute] [setinstrument 16 :flute] [setinstrument 17 []]]
 foreach :bad [catch "error [run ?] show item 2 error]
+; INSTRUMENT takes one too, for PLAY and BGPLAY, and PLAY's first
+; note keeps it (it loads the piano only if nothing has been chosen)
+instrument :flute
+play [t240 c]
+bgplay [t240 e] wait 20
+make "bad [[instrument [1 2]] [instrument fput 300 butfirst :flute]
+  [instrument lput 1 :flute] [instrument []]]
+foreach :bad [catch "error [run ?] show item 2 error]
+instrument 0
 ; a patch file of two instruments: 26 numbers 4 columns each, a name,
 ; 137 characters a line with its new line; then a comment
 to patch.line :nums :name

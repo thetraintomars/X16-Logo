@@ -146,19 +146,15 @@ obj p_quiet(void)
 
 obj p_soundp(void) { return truth_obj(snd_bg_busy() || fm_bg_busy()); }
 
-#if defined(HAL_X16)
-__attribute__((section(".bank11.data.bgplay")))
-#endif
-static uint8_t bg_patched = 0;   /* 1 once PLAY's and BGPLAY's channels have one */
-
 /* PLAY and BGPLAY start on the piano (the ROM gives each FM channel a
-   different instrument, and theirs are the last two), until INSTRUMENT */
+   different instrument, and theirs are the last two), until INSTRUMENT
+   (prims/voices.c) chooses one: hal.h fm_chosen */
 static void play_patched(void)
 {
-    if (!bg_patched) {
+    if (!fm_chosen) {
         fm_patch_load(0);
         fm_bg_patch(0);
-        bg_patched = 1;
+        fm_chosen = 1;
     }
 }
 
@@ -214,17 +210,6 @@ obj p_play(void)
         fm_stop();
         err_stopped();
     }
-    return NOVALUE;
-}
-
-obj p_instrument(void)
-{
-    int32_t n = arg_int(0);
-    if (n < 0 || n >= FM_PATCHES)
-        err_bad_input(pargs[0]);
-    fm_patch_load((uint8_t)n);
-    fm_bg_patch((uint8_t)n);
-    bg_patched = 1;
     return NOVALUE;
 }
 

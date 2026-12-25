@@ -2,7 +2,7 @@
 abs
 1214 7
 allopen
-44047 4
+44242 4
 and
 5058 9
 apply
@@ -42,7 +42,7 @@ backslashed?
 backslashedp
 8235 7
 beatnumber
-38091 5
+38286 5
 before?
 4436 7
 beforep
@@ -70,17 +70,17 @@ bk
 bl
 5802 7
 buried
-40699 4
+40894 4
 buried?
-40634 4
+40829 4
 buriedp
-40634 4
+40829 4
 bury
-40551 6
+40746 6
 buryall
-40752 5
+40947 5
 buryname
-40752 5
+40947 5
 butfirst
 5574 9
 butfirsts
@@ -106,7 +106,7 @@ catch
 char
 8000 7
 choose.file
-42782 5
+42977 5
 clean
 26899 4
 clearscreen
@@ -120,9 +120,9 @@ clearwhens
 clickpos
 31617 4
 close
-43979 5
+44174 5
 closeall
-43979 5
+44174 5
 co
 23087 5
 combine
@@ -130,7 +130,7 @@ combine
 cond
 16465 11
 contents
-39525 9
+39720 9
 continue
 23087 5
 copydef
@@ -148,15 +148,15 @@ cseq
 ct
 25352 4
 currentpattern
-38091 5
+38286 5
 cursor
 25415 4
 define
 14327 8
 defined?
-39877 11
+40072 11
 definedp
-39877 11
+40072 11
 deftile
 32473 15
 dequeue
@@ -164,9 +164,9 @@ dequeue
 difference
 102 10
 dir
-42483 7
+42678 7
 dirs
-42593 6
+42788 6
 distance
 26635 5
 do.until
@@ -174,39 +174,39 @@ do.until
 do.while
 17799 10
 dribble
-44080 5
+44275 5
 each
 29404 7
 ed
-40874 8
+41069 8
 edall
-41086 4
+41281 4
 edit
-40874 8
+41069 8
 edit.f1
-41672 4
+41867 4
 edit.f7
-41672 4
+41867 4
 edit.f8
-41672 4
+41867 4
 edit.f9
-41672 4
+41867 4
 editall
-41086 4
+41281 4
 editfile
-41277 4
+41472 4
 editor
-41382 12
+41577 12
 edn
-41167 7
+41362 7
 edns
-41167 7
+41362 7
 edpl
-41167 7
+41362 7
 edpls
-41167 7
+41362 7
 edps
-41044 4
+41239 4
 empty?
 4922 9
 emptyp
@@ -214,51 +214,51 @@ emptyp
 end
 13961 4
 eof?
-43799 4
+43994 4
 eofp
-43799 4
+43994 4
 equal?
 3674 12
 equalp
 3674 12
 er
-40229 9
+40424 9
 erall
-40437 7
+40632 7
 erase
-40229 9
+40424 9
 erasefile
-42977 4
+43172 4
 erasepattern
-38290 7
+38485 7
 erasepatterns
-38290 7
+38485 7
 erf
-42977 4
+43172 4
 ern
-40366 5
+40561 5
 erns
-40437 7
+40632 7
 erpl
-40366 5
+40561 5
 erpls
-40437 7
+40632 7
 erps
-40437 7
+40632 7
 error
 19526 8
 exp
 2266 11
 fade
-38211 6
+38406 6
 fd
 25597 6
 fence
 26964 9
 filep
-42678 7
+42873 7
 files
-42593 6
+42788 6
 fill
 28754 8
 fillat
@@ -316,7 +316,7 @@ greaterp
 heading
 26455 4
 help
-41905 9
+42100 9
 hideturtle
 29549 5
 hires
@@ -340,7 +340,7 @@ iftrue
 ignore
 13511 6
 instrument
-34591 4
+34591 8
 int
 991 9
 invoke
@@ -360,7 +360,7 @@ key?
 keyp
 25230 6
 kit
-38497 9
+38692 9
 label
 27295 6
 last
@@ -380,7 +380,7 @@ lessequalp
 lessp
 4002 8
 library
-39812 4
+40007 4
 line
 32258 7
 list
@@ -394,7 +394,7 @@ listtoarray
 ln
 2266 11
 load
-42274 7
+42469 7
 local
 13004 15
 localmake
@@ -402,7 +402,7 @@ localmake
 log10
 2266 11
 loopsong
-37534 8
+37729 8
 lores
 33041 5
 lowercase
@@ -446,31 +446,31 @@ more
 mousepos
 31553 4
 mute
-37919 5
+38114 5
 name
 12903 8
 name?
 13374 10
 namelist
-40118 5
+40313 5
 namep
 13374 10
 names
-39525 9
+39720 9
 nextpattern
-38019 4
+38214 4
 nodes
 23419 7
 nodribble
-44080 5
+44275 5
 not
 5348 7
 note
-34798 8
+34947 8
 noteoff
-34942 9
+35091 9
 noteon
-34942 9
+35091 9
 notequal?
 3896 8
 notequalp
@@ -482,13 +482,13 @@ numberp
 op
 14006 11
 openappend
-43131 11
+43326 11
 openread
-43340 12
+43535 12
 openupdate
-43520 4
+43715 4
 openwrite
-43131 11
+43326 11
 or
 5252 8
 output
@@ -498,11 +498,11 @@ palette
 parse
 8606 7
 patchfile
-36454 7
+36649 7
 patchname
-36824 7
+37019 7
 pattern
-37364 9
+37559 9
 pause
 22827 10
 pc
@@ -538,7 +538,7 @@ pixel
 play
 34357 6
 playsong
-37534 8
+37729 8
 plist
 12034 9
 plist?
@@ -548,29 +548,29 @@ plistp
 plists
 12307 8
 pllist
-40118 5
+40313 5
 po
-39071 15
+39266 15
 poall
-39292 11
+39487 11
 pon
-39441 5
+39636 5
 pons
-39292 11
+39487 11
 pop
 9379 13
 popl
-39441 5
+39636 5
 popls
-39292 11
+39487 11
 pops
-39292 11
+39487 11
 pos
 26347 13
 pot
-39216 8
+39411 8
 pots
-39216 8
+39411 8
 power
 1352 7
 pprop
@@ -580,29 +580,29 @@ ppt
 pr
 23685 10
 prefix
-43025 5
+43220 5
 preparse
 15324 11
 primitive?
-39877 11
+40072 11
 primitivep
-39877 11
+40072 11
 primitives
-39726 7
+39921 7
 print
 23685 10
 printdepthlimit
 24410 9
 printout
-39071 15
+39266 15
 printwidthlimit
 24410 9
 procedure?
-39877 11
+40072 11
 procedurep
-39877 11
+40072 11
 procedures
-39525 9
+39720 9
 product
 405 11
 pu
@@ -616,7 +616,7 @@ px
 queue
 9625 13
 quiet
-34667 4
+34816 4
 quoted
 8514 7
 quotient
@@ -640,11 +640,11 @@ readchar
 readchars
 25157 4
 reader
-43723 5
+43918 5
 readlist
 24740 7
 readpos
-43856 5
+44051 5
 readrawline
 24954 4
 readword
@@ -694,9 +694,9 @@ runresult
 rw
 24870 4
 save
-42053 7
+42248 7
 savel
-42176 4
+42371 4
 screenmode
 33971 8
 scrunch
@@ -714,9 +714,9 @@ setcursor
 setdither
 33411 5
 setdrum
-38836 9
+39031 9
 setenvelope
-35493 7
+35642 7
 seth
 26222 8
 setheading
@@ -724,13 +724,13 @@ setheading
 sethirescolors
 33258 6
 setinstrument
-35707 18
+35856 18
 setitem
 10175 9
 setpalette
 28471 8
 setpan
-35443 4
+35592 4
 setpc
 28102 7
 setpen
@@ -742,13 +742,13 @@ setpixel
 setpos
 26126 8
 setprefix
-43025 5
+43220 5
 setpulse
-35258 4
+35407 4
 setread
-43593 5
+43788 5
 setreadpos
-43856 5
+44051 5
 setres
 33127 5
 setscrunch
@@ -762,27 +762,27 @@ setspeed
 setsplit
 33662 10
 settempo
-37838 4
+38033 4
 settile
 32722 9
 settrail
 30541 5
 settremolo
-37285 4
+37480 4
 setvelocity
 30360 6
 setvibrato
-37188 6
+37383 6
 setvolume
-35381 4
+35530 4
 setwave
-35135 7
+35284 7
 setwobble
-36974 7
+37169 7
 setwrite
-43593 5
+43788 5
 setwritepos
-43856 5
+44051 5
 setx
 26054 5
 setxy
@@ -802,15 +802,15 @@ showturtle
 sin
 1793 10
 song?
-37752 8
+37947 8
 songp
-37752 8
+37947 8
 sort
 7591 10
 sound?
-34708 8
+34857 8
 soundp
-34708 8
+34857 8
 speed
 30327 4
 splitscreen
@@ -822,7 +822,7 @@ ss
 st
 29549 5
 startup.lg
-42394 3
+42589 3
 step
 22454 4
 stepped
@@ -834,7 +834,7 @@ steppedp
 stop
 14163 15
 stopsong
-37717 4
+37912 4
 substring?
 7464 7
 substringp
@@ -882,13 +882,13 @@ ts
 type
 23865 9
 unbury
-40551 6
+40746 6
 unburyall
-40752 5
+40947 5
 unburyname
-40752 5
+40947 5
 unmute
-37919 5
+38114 5
 unstep
 22545 4
 until
@@ -904,9 +904,9 @@ vbarredp
 velocity
 30490 4
 voice?
-35072 4
+35221 4
 voicep
-35072 4
+35221 4
 wait
 18354 6
 when
@@ -928,9 +928,9 @@ wordp
 wrap
 26964 9
 writepos
-43856 5
+44051 5
 writer
-43723 5
+43918 5
 xcor
 26347 13
 ycor
@@ -958,37 +958,37 @@ ycor
 /
 528 11
 0
-47708 19
+47903 19
 1
-44188 5
+44383 5
 10
-45999 5
+46194 5
 11
-46356 5
+46551 5
 12
-46636 5
+46831 5
 13
-46876 5
+47071 5
 14
-47235 5
+47430 5
 15
-47480 5
+47675 5
 2
-44395 5
+44590 5
 3
-44527 5
+44722 5
 4
-44849 5
+45044 5
 5
-45066 5
+45261 5
 6
-45296 5
-7
 45491 5
+7
+45686 5
 8
-45654 5
+45849 5
 9
-45800 5
+45995 5
 :
 12664 4
 <

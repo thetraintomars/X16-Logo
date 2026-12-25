@@ -44,8 +44,14 @@ bgplay [o5 l4 c e g]
 ```
 
 ### INSTRUMENT
-`INSTRUMENT n`
-The ROM instrument, 0 to 162, for PLAY and BGPLAY.
+`INSTRUMENT n` · `INSTRUMENT [26 numbers]`
+The instrument for PLAY and BGPLAY: a ROM one, 0 to 162, or one of
+your own, as SETINSTRUMENT takes. Without it they play the piano.
+
+```logo
+instrument 73
+play [t120 o5 l4 c d e]
+```
 
 ### QUIET
 `QUIET`
@@ -144,8 +150,9 @@ setinstrument 17 :p
 note 17 "e5 60
 ```
 
-PATCHFILE reads one from a file of them. As with the ROM's, Logo's
-SETVOLUME, SETPAN and SETVIBRATO win over the instrument's own.
+PATCHFILE reads one from a file of them, and INSTRUMENT takes one
+for PLAY and BGPLAY. As with the ROM's, Logo's SETVOLUME, SETPAN and
+SETVIBRATO win over the instrument's own.
 
 ### PATCHFILE
 `PATCHFILE "file n`

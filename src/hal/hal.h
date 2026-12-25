@@ -408,6 +408,11 @@ void fm_stop(void);
 bool fm_bg_add(uint8_t kc, uint16_t ticks);
 bool fm_bg_busy(void);
 void fm_bg_patch(uint8_t patch);
+/* fm_chosen: 1 once INSTRUMENT has chosen PLAY's and BGPLAY's
+   instrument (prims/voices.c), else the first PLAY or BGPLAY loads the
+   piano (prims/sound.c). Golden RAM on the X16 ($04F0), cleared by
+   hal_init: INSTRUMENT is in BANK_VOICES, PLAY in BANK_SOUND. */
+extern volatile uint8_t fm_chosen;
 
 /* ---- voices (the sound engine, stage 1: 2026-12-23) -----------------
  * Voices that play in the background, each with its own wave, volume,

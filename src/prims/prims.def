@@ -251,7 +251,7 @@ SND("quiet", p_quiet, 0, 0, 0)
 SND("soundp", p_soundp, 0, 0, 0)
 SND("sound?", p_soundp, 0, 0, 0)
 SND("play", p_play, 1, 1, 1)
-SND("instrument", p_instrument, 1, 1, 1)
+VOI("instrument", p_instrument, 1, 1, 1)
 SND("bgplay", p_bgplay, 1, 1, 1)
 /* the sound engine's voices (prims/voices.c, bank 22) */
 VOI("setwave", p_setwave, 2, 2, 2)

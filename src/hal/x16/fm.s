@@ -32,6 +32,9 @@ ym_loadpatch        = $C069     ; .A = channel, C set: .X = patch number
 ym_release          = $C084     ; .A = channel
 ym_write            = $C08A     ; .X = register, .A = value
 
+        .globl fm_chosen
+fm_chosen   = $04F0             ; hal.h: INSTRUMENT has chosen (memmap.h)
+
         .section .bank11.text.fm,"ax",@progbits
 
 ; Save rc20-rc29 and the ROM bank, and map the audio bank in. Keeps A, X.

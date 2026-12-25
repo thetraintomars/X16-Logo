@@ -849,6 +849,8 @@ bool fm_bg_add(uint8_t kc, uint16_t ticks)
 
 bool fm_bg_busy(void) { return fmq_head != fmq_tail || fm_busy; }
 
+volatile uint8_t fm_chosen;
+
 void fm_bg_patch(uint8_t patch)
 {
     if (trace_snd)

@@ -23,8 +23,14 @@ first converted (from libOPNMIDI's fmmidi.wopn, whose modulator levels
 Wohlstand raised by 24 for real chips), sounds right in x16emu: the
 ROM's flute loaded as a list records the same spectrum as by number
 (harmonics within 0.1 dB). Bank 22: 7121 of 8188. tests/fmpatch.lg.
-Not yet heard on real hardware; INSTRUMENT (PLAY's) still takes
-numbers only.
+Not yet heard on real hardware. INSTRUMENT takes a list too (Tim,
+2026-12-25): moved to bank 22 as SETINSTRUMENT on voices 24 and 23
+(fmv_instrument / fmv_own_load), so PLAY's and BGPLAY's voices keep
+their pan and wobble as SETINSTRUMENT's do (fm.lg's sound checksum
+now counts those registers); "chosen" is fm_chosen in golden RAM
+($04F0), as PLAY (bank 11) reads it; bank 11 7689, bank 22 7350, C
+stack 1147 (test build 1051). Before, a SETINSTRUMENT 24 [...] was
+replaced by the piano at the first PLAY unless INSTRUMENT came first.
 
 **2026-12-24 (SETSPLIT and LASTERROR, Tim's choice of options 1 and 2):**
 errors in programs that draw scrolled out of the 5-row strip before they

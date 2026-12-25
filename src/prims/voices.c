@@ -298,29 +298,55 @@ obj p_dotvoicelevel(void)
     return mkfix(v < VOICES ? voice_level(v) : fmv_level((uint8_t)(v - VOICES)));
 }
 
-/* SETINSTRUMENT voice n: a ROM instrument, 0 to FM_PATCHES-1.
-   SETINSTRUMENT voice [26 numbers] (2026-12-25): one of your own, in the
-   ROM's patch format (hal.h fmv_own), each 0-255; numeric words too, as
-   READLIST gives them from a file */
-obj p_setinstrument(void)
+/* input i, a list of 26 numbers, into fmv_own (hal.h): the ROM's patch
+   format, each 0-255; numeric words too, as READLIST gives them from a
+   file. A bad member is named in the error, a wrong length shows the
+   list. */
+static void own_patch(uint8_t i)
 {
-    uint8_t ch = arg_fm(0);
-    obj l = pargs[1], all = l;
-    if (!is_list(l)) {
-        fmv_instrument(ch, (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
-        return NOVALUE;
-    }
+    obj l = pargs[i], all = l;
     uint8_t n = 0;
     for (; l != NIL; l = cdr(l)) {
         if (n == FM_PATCH_BYTES)
             break;
-        pargs[1] = car(l);   /* each member read as an input: a mistake names it */
-        fmv_own[n++] = (uint8_t)arg_range(1, 0, 255);
+        pargs[i] = car(l);   /* each member read as an input: a mistake names it */
+        fmv_own[n++] = (uint8_t)arg_range(i, 0, 255);
     }
-    pargs[1] = all;   /* the input again (nothing allocates meanwhile) */
+    pargs[i] = all;   /* the input again (nothing allocates meanwhile) */
     if (n != FM_PATCH_BYTES || l != NIL)
         err_bad_input(all);
+}
+
+/* SETINSTRUMENT voice n: a ROM instrument, 0 to FM_PATCHES-1.
+   SETINSTRUMENT voice [26 numbers] (2026-12-25): one of your own */
+obj p_setinstrument(void)
+{
+    uint8_t ch = arg_fm(0);
+    if (!is_list(pargs[1])) {
+        fmv_instrument(ch, (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
+        return NOVALUE;
+    }
+    own_patch(1);
     fmv_own_load(ch);
+    return NOVALUE;
+}
+
+/* INSTRUMENT n or [26 numbers] (moved here from prims/sound.c,
+   2026-12-25): PLAY's and BGPLAY's instrument, which is SETINSTRUMENT on
+   their voices, 24 and 23; PLAY's first note then keeps it (hal.h
+   fm_chosen) */
+obj p_instrument(void)
+{
+    if (is_list(pargs[0])) {
+        own_patch(0);
+        fmv_own_load(FM_CHANNEL);
+        fmv_own_load(FM_BG_CHANNEL);
+    } else {
+        uint8_t n = (uint8_t)arg_range(0, 0, FM_PATCHES - 1);
+        fmv_instrument(FM_CHANNEL, n);
+        fmv_instrument(FM_BG_CHANNEL, n);
+    }
+    fm_chosen = 1;
     return NOVALUE;
 }
 
