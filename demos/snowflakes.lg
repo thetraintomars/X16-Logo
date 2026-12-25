@@ -21,6 +21,7 @@ to snowflake.demo
     [snowflakes 20 wait 300]
   ]
   wait 300
+  splitscreen
   print [Merry Christmas!]
 end
 
