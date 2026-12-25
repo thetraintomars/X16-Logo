@@ -17,8 +17,7 @@ again; caught errors aren't kept). LASTERROR's text is kept in bank 19
 behind pause_op (ERR_KEEP from the REPL, ERR_SHOW): a wrapper of its own
 cost 39 bytes of resident RAM and left the test build's C stack at 1018
 (< 1024). Resident cost 20 bytes: release C stack 1153, test build 1057.
-tests/setsplit.lg. Not yet seen on screen: the strip growing and
-shrinking in SPLITSCREEN and FULLSCREEN.
+tests/setsplit.lg. Seen working on screen by Tim (2026-12-25).
 
 **2026-12-24 (the language reference and HELP, Tim's decisions):** all
 the groups at once; help reads companion files: on the cartridge they

@@ -64,7 +64,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare vscode screenshots
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare vscode screenshots check-format
 
 all: x16 host
 
@@ -119,6 +119,13 @@ test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@python3 tools/check_guide.py
 	@python3 tools/make_help.py --check
 	@python3 tools/make_vscode.py --check
+	@tools/check_logofmt.sh $(HOST_BIN)
+
+# the three copies of F7's rules format alike: the editor's
+# (LOGOLIB/EDIT.F7.LG, run in the host build), tools/logofmt.py and the
+# VS Code extension's editors/vscode/logofmt.js (when node is installed)
+check-format: $(HOST_BIN)
+	@tools/check_logofmt.sh $(HOST_BIN)
 
 # the VS Code grammar and themes (editors/vscode), from prims.def, the
 # reference and the library's index
