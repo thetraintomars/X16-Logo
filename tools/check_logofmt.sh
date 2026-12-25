@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # check_logofmt.sh <host-binary> [file...]
 # Checks that tools/logofmt.py formats like the editor's F7
-# (lib/LOGOLIB/EDIT.F7.LG): each file is formatted by both, and the
+# (lib/LOGOLIB/EDIT.F7.LG), and the VS Code extension's copy
+# (editors/vscode/logofmt.js) like logofmt.py, when node is installed: each file is formatted by both, and the
 # results must be the same byte for byte. The host build is given each
 # line built from its character codes, so no reader changes it (the
 # editor hands F7 the raw text too). With no files, checks every .lg
@@ -13,6 +14,7 @@ shopt -s nullglob
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"; rm -f lib/fmtcheck.tmp' EXIT
 fail=0; n=0
+command -v node >/dev/null && NODE_OK=1
 for f in "$@"; do
     n=$((n + 1))
     python3 - "$f" > "$tmp/drive.lg" <<'EOF'
@@ -41,7 +43,13 @@ EOF
         echo "DIFFERS: $f"; diff lib/fmtcheck.tmp "$tmp/py" | head -6
         fail=1
     fi
+    if command -v node >/dev/null &&
+       ! node editors/vscode/logofmt.js "$f" | cmp -s - "$tmp/py"; then
+        echo "DIFFERS (logofmt.js): $f"
+        node editors/vscode/logofmt.js "$f" | diff - "$tmp/py" | head -6
+        fail=1
+    fi
     rm -f lib/fmtcheck.tmp
 done
-[ $fail = 0 ] && echo "logofmt: $n files format the same as F7"
+[ $fail = 0 ] && echo "logofmt: $n files format the same as F7${NODE_OK:+ (and logofmt.js)}"
 exit $fail

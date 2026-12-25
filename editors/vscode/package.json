@@ -1,8 +1,8 @@
 {
   "name": "x16-logo",
   "displayName": "X16 Logo",
-  "description": "Syntax highlighting and colour themes for X16 Logo programs (.lg)",
-  "version": "0.1.0",
+  "description": "Syntax highlighting, colour themes and the F7 formatter for X16 Logo programs (.lg)",
+  "version": "0.2.0",
   "publisher": "x16-logo",
   "license": "MIT",
   "repository": {
@@ -10,8 +10,16 @@
     "url": "https://github.com/thetraintomars/X16-Logo",
     "directory": "editors/vscode"
   },
-  "engines": { "vscode": "^1.70.0" },
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:x16logo"
+  ],
   "files": [
+    "extension.js",
+    "logofmt.js",
     "language-configuration.json",
     "syntaxes/",
     "themes/",
@@ -19,13 +27,24 @@
     "LICENSE",
     "README.md"
   ],
-  "categories":["Programming Languages", "Themes", "Snippets"],
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Themes",
+    "Snippets"
+  ],
   "contributes": {
     "languages": [
       {
         "id": "x16logo",
-        "aliases": ["X16 Logo", "x16logo"],
-        "extensions": [".lg", ".LG"],
+        "aliases": [
+          "X16 Logo",
+          "x16logo"
+        ],
+        "extensions": [
+          ".lg",
+          ".LG"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -49,7 +68,10 @@
       }
     ],
     "snippets": [
-      { "language": "x16logo", "path": "./snippets/x16logo.json" }
+      {
+        "language": "x16logo",
+        "path": "./snippets/x16logo.json"
+      }
     ],
     "configurationDefaults": {
       "[x16logo]": {
