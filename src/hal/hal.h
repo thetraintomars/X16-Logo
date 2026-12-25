@@ -474,6 +474,13 @@ void voices_quiet(void);   /* the FM voices' notes too */
 #define FM_MIDI_LO  13    /* C#0: the YM2151's lowest key code */
 #define FM_MIDI_HI  108   /* C8 */
 void fmv_instrument(uint8_t ch, uint8_t patch);
+/* an instrument of one's own (2026-12-25): fmv_own, in the ROM's patch
+   format (26 bytes: $20 RL/FB/CON, $38 PMS/AMS, then the four operators'
+   $40-$F8 registers in register order, M1 M2 C1 C2 each), loaded onto
+   channel ch by fmv_own_load as fmv_instrument loads a ROM one */
+#define FM_PATCH_BYTES 26
+extern uint8_t fmv_own[FM_PATCH_BYTES];
+void fmv_own_load(uint8_t ch);
 void fmv_volume(uint8_t ch, uint8_t volume);
 void fmv_pan(uint8_t ch, uint8_t pan);
 void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks);

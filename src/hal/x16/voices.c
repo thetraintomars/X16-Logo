@@ -77,6 +77,7 @@ VDATA volatile uint8_t v_song[VOICES] = {0}, fm_song[FM_VOICES] = {0},
 VDATA uint8_t fv_pan[FM_VOICES] = {3, 3, 3, 3, 3, 3, 3, 3};
 void fv_rom_play(uint8_t ch, uint8_t midi);   /* voicefm.s */
 void fv_rom_patch(uint8_t ch, uint8_t patch);
+void fv_rom_own(uint8_t ch);
 void fv_rom_atten(uint8_t ch, uint8_t atten);
 void fv_rom_pan(uint8_t ch, uint8_t pan);
 void fv_rom_release(uint8_t ch);
@@ -285,10 +286,31 @@ static void kit_back(uint8_t ch)
     fm_cur[ch] = fm_att[ch];
 }
 
+/* SETINSTRUMENT's own patch (hal.h): here in bank 22, which is mapped
+   when the ROM reads it (ym_loadpatch reads from the RAM bank it was
+   called with) */
+VDATA uint8_t fmv_own[FM_PATCH_BYTES] = {0};
+
+static void loaded(uint8_t ch);
+
 void fmv_instrument(uint8_t ch, uint8_t patch)
 {
     kit_back(ch);
     fv_rom_patch(ch, patch);   /* the ROM adds its attenuation, fm_att */
+    loaded(ch);
+}
+
+void fmv_own_load(uint8_t ch)
+{
+    kit_back(ch);
+    fv_rom_own(ch);
+    loaded(ch);
+}
+
+/* after an instrument is loaded: the voice's pan, volume and wobble,
+   not the instrument's */
+static void loaded(uint8_t ch)
+{
     fv_rom_pan(ch, fv_pan[ch]);
     fm_cur[ch] = fm_att[ch];
     levels(ch);

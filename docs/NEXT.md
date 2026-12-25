@@ -7,6 +7,25 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-25 (instruments of your own, Tim):** `SETINSTRUMENT voice [26
+numbers]` loads a patch in the ROM's format (hal.h fmv_own, a buffer in
+bank 22 that ym_loadpatch reads with C clear, x16/voicefm.s
+fv_rom_own); numbers or numeric words, each 0-255, a bad member named
+in the error. LOGOLIB PATCHFILE / PATCHNAME (and LIB.PATLINE: autoload
+names stop at 12 characters) read line n of a patch file with
+SETREADPOS: 137-character lines, 26 numbers of 4 columns and a 32-column
+name, comments after the last. tools/fmpatches.py writes one from a
+WOPN bank (libOPNMIDI; OPN operators copy to the YM2151 bit for bit and
+in the same register order, SSG-EG dropped) or an OPM (VOPM) file, with
+General MIDI names for unnamed instruments and --notice for the bank's
+licence. No bank is included (Tim: people add their own); fmmidi, the
+first converted (from libOPNMIDI's fmmidi.wopn, whose modulator levels
+Wohlstand raised by 24 for real chips), sounds right in x16emu: the
+ROM's flute loaded as a list records the same spectrum as by number
+(harmonics within 0.1 dB). Bank 22: 7121 of 8188. tests/fmpatch.lg.
+Not yet heard on real hardware; INSTRUMENT (PLAY's) still takes
+numbers only.
+
 **2026-12-24 (SETSPLIT and LASTERROR, Tim's choice of options 1 and 2):**
 errors in programs that draw scrolled out of the 5-row strip before they
 could be read. `SETSPLIT rows` (1-29, 5 at the start, doubled in

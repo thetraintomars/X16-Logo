@@ -186,6 +186,10 @@
           "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:sethirescolors|setbackground|clearscreen|setpencolor|setvelocity|splitscreen|background|cleartiles|clearwhens|fullscreen|hideturtle|penreverse|screenmode|setheading|setpalette|setscrunch|showturtle|textscreen|joystick\\?|joystickp|setdither|clickpos|distance|joystick|mousepos|pencolor|pendown\\?|pendownp|penerase|penpaint|setpixel|setspeed|setsplit|settrail|velocity|button\\?|buttonp|deftile|forward|heading|palette|pendown|penmode|scrunch|settile|towards|button|fillat|setpos|setres|shown\\?|shownp|window|clean|fence|getsh|hires|label|lores|penup|pixel|putsh|right|setpc|setsh|setsp|setxy|shape|speed|whens|back|each|fill|home|left|line|seth|setx|sety|tell|tile|when|wrap|xcor|ycor|ask|pos|res|who|bk|cs|fd|fs|ht|lt|pc|pd|pu|rt|ss|st|ts)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
         },
         {
+          "name": "support.function.sound.x16logo support.other.library.x16logo",
+          "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:patchfile|patchname)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
+        },
+        {
           "name": "support.function.sound.x16logo",
           "match": "(?i)(?<![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])(?:currentpattern|erasepatterns|setinstrument|erasepattern|nextpattern|setenvelope|beatnumber|instrument|settremolo|setvibrato|setvolume|setwobble|loopsong|playsong|setpulse|settempo|stopsong|noteoff|pattern|setdrum|setwave|bgplay|bgtone|noteon|setpan|sound\\?|soundp|unmute|voice\\?|voicep|quiet|song\\?|songp|fade|mute|note|play|tone)(?![^\\s\\[\\]\\(\\)\\{\\};+\\-*/=<>])"
         },

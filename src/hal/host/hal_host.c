@@ -1141,6 +1141,21 @@ void fmv_instrument(uint8_t ch, uint8_t patch)
     wob_put(ch);
 }
 
+uint8_t fmv_own[FM_PATCH_BYTES];
+
+void fmv_own_load(uint8_t ch)
+{
+    kit_back(ch);
+    if (trace_snd) {
+        printf("[voice %u instrument", VOICES + ch + 1);
+        for (uint8_t k = 0; k < FM_PATCH_BYTES; ++k)
+            printf(" %02X", fmv_own[k]);
+        printf("]\n");
+    }
+    fm_cur[ch] = fm_att[ch];
+    wob_put(ch);
+}
+
 void fmv_volume(uint8_t ch, uint8_t volume)
 {
     kit_back(ch);

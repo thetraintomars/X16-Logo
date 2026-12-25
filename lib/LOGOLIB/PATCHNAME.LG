@@ -1,0 +1,9 @@
+; PATCHNAME "file n: the name of instrument n (from 0) of a patch file, as a list.
+; See PATCHFILE. Ours: UCBLogo has no FM sound.
+
+to patchname :patchname.file :patchname.n
+  local "patchname.line
+  make "patchname.line lib.patline "patchname :patchname.file :patchname.n
+  repeat 26 [make "patchname.line butfirst :patchname.line]
+  output :patchname.line
+end

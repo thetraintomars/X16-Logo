@@ -122,13 +122,51 @@ note 1 "g4 30
 ```
 
 ### SETINSTRUMENT
-`SETINSTRUMENT voice n`
+`SETINSTRUMENT voice n` · `SETINSTRUMENT voice [26 numbers]`
 Gives an FM voice a ROM instrument, 0 to 162: 0 piano, 40 violin,
 48 strings, 73 flute. 128 and above are drums.
 
 ```logo
 setinstrument 17 73
 note 17 "e5 60
+```
+
+A list of 26 numbers, each 0 to 255, is an instrument of your own,
+in the ROM's patch format: the YM2151's registers $20 (feedback and
+algorithm) and $38 (wobble), then $40 to $F8 for the four operators
+M1 M2 C1 C2 in turn. This is the ROM's flute, number 73:
+
+```logo
+make "p [204 80 49 49 49 49 41 32
+  9 14 31 31 13 18 5 4 4 3 1 3 1 0
+  50 70 73 119]
+setinstrument 17 :p
+note 17 "e5 60
+```
+
+PATCHFILE reads one from a file of them. As with the ROM's, Logo's
+SETVOLUME, SETPAN and SETVIBRATO win over the instrument's own.
+
+### PATCHFILE
+`PATCHFILE "file n`
+Instrument n of a patch file, counting from 0, as a list for
+SETINSTRUMENT. tools/fmpatches.py makes a patch file from an FM bank
+(WOPN or OPM files, which music trackers and banks for other Yamaha
+chips use). Banks have licences of their own: check before you share
+one. (Library.)
+
+```logo norun
+setinstrument 17 patchfile "gm.pat 73
+note 17 "e5 60
+```
+
+### PATCHNAME
+`PATCHNAME "file n`
+The name of instrument n of a patch file, as a list. (Library.)
+
+```logo norun
+repeat 10 [show patchname "gm.pat ~
+  repcount - 1]
 ```
 
 ## Wobble

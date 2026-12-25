@@ -1,0 +1,23 @@
+; LIB.PATLINE caller file n: line n of a patch file, read as a list:
+; for PATCHFILE and PATCHNAME, whose name a mistake gives.
+
+to lib.patline :lib.pl.who :lib.pl.file :lib.pl.n
+  local [lib.pl.reader lib.pl.line]
+  if not numberp :lib.pl.n [lib.patbad]
+  if or :lib.pl.n < 0 not equalp :lib.pl.n int :lib.pl.n [lib.patbad]
+  make "lib.pl.reader reader
+  openread :lib.pl.file
+  setread :lib.pl.file
+  setreadpos 137 * :lib.pl.n
+  make "lib.pl.line readlist
+  setread :lib.pl.reader
+  close :lib.pl.file
+  if not and listp :lib.pl.line (count :lib.pl.line) > 26 [
+    (throw "error (se [No instrument] :lib.pl.n [in] :lib.pl.file))
+  ]
+  output :lib.pl.line
+end
+
+to lib.patbad
+  (throw "error (se :lib.pl.who [doesn't like] :lib.pl.n [as input]))
+end

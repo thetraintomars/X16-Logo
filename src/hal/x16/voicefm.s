@@ -18,7 +18,8 @@ SAVE_AREA   = $0460             ; [10] (memmap.h GOLDEN_SOUND)
 SAVE_ROM    = $046A
 
 notecon_midi2fm = $C03C         ; .X = MIDI note -> .X = key code
-ym_loadpatch    = $C069         ; .A = channel, C set: .X = patch number
+ym_loadpatch    = $C069         ; .A = channel, C set: .X = patch number;
+                                ; C clear: .X/.Y = a patch's address
 ym_playnote     = $C072         ; .A = channel, .X = KC, .Y = KF, C clear: trigger
 ym_setatten     = $C075         ; .A = channel, .X = 0 (loud) .. $7F (silent)
 ym_setpan       = $C07E         ; .A = channel, .X = 1 left, 2 right, 3 both
@@ -74,6 +75,18 @@ fv_rom_play:
 fv_rom_patch:
         jsr enter
         sec                     ; X is a patch number
+        jsr ym_loadpatch
+        jmp leave
+
+; void fv_rom_own(uint8_t ch /*A*/): fmv_own's 26 bytes (voices.c, in
+; this bank, which stays mapped: the ROM reads the patch from the RAM
+; bank it was called with)
+        .globl fv_rom_own
+fv_rom_own:
+        jsr enter
+        ldx #<fmv_own
+        ldy #>fmv_own
+        clc                     ; X/Y is an address
         jsr ym_loadpatch
         jmp leave
 

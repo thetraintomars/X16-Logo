@@ -72,6 +72,10 @@ load
 LOAD "file  (LOAD "file "quiet): run a file written by SAVE or by hand,
 namelist
 NAMELIST name(s): a contents list of the variables, [[] [names]], for
+patchfile
+PATCHFILE "file n: instrument n (from 0) of a patch file, as a list for SETINSTRUMENT.
+patchname
+PATCHNAME "file n: the name of instrument n (from 0) of a patch file, as a list.
 pe
 PE
 pen

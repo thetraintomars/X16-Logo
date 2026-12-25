@@ -1,0 +1,17 @@
+; PATCHFILE "file n: instrument n (from 0) of a patch file, as a list for SETINSTRUMENT.
+; A patch file has an instrument a line, each line 137 characters (with
+; its new line): the 26 numbers of the ROM's patch format, then the
+; instrument's name; comments come after the last. tools/fmpatches.py
+; makes one from an FM bank (WOPN or OPM). SETREADPOS goes straight to
+; the line, however far down. Ours: UCBLogo has no FM sound.
+
+to patchfile :patchfile.file :patchfile.n
+  local [patchfile.line patchfile.out]
+  make "patchfile.line lib.patline "patchfile :patchfile.file :patchfile.n
+  make "patchfile.out []
+  repeat 26 [
+    make "patchfile.out lput first :patchfile.line :patchfile.out
+    make "patchfile.line butfirst :patchfile.line
+  ]
+  output :patchfile.out
+end

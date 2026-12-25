@@ -13,8 +13,9 @@
  *
  * Voices 17-24 (FM, 2026-12-23) are the YM2151's 8 channels: each plays
  * an instrument, SETINSTRUMENT voice n (a ROM patch 0-162, as
- * INSTRUMENT; GM order for 0-127, drums from 128), with the
- * instrument's own envelope. SETVOLUME, SETPAN, NOTE, NOTEON, NOTEOFF
+ * INSTRUMENT; GM order for 0-127, drums from 128) or SETINSTRUMENT
+ * voice [26 numbers] (one of your own, in the ROM's patch format), with
+ * the instrument's own envelope. SETVOLUME, SETPAN, NOTE, NOTEON, NOTEOFF
  * and VOICEP work on them as on the PSG's; SETWAVE, SETPULSE,
  * SETENVELOPE and .VOICELEVEL are the PSG's only. PLAY has voice 24 and
  * BGPLAY 23, so 17-22 are free. An FM voice's pitch is C#0 to C8 (Hz
@@ -297,10 +298,29 @@ obj p_dotvoicelevel(void)
     return mkfix(v < VOICES ? voice_level(v) : fmv_level((uint8_t)(v - VOICES)));
 }
 
+/* SETINSTRUMENT voice n: a ROM instrument, 0 to FM_PATCHES-1.
+   SETINSTRUMENT voice [26 numbers] (2026-12-25): one of your own, in the
+   ROM's patch format (hal.h fmv_own), each 0-255; numeric words too, as
+   READLIST gives them from a file */
 obj p_setinstrument(void)
 {
     uint8_t ch = arg_fm(0);
-    fmv_instrument(ch, (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
+    obj l = pargs[1], all = l;
+    if (!is_list(l)) {
+        fmv_instrument(ch, (uint8_t)arg_range(1, 0, FM_PATCHES - 1));
+        return NOVALUE;
+    }
+    uint8_t n = 0;
+    for (; l != NIL; l = cdr(l)) {
+        if (n == FM_PATCH_BYTES)
+            break;
+        pargs[1] = car(l);   /* each member read as an input: a mistake names it */
+        fmv_own[n++] = (uint8_t)arg_range(1, 0, 255);
+    }
+    pargs[1] = all;   /* the input again (nothing allocates meanwhile) */
+    if (n != FM_PATCH_BYTES || l != NIL)
+        err_bad_input(all);
+    fmv_own_load(ch);
     return NOVALUE;
 }
 

@@ -1,0 +1,39 @@
+; SETINSTRUMENT voice [26 numbers]: an instrument of one's own, in the
+; ROM's patch format (prims/voices.c), and LOGOLIB's PATCHFILE and
+; PATCHNAME, which read one from a patch file (tools/fmpatches.py)
+make "flute [204 80 49 49 49 49 41 32 9 14 31 31 13 18 5 4 4 3 1 3 1 0 50 70 73 119]
+setinstrument 17 :flute ; the ROM's flute (73), as numbers
+note 17 "c5 10 show voicep 17 wait 12 show voicep 17
+setinstrument 18 parse "|204 80 49 49 49 49 41 32 9 14 31 31 13 18 5 4 4 3 1 3 1 0 50 70 73 119|
+setinstrument 17 73 ; a ROM instrument still goes by its number
+make "bad [[setinstrument 17 [1 2 3]] [setinstrument 17 lput 0 :flute]
+  [setinstrument 17 fput 256 butfirst :flute] [setinstrument 17 fput -1 butfirst :flute]
+  [setinstrument 17 fput "x butfirst :flute] [setinstrument 16 :flute] [setinstrument 17 []]]
+foreach :bad [catch "error [run ?] show item 2 error]
+; a patch file of two instruments: 26 numbers 4 columns each, a name,
+; 137 characters a line with its new line; then a comment
+to patch.line :nums :name
+  local "line
+  make "line butfirst form first :nums 4 0
+  foreach butfirst :nums [make "line word :line form ? 4 0]
+  make "line (word :line "| | :name)
+  repeat 136 - count :line [make "line word :line "| |]
+  output :line
+end
+openwrite "fmpatch.tmp
+setwrite "fmpatch.tmp
+print patch.line :flute "Flute
+print patch.line fput 196 butfirst :flute "|Second One|
+print "|; where it came from|
+setwrite []
+close "fmpatch.tmp
+show patchfile "fmpatch.tmp 0
+show first patchfile "fmpatch.tmp 1
+show patchname "fmpatch.tmp 0
+show patchname "fmpatch.tmp 1
+setinstrument 19 patchfile "fmpatch.tmp 1
+make "bad [[patchfile "fmpatch.tmp 2] [patchfile "fmpatch.tmp 9] [patchfile "fmpatch.tmp -1]
+  [patchname "fmpatch.tmp 1.5] [patchname "fmpatch.tmp "x]]
+foreach :bad [catch "error [run ?] show item 2 error]
+show reader
+erasefile "fmpatch.tmp
