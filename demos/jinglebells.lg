@@ -1,0 +1,50 @@
+; jinglebells.lg: "Jingle Bells" for X16 Logo, on BGPLAY (2026-12-20).
+; LOAD "demos/jinglebells.lg, then JINGLE.BELLS. It plays in the
+; background, so a picture can be drawn meanwhile; SOUNDP is TRUE until
+; it ends, and QUIET stops it.
+;
+; The music: James Lord Pierpont's "One Horse Open Sleigh" (1857),
+; public domain, in G major. Hand transcribed by Tim Patton, as the
+; accompaniment for the 2026 Christmas demo (snowflakes.lg).
+
+to jingle.bells
+
+  instrument 9
+  bgplay [t160 o4
+    d4 b a g
+    d2. d8 d8
+    d4 b a g
+    e1
+    e4 >c <b a ;m5
+    f+1
+    >d4 d c <a
+    b1
+    d4 b a g ;m9
+    d1
+    d4 b a g
+    e2. e4 ]
+  bgplay[t160 o4
+    e4 >c <b a ;m13
+    d4> d d d
+    e4 d c <a
+    g2 r2
+    b4 b b2 ; m17
+    b4 b b2
+    b4 >d <g4. a8
+    b1]
+  bgplay [t160 o4
+    >c4 c c4. c8 ;m21
+    c4 <b b b8 b8
+    b4 a a b
+    a2 >d2
+    <b4 b b2 ;m25
+    b4 b b2
+    b4 >d4 <g4. a8
+    b1
+    >c4 c c4. c8 ;m21
+    c4 <b b b8 b8
+    >d4 d c <a
+    g1
+
+  ]
+end

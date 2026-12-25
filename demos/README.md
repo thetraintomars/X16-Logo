@@ -14,12 +14,22 @@ type the name its first lines give.
   then `HOLY.NIGHT`. It's longer than the 2 KB the patterns share, so a
   `WHEN [beat]` handler writes the chorus over the verse's patterns
   while the verse ends (guide chapter 54).
+- `jinglebells.lg`: "Jingle Bells" (James Lord Pierpont, 1857, public
+  domain), hand transcribed by Tim Patton, on BGPLAY:
+  `LOAD "demos/jinglebells.lg`, then `JINGLE.BELLS`. It plays in the
+  background, and SOUNDP says when it has ended.
 - `sleigh.lg`: Santa's sleigh and two reindeer drifting across the
   night sky as sprites, Santa waving: `LOAD "demos/sleigh.lg`, then
   `SLEIGH`; any key ends it. Eight turtle shapes made with PUTSH (guide
   chapter 43), four turtles moving together by themselves with
   SETVELOCITY, and WHEN handlers that swap the reindeer's legs and
   Santa's arm.
+- `snowflakes.lg`: by Tim Patton. Snowflakes of two kinds, in random
+  places, sizes and colours, redrawn every 5 seconds while "Jingle
+  Bells" and then "Deck the Halls" play: `LOAD "demos/snowflakes.lg`,
+  then `SNOWFLAKE.DEMO`. It loads `jinglebells.lg` and
+  `deckthehalls.lg` for you, and plays them in turn with
+  `FOREACH :SONGLIST [RUN ?]`, waiting on SOUNDP for each to end.
 - `snow.lg`: snow falling from the clouds on chapter 4's street at
   night, by palette cycling: `LOAD "demos/snow.lg`, then `SNOW`; any
   key ends it. About 170 flakes in three layers fall at once, yet each
