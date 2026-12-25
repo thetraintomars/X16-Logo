@@ -1080,12 +1080,24 @@ Like WHILE and UNTIL, but the instructions run once before the first test.
 
 RUN
 RUN [instructions]
-Runs a list as instructions. Outputs what they output, if anything.
+RUN "name
+Runs a list as instructions. Outputs what they output, if anything. A word runs the procedure of that name, with no inputs: FOREACH can run a list of procedures that way.
 
   make "move [fd 10 rt 90]
   run :move
   print run [3 + 4]
   ; 7
+
+  to hello
+  print "hello
+  end
+  to goodbye
+  print "goodbye
+  end
+
+  foreach [hello goodbye] [run ?]
+  ; hello
+  ; goodbye
 
 RUNRESULT
 RUNRESULT [instructions]
@@ -1179,7 +1191,7 @@ Runs the template with the members of the list as its inputs.
 INVOKE
 INVOKE template input
 (INVOKE template in1 in2 ...)
-Runs the template with these inputs.
+Runs the template with these inputs: one at least. For none, use APPLY template [] or RUN.
 
   print invoke [? * 3] 5
   print (invoke [?1 + ?2] 3 4)

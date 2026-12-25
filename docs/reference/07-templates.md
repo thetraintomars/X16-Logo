@@ -3,7 +3,9 @@
 A template is instructions with gaps, run once for each value. In
 `[? * 2]`, `?` is the value; with several, `?1` `?2`. `[[x] :x * 2]`
 names it instead, and a procedure's name works too. In FOREACH and
-the others, `#` is the position and `?REST` what is left.
+the others, `#` is the position and `?REST` what is left. A list with
+no gaps, or a procedure with no inputs, needs no template: RUN runs
+it (chapter 6), as in `foreach [hello goodbye] [run ?]`.
 
 ## Running a template
 
@@ -22,7 +24,8 @@ print apply [? * 2] [5]
 
 ### INVOKE
 `INVOKE template input` · `(INVOKE template in1 in2 ...)`
-Runs the template with these inputs.
+Runs the template with these inputs: one at least. For none, use
+`APPLY template []` or RUN.
 
 ```logo
 print invoke [? * 3] 5

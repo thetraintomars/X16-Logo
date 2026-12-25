@@ -175,8 +175,10 @@ print :n
 ## Running
 
 ### RUN
-`RUN [instructions]`
+`RUN [instructions]` · `RUN "name`
 Runs a list as instructions. Outputs what they output, if anything.
+A word runs the procedure of that name, with no inputs: FOREACH can
+run a list of procedures that way.
 
 ```logo
 make "move [fd 10 rt 90]
@@ -185,6 +187,23 @@ print run [3 + 4]
 ```
 ```text
 7
+```
+
+```logo
+to hello
+print "hello
+end
+to goodbye
+print "goodbye
+end
+```
+
+```logo
+foreach [hello goodbye] [run ?]
+```
+```text
+hello
+goodbye
 ```
 
 ### RUNRESULT
