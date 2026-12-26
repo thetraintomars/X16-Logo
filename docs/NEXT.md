@@ -170,6 +170,25 @@ loads. Documented: guide 04 (how long a line can be; files from
 another computer; EDITFILE to fix one), reference 09 (READWORD,
 READCHARS), 14 (EDITOR), 15 (LOAD).
 
+FIXLINES, 2026-12-26 (Tim: a way to fix a file on a real X16 with no
+PC): lib/LOGOLIB/FIXLINES.LG, `fixlines "name` or `(fixlines "name
+n)`, n 20-250. Reads with READCHAR (no line limit), splits each line
+past n at a space (never inside |bars| or after \; code parts end
+with ~ and the rest is indented 2, comment parts go on a new line
+starting with ;), writes name.tmp and copies it back only if a line
+was split; 255 characters with no space is an error, file unchanged.
+The whole file is rewritten through PRINT, so every line then ends
+as PRINT ends it (a CR LF file comes back with plain newlines). Its
+own test, tests/fixlines.lg (not library.lg, which matches UCBLogo).
+Documented: guide 04, reference 15.
+
+LATER (Tim, 2026-12-26): the guide has no section on the bitwise
+operations (BITAND, BITOR, BITXOR, BITNOT, ASHIFT, LSHIFT: only
+reference 01). Add one when $ hex and % binary numbers come to the
+whole core (DEFTILE has them now), as the two go together: and a few
+new operations may be wanted with them (output in a base, for
+example), which would sit beside the bitwise ones.
+
 LATER (Tim, 2026-12-26): every formatter that runs on a PC, the VS
 Code one (editors/vscode/logofmt.js) and tools/logofmt.py alike,
 should wrap lines past 255 characters itself, inside the brackets or

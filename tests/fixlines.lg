@@ -1,0 +1,41 @@
+; FIXLINES (lib/LOGOLIB/FIXLINES.LG): split a file's long lines with ~.
+; Ours, so not in library.lg, which matches UCBLogo
+make "fixl []
+repeat 90 [make "fixl lput word "w repcount :fixl]
+openwrite "fix.lg
+setwrite "fix.lg
+print "|to fixp|
+type "|  make "fixq [|
+type :fixl
+print "|]|
+print "end
+setwrite []
+close "fix.lg
+fixlines "fix.lg
+fixlines "fix.lg
+load "fix.lg
+fixp
+show count :fixq
+show last :fixq
+erasefile "fix.lg
+; a line with nowhere to split leaves the file as it was
+openwrite "fix.lg
+setwrite "fix.lg
+type "|print "|
+repeat 30 [type "abcdefghij]
+print "
+setwrite []
+close "fix.lg
+catch "error [fixlines "fix.lg]
+print item 2 error
+openread "fix.lg
+setread "fix.lg
+make "fixn 0
+while [not listp readchar] [make "fixn :fixn + 1]
+print :fixn
+setread []
+close "fix.lg
+erasefile "fix.lg
+print filep "fix.lg.tmp
+(fixlines "fix.lg 5)
+print "done

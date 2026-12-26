@@ -58,6 +58,8 @@ filep
 FILEP name: TRUE if the file can be opened to read (UCBLogo).
 filled
 FILLED colour instructions: runs the instructions, noting every place
+fixlines
+FIXLINES "name: split lines past 250 characters with ~ so LOAD can read them; (FIXLINES "name n) splits past n
 global
 GLOBAL name(s), (GLOBAL name1 name2 ...): nothing, here. In UCBLogo it
 help

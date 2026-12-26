@@ -204,7 +204,10 @@ Many editors on modern computers wrap long lines on the screen without
 breaking them in the file, so it's worth checking. You can fix such a
 file on the X16 itself: `editfile "houses` opens it in the editor,
 long lines and all. Split the line, press F2, and Logo saves the file
-and loads it.
+and loads it. For a file with many long lines, or one too big for the
+editor, `fixlines "houses` splits every line longer than 250
+characters for you, using `~`, and leaves the shorter ones as they
+were.
 
 The procedures from each chapter of this guide are saved like this in
 the `examples/guide` folder. For example, this loads this chapter's:

@@ -24,10 +24,25 @@ Saves only those procedures, variables and property lists.
 Reads a file: defines its procedures and runs its other lines. A
 line can be at most 510 characters; a longer one stops LOAD with
 `Line 12 is too long`, giving its number. EDITFILE opens such a file
-whole, so the line can be split there.
+whole, so the line can be split there, or FIXLINES splits them all.
 
 ```logo norun
 load "kitdemo.lg
+```
+
+### FIXLINES
+`FIXLINES "name` · `(FIXLINES "name n)`
+Splits every line of the file longer than 250 characters (or n, from
+20 to 250) at a space, ending each part but the last with `~` and
+indenting the rest by 2, so LOAD and the editor's keys can read it.
+In a comment, the rest goes on a new line starting with `;`. A space
+inside `|bars|` or after `\` is never split. Shorter lines stay as
+they were, and the file is only written if a line was split. A line
+with 255 characters and no space stops it, with the file unchanged.
+(Library.)
+
+```logo norun
+fixlines "houses
 ```
 
 ### STARTUP.LG

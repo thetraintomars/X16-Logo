@@ -1,0 +1,10 @@
+fix.lg lines split: 1
+fix.lg has no lines past 250 characters
+fixp defined
+90
+w90
+Line 1 has 255 characters with no space to split at
+308
+false
+fixlines doesn't like 5 as input
+done

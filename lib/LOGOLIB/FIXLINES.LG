@@ -1,0 +1,140 @@
+; FIXLINES "name: split lines past 250 characters with ~ so LOAD can read them; (FIXLINES "name n) splits past n
+; For a file written on another computer, where an editor wrapped long
+; lines on the screen but not in the file (LOAD reads 510 characters a
+; line, the editor's F1 F7 F8 F9 work on 255). A line is split at a
+; space: the part before it ends with ~, the rest goes on the next line,
+; indented by 2. A space inside |bars| or after a backslash is part of
+; a word, so it is never split there; in a comment (after ;) the rest
+; goes on a line of its own starting with ; (a ~ there is only text).
+; Shorter lines stay exactly as they were. The file is read a character
+; at a time (READCHAR has no line limit), written to name.tmp, then
+; copied back, and only if a line was split. A run of more than 255
+; characters with nowhere to split stops it with the file unchanged.
+; Ours: UCBLogo has no line limit.
+to fixlines :fix.file [:fix.max 250]
+  if not (and numberp :fix.max :fix.max >= 20 :fix.max <= 250) [
+    (throw "error (se "fixlines [doesn't like] :fix.max [as input]))
+  ]
+  localmake "fix.tmp word :fix.file ".tmp
+  localmake "fix.reader reader
+  localmake "fix.writer writer
+  localmake "fix.split 0
+  catch "error [fixlines.copy]
+  localmake "fix.err error
+  setread :fix.reader
+  setwrite :fix.writer
+  ignore error
+  catch "error [close :fix.file]
+  catch "error [close :fix.tmp]
+  ignore error
+  if not emptyp :fix.err [
+    catch "error [erasefile :fix.tmp]
+    (throw "error item 2 :fix.err)
+  ]
+  if :fix.split > 0 [fixlines.back]
+  erasefile :fix.tmp
+  ifelse :fix.split = 0 [
+    (print :fix.file [has no lines past] :fix.max [characters])
+  ] [
+    (print :fix.file [lines split:] :fix.split)
+  ]
+end
+
+; the file into fix.tmp, a line at a time, splitting the long ones
+to fixlines.copy
+  openread :fix.file
+  openwrite :fix.tmp
+  setread :fix.file
+  setwrite :fix.tmp
+  localmake "fix.n 0
+  localmake "fix.c readchar
+  while [not listp :fix.c] [
+    make "fix.n :fix.n + 1
+    make "fix.c fixlines.line :fix.c
+  ]
+  setread []
+  setwrite []
+  close :fix.file
+  close :fix.tmp
+end
+
+; One line, from its first character c (92 is \, 124 is |, 59 is ;): pieces between the spaces that
+; may be split at, put back together into lines of at most fix.max.
+; Outputs the character after the line's end ([] at the end of the
+; file).
+to fixlines.line :fix.c
+  localmake "fix.out "
+  localmake "fix.pieces 0
+  localmake "fix.piece "
+  localmake "fix.bar "false
+  localmake "fix.esc "false
+  localmake "fix.cmt "false
+  localmake "fix.pcmt "false
+  localmake "fix.long "false
+  while [not or listp :fix.c memberp :fix.c (word char 10 char 13)] [
+    ifelse and equalp :fix.c char 32 not or :fix.bar :fix.esc [
+      fixlines.add
+      make "fix.piece "
+      make "fix.pcmt :fix.cmt
+    ] [
+      if 255 = count :fix.piece [
+        (throw "error (se "Line :fix.n [has 255 characters with no space to split at]))
+      ]
+      make "fix.piece word :fix.piece :fix.c
+      ifelse :fix.esc [make "fix.esc "false] [
+        if equalp :fix.c char 92 [make "fix.esc "true]
+        if equalp :fix.c char 124 [make "fix.bar not :fix.bar]
+        if and equalp :fix.c char 59 not :fix.bar [make "fix.cmt "true]
+      ]
+    ]
+    make "fix.c readchar
+  ]
+  fixlines.add
+  print :fix.out
+  if :fix.long [make "fix.split :fix.split + 1]
+  if equalp :fix.c char 13 [
+    make "fix.c readchar
+    if equalp :fix.c char 10 [make "fix.c readchar]
+    output :fix.c
+  ]
+  if listp :fix.c [output :fix.c]
+  output readchar
+end
+
+; fix.piece onto the line being made, or onto the next one if it would
+; be too long (fix.pcmt: in a comment where the piece starts)
+to fixlines.add
+  if :fix.pieces = 0 [
+    make "fix.out :fix.piece
+    make "fix.pieces 1
+    stop
+  ]
+  if (count :fix.out) + 1 + (count :fix.piece) <= :fix.max [
+    make "fix.out (word :fix.out char 32 :fix.piece)
+    make "fix.pieces :fix.pieces + 1
+    stop
+  ]
+  make "fix.long "true
+  ifelse :fix.pcmt [
+    print :fix.out
+    make "fix.out word "|; | :fix.piece
+  ] [
+    print word :fix.out "| ~|
+    make "fix.out word "|  | :fix.piece
+  ]
+  make "fix.pieces 2
+end
+
+; fix.tmp back over the file, a character at a time
+to fixlines.back
+  openread :fix.tmp
+  openwrite :fix.file
+  setread :fix.tmp
+  setwrite :fix.file
+  localmake "fix.c readchar
+  while [not listp :fix.c] [type :fix.c make "fix.c readchar]
+  setread []
+  setwrite []
+  close :fix.tmp
+  close :fix.file
+end
