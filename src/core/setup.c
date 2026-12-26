@@ -19,6 +19,9 @@ void turtle_start(void);   /* far.c */
 
 #if defined(HAL_X16)
 #include <cbm.h>
+/* x16/system.c: set here, at the end of start-up, so the code that
+   sets it takes no low RAM */
+extern bool logo_started;
 /* Read the drive's status once. At power-on it holds a message (73,
    CMDR-DOS ...) that the first DOS command could read as an error:
    loading LOGO.PRG from the SD card reads it, starting from the
@@ -46,5 +49,6 @@ BANKED_ENTRY void logo_setup_impl(void)
     turtle_start();
 #if defined(HAL_X16)
     drive_status_clear();
+    logo_started = true;
 #endif
 }

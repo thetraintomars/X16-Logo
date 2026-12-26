@@ -32,6 +32,28 @@ loading mechanism; D. releases. Decisions:
   released on its own so a developer can take just the piece they
   need.
 
+First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
+the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be
+modules (sound ~21 KB, games ~13.5 KB, editor ~8 KB, FILL/LABEL 6.4
+KB, 640x480 ~4.5 KB, streams/DIR 4.3 KB, debugging 2.3 KB) and the
+core's calls into them (the REPL into sound, WHEN and the editor; the
+console into WHEN; turtle code into motion and 640x480; loops into
+CASCADE, which shares bank 24 with the drums). Audit leads: 3.9 KB of
+llvm-mos runtime library resident (six 32-bit divide/modulo routines,
+a 64-bit multiply); heap.h's inline helpers copied into 17 banks (~2.6
+KB). **C stack room is the tightest limit now:** 1,123 bytes in the
+release build, 1,027 in the LOGO_TEST_FILE build (the build fails
+below 1,024), so any resident growth breaks `make emu-logo-test`
+first; the audit starts there.
+
+PR #1's two fixes, done 2026-12-26: hal_shutdown no longer calls bank
+11 when start-up stopped before the banks held code (no LOGO.BNK, too
+little RAM: it crashed instead of returning to BASIC; the flag is set
+in bank 13's setup.c, so 7 resident bytes); FILES/DIRS/DIR close the
+listing when an error comes while it is open (out of space for the
+names: CMDR-DOS stayed in the folder and every later listing said "I
+can't open file"; tests/dirfull.lg, not in the cartridge run).
+
 **2026-12-25 (instruments of your own, Tim):** `SETINSTRUMENT voice [26
 numbers]` loads a patch in the ROM's format (hal.h fmv_own, a buffer in
 bank 22 that ym_loadpatch reads with C clear, x16/voicefm.s

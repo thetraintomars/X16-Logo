@@ -14,6 +14,10 @@ void spr_shutdown_x16(void);
 void snd_shutdown_x16(void);
 
 static uint8_t saved_bank;
+/* set at the end of start-up (core/setup.c): before that (too little
+   RAM, no LOGO.BNK) the banks may hold no code, and hal_shutdown must
+   not call into them (from PR #1 by baxtr) */
+bool logo_started;
 void con_init_x16(void);    /* console.c */
 #if defined(LOGO_TEST_FILE)
 void con_test_open(void);
@@ -55,7 +59,8 @@ void hal_init(void)
 
 void hal_shutdown(void)
 {
-    snd_shutdown_x16();
+    if (logo_started)   /* else no code in the banks: it calls bank 11 */
+        snd_shutdown_x16();
     spr_shutdown_x16();
     RAM_BANK = saved_bank;
     cx16_k_screen_mode_set(0x00);   /* back to 80x60 text */

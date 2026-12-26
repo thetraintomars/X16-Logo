@@ -658,7 +658,10 @@ obj p_save(void)
    pattern (in txt_b) is split at its last / into folder and name; an
    empty folder or pattern is txt_a made "" (the strings must be in
    memory any bank can read: hal_dir_open reads them from its own bank
-   (x16/dir.c), so not BSTR). Names come back in txt_a once the listing is open. */
+   (x16/dir.c), so not BSTR). Names come back in txt_a once the listing is open.
+   An error while it is open (no room for the names) closes it first: on
+   the X16 that also changes back to the folder it started in (from PR #1
+   by baxtr). */
 static obj dir_list(uint8_t want)
 {
     txt_a[0] = 0;
@@ -677,6 +680,16 @@ static obj dir_list(uint8_t want)
     }
     if (!hal_dir_open(path, pat, want == 2))
         err_cant_open(*path ? path : pat);
+    jmp_buf outer;
+    uint8_t outer_bank = err_bank;
+    memcpy(outer, err_jmp, sizeof outer);
+    if (setjmp(err_jmp)) {
+        hal_dir_close();
+        memcpy(err_jmp, outer, sizeof outer);
+        err_bank = outer_bank;
+        err_rejump();   /* maps the outer handler's bank: not this one */
+    }
+    err_bank = mem_bank_get();
     lbuild lb;
     lb_init(&lb);
     PROTECT(lb.head);
@@ -685,6 +698,8 @@ static obj dir_list(uint8_t want)
         if (is_dir == (want == 2))
             lb_add(&lb, intern(txt_a, (uint8_t)strlen(txt_a)));
     hal_dir_close();
+    memcpy(err_jmp, outer, sizeof outer);
+    err_bank = outer_bank;
     UNPROTECT(1);
     return sort_names(lb.head);
 }

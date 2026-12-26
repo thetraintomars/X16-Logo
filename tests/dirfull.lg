@@ -1,0 +1,13 @@
+; An error while a listing is open (no room left for its names) closes
+; it first: on the X16 the next listing used to fail ("I can't open
+; file"), CMDR-DOS still in the folder (from PR #1 by baxtr). Its own
+; file: the names must not be known yet, or the listing needs too few
+; nodes to run out. 150 left: enough to start the listing, too few to
+; finish it (the library has about 70 files).
+make "keep []
+make "n nodes - 150
+repeat :n [make "keep fput 1 :keep]
+show (files "LOGOLIB/*)
+make "keep []
+show (files "LOGOLIB/ARC*)
+show memberp "LOGOLIB dirs
