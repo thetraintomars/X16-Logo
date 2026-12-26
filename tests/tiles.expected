@@ -23,6 +23,10 @@ deftile doesn't like [0 0 0] as input
 deftile doesn't like [abc 0 0 0 0 0 0 0] as input
 deftile doesn't like [256 0 0 0 0 0 0 0] as input
 deftile doesn't like abc as input
+deftile doesn't like 00111100 as input: binary needs %, as in %00111100
+deftile doesn't like $100 as input
+deftile doesn't like $G as input
+deftile doesn't like %2 as input
 when doesn't like [ontile 1 0] as input
 when doesn't like [ontile 1] as input
 alive

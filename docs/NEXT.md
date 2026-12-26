@@ -104,9 +104,17 @@ checks' registers; Cohen-Sutherland and the wrapped line's ranges at
 TURTLE_LIMIT; WHEN's conses (node_new roots its inputs); WHEN [beat]
 reads sg_beats in golden RAM, so it is safe with the sound engine
 left out. Fixed: a comment run together in motion_task; WHEN's "(16)"
-message now has a _Static_assert on WHEN_MAX. For Tim: DEFTILE takes
-a row of 1s and 0s as a decimal number (11111111 an error, 00000010
-ten); the guide says X and ., so not a bug, but an easy mistake.
+message now has a _Static_assert on WHEN_MAX.
+DEFTILE's rows (Tim, 2026-12-26): a picture (8 characters, . or space
+empty), or a number 0-255 whose prefix says its base, as X16 BASIC:
+decimal (60), $ hex ($3C, either case), % binary (%00111100). No
+prefix is decimal, so 00111100 is too big; a row of four or more 0s
+and 1s without % is an error that says "binary needs %, as in
+%00111100" (00000010 would otherwise be ten, silently). +343 bytes in
+bank 17 (219 free). To do after the guide review (~2027-01-08): a
+sentence each in guide 44-tiles.md and reference 12 (HELP). Later
+(Tim): $ and % numbers across the core, once more work is done, so a
+number's base shows at a glance everywhere; DEFTILE's are the first.
 Grouping: a games module would be motion.c, when.c and tiles.c (10.9
 KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
 lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5

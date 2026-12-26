@@ -3,6 +3,9 @@
 ; the text layer, checked by screenshot, tmp/; here their bookkeeping.)
 deftile 1 [..XXXX.. .X....X. X.X..X.X X......X X.X..X.X X..XX..X .X....X. ..XXXX..]
 deftile 2 [255 129 129 129 129 129 129 255]
+; the same face as tile 1 in hex and binary, as X16 BASIC writes them
+deftile 3 [$3C $42 $a5 $81 $A5 $99 $42 $3C]
+deftile 4 [%00111100 %01000010 %10100101 %10000001 %10100101 %10011001 %01000010 %00111100]
 settile [0 0] 1
 (settile [39 24] 2 5 0)
 print (list tile [0 0] tile [39 24] tile [5 5])
@@ -41,6 +44,10 @@ deftile 1 [0 0 0]
 deftile 1 [abc 0 0 0 0 0 0 0]
 deftile 1 [256 0 0 0 0 0 0 0]
 deftile 1 "abc
+deftile 1 [00111100 0 0 0 0 0 0 0]
+deftile 1 [$100 0 0 0 0 0 0 0]
+deftile 1 [$G 0 0 0 0 0 0 0]
+deftile 1 [%2 0 0 0 0 0 0 0]
 when [ontile 1 0] [print 1]
 when [ontile 1] [print 1]
 print "alive

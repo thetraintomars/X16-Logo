@@ -1,10 +1,16 @@
 /* tiles.c — DEFTILE, SETTILE, TILE, CLEARTILES (see tiles.h). Code bank
  * BANK_WHEN (17).
  *
- *   DEFTILE n [r1 ... r8]      tile n (1-32): eight rows, each a number
- *                              0-255 (bit 7 the left pixel) or a word of
- *                              8 characters, "." or space empty, any
- *                              other set: DEFTILE 1 [..XXXX.. .X....X. ...]
+ *   DEFTILE n [r1 ... r8]      tile n (1-32): eight rows, each a picture
+ *                              of 8 characters, "." or space empty, any
+ *                              other set: DEFTILE 1 [..XXXX.. .X....X. ...];
+ *                              or a number 0-255, bit 7 the left pixel:
+ *                              decimal (60), hex after $ ($3C) or binary
+ *                              after % (%00111100), as X16 BASIC writes
+ *                              them (Tim, 2026-12-26: the prefix says the
+ *                              base, so 00111100 is decimal, too big; a
+ *                              row of four or more 0s and 1s without %
+ *                              is an error that says to add one)
  *   SETTILE [col row] n        tile n in that cell (0 removes it), white
  *   (SETTILE [col row] n fg bg)   in colours fg and bg (0-15; 0 is
  *                              transparent); col 0-39, row 0-24 from the
@@ -63,6 +69,64 @@ static void show(uint16_t i, uint8_t t, uint8_t color)
         con_cell(c, r, ' ', 0x01);   /* empty: as the console clears */
 }
 
+/* the value of digits t[1..n-1] in base 16 or 2, if they are all
+   digits of it and it is 0-255; else -1 */
+static int16_t based(const char *t, uint8_t n, uint8_t base)
+{
+    if (n < 2 || n > (base == 16 ? 3 : 9))
+        return -1;
+    uint8_t v = 0;
+    for (uint8_t j = 1; j < n; ++j) {
+        uint8_t d = (uint8_t)(t[j] - '0');
+        if (d > 9) {   /* a letter, either case: a-f are 10-15 */
+            d = (uint8_t)((t[j] | 0x20) - 'a' + 10);
+            if (d < 10)
+                return -1;
+        }
+        if (d >= base)
+            return -1;
+        v = (uint8_t)(v * base + d);   /* (at most 2 hex or 8 binary digits) */
+    }
+    return v;
+}
+
+/* one row of DEFTILE as its 8 pixels (bit 7 the left); errors name the
+   row, or the whole list `all` */
+static uint8_t row(obj x, obj all)
+{
+    if (!is_wordlike(x))
+        err_bad_input(all);
+    uint8_t n = obj_text(x, txt_a);   /* (txt_a: prims.h's buffer) */
+    if (txt_a[0] == '$' || txt_a[0] == '%') {
+        int16_t v = based(txt_a, n, txt_a[0] == '$' ? 16 : 2);
+        if (v < 0)
+            err_bad_input(x);
+        return (uint8_t)v;
+    }
+    num v;
+    if (num_of(x, &v)) {
+        uint8_t j = 0;
+        while (j < n && (txt_a[j] == '0' || txt_a[j] == '1'))
+            ++j;
+        if (j == n && n >= 4) {   /* binary without its %: say so */
+            err_begin();
+            err_prim_name();
+            err_str(BSTR(" doesn't like "));
+            err_obj(x);
+            err_str(BSTR(" as input: binary needs %, as in %"));
+            err_obj(x);
+            err_throw();
+        }
+        return small(x, 255, all);
+    }
+    if (n != 8)   /* a picture: "..XXXX.." */
+        err_bad_input(all);
+    uint8_t b = 0;
+    for (uint8_t j = 0; j < 8; ++j)
+        b = (uint8_t)(b << 1 | (txt_a[j] != '.' && txt_a[j] != ' '));
+    return b;
+}
+
 obj p_deftile(void)
 {
     uint8_t n = small(pargs[0], TILES, pargs[0]);
@@ -73,18 +137,7 @@ obj p_deftile(void)
     for (; is_cons(l); l = cdr(l), ++k) {
         if (k == 8)
             err_bad_input(pargs[1]);
-        obj x = car(l);
-        num v;
-        if (is_word(x) && !num_of(x, &v)) {   /* a picture: "..XXXX.." */
-            if (obj_text(x, txt_a) != 8)   /* (txt_a: prims.h's buffer) */
-                err_bad_input(pargs[1]);
-            uint8_t b = 0;
-            for (uint8_t j = 0; j < 8; ++j)
-                b = (uint8_t)(b << 1 | (txt_a[j] != '.' && txt_a[j] != ' '));
-            rows[k] = b;
-        } else {
-            rows[k] = small(x, 255, pargs[1]);
-        }
+        rows[k] = row(car(l), pargs[1]);
     }
     if (k != 8 || l != NIL)
         err_bad_input(pargs[1]);
