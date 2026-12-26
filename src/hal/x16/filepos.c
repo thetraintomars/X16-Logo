@@ -11,7 +11,8 @@
    So a file read to its end is opened again before its position is set
    or told: each file's name and mode are kept here for that.
 
-   Code bank 11 (BANK_SOUND; in 21 until 2026-12-20, when the editor needed 21). */
+   Code bank 11 (BANK_SOUND; in 21 until 2026-12-20, when the editor
+   needed 21). */
 #include <cbm.h>
 
 #include "core/bank.h"

@@ -182,6 +182,18 @@ as PRINT ends it (a CR LF file comes back with plain newlines). Its
 own test, tests/fixlines.lg (not library.lg, which matches UCBLogo).
 Documented: guide 04, reference 15.
 
+File group audit, 2026-12-26 (streams.c, listing.c's SAVE and DIR,
+x16/file.c, filepos.c, dir.c): sound. Fixed: SAVE put output back on
+the screen after it, even with a SETWRITE file in use (it now restores
+the writer, on an error too; tests/saveload.lg). Comments: streams.c's
+error codes were swapped (41 already open, 42 not open, as UCBLogo).
+File names are checked once (file_name_arg: 40 characters with the
+prefix), so the HAL's buffer limits only guard. OPEN QUESTION for Tim:
+a failed write is never reported (con.c ignores hal_fputc's answer), so
+PRINT to a file or SAVE on a full card loses text silently.
+Grouping: files are core; filepos.c sits in bank 11 (BANK_SOUND) and
+file.c in 15 with the 640x480 code, so phase C keeps both banks core.
+
 LATER (Tim, 2026-12-26): the guide has no section on the bitwise
 operations (BITAND, BITOR, BITXOR, BITNOT, ASHIFT, LSHIFT: only
 reference 01). Add one when $ hex and % binary numbers come to the

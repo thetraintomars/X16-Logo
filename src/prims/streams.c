@@ -24,8 +24,9 @@
  * the screen.
  *
  * Code bank 10 (BANK_MATHS: moved there from the REPL's bank 7 when that
- * filled up; it only calls resident code). The handles are the HAL's (hal.h hal_fopen), shared with LOAD, SAVE and
- * the library, so at most HAL_FILES files are open in all.
+ * filled up; it only calls resident code). The handles are the HAL's
+ * (hal.h hal_fopen), shared with LOAD, SAVE and the library, so at most
+ * HAL_FILES files are open in all.
  */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank10.text" rodata = ".bank10.rodata"
@@ -56,7 +57,7 @@ static int8_t find(obj name)
     return -1;
 }
 
-/* "File X not open" (41), "File X already open" (42), as UCBLogo */
+/* "File X already open" (41), "File X not open" (42), as UCBLogo */
 static NORETURN void err_file(obj name, uint8_t code, const char *what)
 {
     err_begin();

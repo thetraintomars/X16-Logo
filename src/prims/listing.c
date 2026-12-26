@@ -611,9 +611,9 @@ BANKED_ENTRY void edit_fill_impl(obj x)
 
 /* SAVE "name [QUIET]: write what POALL prints (unburied procedures as typed,
    variables, property lists) to the file, replacing it; LOAD reads it
-   back, then say "x saved" for each procedure unless QUIET. An error on
-   the way closes the file and puts the output back on the screen
-   before it is reported. */
+   back, then say "x saved" for each procedure unless QUIET. Output then
+   goes back where it went before (the screen, or SETWRITE's file), on
+   an error too, after closing the file. */
 obj p_save(void)
 {
     bool quiet = quiet_arg(1);   /* before the file is open */
@@ -621,11 +621,12 @@ obj p_save(void)
     int8_t h = hal_fopen(name, 'w');
     if (h < 0)
         err_cant_open(name);
+    int8_t was = con_output;
     jmp_buf outer;
     uint8_t outer_bank = err_bank;
     memcpy(outer, err_jmp, sizeof outer);
     if (setjmp(err_jmp)) {
-        con_output = -1;
+        con_output = was;
         hal_fclose(h);
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;
@@ -636,7 +637,7 @@ obj p_save(void)
     PROTECT(c);
     con_output = h;
     printout(c, false);
-    con_output = -1;
+    con_output = was;
     hal_fclose(h);
     memcpy(err_jmp, outer, sizeof outer);
     err_bank = outer_bank;

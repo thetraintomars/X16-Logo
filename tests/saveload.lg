@@ -92,3 +92,17 @@ load "fits.tmp
 print count :ok
 erasefile "long.tmp
 erasefile "fits.tmp
+; SAVE puts output back where it went before: here SETWRITE's file
+openwrite "log.tmp
+setwrite "log.tmp
+(save "s.tmp "quiet)
+print "after
+setwrite []
+close "log.tmp
+openread "log.tmp
+setread "log.tmp
+print readrawline
+setread []
+close "log.tmp
+erasefile "log.tmp
+erasefile "s.tmp
