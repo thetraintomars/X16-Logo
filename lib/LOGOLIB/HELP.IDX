@@ -1,8 +1,8 @@
-[00170 00417 00879 01317 01513 02041 02375 02531 02617 02788 02841 02879 03300 03553 03798 03912 04825 04883 05437 06633 06920 07051 07130 07297 07311 07325 07325 07731]
+[00170 00417 00879 01317 01513 02041 02375 02531 02617 02788 02841 02879 03318 03571 03816 03930 04843 04901 05455 06651 06938 07069 07148 07315 07329 07343 07343 07749]
 abs
 1214 7
 allopen
-47664 4
+48688 4
 and
 5058 9
 apply
@@ -70,17 +70,17 @@ bk
 bl
 5802 7
 buried
-42423 4
+43447 4
 buried?
-42358 4
+43382 4
 buriedp
-42358 4
+43382 4
 bury
-42275 6
+43299 6
 buryall
-42476 5
+43500 5
 buryname
-42476 5
+43500 5
 butfirst
 5574 9
 butfirsts
@@ -106,7 +106,7 @@ catch
 char
 8000 7
 choose.file
-46055 5
+47079 5
 clean
 27708 4
 clearscreen
@@ -120,9 +120,9 @@ clearwhens
 clickpos
 32478 4
 close
-47431 5
+48455 5
 closeall
-47431 5
+48455 5
 co
 23380 5
 combine
@@ -154,9 +154,9 @@ cursor
 define
 14327 8
 defined?
-41601 11
+42625 11
 definedp
-41601 11
+42625 11
 deftile
 33415 15
 dequeue
@@ -164,9 +164,9 @@ dequeue
 difference
 102 10
 dir
-45756 7
+46780 7
 dirs
-45866 6
+46890 6
 distance
 27444 5
 do.until
@@ -174,39 +174,39 @@ do.until
 do.while
 17799 10
 dribble
-47697 5
+48721 5
 each
 30213 7
 ed
-42598 8
+43622 8
 edall
-42810 4
+43834 4
 edit
-42598 8
+43622 8
 edit.f1
-43702 4
+44726 4
 edit.f7
-43702 4
+44726 4
 edit.f8
-43702 4
+44726 4
 edit.f9
-43702 4
+44726 4
 editall
-42810 4
+43834 4
 editfile
-43001 4
+44025 4
 editor
-43106 13
+44130 13
 edn
-42891 7
+43915 7
 edns
-42891 7
+43915 7
 edpl
-42891 7
+43915 7
 edpls
-42891 7
+43915 7
 edps
-42768 4
+43792 4
 empty?
 4922 9
 emptyp
@@ -214,37 +214,37 @@ emptyp
 end
 13961 4
 eof?
-47251 4
+48275 4
 eofp
-47251 4
+48275 4
 equal?
 3674 12
 equalp
 3674 12
 er
-41953 9
+42977 9
 erall
-42161 7
+43185 7
 erase
-41953 9
+42977 9
 erasefile
-46250 5
+47274 5
 erasepattern
 39652 7
 erasepatterns
 39652 7
 erf
-46250 5
+47274 5
 ern
-42090 5
+43114 5
 erns
-42161 7
+43185 7
 erpl
-42090 5
+43114 5
 erpls
-42161 7
+43185 7
 erps
-42161 7
+43185 7
 error
 19765 8
 exp
@@ -256,9 +256,9 @@ fd
 fence
 27773 9
 filep
-45951 7
+46975 7
 files
-45866 6
+46890 6
 fill
 29563 8
 fillat
@@ -274,7 +274,7 @@ first
 firsts
 6183 7
 fixlines
-44745 9
+45769 9
 for
 17305 13
 foreach
@@ -318,7 +318,7 @@ greaterp
 heading
 27264 4
 help
-43935 9
+44959 9
 hideturtle
 30358 5
 hires
@@ -396,13 +396,15 @@ listtoarray
 ln
 2266 11
 load
-44422 8
+45446 8
 local
 13004 15
 localmake
 13235 12
 log10
 2266 11
+logo.cfg
+41601 11
 logoplatform
 41239 9
 logoversion
@@ -458,7 +460,7 @@ name
 name?
 13374 10
 namelist
-41842 5
+42866 5
 namep
 13374 10
 names
@@ -468,7 +470,7 @@ nextpattern
 nodes
 23712 7
 nodribble
-47697 5
+48721 5
 not
 5348 7
 note
@@ -488,13 +490,13 @@ numberp
 op
 14006 11
 openappend
-46583 11
+47607 11
 openread
-46792 12
+47816 12
 openupdate
-46972 4
+47996 4
 openwrite
-46583 11
+47607 11
 or
 5252 8
 output
@@ -554,7 +556,7 @@ plistp
 plists
 12307 8
 pllist
-41842 5
+42866 5
 po
 40433 15
 poall
@@ -586,13 +588,13 @@ ppt
 pr
 23978 10
 prefix
-46477 5
+47501 5
 preparse
 15324 11
 primitive?
-41601 11
+42625 11
 primitivep
-41601 11
+42625 11
 primitives
 41088 7
 print
@@ -604,9 +606,9 @@ printout
 printwidthlimit
 24703 9
 procedure?
-41601 11
+42625 11
 procedurep
-41601 11
+42625 11
 procedures
 40887 9
 product
@@ -646,11 +648,11 @@ readchar
 readchars
 25529 4
 reader
-47175 5
+48199 5
 readlist
 25033 7
 readpos
-47308 5
+48332 5
 readrawline
 25326 4
 readword
@@ -686,7 +688,7 @@ right
 rl
 25033 7
 room
-45466 6
+46490 6
 round
 1111 9
 rseq
@@ -702,9 +704,9 @@ runresult
 rw
 25163 4
 save
-44083 7
+45107 7
 savel
-44265 4
+45289 4
 screenmode
 34979 8
 scrunch
@@ -750,13 +752,13 @@ setpixel
 setpos
 26896 8
 setprefix
-46477 5
+47501 5
 setpulse
 36512 4
 setread
-47045 5
+48069 5
 setreadpos
-47308 5
+48332 5
 setres
 34135 5
 setscrunch
@@ -788,9 +790,9 @@ setwave
 setwobble
 38336 7
 setwrite
-47045 5
+48069 5
 setwritepos
-47308 5
+48332 5
 setx
 26824 5
 setxy
@@ -830,7 +832,7 @@ ss
 st
 30358 5
 startup.lg
-45377 3
+46401 3
 step
 22747 4
 stepped
@@ -890,11 +892,11 @@ ts
 type
 24158 9
 unbury
-42275 6
+43299 6
 unburyall
-42476 5
+43500 5
 unburyname
-42476 5
+43500 5
 unmute
 39281 5
 unstep
@@ -936,9 +938,9 @@ wordp
 wrap
 27773 9
 writepos
-47308 5
+48332 5
 writer
-47175 5
+48199 5
 xcor
 27156 13
 ycor
@@ -966,37 +968,37 @@ ycor
 /
 528 11
 0
-51358 19
+52392 19
 1
-47805 5
+48829 5
 10
-49617 6
+50641 6
 11
-49975 5
+50999 5
 12
-50255 5
+51279 5
 13
-50495 6
+51519 6
 14
-50855 5
+51879 5
 15
-51114 5
+52148 5
 2
-48012 5
+49036 5
 3
-48144 6
+49168 6
 4
-48467 5
+49491 5
 5
-48684 5
+49708 5
 6
-48914 5
+49938 5
 7
-49109 5
+50133 5
 8
-49272 5
+50296 5
 9
-49418 5
+50442 5
 :
 12664 4
 <

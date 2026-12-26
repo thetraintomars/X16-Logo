@@ -75,6 +75,27 @@ loading mechanism; D. releases. Decisions:
   - For C2: with 640x480 left out, gfx_m stays 0, so gfx.c never maps
     bank 25; HIRES and SETRES 640 need the "not loaded" error, and
     gfx_set_mode (bank 25) must not run (LORES when already lo-res).
+- C2 (2026-12-26): core/module.c (bank 15) reads LOGO.CFG
+  (`leave sound games hires`, `;` comments; the host reads $LOGO_CFG
+  if set) after `@@BEGIN@@`, says what it left out and what it didn't
+  understand. Leaving a module out: its table entries (prims[], no
+  longer const) are saved (48 at most; 47 today) and pointed at
+  p_notloaded, which gives error 13 "<prim> needs the <name> module,
+  which isn't loaded"; mod_out ($045B, golden RAM) gets its bit; its
+  banks go to heap_add_bank (512 KB: 2 of the 5, then the heap's 32
+  are full). Guards on mod_out: the motion and tiles_redraw wrappers
+  (far.c), voices_quiet_far and voices_busy_far (sound.c), the 60 Hz
+  song and voice tasks (vsync.s), gfx_set_mode (x16/gfx.c and the
+  host's). With hires left out, LORES clears the drawing but not the
+  text (con_resize is bank 25's). Module membership: VOI entries are
+  sound, MOT and the four tile primitives games, HIRES SETHIRESCOLORS
+  SETDITHER hires (module.c module_of; a new module primitive must be
+  added there if it isn't VOI or MOT). heap_add_bank and
+  heap_drop_bank moved to bank 15, their bank-mapping loops resident;
+  angle.c to bank 1 to make room. Resident cost 184 bytes (C stack
+  room 2,792 -> 2,608). tests/modules.lg runs on the host and the
+  emulator (emu_logo_test.sh copies a test's LOGO_CFG fixture onto
+  the card as LOGO.CFG).
 
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be

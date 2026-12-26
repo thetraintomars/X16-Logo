@@ -94,6 +94,28 @@ print :logoplatform
 X16
 ```
 
+### LOGO.CFG
+Three parts of Logo are modules, which can be left out to give their
+memory to the workspace:
+
+- `sound`: NOTE, the voices and instruments, songs and drums. TONE,
+  PLAY, QUIET and the other simple sounds of section 13 stay.
+- `games`: turtles that move by themselves (SETSPEED, SETVELOCITY,
+  SETTRAIL) and tiles (DEFTILE, SETTILE). WHEN stays, and so do
+  TOWARDS and DISTANCE.
+- `hires`: the 640 by 480 mode (HIRES, SETRES 640, SETHIRESCOLORS,
+  SETDITHER). The screen is then always 320 by 240.
+
+Everything is loaded unless a file called `LOGO.CFG`, beside
+`LOGO.PRG`, says otherwise. A line of it starts with `leave` and names
+the modules to leave out, such as `leave sound games`; a `;` starts a
+comment. Logo says at start-up what it left out, and anything it
+didn't understand in the file. A left-out module's primitives are
+still primitives (PRIMITIVEP says true), but each one stops with
+error 13: `note needs the sound module, which isn't loaded`. Each
+code bank left out adds 8 KB to the workspace, up to its limit of
+256 KB.
+
 ### PROCEDUREP, PROCEDURE?, PRIMITIVEP, PRIMITIVE?, DEFINEDP, DEFINED?
 `PROCEDUREP "name` · `PRIMITIVEP "name` · `DEFINEDP "name`
 TRUE for any procedure, a built-in one, or one you defined.

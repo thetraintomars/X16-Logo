@@ -1,0 +1,35 @@
+; env: LOGO_CFG=LOGOLIB/LEAVE.CFG LOGO_BANKS=45
+; Modules left out (core/module.c; phase C): tests/LOGOLIB/LEAVE.CFG
+; leaves out sound, games and hires, and has two mistakes LOGO.CFG
+; reports at start-up. A 45-bank machine: an 11-bank heap, so the five
+; banks freed (16, 22-25) all go to it.
+print nodes > 14000
+; the modules' primitives: still primitives, each gives the error
+print primitivep "note
+to try :run
+  catch "error [run :run]
+  show error
+end
+try [note 1 440 10]
+try [setspeed 5]
+try [print speed]
+try [deftile 1 [0 0 0 0 0 0 0 0]]
+try [print tile [0 0]]
+try [cleartiles]
+try [hires]
+try [setres 640]
+try [sethirescolors [0 1 2 3]]
+try [print songp]
+; the core works without them
+setres 320
+lores
+print res
+quiet
+print soundp
+when [every 1] [print "tick clearwhens]
+wait 2
+clearscreen
+fd 50 rt 90 fd 20
+print pos
+print towards [0 0]
+show sum 2 3

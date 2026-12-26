@@ -1,0 +1,24 @@
+LOGO.CFG: no module called bogus (sound, games, hires)
+LOGO.CFG: lines start with leave, not keep
+Left out (LOGO.CFG): sound games hires
+true
+true
+try defined
+[13 note needs the sound module, which isn't loaded try [catch "error [run :run]]]
+[13 setspeed needs the games module, which isn't loaded try [catch "error [run :run]]]
+[13 speed needs the games module, which isn't loaded try [catch "error [run :run]]]
+[13 deftile needs the games module, which isn't loaded try [catch "error [run :run]]]
+[13 tile needs the games module, which isn't loaded try [catch "error [run :run]]]
+[13 cleartiles needs the games module, which isn't loaded try [catch "error [run :run]]]
+[13 hires needs the hires module, which isn't loaded try [catch "error [run :run]]]
+[13 setres needs the hires module, which isn't loaded try [catch "error [run :run]]]
+[13 sethirescolors needs the hires module, which isn't loaded try [catch "error [run :run]]]
+[13 songp needs the sound module, which isn't loaded try [catch "error [run :run]]]
+320
+false
+tick
+20 50
+201.801
+5
+screen 888e0047
+sound 001c000e

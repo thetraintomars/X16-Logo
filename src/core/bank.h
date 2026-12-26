@@ -62,6 +62,8 @@
                            2026-12-26); */
 #define BANK_LAYOUT 15  /* the text layout: TEXTSCREEN SPLITSCREEN FULLSCREEN
                            (x16/console.c screen_set_b) */
+#define BANK_MODULES 15 /* leaving modules out: LOGO.CFG, the "not loaded"
+                           primitive (core/module.c; phase C, 2026-12-26) */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
 #define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
 #define BANK_MOTION 16  /* Step 9: turtles that move by themselves (services/motion.c) */
@@ -94,9 +96,9 @@
                            song.c, through far.c song_op), the patterns and
                            the 60 Hz player (x16/songirq.s); the rest of
                            the bank after the code holds the patterns */
-#define BANK_MORE 15    /* big angles (prims/angle.c, 2026-12-26: bank 4
-                           was full), beside CASCADE; in 24 until the
-                           sound module took it (2026-12-26) */
+#define BANK_MORE 1     /* big angles (prims/angle.c, 2026-12-26: bank 4
+                           was full); in 24 until the sound module took
+                           it, then 15 until module.c needed the room */
 #define BANK_TILES 16   /* tiles (services/tiles.c), with the turtles that
                            move by themselves: the games module (phase C,
                            2026-12-26); its primitives' entries are in

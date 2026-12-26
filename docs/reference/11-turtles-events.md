@@ -86,6 +86,9 @@ Turns an Atari Logo shape into rows for PUTSH. (Library.)
 
 ## Moving by themselves
 
+These are the `games` module, with tiles (section 12): LOGO.CFG
+(section 14) can leave them out.
+
 ### SETSPEED, SETSP
 `SETSPEED steps`
 The told turtles move that many steps a second along their heading,

@@ -113,23 +113,44 @@ void heap_init(uint8_t first_bank, uint8_t nbanks)
     mem_bank_set(saved);
 }
 
+/* The bank-mapping parts of heap_add_bank and heap_drop_bank: resident,
+   as they map the bank into the window banked code runs from. */
 /* a bank's nodes all free (only the tags matter: the sweep links them) */
-static void clear_tags(uint8_t bank)
+static __attribute__((noinline)) void clear_tags(uint8_t bank)
 {
+    uint8_t saved = mem_bank_get();
     mem_bank_set(bank);
     memset((void *)MEM_WINDOW, T_FREE, 1024);
+    mem_bank_set(saved);
 }
 
-BANKSAFE bool heap_add_bank(uint8_t bank)
+/* nothing lives in the bank: every tag T_FREE */
+static __attribute__((noinline)) bool bank_empty(uint8_t bank)
+{
+    uint8_t saved = mem_bank_get();
+    mem_bank_set(bank);
+    uint16_t i = 0;
+    while (i < 1024 && MEM_WINDOW[i] == T_FREE)
+        ++i;
+    mem_bank_set(saved);
+    return i == 1024;
+}
+
+/* The rest, rarely run (modules: core/module.c), in that file's bank. */
+#if defined(HAL_X16)
+#define HEAP_RARE __attribute__((section(".bank15.text"), noinline))
+#else
+#define HEAP_RARE __attribute__((noinline))
+#endif
+
+HEAP_RARE bool heap_add_bank(uint8_t bank)
 {
     uint8_t n = (uint8_t)(heap_n >> 10), k = 0;
     while (k < n && heap_banks[k])
         ++k;   /* the first absent entry, else a new one at the end */
     if (k == 32)
         return false;
-    uint8_t saved = mem_bank_get();
     clear_tags(bank);
-    mem_bank_set(saved);
     heap_banks[k] = bank;
     if (k == n)
         heap_n += 1024;
@@ -137,7 +158,7 @@ BANKSAFE bool heap_add_bank(uint8_t bank)
     return true;
 }
 
-BANKSAFE bool heap_drop_bank(uint8_t bank)
+HEAP_RARE bool heap_drop_bank(uint8_t bank)
 {
     uint8_t n = (uint8_t)(heap_n >> 10), k = 1;   /* never bank 0: NIL... */
     while (k < n && heap_banks[k] != bank)
@@ -145,14 +166,7 @@ BANKSAFE bool heap_drop_bank(uint8_t bank)
     if (k >= n)
         return false;
     gc_collect();
-    uint8_t saved = mem_bank_get();
-    mem_bank_set(bank);
-    bool empty = true;
-    for (uint16_t i = 0; i < 1024 && empty; ++i)
-        if (MEM_WINDOW[i] != T_FREE)   /* the tag plane: a live node */
-            empty = false;
-    mem_bank_set(saved);
-    if (!empty)
+    if (!bank_empty(bank))   /* the tag plane: a live node */
         return false;
     heap_banks[k] = 0;
     while (n > 1 && !heap_banks[n - 1])   /* absent at the end: drop them */

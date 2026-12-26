@@ -5,6 +5,7 @@
  * GFX_HIRES (640x480x2) is hal/hires.c, shared with the host; the
  * display set-up for both is x16/screen.c.
  */
+#include "core/module.h"
 #include "hal/hal.h"
 #include "services/motion.h"
 #include "hal/hires.h"
@@ -62,7 +63,18 @@ static __attribute__((noinline)) bool hi_leaves(uint8_t c, uint8_t old)
 static __attribute__((noinline)) bool hi_solid(uint8_t c) { HI_IN; bool r = hires_solid(c); HI_OUT; return r; }
 
 void gfx_set_mode_x16(uint8_t m);   /* screen.c, bank 15 */
-__attribute__((noinline)) void gfx_set_mode(uint8_t m) { HI_IN; gfx_set_mode_x16(m); HI_OUT; }
+/* with the 640x480 module left out (core/module.h) the screen is always
+   320x240: SETRES 640 gives its error, LORES only clears the drawing */
+__attribute__((noinline)) void gfx_set_mode(uint8_t m)
+{
+    if (mod_out & MOD_HIRES) {
+        if (m == GFX_HIRES)
+            module_missing(MOD_HIRES);
+        gfx_clear(0);
+        return;
+    }
+    HI_IN; gfx_set_mode_x16(m); HI_OUT;
+}
 __attribute__((noinline)) void gfx_hires_colors(const uint8_t c[4]) { HI_IN; hires_colors(c); HI_OUT; }
 __attribute__((noinline)) void gfx_dither(bool on) { HI_IN; hires_dither(on); HI_OUT; }
 #endif

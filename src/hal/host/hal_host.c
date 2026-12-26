@@ -20,6 +20,7 @@
 #include "prims/song.h"
 #include "hal/hires.h"
 #include "core/bank.h"
+#include "core/module.h"
 #include "services/motion.h"
 
 static uint8_t *banks;
@@ -672,6 +673,12 @@ bool gfx_solid(uint8_t color) { return gfx_m ? hires_solid(color) : true; }
 
 void gfx_set_mode(uint8_t m)
 {
+    if (mod_out & MOD_HIRES) {   /* as x16/gfx.c: always 320x240 */
+        if (m == GFX_HIRES)
+            module_missing(MOD_HIRES);
+        gfx_clear(0);
+        return;
+    }
     hires_begin(m == GFX_HIRES);
     gfx_m = m;
     gfx_clear(0);

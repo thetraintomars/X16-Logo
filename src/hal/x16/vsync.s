@@ -61,6 +61,7 @@ BANK_VSYNC  = 11                ; must match src/core/bank.h
 BANK_VOICES = 22                ; src/core/bank.h
 BANK_SONG   = 23
 MOTION_BANK = 5                 ; services/motion.h
+MOD_SOUND   = 1                 ; core/module.h
 
 ; golden RAM (src/core/memmap.h)
         .globl vs_on
@@ -69,6 +70,7 @@ save_ctrl = $0457               ; VERA state while a task uses port 0
 save_l    = $0458
 save_m    = $0459
 save_h    = $045A
+mod_out   = $045B               ; the modules left out (core/module.h)
 vs_on     = $047C               ; 1 while vs_irq is installed
 
 ; ---- resident --------------------------------------------------------
@@ -106,13 +108,16 @@ vs_irq:
         lda #BANK_VSYNC
         sta RAM_BANK
         jsr vs_tick
+        lda mod_out             ; the sound module left out: its banks
+        and #MOD_SOUND          ; may be the heap's
+        bne 2f
         lda #BANK_SONG          ; the song: bank 23, before the voices
         sta RAM_BANK            ; that play its notes
         jsr song_task
         lda #BANK_VOICES        ; the sound engine's voices: bank 22
         sta RAM_BANK
         jsr voice_task
-        lda #MOTION_BANK        ; the motion task and its table: bank 5
+2:      lda #MOTION_BANK        ; the motion task and its table: bank 5
         sta RAM_BANK
         jsr motion_task
         pla

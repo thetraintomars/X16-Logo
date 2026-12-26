@@ -4,6 +4,7 @@
  * background queue is a task of the 60 Hz dispatcher (vsync.s,
  * sndirq.s).
  */
+#include "core/module.h"
 #include <cx16.h>
 
 #include "core/bank.h"
@@ -39,16 +40,19 @@ __attribute__((noinline)) void vs_start(void)
         FARV(BANK_SOUND, vs_install());
 }
 
-/* QUIET and STOP (sndbank.c snd_quiet, bank 11): the voices too */
+/* QUIET and STOP (sndbank.c snd_quiet, bank 11): the voices too; none
+   when the sound module is left out (core/module.h: its banks may be
+   the heap's) */
 __attribute__((noinline)) void voices_quiet_far(void)
 {
-    FARV(BANK_VOICES, voices_quiet());
+    if (!(mod_out & MOD_SOUND))
+        FARV(BANK_VOICES, voices_quiet());
 }
 
 /* SOUNDP (prims/sound.c, bank 11): NOTE's voices and songs (bank 22) */
 __attribute__((noinline)) bool voices_busy_far(void)
 {
-    return FAR(BANK_VOICES, voices_busy());
+    return !(mod_out & MOD_SOUND) && FAR(BANK_VOICES, voices_busy());
 }
 
 __attribute__((noinline)) void mouse_start(void)

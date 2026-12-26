@@ -3,6 +3,7 @@
 #include "core/eval.h"
 #include "core/heap.h"
 #include "core/memmap.h"
+#include "core/module.h"
 #include "core/repl.h"
 #include "core/stack.h"
 #include "core/word.h"
@@ -26,6 +27,7 @@ int8_t logo_init(void)
         heap_banks = HEAP_BANKS_MAX;
     heap_init(HEAP_BANK0, (uint8_t)heap_banks);
     stack_init(STACK_BANK0);
+    mod_out = 0;    /* every module (golden RAM: whatever ran before left it) */
     logo_setup();   /* the rest, from a code bank (setup.c) */
     return LOGO_INIT_OK;
 }

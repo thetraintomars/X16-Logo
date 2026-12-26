@@ -7,6 +7,7 @@
  */
 #include <string.h>
 
+#include "core/module.h"
 #include "core/bank.h"
 #include "core/repl.h"
 #include "hal/hal.h"
@@ -155,6 +156,7 @@ static const char *exit_msg;
 #if defined(LOGO_TEST_FILE)
     con_puts("@@BEGIN@@\n");
 #endif
+    module_setup();   /* LOGO.CFG: modules left out, and what it says */
     repl_run();
 #if defined(LOGO_TEST_FILE)
     con_puts("@@RAN@@\n");   /* end of the timed part (tools/emu_bench.sh) */

@@ -34,11 +34,21 @@ pass=0
 fail=0
 
 for t in ${TESTS:-tests/*.lg}; do
-    # "; env: ..." on the first line: a host-only test (tools/run_tests.sh)
+    # "; env: ..." on the first line: a host-only test (tools/run_tests.sh),
+    # unless it only names a LOGO.CFG (LOGO_CFG=, relative to tests/: it
+    # goes onto the card as LOGO.CFG) and the host's machine size
+    cfg=""
     if head -1 "$t" | grep -q '^; env: '; then
-        echo "skip  $t (host only)"
-        continue
+        envs=$(sed -n '1s/^; env: //p' "$t")
+        others=$(tr ' ' '\n' <<<"$envs" | grep -v -e '^LOGO_CFG=' -e '^LOGO_BANKS=' -e '^$')
+        if [ -n "$others" ]; then
+            echo "skip  $t (host only)"
+            continue
+        fi
+        cfg=$(tr ' ' '\n' <<<"$envs" | sed -n 's/^LOGO_CFG=//p')
     fi
+    rm -f "$FSROOT/LOGO.CFG"
+    [ -n "$cfg" ] && cp "tests/$cfg" "$FSROOT/LOGO.CFG"
     exp="${t%.lg}.expected"
     cp "$t" "$FSROOT/TEST.LG"
     log=$(mktemp)
@@ -77,6 +87,7 @@ for t in ${TESTS:-tests/*.lg}; do
     fi
     rm -f "$log" "$log.diff"
 done
+rm -f "$FSROOT/LOGO.CFG"   # the last test's, if it had one
 rm -f "$FSROOT/TEST.LG"
 
 echo "emulator: $pass passed, $fail failed"

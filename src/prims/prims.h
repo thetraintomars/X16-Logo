@@ -102,7 +102,7 @@ enum {
 };
 obj p_unknown(void);
 
-extern const struct prim prims[];
+extern struct prim prims[];   /* not const: module.c points a left-out module's entries elsewhere */
 extern const uint16_t nprims;
 /* primitive i's name, in a resident buffer the next call reuses (table.c) */
 const char *prim_name(uint16_t i);

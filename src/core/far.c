@@ -17,6 +17,7 @@
 #include "services/motion.h"
 #include "services/editor.h"
 #include "services/tiles.h"
+#include "core/module.h"
 
 obj  treeify_list_impl(obj list);
 obj  proc_cache_impl(obj proc);
@@ -87,14 +88,29 @@ __attribute__((noinline)) void turtle_resize(void) { FARV(BANK_TURTLE, turtle_re
 void motion_set_impl(uint8_t i, fix16 vx, fix16 vy, bool follow);
 __attribute__((noinline)) void motion_set(uint8_t i, fix16 vx, fix16 vy, bool follow)
 {
-    FARV(BANK_MOTION, motion_set_impl(i, vx, vy, follow));
+    if (!(mod_out & MOD_GAMES))
+        FARV(BANK_MOTION, motion_set_impl(i, vx, vy, follow));
 }
 void motion_screen_impl(void);
-__attribute__((noinline)) void motion_screen(void) { FARV(BANK_MOTION, motion_screen_impl()); }
+/* the motion wrappers do nothing when the games module is left out
+   (core/module.h): its bank may be the heap's */
+__attribute__((noinline)) void motion_screen(void)
+{
+    if (!(mod_out & MOD_GAMES))
+        FARV(BANK_MOTION, motion_screen_impl());
+}
 void motion_stop_all_impl(void);
-__attribute__((noinline)) void motion_stop_all(void) { FARV(BANK_MOTION, motion_stop_all_impl()); }
+__attribute__((noinline)) void motion_stop_all(void)
+{
+    if (!(mod_out & MOD_GAMES))
+        FARV(BANK_MOTION, motion_stop_all_impl());
+}
 void motion_drain_impl(void);
-__attribute__((noinline)) void motion_drain(void) { FARV(BANK_MOTION, motion_drain_impl()); }
+__attribute__((noinline)) void motion_drain(void)
+{
+    if (!(mod_out & MOD_GAMES))
+        FARV(BANK_MOTION, motion_drain_impl());
+}
 void turtle_aim_impl(fix16 s);
 __attribute__((noinline)) void turtle_aim(fix16 s)
 {
@@ -106,7 +122,11 @@ __attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, 
     FARV(BANK_LINES, turtle_trail_impl(x0, y0, x1, y1, c));
 }
 void tiles_redraw_impl(void);
-__attribute__((noinline)) void tiles_redraw(void) { FARV(BANK_TILES, tiles_redraw_impl()); }
+__attribute__((noinline)) void tiles_redraw(void)
+{
+    if (!(mod_out & MOD_GAMES))
+        FARV(BANK_TILES, tiles_redraw_impl());
+}
 /* the tile primitives (tiles.c), from their stubs in BANK_WHEN (when.c) */
 __attribute__((noinline)) obj tiles_op(uint8_t op) { return FAR(BANK_TILES, tiles_dispatch(op)); }
 bool when_poll_impl(uint8_t how);
@@ -289,6 +309,15 @@ __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen
 
 void logo_setup_impl(void);
 __attribute__((noinline)) void logo_setup(void) { FARV(BANK_SETUP, logo_setup_impl()); }
+/* modules (core/module.c) */
+void module_setup_impl(void);
+NORETURN void module_missing_impl(uint8_t mod);
+__attribute__((noinline)) void module_setup(void) { FARV(BANK_MODULES, module_setup_impl()); }
+__attribute__((noinline)) NORETURN void module_missing(uint8_t mod)
+{
+    FARV(BANK_MODULES, module_missing_impl(mod));
+    __builtin_unreachable();
+}
 
 /* error messages: the rare parts, in bank 9 (unwind.c) */
 obj  err_where_impl(obj where);

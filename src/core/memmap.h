@@ -6,6 +6,7 @@
    $0400-$0454  background sound queue (src/hal/x16/sndirq.s)
    $0455-$045A  the 60 Hz dispatcher: the KERNAL's vector, VERA state
                 saved for tasks (vsync.s)
+   $045B        mod_out: the modules left out (core/module.h)
    $0460-$046A  registers saved around ROM audio calls (fm.s)
    $0470-$047B  the mouse as the dispatcher last saw it (mouseirq.s)
    $047C        vs_on: the dispatcher is installed (vsync.s)

@@ -72,6 +72,9 @@ false
 
 ## Voices
 
+The voices, and the wobble, songs and drums after them, are the
+`sound` module: LOGO.CFG (section 14) can leave them out.
+
 ### NOTE
 `NOTE voice pitch 60ths`
 Plays a note on a voice, in the background, through its envelope.

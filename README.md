@@ -316,7 +316,10 @@ To run on real hardware, copy `build/x16/LOGO.PRG` **and** `LOGO.BNK`
 (banked code) to the same directory on the SD card, then
 `LOAD "LOGO.PRG"` and `RUN`. Copy the `LOGOLIB` folder too, for the
 library. At least 336 KB of banked RAM is needed (every X16 has
-512 KB); 512 KB gives a 240 KB heap, more RAM the full 256 KB. Or use a cartridge (below).
+512 KB); 512 KB gives a 240 KB heap, more RAM the full 256 KB. A
+`LOGO.CFG` file beside `LOGO.PRG` can leave out the sound engine, the
+games features or the 640x480 mode, giving their banks to the heap
+(docs/reference/14-workspace-editor.md, LOGO.CFG). Or use a cartridge (below).
 
 ### Running from a cartridge
 
@@ -353,6 +356,7 @@ cartridge needs the same 336 KB of banked RAM or more.
 | `LOGO_TRACE_SND=1` | Log sound calls to stdout |
 | `LOGO_PROFILE=1` | Print heap, stack and call counters on exit |
 | `LOGO_SCREENSUM=1` | Print `screen XXXXXXXX` (a checksum of the drawing) on exit |
+| `LOGO_CFG=name` | Read this file instead of `LOGO.CFG` at start-up (modules left out) |
 
 ## Layout
 

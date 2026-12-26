@@ -37,6 +37,9 @@ Fills the area round the pixel, as FILL does for the turtle.
 
 ## Tiles
 
+Tiles are the `games` module, with turtles that move by themselves
+(section 11): LOGO.CFG (section 14) can leave them out.
+
 ### DEFTILE
 `DEFTILE n [rows]`
 Makes tile n, 1 to 32, from eight rows of 8 pixels: pictures such
@@ -78,6 +81,9 @@ Which tile is in the cell.
 Empties every cell.
 
 ## 640 by 480
+
+This mode is the `hires` module: LOGO.CFG (section 14) can leave it
+out, and the screen is then always 320 by 240.
 
 ### HIRES, LORES
 `HIRES` · `LORES`
