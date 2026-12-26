@@ -5,18 +5,24 @@
 ; EDITFILE file); F9 only writes a copy. Replace it with your own
 ; EDIT.F9 to make F9 do something else.
 to edit.f9 :ed.lines :ed.line
-localmake "ed.file (choose.file [Save the text as: type a new name, or choose a file] "true)
-if emptyp :ed.file [output :ed.lines]
-if filep :ed.file [
-  type (word "|Replace | :ed.file "|? (Y/N) |)
-  localmake "ed.yes readchar
-  print :ed.yes
-  if not memberp :ed.yes [y Y] [output :ed.lines]
-]
-openwrite :ed.file
-setwrite :ed.file
-foreach :ed.lines [print ?]
-setwrite []
-close :ed.file
-output :ed.lines
+  localmake "ed.file (choose.file [Save the text as: type a new name, or choose a file] "true)
+  if emptyp :ed.file [output :ed.lines]
+  if filep :ed.file [
+    type (word "|Replace | :ed.file "|? (Y/N) |)
+    localmake "ed.yes readchar
+    print :ed.yes
+    if not memberp :ed.yes [y Y] [output :ed.lines]
+  ]
+  ; the text's bytes, a new line each: the file is kept if it won't fit
+  localmake "ed.size 0
+  foreach :ed.lines [make "ed.size :ed.size + 1 + count ?]
+  if :ed.size > 1024 * room [
+    (throw "error (word "|Not enough room on the card for | :ed.file))
+  ]
+  openwrite :ed.file
+  setwrite :ed.file
+  foreach :ed.lines [print ?]
+  setwrite []
+  close :ed.file
+  output :ed.lines
 end

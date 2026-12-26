@@ -226,8 +226,16 @@ that wouldn't fit was refused with the old file kept, the stream was
 cut at 86 KB, and the card ended with 64 KB free and fsck clean (but
 for OUT.TXT, the test build's, left open when the emulator was
 stopped). Resident cost 225 bytes (C stack room 3,242 -> 3,017).
-Not covered: SAVEL and F9 write through OPENWRITE, so they are cut
-(and say so) but not measured first: the file they replace is cut.
+ROOM (Tim, 2026-12-26: "I can [see] many uses for that"): the KB that
+can still be written, after the margin (hal_room_kb, not capped;
+no limit: 2147483647); prims/closing.c, bank 14. SAVEL now calls
+.SAVE contents "name, SAVE's own code (measured first, quiet), and
+EDIT.F9 counts its lines' bytes against ROOM before writing, so
+neither cuts the file it replaces. tests/fullcard.lg, streams.lg.
+make test's last step, tools/check_logofmt.sh, had failed since
+afd73ba (tests/edit.lg has a 607-character line, which F7 refuses);
+it now skips files with a line past 255. (Its exit status had been
+missed: only the counts were read.)
 Grouping: files are core; filepos.c sits in bank 11 (BANK_SOUND) and
 file.c in 15 with the 640x480 code, so phase C keeps both banks core.
 

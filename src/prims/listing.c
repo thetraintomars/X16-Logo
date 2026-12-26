@@ -616,12 +616,10 @@ BANKED_ENTRY void edit_fill_impl(obj x)
    an error too, after closing the file. It is measured first (printed
    to CON_TO_COUNT), so a file that won't fit on the card is left as it
    was (hal.h hal_room), and a failed write is reported (write_report). */
-obj p_save(void)
+static obj save(obj c, uint8_t name_arg, bool quiet)
 {
-    bool quiet = quiet_arg(1);   /* before the file is open */
     char name[HAL_NAME_MAX + 1];   /* printing may use txt_b */
-    memcpy(name, file_name_arg(0), sizeof name);   /* (txt_b: 256 bytes) */
-    obj c = contents(true, true, true, false);
+    memcpy(name, file_name_arg(name_arg), sizeof name);   /* (txt_b: 256 bytes) */
     PROTECT(c);
     int8_t was = con_output;
     con_count = 0;
@@ -658,6 +656,15 @@ obj p_save(void)
     UNPROTECT(1);
     return NOVALUE;
 }
+
+obj p_save(void)
+{
+    bool quiet = quiet_arg(1);   /* before the file is open */
+    return save(contents(true, true, true, false), 0, quiet);
+}
+
+/* .SAVE contents "name: SAVE of only those, quietly (SAVEL, library) */
+obj p_dotsave(void) { return save(pargs[0], 1, true); }
 
 /* ---- FILES, DIRS, DIR ---------------------------------------------------
    The disk's files or folders, sorted by name. The optional input is a

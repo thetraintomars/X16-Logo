@@ -1,8 +1,8 @@
-[00170 00417 00879 01317 01513 02041 02375 02531 02617 02788 02841 02879 03259 03512 03757 03871 04784 04842 05383 06579 06866 06997 07076 07243 07257 07271 07271 07677]
+[00170 00417 00879 01317 01513 02041 02375 02531 02617 02788 02841 02879 03259 03512 03757 03871 04784 04842 05396 06592 06879 07010 07089 07256 07270 07284 07284 07690]
 abs
 1214 7
 allopen
-46289 4
+46638 4
 and
 5058 9
 apply
@@ -106,7 +106,7 @@ catch
 char
 8000 7
 choose.file
-44859 5
+45208 5
 clean
 27289 4
 clearscreen
@@ -120,9 +120,9 @@ clearwhens
 clickpos
 32059 4
 close
-46056 5
+46405 5
 closeall
-46056 5
+46405 5
 co
 23380 5
 combine
@@ -164,9 +164,9 @@ dequeue
 difference
 102 10
 dir
-44560 7
+44909 7
 dirs
-44670 6
+45019 6
 distance
 27025 5
 do.until
@@ -174,7 +174,7 @@ do.until
 do.while
 17799 10
 dribble
-46322 5
+46671 5
 each
 29794 7
 ed
@@ -214,9 +214,9 @@ emptyp
 end
 13961 4
 eof?
-45876 4
+46225 4
 eofp
-45876 4
+46225 4
 equal?
 3674 12
 equalp
@@ -228,13 +228,13 @@ erall
 erase
 41110 9
 erasefile
-45054 4
+45403 4
 erasepattern
 39171 7
 erasepatterns
 39171 7
 erf
-45054 4
+45403 4
 ern
 41247 5
 erns
@@ -256,9 +256,9 @@ fd
 fence
 27354 9
 filep
-44755 7
+45104 7
 files
-44670 6
+45019 6
 fill
 29144 8
 fillat
@@ -274,7 +274,7 @@ first
 firsts
 6183 7
 fixlines
-43841 7
+43900 7
 for
 17305 13
 foreach
@@ -396,7 +396,7 @@ listtoarray
 ln
 2266 11
 load
-43519 7
+43578 7
 local
 13004 15
 localmake
@@ -464,7 +464,7 @@ nextpattern
 nodes
 23712 7
 nodribble
-46322 5
+46671 5
 not
 5348 7
 note
@@ -484,13 +484,13 @@ numberp
 op
 14006 11
 openappend
-45208 11
+45557 11
 openread
-45417 12
+45766 12
 openupdate
-45597 4
+45946 4
 openwrite
-45208 11
+45557 11
 or
 5252 8
 output
@@ -582,7 +582,7 @@ ppt
 pr
 23978 10
 prefix
-45102 5
+45451 5
 preparse
 15324 11
 primitive?
@@ -642,11 +642,11 @@ readchar
 readchars
 25529 4
 reader
-45800 5
+46149 5
 readlist
 25033 7
 readpos
-45933 5
+46282 5
 readrawline
 25326 4
 readword
@@ -681,6 +681,8 @@ right
 26134 6
 rl
 25033 7
+room
+44619 6
 round
 1111 9
 rseq
@@ -744,13 +746,13 @@ setpixel
 setpos
 26516 8
 setprefix
-45102 5
+45451 5
 setpulse
 36093 4
 setread
-45670 5
+46019 5
 setreadpos
-45933 5
+46282 5
 setres
 33716 5
 setscrunch
@@ -782,9 +784,9 @@ setwave
 setwobble
 37855 7
 setwrite
-45670 5
+46019 5
 setwritepos
-45933 5
+46282 5
 setx
 26444 5
 setxy
@@ -824,7 +826,7 @@ ss
 st
 29939 5
 startup.lg
-44471 3
+44530 3
 step
 22747 4
 stepped
@@ -930,9 +932,9 @@ wordp
 wrap
 27354 9
 writepos
-45933 5
+46282 5
 writer
-45800 5
+46149 5
 xcor
 26737 13
 ycor
@@ -960,37 +962,37 @@ ycor
 /
 528 11
 0
-49960 19
+50315 19
 1
-46430 5
+46779 5
 10
-48241 5
+48590 5
 11
-48598 5
+48947 5
 12
-48878 5
+49227 5
 13
-49118 5
+49467 5
 14
-49477 5
+49826 5
 15
-49722 5
+50071 5
 2
-46637 5
+46986 5
 3
-46769 5
+47118 5
 4
-47091 5
+47440 5
 5
-47308 5
+47657 5
 6
-47538 5
+47887 5
 7
-47733 5
+48082 5
 8
-47896 5
+48245 5
 9
-48042 5
+48391 5
 :
 12664 4
 <

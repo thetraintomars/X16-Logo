@@ -29,16 +29,19 @@ static BANKED uint8_t dir_byte(bool *end)
    "BLOCKS FREE." for x16emu's host folder, which writing can't damage:
    no limit then, nor if the drive can't be asked. A pattern matching
    nothing keeps the listing short (a file that matches is skipped). */
+uint32_t hal_room_kb = HAL_ROOM_ANY_KB;   /* resident (hal.h) */
+
 static BANKED void room_read_b(void)
 {
     hal_room = HAL_ROOM_ANY;
+    hal_room_kb = HAL_ROOM_ANY_KB;
     cbm_k_setnam("$:ZQXJ*");
     cbm_k_setlfs(DIR_LFN, DRIVE, 0);
     if (cbm_k_open() || dos_status() >= 20) {
         cbm_k_close(DIR_LFN);
         return;
     }
-    bool end = false, first = true;
+    bool end = false;
     uint8_t shift = 0xFF;   /* KB 0, MB 10, GB 20: to KB */
     uint16_t free = 0;
     cbm_k_chkin(DIR_LFN);
@@ -58,10 +61,8 @@ static BANKED void room_read_b(void)
             else if (!q && c != ' ' && k < 2)
                 u[k++] = (char)c;
         }
-        if (first || q) {   /* the disk's name, or an entry */
-            first = false;
+        if (q)   /* the disk's name ("X16"), or an entry */
             continue;
-        }
         free = n;
         if (u[1] == 'B')
             shift = u[0] == 'K' ? 0 : u[0] == 'M' ? 10 : u[0] == 'G' ? 20 : 0xFF;
@@ -74,6 +75,7 @@ static BANKED void room_read_b(void)
     /* in KB, then pages (4 to a KB); 16 MB or more: HAL_ROOM_MAX */
     uint32_t kb = (uint32_t)free << shift;
     kb = kb > HAL_MARGIN_KB ? kb - HAL_MARGIN_KB : 0;
+    hal_room_kb = kb;
     hal_room = kb >= HAL_ROOM_MAX / 4 ? HAL_ROOM_MAX : (uint16_t)(kb * 4);
 }
 

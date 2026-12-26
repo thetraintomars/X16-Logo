@@ -340,6 +340,7 @@ static void fs_path(const char *name, char *path, size_t size)
    space when Logo starts, and every byte written uses it up (no limit
    without it); wrote[] as on the X16 */
 uint16_t hal_room = HAL_ROOM_ANY;
+uint32_t hal_room_kb = HAL_ROOM_ANY_KB;
 bool hal_full;
 static uint64_t host_written;
 static uint8_t wrote[HAL_FILES], room_tick;
@@ -349,11 +350,13 @@ bool hal_room_for(uint32_t n)
 {
     const char *e = getenv("LOGO_FREE_KB");
     hal_room = HAL_ROOM_ANY;
+    hal_room_kb = HAL_ROOM_ANY_KB;
     if (!e)
         return true;
     uint64_t kb = strtoul(e, NULL, 10);
     kb = kb > host_written / 1024 ? kb - host_written / 1024 : 0;
     kb = kb > HAL_MARGIN_KB ? kb - HAL_MARGIN_KB : 0;
+    hal_room_kb = (uint32_t)kb;
     hal_room = kb >= HAL_ROOM_MAX / 4 ? HAL_ROOM_MAX : (uint16_t)(kb * 4);
     return (n + 255) >> 8 <= hal_room;
 }

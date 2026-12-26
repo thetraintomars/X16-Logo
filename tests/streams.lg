@@ -103,3 +103,5 @@ setread []
 close "long.txt
 erasefile "long.txt
 show readchars 256
+; ROOM: no limit in a host folder (the largest integer)
+print room

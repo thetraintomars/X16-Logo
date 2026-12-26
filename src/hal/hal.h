@@ -161,6 +161,9 @@ bool   hal_fseek(int8_t h, uint32_t pos);  /* false: can't (cartridge)     */
 #define HAL_CUT  1
 #define HAL_WERR 2
 extern uint16_t hal_room;
+extern uint32_t hal_room_kb;   /* the same in KB, not capped (ROOM);
+                                  HAL_ROOM_ANY_KB: no limit */
+#define HAL_ROOM_ANY_KB 0xFFFFFFFFul
 extern bool hal_full;   /* the last hal_fopen: refused, no room */
 bool hal_room_for(uint32_t n);
 

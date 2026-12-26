@@ -1,6 +1,6 @@
 /*
  * closing.c — CLOSEALL, DRIBBLE and NODRIBBLE, which report a file that
- * couldn't be written (core/writeerr.c). Code bank BANK_TURTLES (14):
+ * couldn't be written (core/writeerr.c), and ROOM. Code bank BANK_TURTLES (14):
  * from streams.c (bank 10), which was full; a bank of 15 or below, so
  * the primitive table can name it (no resident wrapper).
  */
@@ -11,6 +11,7 @@
 #include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
+#include "core/number.h"
 #include "hal/hal.h"
 #include "prims/prims.h"
 
@@ -57,4 +58,14 @@ obj p_nodribble(void)
     con_dribble = -1;
     write_report(hal_fclose(h), NIL);   /* -1: nothing; NIL: "the DRIBBLE file" */
     return NOVALUE;
+}
+
+/* ROOM: the KB that can still be written to the card, after the margin
+   Logo keeps free (hal.h hal_room); no limit (x16emu's host folder):
+   the largest integer */
+obj p_room(void)
+{
+    hal_room_for(0);
+    uint32_t kb = hal_room_kb;
+    return num_from_i32(kb > 0x7FFFFFFFul ? 0x7FFFFFFF : (int32_t)kb);
 }

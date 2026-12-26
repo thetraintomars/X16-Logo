@@ -40,3 +40,9 @@ Line 1 is too long (510 characters at most)  in load
 [foreach ( .load :load.file :load.how ) [run ?]]
 80
 after
+sla defined
+slb defined
+sla defined
+a
+5
+false

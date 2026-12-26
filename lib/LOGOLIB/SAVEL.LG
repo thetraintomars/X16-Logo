@@ -1,10 +1,7 @@
 ; SAVEL contents file: save those procedures, variables and property
-; lists to the file (UCBLogo's library procedure).
+; lists to the file (UCBLogo's library procedure). Through .SAVE, as
+; SAVE: if they won't fit on the card, the file is left as it was.
 
-to savel :savel.cont :savel.file [:savel.oldwr writer]
-openwrite :savel.file
-setwrite :savel.file
-po :savel.cont
-setwrite :savel.oldwr
-close :savel.file
+to savel :savel.cont :savel.file
+  .save :savel.cont :savel.file
 end

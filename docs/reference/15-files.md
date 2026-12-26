@@ -23,8 +23,8 @@ save "snow.lg
 
 ### SAVEL
 `SAVEL contents "name`
-Saves only those procedures, variables and property lists.
-(Library.)
+Saves only those procedures, variables and property lists; like
+SAVE, it leaves the file as it was if they won't fit. (Library.)
 
 ### LOAD
 `LOAD "name` · `(LOAD "name "quiet)`
@@ -58,6 +58,17 @@ A file called STARTUP.LG next to LOGO.PRG is loaded before the first
 prompt.
 
 ## Folders
+
+### ROOM
+`ROOM`
+How many KB can still be written to the card: what is free, less the
+64 KB Logo keeps. 0 means nothing more can be written. In a folder on
+another computer (the emulator's) there is no limit, and ROOM gives
+the largest integer, 2147483647.
+
+```logo norun
+if room < 100 [print [Nearly full]]
+```
 
 ### DIR
 `DIR` · `(DIR "pattern)`

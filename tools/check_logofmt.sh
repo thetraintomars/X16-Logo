@@ -16,6 +16,12 @@ trap 'rm -rf "$tmp"; rm -f lib/fmtcheck.tmp' EXIT
 fail=0; n=0
 command -v node >/dev/null && NODE_OK=1
 for f in "$@"; do
+    # F7 refuses a line past 255 characters ("Line n is too long for this
+    # key"), so such a file can't be compared (tests/edit.lg tests that)
+    if awk 'length > 255 { found = 1 } END { exit !found }' "$f"; then
+        echo "skip  $f (a line past 255 characters: F7 won't format it)"
+        continue
+    fi
     n=$((n + 1))
     python3 - "$f" > "$tmp/drive.lg" <<'EOF'
 import sys

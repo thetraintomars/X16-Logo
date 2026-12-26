@@ -106,3 +106,18 @@ setread []
 close "log.tmp
 erasefile "log.tmp
 erasefile "s.tmp
+; SAVEL saves only what it is given, quietly (.SAVE)
+to sla
+  print "a
+end
+to slb
+  print "b
+end
+make "slv 5
+savel [[sla] [slv]] "sl.tmp
+erase [[sla slb] [slv]]
+load "sl.tmp
+sla
+print :slv
+print procedurep "slb
+erasefile "sl.tmp

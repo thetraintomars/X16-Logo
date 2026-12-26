@@ -40,3 +40,4 @@ short
 Line is too long for a word (255 characters at most)
 6
 readchars doesn't like 256 as input
+2147483647

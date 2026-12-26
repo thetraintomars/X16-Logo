@@ -199,6 +199,7 @@ load "houses
 says `Not enough room on the card for houses` and leaves the file you
 saved before as it was: Logo always keeps 64 KB of the card free,
 because a completely full card can damage the files on it.
+`print room` shows how many KB you can still write.
 
 You can also write programs on another computer and copy them to the
 card. Logo reads them the same way, so a line longer than 510

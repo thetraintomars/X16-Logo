@@ -2,6 +2,8 @@
 ; A nearly full card (simulated: 100 KB free, so 36 KB to write after
 ; the 64 KB margin, hal.h hal_room). CMDR-DOS damages a full card, so
 ; writing stops short, and every write that can't be done says so.
+; ROOM: the KB that can still be written (100 less the margin)
+print room
 to keep
   print "kept
 end
@@ -23,14 +25,18 @@ setwrite []
 catch "error [close "cut.tmp]
 print item 2 error
 print allopen
+print room
 ; with no room left, nothing is opened to write (or emptied)
 catch "error [openwrite "keep.tmp]
 print item 2 error
 catch "error [dribble "keep.tmp]
 print item 2 error
+catch "error [savel [[keep]] "keep.tmp]
+print item 2 error
 ; nor does the editor's F2 (raw keys: a line, F2, then F10 to leave)
 editfile "keep.tmp
-print "changed
+print "changed
+
 load "keep.tmp
 erasefile "cut.tmp
 erasefile "keep.tmp
