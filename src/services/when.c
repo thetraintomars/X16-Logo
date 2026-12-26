@@ -179,6 +179,7 @@ obj p_when(void)
     }
     if (h < 0)
         h = spare;
+    _Static_assert(WHEN_MAX == 16, "the message below says 16");
     if (h < 0)
         err_simple(0, BSTR("Too many WHENs (16)"));
     /* its procedure: no inputs, one line (the instructions), named

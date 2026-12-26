@@ -96,6 +96,22 @@ voices_busy_far), vs_irq's song_task and voice_task. The FM wobble
 now, lfo.s gone (voicefm.s's fv_rom_write and fv_rom_read are the
 same), +22 bytes C stack room, bank 21 (the editor) 311 -> 680 free.
 
+Phase B, motion and games, 2026-12-26: audited motion.c, motion.s,
+motion_res.c, when.c, tiles.c, aim.c, lines.c (banks 16-17, the task
+in RAM bank 5); no bugs found. Checked: motion.s's sums, sign
+extension, sprite address, dot ring (head written last), the WHEN
+checks' registers; Cohen-Sutherland and the wrapped line's ranges at
+TURTLE_LIMIT; WHEN's conses (node_new roots its inputs); WHEN [beat]
+reads sg_beats in golden RAM, so it is safe with the sound engine
+left out. Fixed: a comment run together in motion_task; WHEN's "(16)"
+message now has a _Static_assert on WHEN_MAX. For Tim: DEFTILE takes
+a row of 1s and 0s as a decimal number (11111111 an error, 00000010
+ten); the guide says X and ., so not a bug, but an easy mistake.
+Grouping: a games module would be motion.c, when.c and tiles.c (10.9
+KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
+lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5
+KB of core bank room, which none has: like CASCADE, drawn in phase C.
+
 **2026-12-25 (instruments of your own, Tim):** `SETINSTRUMENT voice [26
 numbers]` loads a patch in the ROM's format (hal.h fmv_own, a buffer in
 bank 22 that ym_loadpatch reads with C clear, x16/voicefm.s

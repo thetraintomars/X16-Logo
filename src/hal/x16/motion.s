@@ -131,7 +131,8 @@ motion_task:                    ; (only on VSYNC: vs_irq decides)
         lda mt_inwait
         beq 9f
 1:      phy                     ; (vs_irq mapped bank 5 and restores the
-        jsr vera_save           ; caller's bank)           ; sprites are written through VERA port 0
+                                ; caller's bank)
+        jsr vera_save           ; sprites are written through VERA port 0
         ldx #31                 ; every turtle, 32 down to 1
 2:      lda FLAGS,x
         lsr                     ; MF_MOVING into carry
