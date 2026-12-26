@@ -1793,7 +1793,7 @@ Runs the instructions each time the condition becomes true. The conditions are:
 
 - [touching 1 2]: turtle 1 meets 2.
 - [touching 1]: turtle 1 meets any other.
-- [over 1 4]: turtle 1 is over colour 4.
+- [over 1 4]: turtle 1 is over colour 4 (in 640 by 480, a slot: 240 to 243, as PIXEL gives).
 - [edge 1]: FENCE stopped turtle 1.
 - [ontile 1 2]: turtle 1 goes onto tile 2.
 - [every 30]: every 30 60ths of a second.
@@ -1859,7 +1859,7 @@ Colours one pixel, in the pen colour or the colour given.
 
 PIXEL
 PIXEL x y
-The colour of the pixel.
+The colour of the pixel. In 640 by 480, its slot instead: 240 to 243 for the four SETHIRESCOLORS colours.
 
 LINE
 LINE x1 y1 x2 y2
@@ -1875,7 +1875,7 @@ Fills the area round the pixel, as FILL does for the turtle.
 
 DEFTILE
 DEFTILE n [rows]
-Makes tile n, 1 to 32, from eight rows of 8 pixels: pictures such as ..XX..XX, or numbers 0 to 255.
+Makes tile n, 1 to 32, from eight rows of 8 pixels: pictures such as ..XX..XX, or numbers 0 to 255, in decimal (60), hex after $ ($3C) or binary after % (%00111100).
 
   deftile 1 [
     ...X....

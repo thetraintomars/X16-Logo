@@ -111,8 +111,8 @@ decimal (60), $ hex ($3C, either case), % binary (%00111100). No
 prefix is decimal, so 00111100 is too big; a row of four or more 0s
 and 1s without % is an error that says "binary needs %, as in
 %00111100" (00000010 would otherwise be ten, silently). +343 bytes in
-bank 17 (219 free). To do after the guide review (~2027-01-08): a
-sentence each in guide 44-tiles.md and reference 12 (HELP). Later
+bank 17 (219 free). Documented (Tim: in before his review, so it
+reviews what is there): guide 44-tiles.md, reference 12 (HELP). Later
 (Tim): $ and % numbers across the core, once more work is done, so a
 number's base shows at a glance everywhere; DEFTILE's are the first.
 
@@ -130,6 +130,9 @@ gfx_xor, which only lines and trails set: noted there. Grouping, for
 phase C: FILL and LABEL are UCBLogo's, so core unless a text-only
 profile leaves out all graphics; 640x480 (hires.c, ~4.4 KB in bank 15
 with files and input) and FILLED could be a graphics-extras module.
+PIXEL in 640x480 gives the slot, 240-243, not the colour drawn with
+(the screen keeps slots; WHEN [over] reads the same): Tim, documented
+for now (guide 39 and 42, reference 11 and 12), not changed.
 Grouping: a games module would be motion.c, when.c and tiles.c (10.9
 KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
 lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5

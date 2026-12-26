@@ -133,7 +133,8 @@ conditions are:
 
 - `[touching 1 2]`: turtle 1 meets 2.
 - `[touching 1]`: turtle 1 meets any other.
-- `[over 1 4]`: turtle 1 is over colour 4.
+- `[over 1 4]`: turtle 1 is over colour 4 (in 640 by 480, a slot:
+  240 to 243, as PIXEL gives).
 - `[edge 1]`: FENCE stopped turtle 1.
 - `[ontile 1 2]`: turtle 1 goes onto tile 2.
 - `[every 30]`: every 30 60ths of a second.

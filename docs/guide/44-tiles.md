@@ -22,6 +22,19 @@ dot (128 is the left dot), which is how tiles were written in old
 magazines: `deftile 2 [255 129 129 129 129 129 129 255]` is a square
 outline.
 
+Numbers can be written in hex after a `$`, or in binary after a `%`,
+as X16 BASIC writes them. The same square outline is
+`[$FF $81 $81 $81 $81 $81 $81 $FF]` in hex, and in binary, where
+each 1 is a dot, it looks like the picture:
+
+```logo norun
+deftile 2 [%11111111 %10000001 %10000001 %10000001 %10000001 %10000001 %10000001 %11111111]
+```
+
+The `%` matters. Without it, `11111111` is an ordinary number in the
+millions, far too big for a row, so `deftile` complains and suggests
+adding the `%`.
+
 ## Putting tiles on the screen
 
 `settile` puts a tile in a cell of the grid. Columns go from 0 to 39

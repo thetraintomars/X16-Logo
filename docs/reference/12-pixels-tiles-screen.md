@@ -20,7 +20,8 @@ print pixel 10 10
 
 ### PIXEL
 `PIXEL x y`
-The colour of the pixel.
+The colour of the pixel. In 640 by 480, its slot instead: 240 to 243
+for the four SETHIRESCOLORS colours.
 
 ### LINE
 `LINE x1 y1 x2 y2` · `(LINE x1 y1 x2 y2 colour)`
@@ -39,7 +40,8 @@ Fills the area round the pixel, as FILL does for the turtle.
 ### DEFTILE
 `DEFTILE n [rows]`
 Makes tile n, 1 to 32, from eight rows of 8 pixels: pictures such
-as `..XX..XX`, or numbers 0 to 255.
+as `..XX..XX`, or numbers 0 to 255, in decimal (`60`), hex after `$`
+(`$3C`) or binary after `%` (`%00111100`).
 
 ```logo
 deftile 1 [

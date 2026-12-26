@@ -51,7 +51,8 @@ show pixel 14 10
 ```
 
 Colour 0 is the background, so `pixel` says 0 for anything not yet
-drawn on.
+drawn on. In 640 by 480, `pixel` gives the pixel's slot instead, 240
+to 243 (chapter 39).
 
 ## A graph
 

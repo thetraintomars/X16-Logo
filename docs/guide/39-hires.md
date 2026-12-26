@@ -162,6 +162,14 @@ setbg 0
 
 Chapter 40 uses this trick for animation.
 
+Because the screen keeps slots, `pixel` (chapter 42) tells you the
+slot too: in 640 by 480 it gives 240 for the first slot, 241 for the
+second, 242 and 243 for the third and fourth, not the colour you drew
+with. `when [over ...]` (chapter 11) reads pixels the same way. It
+works in reverse as well: in this mode `setpc 242` draws in the third
+slot, solid, whatever colour is in it. Colours 240 to 243 get their
+own colours back when you return to 320 by 240.
+
 ## Colours that aren't in a slot
 
 A colour that isn't in a slot is made by mixing: the pixels are set
