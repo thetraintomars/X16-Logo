@@ -90,7 +90,9 @@ make "name readlist
 
 ### READWORD, RW
 `READWORD`
-Waits for a line and outputs it as one word, spaces and all.
+Waits for a line and outputs it as one word, spaces and all. A word
+holds up to 255 characters: a longer line is an error, never cut
+short.
 
 ### READRAWLINE
 `READRAWLINE`
@@ -107,7 +109,7 @@ make "k readchar
 
 ### READCHARS, RCS
 `READCHARS n`
-Waits for n keys and outputs them as a word.
+Waits for n keys and outputs them as a word; n is at most 255.
 
 ### KEYP, KEY?
 `KEYP`

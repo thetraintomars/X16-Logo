@@ -127,7 +127,9 @@ bool con_set_cursor(uint16_t x, uint16_t y);
 #define HAL_FILES    6   /* Tim, 2026-12-11; X16: logical files 4-9 */
 #define HAL_NAME_MAX 40
 int8_t hal_fopen(const char *name, char mode);   /* handle, or -1        */
-int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline */
+int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline;
+                                     a longer line is cut, HAL_LONG added */
+#define HAL_LONG 0x4000   /* hal_freadline, ED_OP_READLINE: it didn't fit */
 int    hal_fgetc(int8_t h);           /* next character, -1 at the end    */
 bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */

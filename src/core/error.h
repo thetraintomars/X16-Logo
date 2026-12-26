@@ -36,6 +36,12 @@ void err_procref(obj p);      /* name of a primitive or procedure */
 NORETURN void err_throw(void);   /* "  in <current procedure>" */
 NORETURN void err_throw_at(obj where);   /* where: procref or NIL */
 void err_putc(char c);
+/* "Line n is too long (510 characters at most)" into err_msg, for the
+   caller to throw or show; n 0: not known. TOO_LONG_KEY: "... for this
+   key (255 ...)" (the editor's F keys), TOO_LONG_WORD: "... for a word
+   (255 ...)" (READWORD). unwind.c, through far.c. */
+enum { TOO_LONG_LINE, TOO_LONG_KEY, TOO_LONG_WORD };
+void err_too_long(uint16_t line, uint8_t kind);
 
 NORETURN void err_simple(uint8_t code, const char *msg);
 /* Pass an error on to the outer handler (err_jmp, err_bank, restored by

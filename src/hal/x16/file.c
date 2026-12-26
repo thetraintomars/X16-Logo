@@ -215,6 +215,7 @@ static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
     if (at_eof[h])
         return -1;
     uint16_t n = 0;
+    uint16_t cut = 0;
     bool got_line = false;
     chan_in(h);
     bool cr = after_cr[h];
@@ -231,13 +232,15 @@ static BANKED int freadline_b(int8_t h, char *buf, uint16_t max)
             got_line = true;
         else if (n + 1 < max)
             buf[n++] = (char)c;
+        else
+            cut = HAL_LONG;   /* said, not cut silently */
     }
     after_cr[h] = cr;
     chan_done(h);
     buf[n] = 0;
     if (at_eof[h] && n == 0 && !got_line)
         return -1;
-    return n;
+    return (int)(n | cut);
 }
 
 static BANKED int fgetc_b(int8_t h)

@@ -366,7 +366,7 @@ void hal_fdelete(const char *name)
 
 int hal_freadline(int8_t h, char *buf, uint16_t max)
 {
-    uint16_t n = 0;
+    uint16_t n = 0, cut = 0;
     int c;
     switch_to(h, 'r');
     while ((c = fgetc(files[h])) != EOF && c != '\n') {
@@ -378,11 +378,13 @@ int hal_freadline(int8_t h, char *buf, uint16_t max)
         }
         if (n + 1 < max)
             buf[n++] = (char)c;
+        else
+            cut = HAL_LONG;
     }
     buf[n] = 0;
     if (c == EOF && n == 0)
         return -1;
-    return n;
+    return (int)(n | cut);
 }
 
 int hal_fgetc(int8_t h)

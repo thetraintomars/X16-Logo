@@ -21,7 +21,10 @@ Saves only those procedures, variables and property lists.
 
 ### LOAD
 `LOAD "name` · `(LOAD "name "quiet)`
-Reads a file: defines its procedures and runs its other lines.
+Reads a file: defines its procedures and runs its other lines. A
+line can be at most 510 characters; a longer one stops LOAD with
+`Line 12 is too long`, giving its number. EDITFILE opens such a file
+whole, so the line can be split there.
 
 ```logo norun
 load "kitdemo.lg

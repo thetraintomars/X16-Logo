@@ -35,3 +35,8 @@ File notopen not open
 File out.txt already open
 setread doesn't like [a] as input
 openread doesn't like [a b] as input
+Line is too long for a word (255 characters at most)
+short
+Line is too long for a word (255 characters at most)
+6
+readchars doesn't like 256 as input

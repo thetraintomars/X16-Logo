@@ -293,6 +293,25 @@ BANKED_ENTRY void err_obj_impl(obj o)
                                        empty word prints as || (print.c) */
 }
 
+/* error.h err_too_long: lines are never cut short silently (the
+   editor's F keys and its F2, LOAD, READLIST, READWORD; 2026-12-26) */
+BANKED_ENTRY void err_too_long_impl(uint16_t line, uint8_t kind)
+{
+    err_begin();   /* (BSTR: literals would be resident, bank.h) */
+    err_str(BSTR("Line "));
+    if (line) {
+        err_obj_impl(mkfix((int16_t)line));
+        err_putc(' ');
+    }
+    err_str(BSTR("is too long"));
+    if (kind == TOO_LONG_KEY)
+        err_str(BSTR(" for this key"));
+    else if (kind == TOO_LONG_WORD)
+        err_str(BSTR(" for a word"));
+    err_str(kind == TOO_LONG_LINE ? BSTR(" (510") : BSTR(" (255"));
+    err_str(BSTR(" characters at most)"));
+}
+
 /* the operators' names, for a call written as one (eval.c cur_infix),
    in the order of the first primitives (prims.h) */
 static const char *const op_names[P__FIRST_GENERAL] = {

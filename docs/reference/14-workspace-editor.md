@@ -167,7 +167,12 @@ Edits a text file itself, such as STARTUP.LG. F2 writes it back,
 then loads it.
 
 ### EDITOR
-Arrows, Home, End, PgUp and PgDn move; Tab indents by 2.
+Arrows, Home, End, PgUp and PgDn move; Tab indents by 2. A line can
+be longer than the screen (the view scrolls sideways), but the editor
+never wraps or splits it: Logo reads lines of up to 510 characters
+(F2 says `Line too long` beyond that and keeps the text), and F1, F7,
+F8 and F9 work on lines of up to 255. Split a line inside brackets or
+with `~` at its end.
 
 - F1: help on the word at the cursor.
 - F2: save and leave.

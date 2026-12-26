@@ -43,10 +43,7 @@ obj p_edtext(void)
     while ((n = edit_readline(txt_a, WORD_MAX + 1)) >= 0) {
         ++line;
         if (n & ED_LONG) {
-            err_begin();
-            err_str(BSTR(" Line "));
-            err_obj(mkfix(line));
-            err_str(BSTR(" is too long for this key (255 characters at most)"));
+            err_too_long(line, TOO_LONG_KEY);
             ed_keep = 2;   /* .EDIT []: the text as it is, and this */
             UNPROTECT(1);
             return NIL;

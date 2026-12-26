@@ -36,3 +36,6 @@ load doesn't like loud as input
 save doesn't like [loud] as input
 42
 15
+Line 1 is too long (510 characters at most)  in load
+[foreach ( .load :load.file :load.how ) [run ?]]
+80

@@ -124,6 +124,28 @@ done:
 You can also write a new procedure in the editor: `edit "star` opens it
 with `to star` and `end` ready for you to fill in.
 
+### How long a line can be
+
+A line in the editor can be longer than the screen: the editor scrolls
+sideways to follow the cursor. It never wraps or splits a long line for
+you, though, not even when it tidies your layout. Two limits matter:
+
+- A line can be at most 510 characters, or Logo can't read it back.
+  F2 then says which line is too long and keeps your text, so you can
+  split it.
+- F1, and the other function keys that work on your text (EDITOR in
+  the reference lists them), handle lines of up to 255 characters. On
+  a longer line they leave the text as it is and say which line is too
+  long.
+
+To split a long instruction, start a new line inside its brackets, or
+end the line with `~` to carry on onto the next one:
+
+```logo norun
+print sentence [a long list of words] ~
+  [carries on here]
+```
+
 To see a procedure without changing it, use `po`, short for
 **printout**:
 
@@ -174,6 +196,15 @@ load "houses
 ```
 
 `dir` lists the files on the card.
+
+You can also write programs on another computer and copy them to the
+card. Logo reads them the same way, so a line longer than 510
+characters stops `load` with a message such as `Line 12 is too long`.
+Many editors on modern computers wrap long lines on the screen without
+breaking them in the file, so it's worth checking. You can fix such a
+file on the X16 itself: `editfile "houses` opens it in the editor,
+long lines and all. Split the line, press F2, and Logo saves the file
+and loads it.
 
 The procedures from each chapter of this guide are saved like this in
 the `examples/guide` folder. For example, this loads this chapter's:

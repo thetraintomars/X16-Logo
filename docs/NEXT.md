@@ -150,6 +150,33 @@ edhook.c's F-key list. Grouping: the editor is a module candidate
 (bank 21, 7.2 KB with edscreen.c; edhook.c's 857 bytes in bank 11 and
 edbuf.c's resident 140 go with it); the REPL's calls (edit_op) are the
 only way in.
+
+Line lengths, 2026-12-26 (Tim: say so plainly, as people used to
+modern formatters expect long lines to be wrapped for them): files are
+read the same way, so hal_freadline now adds HAL_LONG (= ED_LONG) to
+a line it cut, and the REPL's get_line stops LOAD, F2 and READLIST
+from a file with "Line 12 is too long (510 characters at most)",
+counting the file's lines (file_line, bank 7 data; LOAD used to run
+the cut line, or say "']' missing"; tests/saveload.lg). READWORD and
+READRAWLINE: "Line is too long for a word (255 characters at most)",
+READCHARS past 255 an error (Tim: silent errors cost hours or days of
+tracing, and the only programs are ours; tests/streams.lg). All three
+messages are unwind.c's err_too_long_impl (bank 9, behind one far.c
+wrapper: resident it cost 199 bytes). READCHAR, READCHARS and KEYP
+moved from repl.c to streams.c (bank 10) to make room: bank 7 35 ->
+194 free, bank 10 32. On a real X16 a file with a long line is fixed
+with EDITFILE (it reads bytes, no line limit): split it, F2 saves and
+loads. Documented: guide 04 (how long a line can be; files from
+another computer; EDITFILE to fix one), reference 09 (READWORD,
+READCHARS), 14 (EDITOR), 15 (LOAD).
+
+LATER (Tim, 2026-12-26): every formatter that runs on a PC, the VS
+Code one (editors/vscode/logofmt.js) and tools/logofmt.py alike,
+should wrap lines past 255 characters itself, inside the brackets or
+with ~, as that is easy on a modern computer (F7 can't: EDIT.F7 works
+a line at a time on words of 255). An extra pass after the F7 rules,
+the same in both, so tools/check_logofmt.sh still compares the F7
+part with EDIT.F7; and a warning for lines past 510 (LOAD's limit).
 Grouping: a games module would be motion.c, when.c and tiles.c (10.9
 KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
 lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5

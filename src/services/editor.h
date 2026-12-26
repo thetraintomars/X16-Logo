@@ -25,7 +25,7 @@ enum {
 };
 #define ED_QUIT 0     /* ED_OP_RUN: F10, Esc or STOP */
 #define ED_SAVE 255   /* F2 */
-#define ED_LONG 0x4000   /* ED_OP_READLINE: the line didn't fit */
+#define ED_LONG 0x4000   /* ED_OP_READLINE: the line didn't fit (HAL_LONG) */
 
 int ed_op(uint8_t op, char *p, uint16_t n);
 int edit_op(uint8_t op, char *p, uint16_t n);   /* far.c */

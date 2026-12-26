@@ -245,3 +245,45 @@ obj p_allopen(void)
 
 /* the keyboard never ends (UCBLogo asks whether its standard input has) */
 obj p_eofp(void) { return truth_obj(stream_reader >= 0 && hal_feof(stream_reader)); }
+
+/* ---- READCHAR / READCHARS / KEYP --------------------------------------
+   Characters from the input stream (con_getc): the keyboard, without
+   echo and without waiting for Return, so games can read single keys
+   (the arrow keys come as their codes: ASCII READCHAR is 145 for up). As
+   in UCBLogo, reading from a file reads its characters in order, so the
+   rest of a line is then read as instructions; at the end of input
+   READCHAR outputs []. (From repl.c, 2026-12-26: bank 7 was full.) */
+static int read_input_char(void)
+{
+    return stream_reader >= 0 ? hal_fgetc(stream_reader) : con_getc();
+}
+
+obj p_readchar(void)
+{
+    int c = read_input_char();
+    if (c < 0)
+        return NIL;
+    char ch = (char)c;
+    return intern(&ch, 1);
+}
+
+/* READCHARS n: n characters as one word ([] if none are left) */
+obj p_readchars(void)
+{
+    int32_t n = arg_int(0);
+    if (n > WORD_MAX)   /* a word's most: an error, not fewer silently */
+        err_bad_input(pargs[0]);
+    uint8_t k = 0;
+    while (k < n) {
+        int c = read_input_char();
+        if (c < 0)
+            break;
+        txt_a[k++] = (char)c;
+    }
+    return k ? intern(txt_a, k) : NIL;
+}
+
+obj p_keyp(void)
+{
+    return truth_obj(stream_reader >= 0 ? !hal_feof(stream_reader) : con_keyp());
+}

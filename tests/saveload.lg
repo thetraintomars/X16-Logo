@@ -71,3 +71,24 @@ setwrite [] close "outer.lg
 load "outer.lg
 erasefile "inner.lg
 erasefile "outer.lg
+; a line longer than LOAD reads (510 characters) is an error, not cut
+; short and run (2026-12-26); 490 is fine
+openwrite "long.tmp
+setwrite "long.tmp
+type "|make "ok [|
+repeat 100 [type "|abcde |]
+print "|]|
+setwrite []
+close "long.tmp
+load "long.tmp
+openwrite "fits.tmp
+setwrite "fits.tmp
+type "|make "ok [|
+repeat 80 [type "|abcde |]
+print "|]|
+setwrite []
+close "fits.tmp
+load "fits.tmp
+print count :ok
+erasefile "long.tmp
+erasefile "fits.tmp

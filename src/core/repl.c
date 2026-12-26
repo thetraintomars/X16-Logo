@@ -73,19 +73,33 @@ static uint16_t inst_len;
 
 /* Read one instruction line (several physical lines while [ is open).
    Returns false at end of input. */
+/* the line of the file (or editor text) being read, from 1, for "Line n
+   is too long"; 0 while READLIST reads a stream (not counted) */
+static uint16_t file_line
+#if defined(HAL_X16)
+    __attribute__((section(".bank7.data")))   /* not resident RAM */
+#endif
+    ;
+
 /* One line into `line` from the file being loaded or the console; -1 at
    the end. */
 static __attribute__((noinline)) int get_line(void)
 {
-    if (in_file == IN_EDITOR) {
-        int n = edit_readline(line, LINE_MAX - 1);
-        if (n >= 0 && (n & ED_LONG))   /* shown in the editor, the text kept */
-            err_simple(0, BSTR("Line too long (510 characters at most)"));
+    int n;
+    if (in_file >= 0) {   /* the editor's text or a file */
+        n = in_file == IN_EDITOR ? edit_readline(line, LINE_MAX - 1)
+                                 : hal_freadline(in_file, line, LINE_MAX - 1);
+        /* LOAD, F2, READLIST: never run a line cut short (from the editor
+           the message shows there, the text kept) */
+        if (n >= 0 && (n & HAL_LONG)) {
+            err_too_long(file_line, TOO_LONG_LINE);   /* LINE_MAX - 2 */
+            err_throw();
+        }
+        if (file_line)
+            ++file_line;
         return n;
     }
-    if (in_file >= 0)
-        return hal_freadline(in_file, line, LINE_MAX - 1);
-    int n = con_readline(line, LINE_MAX - 1);
+    n = con_readline(line, LINE_MAX - 1);
     if (n >= 0 && con_dribble >= 0) {   /* DRIBBLE: the typing too */
         for (int i = 0; i < n; ++i)
             hal_fputc(con_dribble, line[i]);
@@ -330,16 +344,19 @@ static obj read_file(int8_t h, uint8_t load, const char *name)
     PROTECT(run.head);
     jmp_buf outer;
     uint8_t outer_bank = err_bank;
+    uint16_t outer_line = file_line;   /* a LOAD inside a LOAD */
     memcpy(outer, err_jmp, sizeof outer);
     if (setjmp(err_jmp)) {
         hal_fclose(h);
         in_file = -1;
+        file_line = outer_line;
         memcpy(err_jmp, outer, sizeof outer);
         err_bank = outer_bank;
         err_rejump();   /* maps the outer handler's bank (bank.h) */
     }
     err_bank = mem_bank_get();
     in_file = h;
+    file_line = 1;
     loading = load;
     obj toks = NIL;
     PROTECT(toks);
@@ -362,6 +379,7 @@ static obj read_file(int8_t h, uint8_t load, const char *name)
         }
     }
     in_file = -1;
+    file_line = outer_line;
     hal_fclose(h);
     memcpy(err_jmp, outer, sizeof outer);
     err_bank = outer_bank;
@@ -550,19 +568,19 @@ static int read_input_line(void)
                               : get_line();
 }
 
-static int read_input_char(void)
-{
-    return stream_reader >= 0 ? hal_fgetc(stream_reader) : con_getc();
-}
 
 BANKED_ENTRY obj p_readlist(void)
 {
     obj out;
     int8_t outer = in_file;
-    if (stream_reader >= 0)
+    uint16_t outer_line = file_line;
+    if (stream_reader >= 0) {
         in_file = stream_reader;   /* the REPL resets it after an error */
+        file_line = 0;             /* a stream's lines aren't counted */
+    }
     bool got = read_instruction("", &out, true);
     in_file = outer;
+    file_line = outer_line;
     if (!got)
         return word_from_text("", 0);
     return out;
@@ -576,56 +594,23 @@ static obj read_word_line(bool raw)
     int n = read_input_line();
     if (n < 0)
         return NIL;   /* end of input: [] */
+    bool cut = n & HAL_LONG;
+    n &= ~HAL_LONG;
     int k = 0;
     for (int i = 0; i < n; ++i) {
         if (!raw && line[i] == '\\' && i + 1 < n)
             ++i;
         line[k++] = line[i];
     }
-    if (k > WORD_MAX)
-        k = WORD_MAX;
+    if (k > WORD_MAX || cut) {   /* never cut short silently */
+        err_too_long(0, TOO_LONG_WORD);
+        err_throw();
+    }
     return intern(line, (uint8_t)k);
 }
 
 BANKED_ENTRY obj p_readword(void) { return read_word_line(false); }
 BANKED_ENTRY obj p_readrawline(void) { return read_word_line(true); }
-
-/* ---- READCHAR / READCHARS / KEYP --------------------------------------
-   Characters from the input stream (con_getc): the keyboard, without
-   echo and without waiting for Return, so games can read single keys
-   (the arrow keys come as their codes: ASCII READCHAR is 145 for up). As
-   in UCBLogo, reading from a file reads its characters in order, so the
-   rest of a line is then read as instructions; at the end of input
-   READCHAR outputs []. */
-BANKED_ENTRY obj p_readchar(void)
-{
-    int c = read_input_char();
-    if (c < 0)
-        return NIL;
-    char ch = (char)c;
-    return intern(&ch, 1);
-}
-
-/* READCHARS n: n characters as one word ([] if none are left) */
-BANKED_ENTRY obj p_readchars(void)
-{
-    int32_t n = arg_int(0);
-    if (n > WORD_MAX)
-        n = WORD_MAX;
-    uint8_t k = 0;
-    while (k < n) {
-        int c = read_input_char();
-        if (c < 0)
-            break;
-        line[k++] = (char)c;   /* the REPL's line is free while running */
-    }
-    return k ? intern(line, k) : NIL;
-}
-
-BANKED_ENTRY obj p_keyp(void)
-{
-    return truth_obj(stream_reader >= 0 ? !hal_feof(stream_reader) : con_keyp());
-}
 
 /* ---- ERROR -----------------------------------------------------------
    The error just caught, as UCBLogo describes it: [code message
