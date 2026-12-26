@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/number.h"
 
 /* ---- parsing --------------------------------------------------------- */
@@ -34,7 +35,7 @@ BANKED_ENTRY bool num_parse_impl(const char *s, uint8_t len, num *out)
     while (i < len && isdig(s[i])) {
         int8_t d = (int8_t)(s[i] - '0');
         if (!ovf) {
-            if (iv > (2147483647 - d) / 10)
+            if (iv > 214748364 - (d > 7))   /* (2^31 - 1 - d) / 10 */
                 ovf = true;
             else
                 iv = iv * 10 + d;
@@ -152,7 +153,7 @@ static uint8_t fmt_float(float x, char *buf)
        bring in __divmodsi4 (626 bytes of low RAM) for this alone */
     uint32_t d = (uint32_t)(m * 100000.0f + 0.5f);
     if (d >= 1000000) {
-        d /= 10;
+        d = udiv32(d, 10);
         ++e;
     }
     char dig[6];

@@ -66,6 +66,7 @@
 #include "prims/song.h"
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -579,7 +580,7 @@ static obj op_tempo(void)
 {
     uint16_t bpm = (uint16_t)int_of(pargs[0], 20, 300);
     /* 256ths of a frame a step: 60 s * 60 frames * 256 / (bpm * 4) */
-    uint16_t len = (uint16_t)((57600u / bpm) << 2);
+    uint16_t len = (uint16_t)(udiv16(57600u, bpm) << 2);
     SEI();
     sg_len_lo = (uint8_t)len;
     sg_len_hi = (uint8_t)(len >> 8);
@@ -618,7 +619,7 @@ static obj op_fade(void)
     /* the rest of the way, to 63 * 256, in t frames (at least 1 a frame) */
     uint16_t st = (uint16_t)(63 * 256 - acc);
     if (t)
-        st = (uint16_t)(st / t);
+        st = udiv16(st, t);
     if (!st)
         st = 1;
     SEI();

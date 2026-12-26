@@ -46,6 +46,18 @@ release build, 1,027 in the LOGO_TEST_FILE build (the build fails
 below 1,024), so any resident growth breaks `make emu-logo-test`
 first; the audit starts there.
 
+Memory audit, 2026-12-26 (C stack room 1,123 -> 2,889 bytes, test
+build 1,027 -> 2,793):
+- 2fa1b1b: no 64-bit multiply (num_mul_overflow, bank 2) and no
+  signed divmod (fmt_float's digits unsigned): +852.
+- core/divide.h: udiv32 umod32 sdiv32 smod32 udiv16 (resident, on
+  __udivmodsi4/__udivmodhi4) for every `/` and `%` on variables;
+  __udivsi3 __umodsi3 __divsi3 __modsi3 __udivhi3 gone: +914 (banks 4,
+  16, 22 smaller too). tools/check_banks.py fails the build if any of
+  them, __divmodsi4 or __muldi3 comes back. Benchmarks unchanged.
+- Still to look at: heap.h's inline helpers copied into 17 banks, the
+  89 FAR wrappers (2.25 KB), eval.c (8.9 KB), table.c (2.6 KB).
+
 PR #1's two fixes, done 2026-12-26: hal_shutdown no longer calls bank
 11 when start-up stopped before the banks held code (no LOGO.BNK, too
 little RAM: it crashed instead of returning to BASIC; the flag is set

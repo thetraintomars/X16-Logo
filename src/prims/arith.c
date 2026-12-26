@@ -5,6 +5,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -46,7 +47,7 @@ BANKED_ENTRY bool num_mul_overflow(int32_t a, int32_t b, int32_t *r)
     uint32_t ub = b < 0 ? (uint32_t)0 - (uint32_t)b : (uint32_t)b;
     uint32_t limit = neg ? 0x80000000u : 0x7FFFFFFFu;
     uint8_t len = (uint8_t)(bit_length(ua) + bit_length(ub));
-    if (len > 33 || (len == 33 && ub > limit / ua))
+    if (len > 33 || (len == 33 && ub > udiv32(limit, ua)))
         return true;
     uint32_t p = ua * ub;
     if (p > limit)
@@ -154,8 +155,8 @@ obj p_quotient(void)
     }
     if (num_tof(&b) == 0)
         err_bad_value(pargs[pargc - 1]);
-    if (!a.isf && !b.isf && !(a.i == INT32_MIN && b.i == -1) && a.i % b.i == 0) {
-        a.i /= b.i;
+    if (!a.isf && !b.isf && !(a.i == INT32_MIN && b.i == -1) && smod32(a.i, b.i) == 0) {
+        a.i = sdiv32(a.i, b.i);
         return num_make(&a);
     }
     num r = {true, 0, num_tof(&a) / num_tof(&b)};
@@ -171,13 +172,13 @@ static void int_args(int32_t *a, int32_t *b)
         err_bad_value(pargs[1]);
 }
 
-/* REMAINDER a b: the sign of a, as C's %. b = -1 is 0 by hand (C's
-   INT32_MIN % -1 overflows). */
+/* REMAINDER a b: the sign of a, as C's % (smod32 gives 0 for b = -1,
+   where C's INT32_MIN % -1 overflows). */
 obj p_remainder(void)
 {
     int32_t a, b;
     int_args(&a, &b);
-    return num_from_i32(b == -1 ? 0 : a % b);   /* sign of dividend */
+    return num_from_i32(smod32(a, b));   /* sign of dividend */
 }
 
 /* MODULO a b: the sign of b (UCBLogo), so MODULO -7 3 is 2 */
@@ -185,7 +186,7 @@ obj p_modulo(void)
 {
     int32_t a, b;
     int_args(&a, &b);
-    int32_t r = b == -1 ? 0 : a % b;           /* sign of divisor */
+    int32_t r = smod32(a, b);   /* sign of dividend; then of divisor */
     if (r != 0 && ((r < 0) != (b < 0)))
         r += b;
     return num_from_i32(r);
@@ -291,6 +292,6 @@ obj p_random(void)
     x ^= x >> 17;
     x ^= x << 5;
     rng_state = x;
-    return num_from_i32(base + (int32_t)(x % (uint32_t)n));
+    return num_from_i32(base + (int32_t)umod32(x, (uint32_t)n));
 }
 

@@ -105,7 +105,7 @@ static uint8_t fm_note(obj x)
         while (w < oct8[s])
             --s;
         uint16_t lo = oct8[s], hi = s == 11 ? 2u * oct8[0] : oct8[s + 1];
-        pt_frac = (uint8_t)((uint16_t)((w - lo) << 5) / (uint16_t)((hi - lo) >> 1));
+        pt_frac = (uint8_t)udiv16((uint16_t)((w - lo) << 5), (uint16_t)((hi - lo) >> 1));
         if (pt_frac > 63)
             pt_frac = 63;
         pt_s = s;

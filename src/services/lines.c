@@ -13,6 +13,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/heap.h"
 #include "core/stack.h"
 #include "hal/hal.h"
@@ -83,7 +84,7 @@ static uint8_t outcode(int16_t x, int16_t y)
    line crosses an edge */
 static __attribute__((noinline)) int16_t lerp(int16_t a, int16_t b, int16_t t, int16_t ta, int16_t tb)
 {
-    return a + (int16_t)((int32_t)(b - a) * (t - ta) / (tb - ta));
+    return a + (int16_t)sdiv32((int32_t)(b - a) * (t - ta), tb - ta);
 }
 
 /* Line in pixels, clipped to the screen (WINDOW mode). */

@@ -44,6 +44,7 @@
 #pragma clang section text = ".bank11.text" rodata = ".bank11.rodata"
 #endif
 
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -117,8 +118,8 @@ static uint32_t timer_base;
 obj p_timer(void)
 {
     uint32_t t = ticks_since(timer_base);
-    if (t % 60 == 0)
-        return num_from_i32((int32_t)(t / 60));
+    if (umod32(t, 60) == 0)
+        return num_from_i32((int32_t)udiv32(t, 60));
     return num_from_float((float)t / 60.0f);
 }
 
@@ -265,7 +266,7 @@ obj p_bgplay(void)
             uint8_t l = n >= 1 && n <= 64 ? (uint8_t)n : bp_len;
             /* length in half ticks: a whole note is 4 quarters of
                3600/tempo ticks; each dot adds half of what it adds last */
-            uint16_t half = 28800u / (uint16_t)(bp_tempo * l);   /* <= 28800 */
+            uint16_t half = udiv16(28800u, (uint16_t)(bp_tempo * l));   /* <= 28800 */
             uint16_t h2 = half;
             while (i < len && t[i] == '.') {
                 half /= 2;

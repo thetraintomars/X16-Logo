@@ -15,6 +15,7 @@
 #pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"
 #endif
 
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -42,7 +43,7 @@ static uint16_t rgb_arg(obj l)
         if (!is_list(x) || x == NIL || !num_of(car(x), &n) || !num_to_int(&n, &v) || v < 0 ||
             v > 100)
             err_bad_input(l);
-        rgb = (uint16_t)(rgb << 4 | (uint16_t)((v * 15 + 50) / 100));
+        rgb = (uint16_t)(rgb << 4 | udiv16((uint16_t)(v * 15 + 50), 100));
         x = cdr(x);
     }
     if (x != NIL)
@@ -54,7 +55,7 @@ static obj rgb_obj(uint16_t rgb)
 {
     obj l = NIL;
     for (uint8_t i = 0; i < 3; ++i, rgb >>= 4)
-        l = cons(mkfix((int16_t)(((rgb & 15) * 100 + 7) / 15)), l);
+        l = cons(mkfix((int16_t)udiv16((uint16_t)((rgb & 15) * 100 + 7), 15)), l);
     return l;
 }
 

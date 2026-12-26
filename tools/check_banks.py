@@ -55,6 +55,15 @@ SECTION = re.compile(r"^Disassembly of section (\S+):")
 DATA = re.compile(r"^\s*([0-9a-f]+):.*\t(lda|sta|ldx|ldy|stx|sty|stz|adc|sbc|and|ora|eor|cmp|cpx|cpy|bit|inc|dec|asl|lsr|rol|ror|tsb|trb)\s+\$([0-9a-f]{4})\b")
 # objdump -t: address, flags, section, size, name
 SYM = re.compile(r"^([0-9a-f]{8})\s.{7}\s(\S+)\s+([0-9a-f]{8})\s+(\S+)$")
+# llvm-mos runtime routines that copy work another resident routine
+# already does (2026-12-26 memory audit): `/` and `%` on variables bring
+# them in; core/divide.h's helpers use __udivmodsi4 and __udivmodhi4
+# only, and number.h's num_mul_overflow replaces the 64-bit multiply
+AVOIDED = {"__udivsi3": "udiv32", "__umodsi3": "umod32", "__divsi3": "sdiv32",
+           "__modsi3": "smod32", "__divmodsi4": "sdiv32 and smod32",
+           "__udivhi3": "udiv16", "__umodhi3": "udiv16 (or __udivmodhi4)",
+           "__divhi3": "sdiv32", "__modhi3": "smod32",
+           "__muldi3": "num_mul_overflow (no 64-bit products)"}
 # banks with data past their linked end: bank 5's images are loaded
 # from a file there, bank 23's patterns are stored there (song.c)
 PAST_END_OK = {".bank5", ".bank23"}
@@ -164,6 +173,11 @@ def main():
                 problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (past the end of {section})")
         elif func not in ALLOWED:
             problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (resident code calling a bank)")
+
+    for name in sorted(AVOIDED):
+        if re.search(r"<" + re.escape(name) + r">:", out):
+            problems.append(f"{name} is linked (resident): use {AVOIDED[name]} "
+                            "(core/divide.h, core/number.h)")
 
     # end of resident RAM use: highest section end below the bank window
     end = 0

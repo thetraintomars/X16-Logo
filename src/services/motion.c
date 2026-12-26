@@ -18,6 +18,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -69,7 +70,7 @@ static int16_t whole(fix16 v) { return (int16_t)((v + 32768) >> 16); }
 #define PF_MAX 0x7FFFFFL
 static int32_t per_frame(fix16 v)
 {
-    int32_t f = (v >= 0 ? v + 30 : v - 30) / 60;
+    int32_t f = sdiv32(v >= 0 ? v + 30 : v - 30, 60);
     return f > PF_MAX ? PF_MAX : f < -PF_MAX ? -PF_MAX : f;
 }
 

@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "hal/hal.h"
 #include "services/motion.h"
 #include "services/tiles.h"
@@ -524,7 +525,7 @@ LINE_EDIT static bool line_cell(uint16_t i, uint8_t *x, uint8_t *y)
 /* make room for a line of len characters (plus the cursor after it) */
 LINE_EDIT static void fit_line(uint16_t len)
 {
-    while (ey + (ex + len) / COLS >= ROWS) {
+    while (ey + udiv16((uint16_t)(ex + len), COLS) >= ROWS) {
         scroll();
         --ey;
     }

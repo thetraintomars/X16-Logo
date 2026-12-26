@@ -51,6 +51,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -141,7 +142,7 @@ static uint16_t rate(uint8_t span, uint16_t t)
 {
     if (t == 0)
         return VOICE_NOW;
-    uint16_t r = (uint16_t)(((uint16_t)span << 8) / t);
+    uint16_t r = udiv16((uint16_t)span << 8, t);
     return r ? r : 1;
 }
 

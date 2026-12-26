@@ -16,6 +16,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"

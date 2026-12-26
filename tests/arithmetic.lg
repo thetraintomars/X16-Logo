@@ -63,3 +63,12 @@ print power 3 20
 print power -2 31
 print power 2 31
 print power -7 11
+; QUOTIENT REMAINDER MODULO: signs, and the 32-bit edge
+make "least (minus 2147483647) - 1
+print :least
+print (list quotient -8 2 quotient 7 -2 quotient -7 -7 quotient 100000 3)
+print (list quotient 2147483647 -1 quotient :least 2 quotient :least -1)
+print (list remainder 7 3 remainder -7 3 remainder 7 -3 remainder -7 -3)
+print (list modulo 7 3 modulo -7 3 modulo 7 -3 modulo -7 -3)
+print (list remainder :least -1 modulo :least -1 remainder :least 3 modulo :least 3)
+print (list remainder 2147483647 65536 modulo -2147483647 65536)

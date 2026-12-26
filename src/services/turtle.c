@@ -7,6 +7,7 @@
 #include "services/turtle.h"
 #include "hal/hal.h"
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/heap.h"
 #include "core/stack.h"
 #include "services/motion.h"
@@ -57,7 +58,7 @@ static fix16 norm360(fix16 d)
 {
     const fix16 full = FIX16(360);
     if (d >= full || d < 0) {
-        d %= full;
+        d = smod32(d, full);
         if (d < 0)
             d += full;
     }
@@ -215,8 +216,8 @@ static void place_sprite(void)
         return;
     motion_pull();
     /* th is in [0, 360), so k is 0..36, and 36 is 0 again (a compare,
-       not %, which would bring in a resident division helper) */
-    uint8_t k = (uint8_t)((th + FIX16(5)) / FIX16(10));
+       not a remainder) */
+    uint8_t k = (uint8_t)udiv32((uint32_t)(th + FIX16(5)), FIX16(10));
     if (k == SPR_HEADINGS)
         k = 0;
     uint8_t s = turtle_cur.shape;
@@ -244,7 +245,8 @@ static fix16 wrap_coord(fix16 v, int16_t p, int16_t size, int8_t dir)
 {
     if (p >= 0 && p < size)
         return v;
-    int16_t k = p >= 0 ? p / size : -((size - 1 - p) / size);
+    int16_t k = p >= 0 ? (int16_t)udiv16((uint16_t)p, (uint16_t)size)
+                     : -(int16_t)udiv16((uint16_t)(size - 1 - p), (uint16_t)size);
     return v - (fix16)(k * dir) * size * ONE;
 }
 

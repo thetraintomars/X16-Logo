@@ -40,6 +40,7 @@
 #endif
 
 #include "core/bank.h"
+#include "core/divide.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/memmap.h"
@@ -233,7 +234,7 @@ static int16_t edge_x(uint16_t e, int16_t y)
     int16_t xa = pt(a, 0), ya = pt(a, 1), xb = pt(e, 0), yb = pt(e, 1);
     if (!((ya <= y && y < yb) || (yb <= y && y < ya)))
         return -32768;
-    return (int16_t)(xa + (int32_t)(xb - xa) * (y - ya) / (yb - ya));
+    return (int16_t)(xa + sdiv32((int32_t)(xb - xa) * (y - ya), yb - ya));
 }
 
 obj p_polyend(void)
