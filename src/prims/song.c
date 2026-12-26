@@ -127,16 +127,12 @@ extern uint8_t __song_store[];   /* logo.ld: after this bank's code */
 #define STORE      __song_store
 #define STORE_SIZE ((uint16_t)(0xBFFC - (uintptr_t)__song_store))
 #define PTR(off)   ((uint16_t)(uintptr_t)(STORE + (off)))
-#define SEI()      __asm__ volatile("sei")
-#define CLI()      __asm__ volatile("cli")
 void sg_load(uint8_t pat);   /* songirq.s: as load, for the interrupt */
 #else
 static uint8_t store[6144];
 #define STORE      store
 #define STORE_SIZE ((uint16_t)sizeof store)
 #define PTR(off)   ((uint16_t)(off))
-#define SEI()      ((void)0)
-#define CLI()      ((void)0)
 volatile uint8_t sg_on, sg_beats, mb_n, mb[SONG_MB * 4], sg_fade, kit_pool, kit_need[8];
 #endif
 
@@ -321,7 +317,8 @@ static uint8_t tracks(obj l, uint8_t ntr, bool out, uint16_t off, uint8_t w)
             v = (uint8_t)(int_of(car(tr), 1, VOICES + FM_VOICES) - 1);
             if (!out)
                 for (obj u = l; u != tl; u = cdr(u))   /* one track a voice */
-                    if (!is_kit(car(u)) && int_of(car(car(u)), 1, VOICES + FM_VOICES) - 1 == v)
+                    if (!is_kit(car(u))
+                        && int_of(car(car(u)), 1, VOICES + FM_VOICES) - 1 == v)
                         err_bad_input(tr);
         }
         if (t + lanes > TRK_MAX)

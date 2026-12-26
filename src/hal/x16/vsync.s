@@ -10,12 +10,14 @@
 ; vs_tick below and a flag to turn it on; the tasks don't know about
 ; each other.
 ;
-; The tasks (all in code bank 11, BANK_VSYNC in src/core/bank.h):
-;   snd_task    sndirq.s    the BGTONE queue on PSG voice 14 (always run:
-;                           it returns at once when nothing is queued)
+; The tasks, in the order they run. In code bank 11 (BANK_VSYNC in
+; src/core/bank.h), called by vs_tick:
 ;   mouse_task  mouseirq.s  position, buttons and the last click, when
 ;                           ms_on is set (the first mouse primitive)
-; and one resident task, called by vs_irq after those:
+;   snd_task    sndirq.s    the BGTONE queue on PSG voice 14 (always run:
+;                           it returns at once when nothing is queued)
+;   fm_task     sndirq.s    BGPLAY's FM notes
+; then each in its own bank, which vs_irq maps first:
 ;   song_task   songirq.s   the song playing (PLAYSONG ...), in bank 23
 ;                           with its patterns: hands its notes to
 ;                           voice_task through golden RAM (2026-12-23)
@@ -24,6 +26,7 @@
 ;   motion_task motion.s    turtles moving by themselves (SETSPEED ...)
 ;                           and WHEN's checks; in RAM bank 5 with its
 ;                           table (see motion.s)
+; All of them run only on VSYNC: vs_irq checks once, for every task.
 ;
 ; How it is installed: vs_install (bank 11) by the first user - the first
 ; BGTONE (sndbank.c snd_bg_add) or mouse primitive (mouse_start_x16) - and
@@ -87,10 +90,17 @@ vs_remove:
         cli
 1:      rts
 
-; The interrupt entry (CINV points here once installed): run vs_tick from
-; code bank 11, whatever RAM bank the interrupted program had mapped,
-; then go on to the KERNAL's handler, which ends the interrupt.
+; The interrupt entry (CINV points here once installed): on VSYNC, run
+; the tasks from their banks, whatever RAM bank the interrupted program
+; had mapped; then go on to the KERNAL's handler, which ends the
+; interrupt. VERA raises other kinds too (line, sprite collision,
+; AFLOW), and any source may be enabled later: the tasks count frames,
+; so they must not run on those (songs and notes would speed up). The
+; ISR bit isn't cleared here: the KERNAL's handler does that.
 vs_irq:
+        lda VERA_ISR
+        and #1                  ; VSYNC?
+        beq 9f                  ; another kind: only the KERNAL's handler
         lda RAM_BANK            ; the interrupted program's bank
         pha
         lda #BANK_VSYNC
@@ -107,7 +117,7 @@ vs_irq:
         jsr motion_task
         pla
         sta RAM_BANK
-        jmp (old_vec)
+9:      jmp (old_vec)
 
 ; Save VERA's CTRL and data port 0's address, and select port 0, for a
 ; task that writes VERA (the main program may be in the middle of an
@@ -169,15 +179,9 @@ vs_install:
         cli
 1:      rts
 
-; One interrupt. VERA raises several kinds (VSYNC, line, sprite
-; collision, AFLOW); only VSYNC, once a frame, runs the tasks. The ISR
-; bit isn't cleared here: the KERNAL's handler does that.
+; One frame (vs_irq has checked it is VSYNC): bank 11's tasks.
 vs_tick:
-        lda VERA_ISR
-        and #1                  ; VSYNC?
-        beq 1f                  ; another kind: nothing to do
         jsr mouse_task          ; first, so a click's position is this
                                 ; frame's (it returns at once if off)
         jsr snd_task
-        jsr fm_task             ; BGPLAY (sndirq.s)
-1:      rts
+        jmp fm_task             ; BGPLAY (sndirq.s); its rts returns

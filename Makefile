@@ -205,7 +205,8 @@ emu-logo-test: $(X16_PRG)
 
 # The same tests on the cartridge build, with an SD card holding only
 # TEST.LG, HELP's files (as they would be beside a cartridge) and what
-# the tests write: the library comes from the cartridge. TESTS="tests/x.lg ..." picks some. Not dir.lg, which lists
+# the tests write: the library comes from the cartridge.
+# TESTS="tests/x.lg ..." picks some. Not dir.lg, which lists
 # the SD card's LOGOLIB folder (FILES doesn't list the cartridge), nor
 # dirfull.lg, which does too.
 CART_TESTS := $(filter-out tests/dir.lg tests/dirfull.lg,$(wildcard tests/*.lg))

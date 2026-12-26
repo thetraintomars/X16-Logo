@@ -95,6 +95,7 @@ BANKED_ENTRY void lfo_op(uint8_t op, uint8_t a, uint8_t b)
         sum_reg(0x1B);
         return;
     }
-    wob[a] = op == FMV_TREMOLO ? (uint8_t)((wob[a] & 0x70) | b) : (uint8_t)((wob[a] & 3) | b << 4);
+    wob[a] = op == FMV_TREMOLO ? (uint8_t)((wob[a] & 0x70) | b)
+                               : (uint8_t)((wob[a] & 3) | b << 4);
     lfo_put(a);
 }

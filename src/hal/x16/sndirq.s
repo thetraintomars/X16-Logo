@@ -114,7 +114,7 @@ idle:   lda bg_busy
         stz bg_busy
         rts
 
-; ---- BGPLAY: FM channel 1 ----------------------------------------------
+; ---- BGPLAY: FM channel 6 (FM_BG_CHANNEL, Logo voice 23) -------------
 ; The same pattern as snd_task, for the queue of YM2151 key codes in
 ; sndbank.c (fmq_kc/tl/th, a ring of 128 in this bank). A note is let go
 ; on its last tick, so the next one, even the same pitch, starts afresh.
@@ -176,7 +176,7 @@ fidle:  lda fm_busy
         stz fm_busy
         ; fall through: let go
 
-; fm_keyoff: let go of channel 1's note (also from C, interrupts off).
+; fm_keyoff: let go of BGPLAY's note (also from C, interrupts off).
 ; Uses A and X.
 fm_keyoff:
         lda #FM_CH

@@ -77,6 +77,23 @@ listing when an error comes while it is open (out of space for the
 names: CMDR-DOS stayed in the folder and every later listing said "I
 can't open file"; tests/dirfull.lg, not in the cartridge run).
 
+Phase B, sound, 2026-12-26: audited (no bugs found). vs_irq checks
+VSYNC once for every task (motion_task did again); SEI()/CLI() once in
+hal.h (five files had their own); comments put right (BGPLAY's FM
+voice, the dispatcher's task list). Checked: golden RAM and bank
+numbers agree between the assembly and C, the 25 SEI/CLI sections
+pair, every interrupt task saves and restores VERA, PLAY's note text
+(at most 511 bytes) fits $0500-$06FF. Grouping, Tim's choice: basic
+sound (TONE BGTONE PLAY BGPLAY QUIET, bank 11 with the 60 Hz
+dispatcher, the mouse and file positions) stays in the core; the
+sound engine (voices, songs, drums, the FM wobble) is one module in
+banks 22-24. Option c: CASCADE stays in bank 24 beside the drums until
+phase C's trampoline frees resident room, then the boundary is drawn
+once. Calls into the engine from outside (each wants phase C's "module
+loaded?" check): QUIET, STOP and shutdown (voices_quiet_far,
+voices_busy_far), vs_irq's song_task and voice_task, the voices'
+fmv_lfo (bank 21, moving into 22).
+
 **2026-12-25 (instruments of your own, Tim):** `SETINSTRUMENT voice [26
 numbers]` loads a patch in the ROM's format (hal.h fmv_own, a buffer in
 bank 22 that ym_loadpatch reads with C clear, x16/voicefm.s

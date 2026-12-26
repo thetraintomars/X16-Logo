@@ -1,8 +1,8 @@
 /*
  * voices.c — the sound engine's voices, stage 1 (2026-12-23): SETWAVE
  * SETPULSE SETVOLUME SETPAN SETENVELOPE NOTE NOTEON NOTEOFF VOICEP and
- * .VOICELEVEL; SETINSTRUMENT and the FM voices (2026-12-23). Code bank BANK_VOICES (22). Portable: it keeps each
- * voice's settings, works out pitches and the envelope's rates, and
+ * .VOICELEVEL; SETINSTRUMENT and the FM voices (2026-12-23). Code bank
+ * BANK_VOICES (22). Portable: it keeps each voice's settings, works out pitches and the envelope's rates, and
  * hands notes to the platform's voices (hal.h voice_*), which play them
  * in the background, a frame at a time. Ours: UCBLogo has no sound
  * beyond TONE.
@@ -70,15 +70,6 @@ static VSET uint16_t vs_att[VOICES] = {0}, vs_dec[VOICES] = {0},
     vs_rel[VOICES] = {0};
 static VSET uint8_t vs_sus[VOICES] = {
     63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63};
-
-#if defined(HAL_X16)
-#define SEI() __asm__ volatile("sei")
-#define CLI() __asm__ volatile("cli")
-#else
-#define SEI() ((void)0)
-#define CLI() ((void)0)
-#endif
-
 
 /* input i: a voice number 1-24, as 0-23 (16 and up: FM) */
 static uint8_t arg_voice(uint8_t i)
@@ -475,7 +466,6 @@ obj p_pattern(void)
     }
     return r;
 }
-
 
 /* the songs' primitives (prims/song.c, bank 23): stubs here, as the
    primitive table can't name bank 23 */

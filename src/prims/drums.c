@@ -76,8 +76,9 @@ static uint8_t drum(obj x)
             txt_b[k] = (char)(txt_b[k] + 32);
     if (n == 3 && txt_b[0] == 'k' && txt_b[1] == 'i' && txt_b[2] == 't')
         return DRUM_KIT;
-    if (n == 6 && txt_b[0] == 'd' && txt_b[1] == 'r' && txt_b[2] == 'u' && txt_b[3] == 'm' &&
-        txt_b[4] >= '0' && txt_b[4] <= '9' && txt_b[5] >= '0' && txt_b[5] <= '9') {
+    if (n == 6 && txt_b[0] == 'd' && txt_b[1] == 'r' && txt_b[2] == 'u'
+        && txt_b[3] == 'm' && txt_b[4] >= '0' && txt_b[4] <= '9'
+        && txt_b[5] >= '0' && txt_b[5] <= '9') {
         uint8_t g = (uint8_t)((txt_b[4] - '0') * 10 + txt_b[5] - '0');
         return g >= 25 && g <= 87 ? g : 0;
     }

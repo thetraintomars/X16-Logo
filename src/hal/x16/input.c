@@ -19,7 +19,7 @@ void mouse_get(struct hal_mouse *m, bool take_click)
 {
     if (!ms_on)
         mouse_start();   /* the first time: pointer on, sampling on */
-    __asm__ volatile("sei");   /* a consistent copy: not mid-update */
+    SEI();   /* a consistent copy: not mid-update */
     m->x = (int16_t)ms_x;
     m->y = (int16_t)ms_y;
     m->buttons = ms_b;
@@ -28,7 +28,7 @@ void mouse_get(struct hal_mouse *m, bool take_click)
     m->cy = (int16_t)ms_cy;
     if (take_click)
         ms_click = 0;
-    __asm__ volatile("cli");
+    CLI();
 }
 
 /* Joysticks: the KERNAL reads them every interrupt; JOYSTICK_GET gives

@@ -38,7 +38,6 @@ VERA_ADDR_L = $9F20
 VERA_ADDR_M = $9F21
 VERA_ADDR_H = $9F22
 VERA_DATA0  = $9F23
-VERA_ISR    = $9F27
 RAM_BANK    = $00
 MOTION_BANK = 5                 ; services/motion.h
 
@@ -122,10 +121,7 @@ EVK_CLICK  = 5
 
 ; void motion_task(void): one frame of motion, from vs_irq.
         .globl motion_task
-motion_task:
-        lda VERA_ISR            ; only on VSYNC (vs_tick decides the same
-        and #1                  ; for the bank-11 tasks)
-        beq 9f
+motion_task:                    ; (only on VSYNC: vs_irq decides)
         lda mt_on               ; nothing moving and no handlers yet
         ora ev_on
         ora ev_logo

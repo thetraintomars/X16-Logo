@@ -17,6 +17,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* Interrupts off and on, around C's writes to state that an interrupt
+   task reads (the rules for tasks: x16/vsync.s). Nothing on the host,
+   where the tasks run between instructions. Never across a call that
+   can fail with a Logo error: CLI would be skipped. */
+#if defined(HAL_X16)
+#define SEI() __asm__ volatile("sei")
+#define CLI() __asm__ volatile("cli")
+#else
+#define SEI() ((void)0)
+#define CLI() ((void)0)
+#endif
+
 /* ---- lifecycle ------------------------------------------------------- */
 void hal_init(void);
 void hal_shutdown(void);

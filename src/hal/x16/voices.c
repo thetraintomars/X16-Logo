@@ -101,9 +101,6 @@ static void fv_sum(uint8_t ch)
 #endif
 #define v_sum_regs snd_sum_regs_far
 
-#define SEI() __asm__ volatile("sei")
-#define CLI() __asm__ volatile("cli")
-
 static void put_wave(uint8_t v)
 {
     vera_addr0(VRAM_PSG + v * 4u + 3, VERA_INC_0);

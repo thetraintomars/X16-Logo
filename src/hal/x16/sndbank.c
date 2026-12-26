@@ -83,16 +83,17 @@ bool snd_bg_add(uint16_t hz, uint16_t ticks)
 __attribute__((noinline)) void mouse_start_x16(void)
 {
     vs_install();   /* the dispatcher samples the mouse (once) */
-    cx16_k_mouse_config(1, con_more_cols, (uint8_t)(con_more_rows + 1));   /* the text screen's cells */
+    /* in the text screen's cells */
+    cx16_k_mouse_config(1, con_more_cols, (uint8_t)(con_more_rows + 1));
     mouse_pos_t p;
     uint8_t b = cx16_k_mouse_get(&p) & 7;
-    __asm__ volatile("sei");
+    SEI();
     ms_x = ms_cx = (uint16_t)p.x;
     ms_y = ms_cy = (uint16_t)p.y;
     ms_b = b;
     ms_click = 0;
     ms_on = 1;
-    __asm__ volatile("cli");
+    CLI();
 }
 
 bool snd_bg_busy(void) { return vs_on && (bgq_head != bgq_tail || bg_busy); }
@@ -129,7 +130,7 @@ bool fm_bg_busy(void) { return vs_on && (fmq_head != fmq_tail || fm_busy); }
 
 __attribute__((noinline)) void snd_quiet(void)   /* FARV: err_stopped */
 {
-    __asm__ volatile("sei");
+    SEI();
     bgq_head = bgq_tail;
     bg_ticks = 0;
     bg_busy = 0;
@@ -137,7 +138,7 @@ __attribute__((noinline)) void snd_quiet(void)   /* FARV: err_stopped */
     fm_ticks = 0;
     fm_busy = 0;
     fm_keyoff();
-    __asm__ volatile("cli");
+    CLI();
     snd_off(SND_BG_VOICE);
 #if !defined(LOGO_SELFTEST)
     voices_quiet_far();   /* NOTE's voices (bank 22) */
