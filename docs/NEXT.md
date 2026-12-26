@@ -7,6 +7,31 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-26 (roadmap for the next large items, Tim):** three items,
+none meant to change the language or the guide much: (1) a code audit
+(documentation, structure, readability, stability, space); (2) modules
+that can be loaded into banks or left out; (3) parts released as their
+own projects (docs/MODULES.md). Order: A. measure (a bank inventory:
+bytes per file and feature in each bank, which banks call which; dead
+code, module groups, a reply to PR #1); B. audit and regroup one module
+at a time (the core audited for speed, not made loadable); C. the
+loading mechanism; D. releases. Decisions:
+- Modules are for room for new features (code banks 1-24 are all
+  full, and each new one takes a heap bank). Machines with less RAM
+  are a lower priority. More heap is not a goal: the heap is capped
+  at 32 banks by 15-bit handles and already has 31 on a 512 KB X16.
+- Modules are chosen at startup, with no cost per call; everything
+  loaded is the default. A primitive whose module is not loaded gives
+  a clear error. PR #1 (baxtr, demand-paged LRU bank cache, ~60 cycles
+  per cross-bank call, 184 commits behind) is not merged as it is; its
+  pinned bank for the IRQ tasks and changing data, its read-only code
+  banks and its two fixes (DIR's open directory on an error, the
+  sound shutdown guard at boot, to check against main) are taken,
+  with credit.
+- Released parts start in this repo (`x16-kit/`), then each is
+  released on its own so a developer can take just the piece they
+  need.
+
 **2026-12-25 (instruments of your own, Tim):** `SETINSTRUMENT voice [26
 numbers]` loads a patch in the ROM's format (hal.h fmv_own, a buffer in
 bank 22 that ym_loadpatch reads with C clear, x16/voicefm.s

@@ -64,7 +64,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size clean ucb-compare vscode screenshots check-format
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size bank-inventory clean ucb-compare vscode screenshots check-format
 
 all: x16 host
 
@@ -222,6 +222,16 @@ ucb-compare: $(HOST_BIN)
 
 size: $(X16_PRG)
 	$(LLVM_MOS)/bin/llvm-size -A $(X16_DIR)/LOGO.elf
+
+# what is in each code bank and which banks call which (tools/bank_inventory.py):
+# a second link with -g, only to learn each symbol's source file
+X16_DEBUG_ELF := $(BUILD)/x16-debug/LOGO.PRG.elf
+$(X16_DEBUG_ELF): $(ALL_DEPS)
+	@mkdir -p $(dir $@)
+	$(X16_CC) $(X16_CFLAGS) -g $(X16_LDFLAGS) -T $(X16_LD) -o $(BUILD)/x16-debug/LOGO.PRG $(X16_SRC)
+
+bank-inventory: $(X16_PRG) $(X16_DEBUG_ELF)
+	@python3 tools/bank_inventory.py $(LLVM_MOS)/bin $(X16_DIR)/LOGO.elf $(X16_DEBUG_ELF)
 
 clean:
 	rm -rf $(BUILD)
