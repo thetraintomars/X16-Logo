@@ -17,6 +17,8 @@ pat defined
 0 0
 0 0
 0
+100 0 0
+100 0 0
 setres doesn't like 800 as input
 setres doesn't like hires as input
 sethirescolors doesn't like [0 1 2] as input

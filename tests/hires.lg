@@ -14,10 +14,10 @@ print (list pixel 1 0 pixel 2 0)
 print pixel 3 0
 ; other colours are dithered: a 4x4 pattern of two of the four
 to pat :c
-for [r 0 3] [(line 10 10 + :r 13 10 + :r :c)]
-output (list pixel 10 10 pixel 11 10 pixel 12 10 pixel 13 10 pixel 10 11 pixel 11 11 ~
-             pixel 12 11 pixel 13 11 pixel 10 12 pixel 11 12 pixel 12 12 pixel 13 12 ~
-             pixel 10 13 pixel 11 13 pixel 12 13 pixel 13 13)
+  for [r 0 3] [(line 10 10 + :r 13 10 + :r :c)]
+  output (list pixel 10 10 pixel 11 10 pixel 12 10 pixel 13 10 pixel 10 11 pixel 11 11 ~
+  pixel 12 11 pixel 13 11 pixel 10 12 pixel 11 12 pixel 12 12 pixel 13 12 ~
+  pixel 10 13 pixel 11 13 pixel 12 13 pixel 13 13)
 end
 print pat 12
 print pat 50
@@ -48,6 +48,15 @@ tell 2 print pos tell 1
 print pixel 0 0
 setres 640
 setres 320
+; SETPALETTE and PALETTE of 240-243, which the mode has on loan: their
+; own colours, kept for 320x240
+make "was palette 241
+hires
+setpalette 241 [100 0 0]
+print palette 241
+lores
+print palette 241
+setpalette 241 :was
 ; errors
 setres 800
 setres "hires

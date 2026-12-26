@@ -23,4 +23,10 @@ HIRES_ENTRY void hires_begin(bool on);   /* GFX_HIRES starts / ends: palette 240
 HIRES_ENTRY void hires_colors(const uint8_t c[4]);
 HIRES_ENTRY void hires_dither(bool on);
 
+/* Resident: while GFX_HIRES is on (hires_on), palette entries 240-243
+   show the mode's four, and their own colours wait in hires_saved,
+   which SETPALETTE and PALETTE use (prims/colors.c) */
+extern bool hires_on;
+extern uint16_t hires_saved[4];
+
 #endif

@@ -115,6 +115,21 @@ bank 17 (219 free). To do after the guide review (~2027-01-08): a
 sentence each in guide 44-tiles.md and reference 12 (HELP). Later
 (Tim): $ and % numbers across the core, once more work is done, so a
 number's base shows at a glance everywhere; DEFTILE's are the first.
+
+Phase B, graphics, 2026-12-26: audited fill.c (FILL, FILLAT's flood,
+LABEL, FILLED), x16/gfx.c, hal/hires.c, hires_io.h. One bug: in
+640x480, SETPALETTE 240-243 went into the entries the mode has on
+loan, so PALETTE showed the mode's colour and 320x240 brought the old
+one back; now hires_on and hires_saved (resident already) are extern
+and colors.c reads and writes the saved colour (tests/hires.lg).
+Checked: the flood's work is on the evaluator stack; FILLED's tables
+fit txt_a/txt_b (128 two-byte entries each); flat edges skipped (no
+divide by 0); spans clip; SETPALETTE resets the dither cache (show_bg
+-> load_four). hires_span writes whole bytes plainly even with
+gfx_xor, which only lines and trails set: noted there. Grouping, for
+phase C: FILL and LABEL are UCBLogo's, so core unless a text-only
+profile leaves out all graphics; 640x480 (hires.c, ~4.4 KB in bank 15
+with files and input) and FILLED could be a graphics-extras module.
 Grouping: a games module would be motion.c, when.c and tiles.c (10.9
 KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
 lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5

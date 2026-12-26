@@ -33,8 +33,8 @@
    before GFX_HIRES took them */
 uint8_t hires_chosen[4] = {0, 1, 2, 3};   /* extern: SETBACKGROUND re-copies them (colors.c) */
 static bool dither_on = true;
-static bool hires_on;
-static uint16_t saved[4];
+bool hires_on;             /* extern (hires.h): SETPALETTE and PALETTE ... */
+uint16_t hires_saved[4];   /* ... use these for 240-243 meanwhile */
 
 /* the pattern for pen colour `cached` (-1: none yet) */
 static int16_t cached = -1;
@@ -50,7 +50,7 @@ static const uint8_t BAYER[4][4] = {
 static uint16_t rgb_of(uint8_t c)
 {
     if (hires_on && c >= 240 && c < 244)
-        return saved[c - 240];
+        return hires_saved[c - 240];
     return pal_get(c);
 }
 
@@ -187,6 +187,8 @@ HIRES_ENTRY uint8_t hires_read(int16_t x, int16_t y)
     return (uint8_t)(240 + ((vr_get() >> shift_of(x)) & 3));
 }
 
+/* FILL's and LABEL's runs, never XORed (gfx_xor is 0 here: only lines
+   and trails set it), so the whole bytes are written plainly */
 HIRES_ENTRY void hires_span(int16_t x0, int16_t x1, int16_t y, uint8_t c)
 {
     if ((uint16_t)y >= GFX_HIRES_HEIGHT || x1 < 0 || x0 >= GFX_HIRES_WIDTH)
@@ -263,12 +265,12 @@ HIRES_ENTRY void hires_begin(bool on)
         return;
     if (on) {
         for (uint8_t i = 0; i < 4; ++i)
-            saved[i] = pal_get((uint8_t)(240 + i));
+            hires_saved[i] = pal_get((uint8_t)(240 + i));
         hires_on = true;
         load_four();
     } else {
         for (uint8_t i = 0; i < 4; ++i)
-            pal_set((uint8_t)(240 + i), saved[i]);
+            pal_set((uint8_t)(240 + i), hires_saved[i]);
         hires_on = false;
         cached = -1;
     }

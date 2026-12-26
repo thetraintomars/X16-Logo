@@ -20,6 +20,7 @@
 #include "core/heap.h"
 #include "core/number.h"
 #include "hal/hal.h"
+#include "hal/hires.h"
 #include "hal/hires_io.h"
 #include "prims/prims.h"
 
@@ -30,7 +31,13 @@ static uint8_t bg_num;            /* the background as set: a number ... */
 static uint16_t bg_rgb;           /* ... or an RGB list (bg_list) */
 static bool bg_list;
 
-static uint16_t colour_rgb(uint8_t c) { return c ? pal_get(c) : col0; }
+/* is entry c one the 640x480 mode has on loan (its own in hires_saved)? */
+static bool on_loan(uint8_t c) { return hires_on && c >= 240 && c < 244; }
+
+static uint16_t colour_rgb(uint8_t c)
+{
+    return !c ? col0 : on_loan(c) ? hires_saved[c - 240] : pal_get(c);
+}
 
 /* [r g b], each 0-100 percent, as 0xRGB (nearest sixteenth) */
 static uint16_t rgb_arg(obj l)
@@ -95,11 +102,14 @@ obj p_setpalette(void)
 {
     uint8_t c = colour_arg(0);
     uint16_t rgb = rgb_arg(pargs[1]);
-    if (c)
-        pal_set(c, rgb);
-    else
+    if (!c)
         col0 = rgb;
-    show_bg();   /* the background may be this colour */
+    else if (on_loan(c))
+        hires_saved[c - 240] = rgb;   /* shown when 320x240 gives it back */
+    else
+        pal_set(c, rgb);
+    show_bg();   /* the background may be this colour; and in 640x480
+                    the four, which may be mixed from it */
     return NOVALUE;
 }
 
