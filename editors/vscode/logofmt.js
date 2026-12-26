@@ -94,7 +94,7 @@ function unary(out, gap, l, i, p) {
     if (i === l.length - 1) return false;
     return l[i + 1] !== ' ';
   }
-  if ('()[{+-*/=<>'.includes(p)) return true;
+  if ('()[{+-*/=<>@'.includes(p)) return true;   // @: {a b}@-1
   if (p === 'e' || p === 'E') return NUMBER.test(tok(out) + '0');
   return false;
 }

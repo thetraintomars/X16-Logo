@@ -15,7 +15,8 @@ above; a line starting with ] or } comes back out. Runs of spaces become
 one and spaces at the ends go, but text in |bars|, after a backslash,
 and comments after ; stay as they are. Outside brackets the operators
 + - * / = < > <= >= <> get a space on each side, except a minus sign
-that belongs to what follows it or comes straight after ), and except in
+that belongs to what follows it (an array's origin {a b}@-1 too) or
+comes straight after ), and except in
 quoted words and TO lines. A ~ at the end of a line gets a space before
 it.
 """
@@ -110,7 +111,7 @@ def unary(out, gap, l, i, p):
         if i == len(l) - 1:
             return False
         return l[i + 1] != ' '
-    if p in '()[{+-*/=<>':
+    if p in '()[{+-*/=<>@':   # @: {a b}@-1
         return True
     if p in 'eE':
         return bool(NUMBER.match(tok(out) + '0'))

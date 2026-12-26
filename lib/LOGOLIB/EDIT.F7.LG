@@ -8,11 +8,12 @@
 ; text in |bars|, after a backslash, and comments after ; stay as they
 ; are. Outside [ ] and { }, the operators + - * / = < > <= >= <> get a
 ; space on each side (5+ 2 becomes 5 + 2), except a minus sign that
-; belongs to what follows it (-:x, 5 -2, 3 * -1, (-:x), 1e-5) or comes
-; straight after ), which stays as it is, and except in quoted words
-; and TO lines; inside brackets 5+2 is a word of data, so it stays. A ~
-; at the end of a line gets a space before it. While it works the editor says so on its bottom line (it can
-; take a while on the X16). Replace it with your own EDIT.F7 to format
+; belongs to what follows it (-:x, 5 -2, 3 * -1, (-:x), 1e-5, an
+; array's origin {a b}@-1) or comes straight after ), which stays as
+; it is, and except in quoted words and TO lines; inside brackets 5+2
+; is a word of data, so it stays. A ~ at the end of a line gets a space
+; before it. While it works the editor says so on its bottom line (it
+; can take a while on the X16). Replace it with your own EDIT.F7 to format
 ; another way.
 to edit.f7 :ed.lines :ed.line
 localmake "ed.in.proc "false
@@ -140,7 +141,7 @@ if :ed.gap [
   if :ed.i = :ed.n [output "false]
   output not equalp item :ed.i + 1 :ed.l "| |
 ]
-if memberp :ed.p "|()[{+-*/=<>| [output "true]
+if memberp :ed.p "|()[{+-*/=<>@| [output "true]   ; @: {a b}@-1
 if memberp :ed.p "eE [output numberp word edit.f7.tok "0]
 output "false
 end

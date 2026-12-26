@@ -107,6 +107,7 @@ to ops-x :a :b
 print 5+ 2
 print :a*:b-1
 print (list 5 -2 3*-1 -:a 1e-5+1 (2)-1)
+show {1 2}@-1
 if :a<=:b [print [well-known 5+2]]
 make "x "a-b
 show (list 1~

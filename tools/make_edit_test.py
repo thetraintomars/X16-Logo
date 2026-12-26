@@ -104,9 +104,10 @@ t.append('edit "messy\n' + keys(DOWN, DOWN, DOWN, F7, END, '9', F2))
 t.append('po "messy\n')
 # F7 spaces operators outside brackets (5+ 2 is 5 + 2), but keeps
 # minus signs that belong to what follows (5 -2, 3*-1 is 3 * -1, -:a,
-# 1e-5, after a parenthesis), data in brackets, quoted words, names on
-# TO lines and comments; a ~ at the end gets a space before it
-t.append('to ops-x :a :b\nprint 5+ 2\nprint :a*:b-1\nprint (list 5 -2 3*-1 -:a 1e-5+1 (2)-1)\n' +
+# 1e-5, after a parenthesis, an array's origin {1 2}@-1), data in
+# brackets, quoted words, names on TO lines and comments; a ~ at the end
+# gets a space before it
+t.append('to ops-x :a :b\nprint 5+ 2\nprint :a*:b-1\nprint (list 5 -2 3*-1 -:a 1e-5+1 (2)-1)\nshow {1 2}@-1\n' +
          'if :a<=:b [print [well-known 5+2]]\nmake "x "a-b\nshow (list 1~\n2)~\nprint 1 ; x+y\nprint 7 -\nend\n')
 t.append('edit "ops-x\n' + keys(F7, F2))
 t.append('po "ops-x\n')

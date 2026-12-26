@@ -297,11 +297,13 @@ same as UCBLogo but for the differences noted there. Fixed:
   so every path is covered (26 resident bytes). Reference 01 gives the
   ranges. tests/arithmetic.lg.
 - bank.h's descriptions of banks 7, 12, 14, 18 and 24 were stale.
-OPEN, for Tim: the formatters (EDIT.F7, logofmt.py, logofmt.js) split
-an array's origin, {a b}@-1, into {a b}@ - 1, which then fails ("bad
-array origin"): F7 can break a program that uses one. tests/arrays.lg
-has three such lines (the check compares the formatters with each
-other, so it passes).
+Fixed the same day (Tim): the formatters (EDIT.F7, logofmt.py,
+logofmt.js) split an array's origin, {a b}@-1, into {a b}@ - 1, which
+then fails ("bad array origin"), so F7 could break a program using one
+(the check compares the formatters with each other, so it passed). A
+minus straight after @ is now a sign in all three; tests/edit.lg (made
+by tools/make_edit_test.py) has the case, and fails with the old F7.
+A .vsix built before this still has the old logofmt.js.
 
 LATER (Tim, 2026-12-26): the guide has no section on the bitwise
 operations (BITAND, BITOR, BITXOR, BITNOT, ASHIFT, LSHIFT: only
