@@ -1840,7 +1840,11 @@ About 120 real gaps (~70 features, many are aliases):
 - *Misc/host:* `TIME RERANDOM ARITY GC HELP SHELL SETEDITOR SETLIBLOC
   SETHELPLOC SETTEMPLOC SETCSLSLOC CSLSLOAD FULLTEXT LINEP .SETSEGMENTSIZE`
 - **Lower priority, to discuss with Tim (decided 2026-12-14):** macros
-  (`.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, backquote). The
+  (`.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, backquote; done
+  2026-12-19, see docs/UCBLOGO.md "Macros", guide chapter 37). Keep
+  them as they are (Tim, 2026-12-26): there for advanced users to
+  explore computer science ideas, but core control structures stay
+  primitives so the core runs quickly. The
   object system (`ASK TALKTO KINDOF ONEOF HAVE SELF PARENTS SOMETHING
   ...`) is left out (Tim, 2026-12-26): optional even in UCBLogo, little
   used, and costly here; multiple turtles are the Logo-style answer.
