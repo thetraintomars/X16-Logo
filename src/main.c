@@ -127,15 +127,29 @@ static __attribute__((noinline)) void test_reports(void)
 }
 #endif
 
+#if defined(HAL_X16)
+#include <cbm.h>
+/* why start-up failed: main prints it after hal_shutdown, through the
+   KERNAL onto BASIC's screen, as hal_shutdown clears ours (it used to
+   be printed on ours and wiped at once). Upper case: BASIC's screen is
+   PETSCII. */
+static const char *exit_msg;
+#define START_FAILED(x16_msg, host_msg) (exit_msg = (x16_msg))
+#else
+#define START_FAILED(x16_msg, host_msg) con_puts(host_msg)
+#endif
+
 [[maybe_unused]] static int run_logo(void)
 {
     cstack_fill();
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
-        con_puts("X16 Logo needs at least 328 KB of banked RAM\n");
+        START_FAILED("X16 LOGO NEEDS AT LEAST 328 KB OF BANKED RAM\r",
+                     "X16 Logo needs at least 328 KB of banked RAM\n");
         return 1;
     case LOGO_INIT_NO_CODE:
-        con_puts("Can't load LOGO.BNK - keep it next to LOGO.PRG\n");
+        START_FAILED("CAN'T LOAD LOGO.BNK - KEEP IT NEXT TO LOGO.PRG\r",
+                     "Can't load LOGO.BNK - keep it next to LOGO.PRG\n");
         return 1;
     }
 #if defined(LOGO_TEST_FILE)
@@ -194,6 +208,11 @@ int main(void)
     int rc = run_logo();
 #endif
     hal_shutdown();
+#if !defined(LOGO_SELFTEST)
+    if (exit_msg)
+        for (const char *p = exit_msg; *p; ++p)
+            cbm_k_chrout((uint8_t)*p);
+#endif
     return rc;
 }
 #endif

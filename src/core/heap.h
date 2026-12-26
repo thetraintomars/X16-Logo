@@ -26,24 +26,21 @@ uint8_t node_byte(obj h, uint8_t off);
 void    node_set_byte(obj h, uint8_t off, uint8_t v);
 
 static inline bool is_node(obj o) { return !IS_FIX(o) && o >= FIRST_NODE; }
-static inline bool is_tag(obj o, uint8_t t) { return is_node(o) && node_tag(o) == t; }
-static inline bool is_cons(obj o) { return is_tag(o, T_CONS); }
-static inline bool is_list(obj o) { return o == NIL || is_cons(o); }
-static inline bool is_word(obj o) { return is_tag(o, T_WORD); }
-static inline bool is_array(obj o) { return is_tag(o, T_ARRAY); }
+/* is_tag, is_cons, is_list, is_word, is_array and is_wordlike: one
+   resident copy each (heap.c), not static inline. As static inline,
+   every source file had its own out-of-line copy in its bank: 30 of
+   is_tag alone, 2.8 KB in all (2026-12-26). LTO may still inline them
+   where it pays. */
+bool is_tag(obj o, uint8_t t);
+bool is_cons(obj o);
+bool is_list(obj o);
+bool is_word(obj o);
+bool is_array(obj o);
 /* an array's number of members: a plain 16-bit number in field a (the GC
    doesn't trace it), so arrays can be longer than a fixnum */
 static inline uint16_t array_len(obj a) { return node_a(a); }
 /* a word or a number (anything with text: not a list, array, ...) */
-static inline bool is_wordlike(obj o)
-{
-    if (IS_FIX(o))
-        return true;
-    if (!is_node(o))
-        return false;
-    uint8_t t = node_tag(o);
-    return t == T_WORD || t == T_INT || t == T_FLOAT;
-}
+bool is_wordlike(obj o);
 
 /* Arrays (prims/array.c, code bank 6), through resident wrappers in
    far.c so the printer and reader can use them. i counts from 0. */

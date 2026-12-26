@@ -282,6 +282,21 @@ obj node_a(obj h) { return rd_field(h, P_ALO); }
 obj node_b(obj h) { return rd_field(h, P_BLO); }
 obj node_c(obj h) { return rd_field(h, P_CLO); }
 #endif
+bool is_tag(obj o, uint8_t t) { return is_node(o) && node_tag(o) == t; }
+bool is_cons(obj o) { return is_tag(o, T_CONS); }
+bool is_list(obj o) { return o == NIL || is_cons(o); }
+bool is_word(obj o) { return is_tag(o, T_WORD); }
+bool is_array(obj o) { return is_tag(o, T_ARRAY); }
+bool is_wordlike(obj o)
+{
+    if (IS_FIX(o))
+        return true;
+    if (!is_node(o))
+        return false;
+    uint8_t t = node_tag(o);
+    return t == T_WORD || t == T_INT || t == T_FLOAT;
+}
+
 void node_set_extra(obj h, uint8_t v) { node_set_byte(h, P_EXTRA, v); }
 void node_set_a(obj h, obj v) { wr_field(h, P_ALO, v); }
 void node_set_b(obj h, obj v) { wr_field(h, P_BLO, v); }

@@ -46,8 +46,8 @@ release build, 1,027 in the LOGO_TEST_FILE build (the build fails
 below 1,024), so any resident growth breaks `make emu-logo-test`
 first; the audit starts there.
 
-Memory audit, 2026-12-26 (C stack room 1,123 -> 2,889 bytes, test
-build 1,027 -> 2,793):
+Memory audit, 2026-12-26 (C stack room 1,123 -> 3,249 bytes, test
+build 1,027 -> 3,155; code banks 13.3 -> 16.1 KB free):
 - 2fa1b1b: no 64-bit multiply (num_mul_overflow, bank 2) and no
   signed divmod (fmt_float's digits unsigned): +852.
 - core/divide.h: udiv32 umod32 sdiv32 smod32 udiv16 (resident, on
@@ -55,8 +55,19 @@ build 1,027 -> 2,793):
   __udivsi3 __umodsi3 __divsi3 __modsi3 __udivhi3 gone: +914 (banks 4,
   16, 22 smaller too). tools/check_banks.py fails the build if any of
   them, __divmodsi4 or __muldi3 comes back. Benchmarks unchanged.
-- Still to look at: heap.h's inline helpers copied into 17 banks, the
-  89 FAR wrappers (2.25 KB), eval.c (8.9 KB), table.c (2.6 KB).
+- numbuf (number.c) shares golden RAM's pbuf with the printer: +241.
+- is_tag, is_cons, is_list, is_word, is_array, is_wordlike (heap.c)
+  and num_tof (number.c) are one resident copy each, not static
+  inline (every source file had its own copy in its bank): 3.4 KB of
+  code banks free (bank 2 25 -> 107, bank 7 16 -> 107), +158 resident.
+- Start-up failures (no LOGO.BNK, too little RAM) are printed through
+  the KERNAL after hal_shutdown: on our console hal_shutdown's clear
+  screen wiped them at once, so only READY. showed.
+- Left: the FAR wrappers (95, ~24 bytes each, 2.25 KB) want a shared
+  trampoline, which is also where phase C's "module loaded?" check
+  goes: do them together in phase C. The primitive table (1,656
+  bytes) must stay resident (every primitive call reads it). machine()
+  (5.8 KB) and heap_init/stack_init (they map banks) stay resident.
 
 PR #1's two fixes, done 2026-12-26: hal_shutdown no longer calls bank
 11 when start-up stopped before the banks held code (no LOGO.BNK, too

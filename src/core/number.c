@@ -9,9 +9,23 @@
 
 #include "core/number.h"
 #include "core/heap.h"
+#include "core/memmap.h"
 #include "core/word.h"
 
+/* a numeric word's text, for num_parse. On the X16 it shares golden
+   RAM's pbuf with the printer (print.c), saving 256 bytes of low RAM:
+   each holds its text only for a moment, and neither runs inside the
+   other (num_of copies and parses a word at once, calling nothing that
+   prints; between the printer's word copy and its last character only
+   output functions run, which parse nothing: con_putc, err_putc,
+   pt_putc; the MORE pager's key wait runs no WHEN handler). */
+#if defined(HAL_X16)
+#define numbuf ((char *)PBUF)
+#else
 static char numbuf[WORD_MAX + 1];
+#endif
+
+float num_tof(const num *n) { return n->isf ? n->f : (float)n->i; }
 
 bool num_is_number_obj(obj o)
 {

@@ -18,7 +18,7 @@ bool    num_parse(const char *s, uint8_t len, num *out);
 uint8_t num_format(const num *n, char *buf);   /* buf >= 24 bytes */
 bool    num_is_number_obj(obj o);              /* fixnum, T_INT or T_FLOAT */
 
-static inline float num_tof(const num *n) { return n->isf ? n->f : (float)n->i; }
+float num_tof(const num *n);   /* resident (number.c): one copy, not one per bank */
 
 /* *r = a * b; true if that doesn't fit in 32 bits (*r is then left
    alone). In code bank BANK_ARITH (prims/arith.c); other banks call

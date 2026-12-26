@@ -22,7 +22,8 @@
    $0500-$06FF  also PLAY's note string (FM_TEXT_MAX + 256 = 511 bytes;
                 the ROM player wants it in low RAM). PLAY never runs
                 while a word primitive is using txt_a/txt_b.
-   $0700-$07FF  pbuf: the printer's word buffer (print.c) */
+   $0700-$07FF  pbuf: the printer's word buffer (print.c), also the text
+                of a numeric word being read as a number (number.c) */
 #define GOLDEN_SOUND 0x0400
 #define TXT_A        0x0500
 #define TXT_B        0x0600
