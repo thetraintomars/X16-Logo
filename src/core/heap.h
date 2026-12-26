@@ -5,6 +5,13 @@
 #include "core/obj.h"
 
 void     heap_init(uint8_t first_bank, uint8_t nbanks);
+/* Phase C (modules, 2026-12-26): give the heap one more RAM bank (false
+   if it has its 32 already), or take bank back from it if nothing lives
+   there after a collection (false if something does, or it isn't a heap
+   bank). An entry given back stays in the table as 0, "absent", so the
+   handles of the banks after it don't change; heap_add_bank reuses it. */
+bool     heap_add_bank(uint8_t bank);
+bool     heap_drop_bank(uint8_t bank);
 uint16_t heap_size(void);
 uint16_t heap_free(void);
 

@@ -189,6 +189,14 @@ def main():
                 end = max(end, vma + size)
     room = STACK_TOP - end
     print(f"C stack: {room} bytes (resident RAM ends at ${end:04x})")
+    # heap.c's heap_banks: raw_x16.s indexes it on every heap access, a
+    # cycle more each time if it crosses a page
+    for line in syms.splitlines():
+        m = SYM.match(line)
+        if m and line.split()[-1] == "heap_banks":
+            a, n = int(m.group(1), 16), int(m.group(3), 16)
+            if (a & 0xFF) + n > 0x100:
+                problems.append(f"heap_banks (${a:04x}, {n} bytes) crosses a page: move it")
     if room < STACK_MIN:
         problems.append(f"C stack room {room} < {STACK_MIN} bytes")
 

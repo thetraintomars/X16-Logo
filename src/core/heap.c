@@ -3,7 +3,7 @@
  *
  * Storage is planar (see heapraw.h): 1024 nodes per 8 KB bank, one 1 KB
  * plane per node byte, so a field lives at  plane + (handle & $3FF)  in
- * bank  heap_bank0 + (handle >> 10).
+ * bank  heap_banks[handle >> 10].
  *
  * Mark-and-sweep collector. Mark bit = bit 7 of the tag byte. Marking uses
  * a small explicit stack; if it overflows, the heap is rescanned for marked
@@ -13,6 +13,8 @@
  * call them; they are kept out of line so the optimiser can never copy a
  * bank switch into banked code (see core/bank.h).
  */
+#include <string.h>
+
 #include "core/heap.h"
 #include "core/error.h"
 #include "core/heapraw.h"
@@ -21,7 +23,11 @@
 
 #define BANKSAFE __attribute__((noinline))
 
-ZEROPAGE uint8_t heap_bank0;   /* used by core/raw_x16.s */
+/* heap bank k is RAM bank heap_banks[k] (heapraw.h). A lookup in
+   core/raw_x16.s takes a cycle more if the table crosses a page:
+   tools/check_banks.py fails the build then (aligning it cost up to 31
+   bytes of padding) */
+uint8_t heap_banks[32];
 /* number of handle slots, incl. reserved 0-2 (a whole number of 1024-node
    banks). In zero page, and not static: core/raw_x16.s's mark reads it */
 ZEROPAGE uint16_t heap_n;
@@ -88,7 +94,8 @@ static void init_node(volatile uint8_t *p, uint8_t tag, obj a, obj b, obj c)
 
 void heap_init(uint8_t first_bank, uint8_t nbanks)
 {
-    heap_bank0 = first_bank;
+    for (uint8_t k = 0; k < nbanks && k < 32; ++k)
+        heap_banks[k] = (uint8_t)(first_bank + k);
     uint32_t n = (uint32_t)nbanks * 1024u;
     heap_n = n > 32768u ? 32768u : (uint16_t)n;
 
@@ -104,6 +111,55 @@ void heap_init(uint8_t first_bank, uint8_t nbanks)
         ++nfree;
     }
     mem_bank_set(saved);
+}
+
+/* a bank's nodes all free (only the tags matter: the sweep links them) */
+static void clear_tags(uint8_t bank)
+{
+    mem_bank_set(bank);
+    memset((void *)MEM_WINDOW, T_FREE, 1024);
+}
+
+BANKSAFE bool heap_add_bank(uint8_t bank)
+{
+    uint8_t n = (uint8_t)(heap_n >> 10), k = 0;
+    while (k < n && heap_banks[k])
+        ++k;   /* the first absent entry, else a new one at the end */
+    if (k == 32)
+        return false;
+    uint8_t saved = mem_bank_get();
+    clear_tags(bank);
+    mem_bank_set(saved);
+    heap_banks[k] = bank;
+    if (k == n)
+        heap_n += 1024;
+    gc_collect();   /* the sweep puts its nodes on the free list */
+    return true;
+}
+
+BANKSAFE bool heap_drop_bank(uint8_t bank)
+{
+    uint8_t n = (uint8_t)(heap_n >> 10), k = 1;   /* never bank 0: NIL... */
+    while (k < n && heap_banks[k] != bank)
+        ++k;
+    if (k >= n)
+        return false;
+    gc_collect();
+    uint8_t saved = mem_bank_get();
+    mem_bank_set(bank);
+    bool empty = true;
+    for (uint16_t i = 0; i < 1024 && empty; ++i)
+        if (MEM_WINDOW[i] != T_FREE)   /* the tag plane: a live node */
+            empty = false;
+    mem_bank_set(saved);
+    if (!empty)
+        return false;
+    heap_banks[k] = 0;
+    while (n > 1 && !heap_banks[n - 1])   /* absent at the end: drop them */
+        --n;
+    heap_n = (uint16_t)n << 10;
+    gc_collect();   /* a free list without that bank's nodes */
+    return true;
 }
 
 uint16_t heap_size(void) { return heap_n - FIRST_NODE; }
@@ -483,7 +539,7 @@ static void sweep_bank(uint8_t k)
 #else
 static void sweep_bank(uint8_t k)
 {
-    mem_bank_set((uint8_t)(heap_bank0 + k));
+    mem_bank_set(heap_banks[k]);
     volatile uint8_t *tag = MEM_WINDOW + ((uint16_t)P_TAG << 10);
     volatile uint8_t *alo = MEM_WINDOW + ((uint16_t)P_ALO << 10);
     volatile uint8_t *ahi = MEM_WINDOW + ((uint16_t)P_AHI << 10);
@@ -513,7 +569,8 @@ static void sweep_all(void)
     freelist = NIL;
     nfree = 0;
     for (uint8_t k = (uint8_t)(heap_n >> 10); k-- > 0;)
-        sweep_bank(k);
+        if (heap_banks[k])   /* 0: absent, given back (heap_drop_bank) */
+            sweep_bank(k);
 }
 
 #if defined(HAL_HOST)
@@ -526,6 +583,8 @@ static void sweep_simple(void)
     freelist = NIL;
     nfree = 0;
     for (uint16_t h = heap_n - 1; h >= FIRST_NODE; --h) {
+        if (!heap_banks[h >> 10])
+            continue;   /* absent (heap_drop_bank) */
         volatile uint8_t *p = hraw_map(h);
         uint8_t t = HPL(p, P_TAG);
         if (t & 0x80) {
@@ -542,7 +601,9 @@ static void sweep_simple(void)
 static void heap_copy(uint8_t *buf, bool out)
 {
     for (uint8_t k = 0; k < (uint8_t)(heap_n >> 10); ++k) {
-        mem_bank_set((uint8_t)(heap_bank0 + k));
+        if (!heap_banks[k])
+            continue;
+        mem_bank_set(heap_banks[k]);
         uint8_t *w = (uint8_t *)MEM_WINDOW, *b = buf + (size_t)k * BANK_SIZE;
         if (out)
             memcpy(b, w, BANK_SIZE);

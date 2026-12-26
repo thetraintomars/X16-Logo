@@ -32,6 +32,28 @@ loading mechanism; D. releases. Decisions:
   released on its own so a developer can take just the piece they
   need.
 
+**Phase C decisions (2026-12-26, Tim):**
+- A module left out gives its RAM banks to the heap. The heap maps a
+  handle's bank through a 32-entry table, `heap_banks` (heap.c), so it
+  can use any free bank; measured 0-1.4% slower on the 18 benchmarks.
+  The cap stays 32 banks, so on 512 KB this gains at most one heap
+  bank today; it pays off as the code banks grow.
+- Modules are chosen by a LOGO.CFG file beside LOGO.PRG (no file:
+  everything), plus commands to unload and load a module while Logo
+  runs. LOADMODULE works only if nothing lives in the module's banks
+  after a garbage collection (the heap fills them last); otherwise it
+  says so and points to LOGO.CFG. Heap data never moves.
+- First modules: the sound engine, games (self-moving turtles and
+  tiles) and the 640x480 mode. WHEN stays in the core: any
+  event-driven program needs it. Line drawing and TOWARDS stay too.
+- Steps: C1 the bank table and `heap_add_bank`/`heap_drop_bank`; C2 a
+  module registry, LOGO.CFG, and "not loaded" table entries (no cost
+  per call) with "loaded?" checks in the core's few calls into a
+  module (QUIET, STOP, shutdown, the 60 Hz tasks); C3 regroup the code
+  into module banks (CASCADE and angle.c out of bank 24, WHEN and
+  TOWARDS out of the games banks, 640x480 out of bank 15); C4 the load
+  and unload commands; C5 docs and tests.
+
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be
 modules (sound ~21 KB, games ~13.5 KB, editor ~8 KB, FILL/LABEL 6.4

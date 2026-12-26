@@ -14,7 +14,7 @@
 ; returned in A/X. __rc2-__rc19 and Y may be clobbered. (__rcN are the
 ; compiler's "imaginary registers": fixed zero-page bytes.)
 ;
-; Heap layout (heapraw.h): bank = heap_bank0 + (h >> 10); the byte of
+; Heap layout (heapraw.h): bank = heap_banks[h >> 10]; the byte of
 ; plane P is at $A000 + P*$400 + (h & $3FF). Planes: 0 tag, 1 extra,
 ; 2/3 a.lo/hi, 4/5 b, 6/7 c. With hi = h >> 8, the address high byte is
 ; base | (hi & 3), and base | 4 is the following plane.
@@ -33,14 +33,14 @@ RAM_BANK = $00                  ; writing here selects the bank at $A000
 ; HMAP base: handle h in A (low) / X (high). Selects h's heap bank and
 ; points __rc4/__rc5 at h's byte in the plane whose page is `base`
 ; ($A0 tag, $A4 extra, $A8 a.lo, $B0 b.lo, $B8 c.lo).
-; Clobbers A; keeps X.
+; Clobbers A and Y; keeps X.
 .macro HMAP base
         sta mos8(__rc4)         ; pointer low byte = h & $FF (same in every plane)
         txa                     ; A = h >> 8
         lsr                     ; A = h >> 10: which 1024-node bank
         lsr
-        clc
-        adc mos8(heap_bank0)    ; + first heap bank
+        tay
+        lda heap_banks,y        ; its RAM bank (heap.c)
         sta RAM_BANK            ; map it in at $A000
         txa
         and #3                  ; (h >> 8) & 3: page within the 1 KB plane
@@ -407,8 +407,7 @@ NFREE = __rc13                  ; low byte of the count; the high byte
         .globl heap_sweep_bank
 heap_sweep_bank:
         tax                     ; k
-        clc
-        adc mos8(heap_bank0)
+        lda heap_banks,x
         sta RAM_BANK            ; map heap bank k
         txa
         asl
@@ -542,11 +541,11 @@ heap_push_mark:
 pm_node:
         ; -- map h's bank; point MK_PTR at its tag (plane 0) --
         sta mos8(MK_PTR)        ; low byte: h & $FF, the same in every plane
-        txa                     ; bank = heap_bank0 + (h >> 10)
+        txa                     ; bank = heap_banks[h >> 10]
         lsr
         lsr
-        clc
-        adc mos8(heap_bank0)
+        tay
+        lda heap_banks,y
         sta RAM_BANK
         txa                     ; page = (h >> 8) & 3, in plane 0 ($A000)
         and #3
@@ -587,8 +586,8 @@ heap_trace_fields:
         txa
         lsr
         lsr
-        clc
-        adc mos8(heap_bank0)
+        tay
+        lda heap_banks,y
         sta RAM_BANK
         txa
         and #3
@@ -797,8 +796,8 @@ node_new:
         txa
         lsr
         lsr
-        clc
-        adc mos8(heap_bank0)
+        tay
+        lda heap_banks,y
         sta RAM_BANK            ; h's bank
         txa
         and #3

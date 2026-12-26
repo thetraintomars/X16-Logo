@@ -8,8 +8,10 @@
  *   $B000 b.lo  $B400 b.hi    $B800 c.lo   $BC00 c.hi
  *
  * so a field's address is  plane + (handle & $3FF)  and the bank is
- * heap_bank0 + (handle >> 10): no multiplication or long shifts, which
- * matters on a 6502.
+ * heap_banks[handle >> 10]: no multiplication or long shifts, which
+ * matters on a 6502. The table (heap.c) lets the heap use any free RAM
+ * banks, such as a module's that was left out (phase C, 2026-12-26):
+ * one cycle more than adding a first bank.
  *
  * These helpers map the heap bank and do NOT restore the previous one.
  * Only resident code that restores the bank itself before returning to a
@@ -22,14 +24,14 @@
 #include "core/obj.h"
 #include "hal/hal.h"
 
-extern uint8_t heap_bank0;
+extern uint8_t heap_banks[32];   /* heap bank k's RAM bank */
 
 enum { P_TAG, P_EXTRA, P_ALO, P_AHI, P_BLO, P_BHI, P_CLO, P_CHI };
 
 /* map h's bank; return a pointer to its byte in plane 0 */
 static inline volatile uint8_t *hraw_map(obj h)
 {
-    mem_bank_set((uint8_t)(heap_bank0 + (uint8_t)(h >> 10)));
+    mem_bank_set(heap_banks[(uint8_t)(h >> 10)]);
     return MEM_WINDOW + (h & 0x3FF);
 }
 
