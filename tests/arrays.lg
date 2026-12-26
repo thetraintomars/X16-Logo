@@ -160,3 +160,10 @@ mdsetitem [0 0] :m "x mdsetitem [1 2] :m "y
 show :m show mditem [1 2] :m
 item 3 :a
 item 4 :b
+; a list changed in place runs as it now is (UCBLogo runs the old one)
+make "r [print 2]
+repeat 2 [run :r]
+.setfirst bf :r 3
+run :r
+.setbf :r [4]
+repeat 1 :r

@@ -312,6 +312,12 @@ BANKED_ENTRY void err_too_long_impl(uint16_t line, uint8_t kind)
     err_str(BSTR(" characters at most)"));
 }
 
+/* number.c: a float result too big for a single float, or not a number */
+BANKED_ENTRY void err_too_big_impl(void)
+{
+    err_simple(4, BSTR("Number too big (about 3.4e38 at most)"));
+}
+
 /* the operators' names, for a call written as one (eval.c cur_infix),
    in the order of the first primitives (prims.h) */
 static const char *const op_names[P__FIRST_GENERAL] = {

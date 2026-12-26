@@ -42,6 +42,7 @@ void err_putc(char c);
    (255 ...)" (READWORD). unwind.c, through far.c. */
 enum { TOO_LONG_LINE, TOO_LONG_KEY, TOO_LONG_WORD };
 void err_too_long(uint16_t line, uint8_t kind);
+NORETURN void err_too_big(void);   /* number.c: a float past the range */
 /* Writing files (writeerr.c, through far.c; text must be in low RAM):
    write_room: "Not enough room on the card for x" if n more bytes
    won't fit (hal.h hal_room_for); write_report, given hal_fclose's

@@ -283,6 +283,26 @@ Grouping: the turtle is core (bank 4 with angle.c to join it); bank 14
 holds several turtles, shapes, colours, the modes, the bitwise
 operations, RERANDOM, LASTERROR and closing.c: to sort in phase C.
 
+Core audit, 2026-12-26 (eval.c read through; the reader, parser,
+procedures, CATCH/THROW, WHEN, PAUSE, ERRACT, RUNRESULT, macros,
+templates and redefining a running procedure probed with programs run
+in both Logos, docs/UCBLOGO.md "Reader and evaluator details"): the
+same as UCBLogo but for the differences noted there. Fixed:
+- .SETFIRST and .SETBF left the evaluator's cache of parsed lists in
+  place, so a changed list ran as it was (as UCBLogo does): they now
+  empty the cache (eval_gc_before). tests/arrays.lg.
+- A float past the single float's range gave inf or nan silently
+  (3e38 * 10, the literal 1e40), where SQRT LN EXP already refuse: now
+  "Number too big (about 3.4e38 at most)", code 4, in num_from_float,
+  so every path is covered (26 resident bytes). Reference 01 gives the
+  ranges. tests/arithmetic.lg.
+- bank.h's descriptions of banks 7, 12, 14, 18 and 24 were stale.
+OPEN, for Tim: the formatters (EDIT.F7, logofmt.py, logofmt.js) split
+an array's origin, {a b}@-1, into {a b}@ - 1, which then fails ("bad
+array origin"): F7 can break a program that uses one. tests/arrays.lg
+has three such lines (the check compares the formatters with each
+other, so it passes).
+
 LATER (Tim, 2026-12-26): the guide has no section on the bitwise
 operations (BITAND, BITOR, BITXOR, BITNOT, ASHIFT, LSHIFT: only
 reference 01). Add one when $ hex and % binary numbers come to the

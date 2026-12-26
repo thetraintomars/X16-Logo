@@ -5,7 +5,11 @@ or decimals; `3 + 4` and `sum 3 4` are the same.
 
 A number can be written as a whole number (`42`, `-7`), a decimal
 (`3.5`, `.25`) or with an exponent (`1e3` is 1000). A quoted word that
-reads as a number is that number: `"7 + 1` is 8. Where an input must
+reads as a number is that number: `"7 + 1` is 8. Whole numbers go up
+to 2147483647 either way; past that a result becomes a decimal.
+Decimals keep about 7 significant digits (Logo prints 6) and go up to
+about 3.4e38: a result past that is an error, `Number too big`, as
+`exp 100` is. Where an input must
 be a whole number, such as a count, a colour, or a turtle or shape
 number, any of these will do if its value is whole: `repeat 2`,
 `repeat "2` and `repeat 2.0` all work, and `repeat 2.5` is an error.

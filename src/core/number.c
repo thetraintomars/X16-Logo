@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "core/number.h"
+#include "core/error.h"
 #include "core/heap.h"
 #include "core/memmap.h"
 #include "core/word.h"
@@ -68,10 +69,15 @@ obj num_from_i32(int32_t v)
     return node_new_data(T_INT, (uint16_t)(uint32_t)v, (uint16_t)((uint32_t)v >> 16));
 }
 
+/* a float result past the single float's range (infinity) or not a
+   number is an error, never a value: arithmetic stops there, as SQRT LN
+   EXP already do, instead of an inf or nan word failing later */
 obj num_from_float(float f)
 {
     uint32_t u;
     memcpy(&u, &f, 4);
+    if ((uint8_t)(u >> 23) == 0xFF)   /* the exponent all ones */
+        err_too_big();
     return node_new_data(T_FLOAT, (uint16_t)u, (uint16_t)(u >> 16));
 }
 

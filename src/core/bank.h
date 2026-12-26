@@ -41,7 +41,8 @@
 #define BANK_TURTLE 4   /* turtle engine and primitives */
 #define BANK_SPRITES 5  /* data: turtle sprite images (TURTLES.BIN) */
 #define BANK_DATA2 6    /* arrays, mutators, PRINT formatting */
-#define BANK_REPL 7     /* REPL, LOAD (later: editor, streams) */
+#define BANK_REPL 7     /* REPL, reading lines, .LOAD (the editor: BANK_FILES2;
+                           streams: BANK_MATHS) */
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
 #define BANK_DEFINE 9   /* defining procedures (core/procdef.c) */
@@ -49,11 +50,13 @@
 #define BANK_TEST 10    /* TEST, IFTRUE/IFFALSE's check (prims/control.c) */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */
 #define BANK_VSYNC 11   /* the 60 Hz dispatcher and its tasks (x16/vsync.s) */
-#define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ...; later SAVE LOAD */
+#define BANK_WORKSPACE 12 /* PO ERASE TEXT DEFINE ..., SAVE (prims/listing.c) */
 #define BANK_GRAPHICS2 13 /* Step 8: FILL, LABEL */
 #define BANK_SETUP 13   /* start-up after the banks load (core/setup.c) */
 #define BANK_NAMES 19   /* the primitives' names and input limits (prims/names.c) */
-#define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state */
+#define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state; shapes,
+                           colours, the modes, LINE PIXEL, the bitwise operations,
+                           CLOSEALL DRIBBLE ROOM (prims/closing.c): to regroup */
 #define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
 #define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
@@ -65,7 +68,8 @@
                            9d, to 8 in 9f (17 filled with game primitives), to 1
                            for SORT (bank 8 full), to 18 when the parser grew
                            (bank 1 full in the test build) */
-#define BANK_SORT 18    /* SORT (prims/sort.c); later MAP FILTER ... in C */
+#define BANK_SORT 18    /* SORT (prims/sort.c), MAP FILTER ... (prims/hof.c),
+                           conditions as lists (prims/cond.c) */
 #define BANK_DRUMS 24   /* the drum kit's names (prims/drums.c, 2026-12-23) */
 #define BANK_CASCADE 24 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
@@ -88,7 +92,8 @@
                            the bank after the code holds the patterns */
 #define BANK_MORE 24    /* (2026-12-23) code moved out of fuller banks:
                            CASCADE, from 22 to give the sound engine room
-                           (MIDI and the drum kit to come) */
+                           (MIDI and the drum kit to come); big angles
+                           (prims/angle.c, 2026-12-26: bank 4 was full) */
 #define CODE_BANKS 24   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0

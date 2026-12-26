@@ -138,6 +138,10 @@ rounds exact halves to even, as UCBLogo (printf) does. Differences:
 - `LN 0`, `LN -1`, `LOG10 0`, `EXP 1000`, `POWER -8 1/3` are errors
   (code 4, "... doesn't like ..."); UCBLogo outputs inf or nan words,
   which only fail later ("You don't say what to do with -inf").
+- Likewise any float result past the single float's range, about
+  3.4e38 (`3e38 * 10`, the literal `1e40`), is an error, code 4,
+  "Number too big (about 3.4e38 at most)" (number.c num_from_float,
+  2026-12-26); UCBLogo's doubles reach 1e308 and then give inf.
 - `SIN 180` and `COS 90` are exactly 0 (UCBLogo: 0 too, after its own
   reduction; `RADSIN 3.14159265` is tiny but not 0 in both).
 - `FORM`'s precision is 0 to 9 and width up to 60; a negative precision
@@ -734,7 +738,22 @@ errors (tests/casecond.lg):
   UCBLogo leaves barred characters alone (`[print 3+4]`).
 - `READLIST` (and PARSE) drop a `;` comment; UCBLogo's READLIST keeps
   `;` as a word.
-- `ERASEFILE/ERF`: a missing file is no error, as in UCBLogo.
+- `ERASEFILE/ERF`: a missing file is no error, as in UCBLogo. (Changed
+  2026-12-26: it is an error, "File x isn't there", unless
+  `(ERASEFILE "name "quiet)`, which is UCBLogo's ERASEFILE.)
+
+### Reader and evaluator details (core audit, 2026-12-26)
+
+Each case run alone in both:
+- `print - :n` (a minus with spaces on both sides, nothing before it)
+  is minus :n here; UCBLogo reads it as subtraction with no left input,
+  "not enough inputs to print".
+- A `~` ending a line is a space where the lines join, so a word can't
+  be continued onto the next line: `print "~` then `print "x` prints an
+  empty line and x; UCBLogo joins the two into `print "print "x`.
+  FIXLINES writes ` ~`, a space first, which reads the same in both.
+- `.SETFIRST` and `.SETBF` on a list that has been run: the list then
+  runs as it now is; UCBLogo keeps running the list it parsed before.
 
 ### The rest of group 1: library procedures, VBARREDP, BURY (2026-12-18)
 

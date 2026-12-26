@@ -72,3 +72,9 @@ print (list remainder 7 3 remainder -7 3 remainder 7 -3 remainder -7 -3)
 print (list modulo 7 3 modulo -7 3 modulo 7 -3 modulo -7 -3)
 print (list remainder :least -1 modulo :least -1 remainder :least 3 modulo :least 3)
 print (list remainder 2147483647 65536 modulo -2147483647 65536)
+; a float past about 3.4e38 is an error, not inf
+print 3e38
+print 3e38 * 10
+print -3e38 - 3e38
+print 1e40
+print power 10 39

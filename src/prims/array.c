@@ -339,11 +339,15 @@ obj p_mdsetitem(void)
 /* .EQ: the same object, so changing one with a mutator changes the other */
 obj p_doteq(void) { return truth_obj(pargs[0] == pargs[1]); }
 
+/* .SETFIRST and .SETBF change a list in place: the evaluator's cache of
+   parsed lists (RUN, IF, REPEAT, loop bodies: eval.c) forgets them all,
+   so a changed list runs as it now is. (UCBLogo runs the old one.) */
 obj p_dotsetfirst(void)
 {
     if (!is_cons(pargs[0]))
         err_bad_input(pargs[0]);
     node_set_a(pargs[0], pargs[1]);
+    eval_gc_before();
     return NOVALUE;
 }
 
@@ -352,5 +356,6 @@ obj p_dotsetbf(void)
     if (!is_cons(pargs[0]))
         err_bad_input(pargs[0]);
     node_set_b(pargs[0], arg_list(1));
+    eval_gc_before();
     return NOVALUE;
 }
