@@ -53,6 +53,28 @@ loading mechanism; D. releases. Decisions:
   into module banks (CASCADE and angle.c out of bank 24, WHEN and
   TOWARDS out of the games banks, 640x480 out of bank 15); C4 the load
   and unload commands; C5 docs and tests.
+- C3's layout (Tim chose A, 2026-12-26; the tight layout without a new
+  bank did not fit: bank 23 keeps 2 KB for song patterns, so sound
+  needs all of 22-24): a new code bank 25 for the 640x480 module, so
+  the minimum RAM is 336 KB and a 512 KB X16 has 30 heap banks with
+  every module loaded (31 without 640x480).
+  - Core 15: files, input, screen layout, plus CASCADE and the angle
+    code (from 24). The lo-res pixel and line stay here (LINE_BANK).
+  - Games module 16: self-moving turtles and tiles. The tile
+    primitives' table entries are stubs in when.c (bank 17) reaching
+    tiles.c through far.c tiles_op: the table's 4 bits can't name
+    bank 16 again (5 already means MOT). WHEN [ontile] reads the tile
+    copy itself (when.c tile_at), so WHEN works without the module.
+  - Core 17: WHEN, TOWARDS and DISTANCE, line drawing (from 16).
+  - Sound module 22-24: voices; songs and their pattern store; drums.
+  - 640x480 module 25: hires.c, screen.c's mode switch, console.c
+    con_resize. gfx.c's resident stubs map 25 for 640x480, 15 for
+    lo-res; gfx_plot in 640x480 draws a one-pixel hires_line.
+  - Resident cost: 49 bytes (C stack room 2,841 -> 2,792): gfx_line's
+    choice of bank and tiles_op.
+  - For C2: with 640x480 left out, gfx_m stays 0, so gfx.c never maps
+    bank 25; HIRES and SETRES 640 need the "not loaded" error, and
+    gfx_set_mode (bank 25) must not run (LORES when already lo-res).
 
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be

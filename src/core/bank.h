@@ -57,11 +57,15 @@
 #define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state; shapes,
                            colours, the modes, LINE PIXEL, the bitwise operations,
                            CLOSEALL DRIBBLE ROOM (prims/closing.c): to regroup */
-#define BANK_HIRES 15   /* the 640x480 mode (hal/hires.c, x16/screen.c); */
+#define BANK_HIRES 25   /* the 640x480 mode (hal/hires.c, x16/screen.c,
+                           console.c con_resize): a module (phase C,
+                           2026-12-26); */
+#define BANK_LAYOUT 15  /* the text layout: TEXTSCREEN SPLITSCREEN FULLSCREEN
+                           (x16/console.c screen_set_b) */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
 #define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
 #define BANK_MOTION 16  /* Step 9: turtles that move by themselves (services/motion.c) */
-#define BANK_LINES 16   /* the turtle's clipped and wrapped lines, FILLED's outline,
+#define BANK_LINES 17   /* the turtle's clipped and wrapped lines, FILLED's outline,
                            motion trails (services/lines.c) */
 #define BANK_WHEN 17    /* Step 9: WHEN handlers, events (services/when.c) */
 #define BANK_DIR 18     /* directory listings (x16/dir.c): from bank 7 to 17 in Step
@@ -71,7 +75,7 @@
 #define BANK_SORT 18    /* SORT (prims/sort.c), MAP FILTER ... (prims/hof.c),
                            conditions as lists (prims/cond.c) */
 #define BANK_DRUMS 24   /* the drum kit's names (prims/drums.c, 2026-12-23) */
-#define BANK_CASCADE 24 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine */
+#define BANK_CASCADE 15 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine, to 15 (2026-12-26) to leave 24 to the sound module */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
 #define BANK_EXTRA 20   /* (2026-12-18) the X16 line editor (x16/console.c
                            con_readline: out of bank 7 for ERRACT), the
@@ -90,11 +94,14 @@
                            song.c, through far.c song_op), the patterns and
                            the 60 Hz player (x16/songirq.s); the rest of
                            the bank after the code holds the patterns */
-#define BANK_MORE 24    /* (2026-12-23) code moved out of fuller banks:
-                           CASCADE, from 22 to give the sound engine room
-                           (MIDI and the drum kit to come); big angles
-                           (prims/angle.c, 2026-12-26: bank 4 was full) */
-#define CODE_BANKS 24   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#define BANK_MORE 15    /* big angles (prims/angle.c, 2026-12-26: bank 4
+                           was full), beside CASCADE; in 24 until the
+                           sound module took it (2026-12-26) */
+#define BANK_TILES 16   /* tiles (services/tiles.c), with the turtles that
+                           move by themselves: the games module (phase C,
+                           2026-12-26); its primitives' entries are in
+                           BANK_WHEN (when.c), through far.c tiles_op */
+#define CODE_BANKS 25   /* banks 1..CODE_BANKS come from LOGO.BNK */
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table

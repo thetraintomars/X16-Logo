@@ -1,5 +1,5 @@
 /* screen.c — switching between the 320x240 and 640x480 modes on the
-   X16 (hal.h gfx_set_mode; Step 8d). Code bank 15 with hal/hires.c;
+   X16 (hal.h gfx_set_mode; Step 8d). Code bank 25 (BANK_HIRES) with hal/hires.c;
    reached through gfx_set_mode in gfx.c.
 
    320x240 is the KERNAL's screen mode $80 (system.c): layer 0 a
@@ -11,7 +11,7 @@
    size. Lo-res's layer 0 registers are saved the first time and put
    back exactly. */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has lo-res only */
-#pragma clang section text = ".bank15.text" rodata = ".bank15.rodata"
+#pragma clang section text = ".bank25.text" rodata = ".bank25.rodata"
 
 #include <cx16.h>
 

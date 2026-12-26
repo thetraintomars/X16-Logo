@@ -139,8 +139,8 @@ static void put_char(char c)
 
 uint8_t screen_get(void) { return mode; }
 
-/* Changing the layout is rare, so its code is in bank 15 (BANK_HIRES,
-   with screen.c), behind the resident wrapper screen_set: resident RAM
+/* Changing the layout is rare, so its code is in bank 15 (core),
+   behind the resident wrapper screen_set: resident RAM
    is the C stack's. */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #define BANK15 __attribute__((section(".bank15.text"), noinline))
@@ -190,7 +190,7 @@ static BANK15 void screen_set_b(uint8_t m)
     tiles_redraw();   /* the graphics part is back: its tiles (tiles.c) */
 }
 
-__attribute__((noinline)) void screen_set(uint8_t m) { FARV(BANK_HIRES, screen_set_b(m)); }
+__attribute__((noinline)) void screen_set(uint8_t m) { FARV(BANK_LAYOUT, screen_set_b(m)); }
 
 /* SETSPLIT n (prims/screen.c, bank 14, where this is): the strip gets
    n rows in 320x240, 2n in 640x480. Shown already, it is laid out
@@ -218,10 +218,11 @@ void screen_split_rows(uint8_t n)
 
 /* the 640x480 mode starts or ends (screen.c): the text screen's size
    changes; its text is cleared, MORE's page follows, the layout (TEXT,
-   SPLIT, FULL) stays. In code bank 15 with its only caller (screen.c
-   gfx_set_mode): it runs rarely, and resident RAM is the C stack's. */
+   SPLIT, FULL) stays. In code bank 25 (BANK_HIRES) with its only caller
+   (screen.c gfx_set_mode): it runs rarely, and resident RAM is the C
+   stack's. */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
-__attribute__((section(".bank15.text")))
+__attribute__((section(".bank25.text")))
 #endif
 void con_resize(bool hires)
 {
@@ -235,7 +236,7 @@ void con_resize(bool hires)
     if (mode != SCREEN_TEXT)   /* FULLSCREEN too: its strip comes back */
         top = (uint8_t)(ROWS - SPLIT_ROWS);
     if (mode == SCREEN_SPLIT)
-        screen_set_b(SCREEN_SPLIT);   /* the strip at the new bottom (same bank) */
+        screen_set(SCREEN_SPLIT);   /* the strip at the new bottom (bank 15) */
     else if (mode == SCREEN_TEXT)
         recolor_rows(0, ROWS, ATTR_TEXT);
     else

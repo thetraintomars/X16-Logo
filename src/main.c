@@ -144,8 +144,8 @@ static const char *exit_msg;
     cstack_fill();
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
-        START_FAILED("X16 LOGO NEEDS AT LEAST 328 KB OF BANKED RAM\r",
-                     "X16 Logo needs at least 328 KB of banked RAM\n");
+        START_FAILED("X16 LOGO NEEDS AT LEAST 336 KB OF BANKED RAM\r",
+                     "X16 Logo needs at least 336 KB of banked RAM\n");
         return 1;
     case LOGO_INIT_NO_CODE:
         START_FAILED("CAN'T LOAD LOGO.BNK - KEEP IT NEXT TO LOGO.PRG\r",

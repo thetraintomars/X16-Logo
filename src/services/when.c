@@ -56,6 +56,17 @@
 #include "services/tiles.h"
 
 obj when_proc[WHEN_MAX];   /* resident: GC roots (eval.c eval_gc_mark) */
+/* the tile in cell (col, row), 0 if none or outside the grid (WHEN
+   [ontile ...]): read here, not in tiles.c, so WHEN works without the
+   games module (the copy is in bank 5, tiles.h) */
+static uint8_t tile_at(int16_t col, int16_t row)
+{
+    if (col < 0 || row < 0 || col >= TILE_COLS || row >= TILE_ROWS)
+        return 0;
+    uint8_t t;
+    mt_xfer(0xFF, TS_TILE + (uint16_t)row * TILE_COLS + (uint16_t)col, 1, &t, MT_READ);
+    return t;
+}
 uint8_t gfx_read_far(int16_t x, int16_t y);   /* far.c */
 
 /* a handler's table entry (fields EV_KIND..EV_FIRE, one copy) */
@@ -317,3 +328,11 @@ static void stop_all(void)
     for (uint8_t i = 0; i < MT_N; ++i)
         mt_flags(i, MF_MOVING, 0);
 }
+
+/* The tile primitives' table entries (W17 in prims.def): their code is
+   in the games module's bank (services/tiles.c, BANK_TILES), which the
+   table's 4 bits can't name; tiles_op (far.c) goes there. */
+obj p_deftile(void) { return tiles_op(TOP_DEFTILE); }
+obj p_settile(void) { return tiles_op(TOP_SETTILE); }
+obj p_tile(void) { return tiles_op(TOP_TILE); }
+obj p_cleartiles(void) { return tiles_op(TOP_CLEARTILES); }

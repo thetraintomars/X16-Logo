@@ -32,8 +32,8 @@
 #define PUSHBUF      0x0494
 
 /* bank 0: KERNAL */
-#define CODE_BANK0     1    /* code banks 1-24 (see bank.h), from LOGO.BNK */
-#define CODE_BANKS_MAX 24   /* 17 since Step 9 (motion, WHEN): +16 KB; 18 for
+#define CODE_BANK0     1    /* code banks 1-25 (see bank.h), from LOGO.BNK */
+#define CODE_BANKS_MAX 25   /* 17 since Step 9 (motion, WHEN): +16 KB; 18 for
                                SORT, 19 for CASCADE, 20 for the line editor
                                (2026-12-18), 21 for file positions
                                (2026-12-20), 22 for the sound engine
@@ -41,12 +41,16 @@
                                24 to make room in the sound engine's
                                bank 22 (2026-12-23): on a 512 KB X16
                                the heap now has 31 banks, not 32 (it
-                               ends at bank 63, the last) */
-#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 25 */
+                               ends at bank 63, the last); 25 for the
+                               640x480 module (2026-12-26, phase C: the
+                               modules need banks of their own): 30
+                               heap banks on 512 KB with every module
+                               loaded, 31 without 640x480 */
+#define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 26 */
 #define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
-#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 33 */
+#define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 34 */
 #define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
 #define HEAP_BANKS_MIN 8
-#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 41 = 328 KB (every X16 has 512 KB) */
+#define MIN_BANKS      (HEAP_BANK0 + HEAP_BANKS_MIN)   /* 42 = 336 KB (every X16 has 512 KB) */
 
 #endif

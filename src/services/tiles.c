@@ -1,5 +1,8 @@
 /* tiles.c — DEFTILE, SETTILE, TILE, CLEARTILES (see tiles.h). Code bank
- * BANK_WHEN (17).
+ * BANK_TILES (16), with the turtles that move by themselves: the games
+ * module (phase C). The primitives' table entries are stubs in
+ * BANK_WHEN (when.c) that reach tiles_dispatch through far.c tiles_op;
+ * WHEN [ontile ...] reads the tiles itself (when.c tile_at).
  *
  *   DEFTILE n [r1 ... r8]      tile n (1-32): eight rows, each a picture
  *                              of 8 characters, "." or space empty, any
@@ -19,7 +22,7 @@
  *   CLEARTILES                 every cell empty
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank17.text" rodata = ".bank17.rodata"
+#pragma clang section text = ".bank16.text" rodata = ".bank16.rodata"
 #endif
 
 #include "core/bank.h"
@@ -127,7 +130,7 @@ static uint8_t row(obj x, obj all)
     return b;
 }
 
-obj p_deftile(void)
+static obj deftile(void)
 {
     uint8_t n = small(pargs[0], TILES, pargs[0]);
     if (!n)
@@ -145,7 +148,7 @@ obj p_deftile(void)
     return NOVALUE;
 }
 
-obj p_settile(void)
+static obj settile(void)
 {
     uint16_t i = cell_of(pargs[0]);
     uint8_t t = small(pargs[1], TILES, pargs[1]);
@@ -161,8 +164,6 @@ obj p_settile(void)
     return NOVALUE;
 }
 
-obj p_tile(void) { return mkfix(tile_at_cell(cell_of(pargs[0]))); }
-
 static uint8_t tile_at_cell(uint16_t i)
 {
     uint8_t t;
@@ -170,14 +171,7 @@ static uint8_t tile_at_cell(uint16_t i)
     return t;
 }
 
-uint8_t tile_at(int16_t col, int16_t row)
-{
-    if (col < 0 || row < 0 || col >= TILE_COLS || row >= TILE_ROWS)
-        return 0;
-    return tile_at_cell((uint16_t)row * TILE_COLS + (uint16_t)col);
-}
-
-obj p_cleartiles(void)
+static obj cleartiles(void)
 {
     for (uint16_t at = TS_TILE; at < TS_END; at += 200)
         mt_xfer(0xFF, at, 200, 0, MT_ZERO);
@@ -197,5 +191,17 @@ BANKED_ENTRY void tiles_redraw_impl(void)
         mt_xfer(0xFF, TS_TILE + i, 1, &t, MT_READ);
         mt_xfer(0xFF, TS_COLOR + i, 1, &color, MT_READ);
         show(i, t, color);
+    }
+}
+
+/* the four primitives, by tiles.h's TOP_* (far.c tiles_op, from the
+   stubs in when.c) */
+BANKED_ENTRY obj tiles_dispatch(uint8_t op)
+{
+    switch (op) {
+    case TOP_DEFTILE: return deftile();
+    case TOP_SETTILE: return settile();
+    case TOP_TILE: return mkfix(tile_at_cell(cell_of(pargs[0])));
+    default: return cleartiles();
     }
 }

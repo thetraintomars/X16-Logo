@@ -1,9 +1,9 @@
 /* angle.c — angle inputs (RT LT SETH) past +-TURTLE_LIMIT, brought within
-   one turn. Runs from code bank BANK_MORE (24): bank 4, the turtle's,
-   is full; to regroup with the turtle in phase C. graphics.c reaches it
+   one turn. Runs from code bank BANK_MORE (15): bank 4, the turtle's,
+   is full. graphics.c reaches it
    through angle_big (core/far.c). */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank24.text" rodata = ".bank24.rodata"
+#pragma clang section text = ".bank15.text" rodata = ".bank15.rodata"
 #endif
 
 #include <string.h>

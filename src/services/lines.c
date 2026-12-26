@@ -1,7 +1,7 @@
 /* lines.c — the turtle's lines past the screen's edges: wrapped (WRAP)
  * and clipped (WINDOW); FILLED's outline; and the trails of turtles
  * that move by themselves (services/motion.c). Code bank BANK_LINES
- * (16), through far.c.
+ * (17, core: WRAP, WINDOW and FILLED need it), through far.c.
  *
  * Moved here from the turtle engine (bank 4) in Step 9: bank 4 was full,
  * and trails need the same lines. A line wholly on the screen is still
@@ -9,7 +9,7 @@
  * cross an edge come here.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank16.text" rodata = ".bank16.rodata"
+#pragma clang section text = ".bank17.text" rodata = ".bank17.rodata"
 #endif
 
 #include "core/bank.h"

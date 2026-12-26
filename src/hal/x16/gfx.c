@@ -36,9 +36,10 @@ static inline uint32_t pixel_addr(uint16_t x, uint8_t y)
 
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG: lo-res only */
 /* The 640x480 mode's routines are called from banks 4 and 13, so these
-   resident stubs map bank 15 and put the caller's bank back (core/bank.h
-   rule 3). */
-#define HIRES_BANK 15   /* BANK_HIRES (core/bank.h) */
+   resident stubs map its bank and put the caller's bank back (core/bank.h
+   rule 3). The lo-res line and pixel are in bank 15 (LINE_BANK). */
+#define HIRES_BANK 25   /* BANK_HIRES (core/bank.h): the 640x480 module */
+#define LO_BANK 15      /* LINE_BANK's */
 #define HI_IN  uint8_t saved_ = RAM_BANK; RAM_BANK = HIRES_BANK
 #define HI_OUT RAM_BANK = saved_
 static __attribute__((noinline)) void hi_clear(uint8_t c) { HI_IN; hires_clear(c); HI_OUT; }
@@ -94,25 +95,11 @@ static inline __attribute__((always_inline)) void lo_plot(int16_t x, int16_t y, 
     VERA.data0 = color;
 }
 
-static LINE_BANK void any_plot(int16_t x, int16_t y, uint8_t color)
-{
-#if !defined(LOGO_SELFTEST)
-    if (gfx_m) {
-        hires_plot(x, y, color);
-        return;
-    }
-#endif
-    lo_plot(x, y, color);
-}
+static LINE_BANK void any_plot(int16_t x, int16_t y, uint8_t color) { lo_plot(x, y, color); }
 
+/* lo-res only: hi-res lines are hires.c's (gfx_line maps its bank) */
 static LINE_BANK void any_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
 {
-#if !defined(LOGO_SELFTEST)
-    if (gfx_m) {
-        hires_line(x0, y0, x1, y1, color);
-        return;
-    }
-#endif
     int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
     int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
     int8_t sx = x0 < x1 ? 1 : -1;
@@ -164,13 +151,19 @@ static __attribute__((section(".bank19.text"), noinline)) void xor_line(int16_t 
     }
 }
 
+/* XOR in lo-res, and every pixel in 640x480, as a line one pixel long:
+   hires_line draws exactly hires_plot's pixel then, so gfx_line's bank
+   choice serves both (resident RAM is the C stack's) */
 __attribute__((noinline)) void gfx_plot(int16_t x, int16_t y, uint8_t color)
 {
-    if (gfx_xor && !gfx_m) {
+    if (gfx_xor || gfx_m) {
         gfx_line(x, y, x, y, color);
         return;
     }
-    HI_IN; any_plot(x, y, color); HI_OUT;
+    uint8_t saved_ = RAM_BANK;
+    RAM_BANK = LO_BANK;
+    any_plot(x, y, color);
+    HI_OUT;
 }
 __attribute__((noinline)) void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
 {
@@ -178,8 +171,11 @@ __attribute__((noinline)) void gfx_line(int16_t x0, int16_t y0, int16_t x1, int1
     if (gfx_xor && !gfx_m) {
         RAM_BANK = XOR_BANK;
         xor_line(x0, y0, x1, y1, color);
-    } else {
+    } else if (gfx_m) {
         RAM_BANK = HIRES_BANK;
+        hires_line(x0, y0, x1, y1, color);
+    } else {
+        RAM_BANK = LO_BANK;
         any_line(x0, y0, x1, y1, color);
     }
     HI_OUT;

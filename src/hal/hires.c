@@ -3,7 +3,7 @@
  * Shared by both platforms: it draws through hires_io.h (VRAM as a byte
  * stream, the palette), so the host and the X16 make the same bytes and
  * the tests' screen checksums compare them. X16: code bank BANK_HIRES
- * (15), reached through the resident stubs in x16/gfx.c (each gfx_*
+ * (25, the 640x480 module), reached through the resident stubs in x16/gfx.c (each gfx_*
  * routine there looks at the mode and calls these in GFX_HIRES).
  *
  * Pixels are 2 bits, four to a byte, the leftmost in bits 7-6; a row is
@@ -20,7 +20,7 @@
  * The pattern is worked out when the pen colour changes (cached).
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank15.text" rodata = ".bank15.rodata"
+#pragma clang section text = ".bank25.text" rodata = ".bank25.rodata"
 #endif
 
 #include "hal/hal.h"

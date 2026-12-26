@@ -960,7 +960,7 @@ silence, or `[pitch volume]` for a note with a volume of its own,
 `SONGP/SONG?`, `SETTEMPO bpm`, `MUTE v`, `UNMUTE v`, `NEXTPATTERN`,
 `CURRENTPATTERN`, `BEATNUMBER`, `FADE 60ths`, `ERASEPATTERN "name`, `ERASEPATTERNS`
 and `WHEN [beat]` play music in the
-background from the 60 Hz interrupt (code bank 23; minimum RAM 320 KB, 328 KB since code bank 24).
+background from the 60 Hz interrupt (code bank 23; minimum RAM 320 KB, 328 KB since code bank 24, 336 KB since code bank 25).
 A PLAYSONG or LOOPSONG while a song plays starts when the pattern
 playing ends. At a pattern's end the voices the next one doesn't use
 are let go; a voice it uses carries on, so a `-` holds its note across.

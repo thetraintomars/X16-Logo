@@ -33,8 +33,9 @@
 
 /* the tiles drawn again from the copy, if the grid is showing (far.c) */
 void tiles_redraw(void);
-/* the tile in cell (col, row), 0 if none or outside the grid
-   (WHEN [ontile ...]; from bank 17) */
-uint8_t tile_at(int16_t col, int16_t row);
+/* the primitives (tiles.c, bank 16), from their stubs in when.c */
+enum { TOP_DEFTILE, TOP_SETTILE, TOP_TILE, TOP_CLEARTILES };
+obj tiles_op(uint8_t op);         /* resident (far.c): into BANK_TILES */
+obj tiles_dispatch(uint8_t op);   /* bank 16 */
 
 #endif
