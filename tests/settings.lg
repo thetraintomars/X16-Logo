@@ -2,6 +2,9 @@
 ; FULLPRINTP DRIBBLE NODRIBBLE PREFIX SETPREFIX FULLTEXT SAVEL
 show :logoversion
 show buriedp "logoversion
+; LOGOPLATFORM: X16 here (UCBLogo: the system it runs on)
+show :logoplatform
+show buriedp "logoplatform
 ; CASEIGNOREDP: TRUE at start; FALSE compares letters exactly
 show :caseignoredp
 show equalp "A "a

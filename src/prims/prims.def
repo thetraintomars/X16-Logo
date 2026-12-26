@@ -427,8 +427,8 @@ SND(".edlines", p_edlines, 2, 2, 3)  /* (prims/edhook.c, EDIT.LG) */
 
 /* streams (streams.c, bank 10) */
 B10("openread", p_openread, 1, 1, 1)
-B10("erasefile", p_erasefile, 1, 1, 1)
-B10("erf", p_erasefile, 1, 1, 1)
+B10("erasefile", p_erasefile, 1, 1, 2)
+B10("erf", p_erasefile, 1, 1, 2)
 B14("dribble", p_dribble, 1, 1, 1)   /* closing.c */
 B14("nodribble", p_nodribble, 0, 0, 0)
 B10("fulltext", p_fulltext, 1, 1, 1)

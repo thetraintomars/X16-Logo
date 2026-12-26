@@ -190,10 +190,19 @@ __attribute__((noinline)) void hal_dir_close(void) { FARV(BANK_DIR, dir_close_b(
 
 __attribute__((noinline)) uint8_t hal_fclose(int8_t h) { return FAR(BANK_DIR, fclose_b(h)); }
 
-/* ERASEFILE: the DOS scratch command, "S:name" (a missing file is not
-   an error, as in UCBLogo); here for dos_command */
-static BANKED void fdelete_b(const char *name)
+/* ERASEFILE: the DOS scratch command, "S:name"; false if there was no
+   such file. Its answer can't say (ROM r49 on an SD card: "01, FILES
+   SCRATCHED,00,00", a count of 0; x16emu's host folder: a count of 0
+   even when it erased one), so the file is opened to read first, as
+   FILEP does (DIR_LFN: no listing is open meanwhile). */
+static BANKED bool fdelete_b(const char *name)
 {
+    cbm_k_setnam(name);
+    cbm_k_setlfs(DIR_LFN, DRIVE, DIR_LFN);
+    bool there = !cbm_k_open() && dos_status() < 20;
+    cbm_k_close(DIR_LFN);
+    if (!there)
+        return false;
     char cmd[HAL_NAME_MAX + 3];   /* on the C stack: low RAM */
     char *p = cmd;
     *p++ = 'S';
@@ -202,6 +211,7 @@ static BANKED void fdelete_b(const char *name)
         *p++ = *name++;
     *p = 0;
     dos_command(cmd);
+    return true;
 }
 
-__attribute__((noinline)) void hal_fdelete(const char *name) { FARV(BANK_DIR, fdelete_b(name)); }
+__attribute__((noinline)) bool hal_fdelete(const char *name) { return FAR(BANK_DIR, fdelete_b(name)); }

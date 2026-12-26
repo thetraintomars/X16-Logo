@@ -135,7 +135,7 @@ bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
 uint8_t hal_fclose(int8_t h);         /* how writing went (below); ignores
                                          -1 and closed handles (0)        */
-void   hal_fdelete(const char *name); /* ERASEFILE; nothing if not there  */
+bool   hal_fdelete(const char *name); /* ERASEFILE; false: wasn't there   */
 bool   hal_ftell(int8_t h, uint32_t *pos); /* false: not known (cartridge) */
 bool   hal_fseek(int8_t h, uint32_t pos);  /* false: can't (cartridge)     */
 

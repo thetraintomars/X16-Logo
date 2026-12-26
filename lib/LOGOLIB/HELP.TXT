@@ -2242,6 +2242,14 @@ LIBRARY
 LIBRARY
 The library's procedures, without loading them.
 
+LOGOPLATFORM, LOGOVERSION
+:logoplatform
+:logoversion
+Variables Logo sets at start-up. :logoplatform is X16, so a program can tell this Logo from UCBLogo, which sets it to the system it runs on, such as Darwin. :logoversion is this Logo's version. To check for one feature, PRIMITIVEP is often simpler: if primitivep "room [...].
+
+  print :logoplatform
+  ; X16
+
 PROCEDUREP, PROCEDURE?, PRIMITIVEP, PRIMITIVE?, DEFINEDP, DEFINED?
 PROCEDUREP "name
 PRIMITIVEP "name
@@ -2411,7 +2419,8 @@ Lets the user pick a file from a list, and outputs its name, or the empty word f
 
 ERASEFILE, ERF
 ERASEFILE "name
-Deletes a file.
+(ERASEFILE "name "quiet)
+Deletes a file. If there's no such file, it says File name isn't there, so a mistyped name is noticed; with "quiet it says nothing (UCBLogo's ERASEFILE is always quiet).
 
 SETPREFIX, PREFIX
 SETPREFIX "folder
@@ -2544,7 +2553,7 @@ TONE, BGTONE, PLAY, BGPLAY, INSTRUMENT, QUIET, SOUNDP, NOTE, NOTEON, VOICEP, SET
 Type HELP "name for one of them.
 
 14. WORKSPACE AND EDITOR
-PO, POT, POALL, PON, PROCEDURES, PRIMITIVES, LIBRARY, PROCEDUREP, NAMELIST, ERASE, ERN, ERALL, BURY, BURIEDP, BURIED, BURYALL, EDIT, EDPS, EDITALL, EDN, EDITFILE, EDITOR, EDIT.F1, HELP
+PO, POT, POALL, PON, PROCEDURES, PRIMITIVES, LIBRARY, LOGOPLATFORM, PROCEDUREP, NAMELIST, ERASE, ERN, ERALL, BURY, BURIEDP, BURIED, BURYALL, EDIT, EDPS, EDITALL, EDN, EDITFILE, EDITOR, EDIT.F1, HELP
 
 Type HELP "name for one of them.
 

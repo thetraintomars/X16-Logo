@@ -106,10 +106,15 @@ static obj open_file(char mode)
 
 obj p_openread(void) { return open_file('r'); }
 
-/* ERASEFILE "name: a missing file is no error, as in UCBLogo */
+/* ERASEFILE "name: a missing file is an error ("File x isn't there", so
+   a mistyped name is noticed), unless (ERASEFILE "name "quiet), which
+   is UCBLogo's ERASEFILE */
 obj p_erasefile(void)
 {
-    hal_fdelete(file_name_arg(0));
+    bool quiet = quiet_arg(1);
+    char *name = file_name_arg(0);
+    if (!hal_fdelete(name) && !quiet)
+        write_report_text(FILE_MISSING, name);
     return NOVALUE;
 }
 obj p_openwrite(void) { return open_file('w'); }

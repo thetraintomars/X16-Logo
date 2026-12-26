@@ -385,11 +385,14 @@ int8_t hal_fopen(const char *name, char mode)
     return files[h] ? h : -1;
 }
 
-void hal_fdelete(const char *name)
+bool hal_fdelete(const char *name)
 {
     char path[512];
     fs_path(name, path, sizeof path);
-    remove(path);
+    struct stat st;   /* a file, not a folder (as the X16's open to read) */
+    if (stat(path, &st) != 0 || S_ISDIR(st.st_mode))
+        return false;
+    return remove(path) == 0;
 }
 
 int hal_freadline(int8_t h, char *buf, uint16_t max)

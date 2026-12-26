@@ -29,7 +29,7 @@ to fixlines :fix.file [:fix.max 250]
   catch "error [close :fix.tmp]
   ignore error
   if not emptyp :fix.err [
-    catch "error [erasefile :fix.tmp]
+    (erasefile :fix.tmp "quiet)
     (throw "error item 2 :fix.err)
   ]
   if :fix.split > 0 [

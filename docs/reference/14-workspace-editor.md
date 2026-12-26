@@ -79,6 +79,21 @@ print count primitives
 `LIBRARY`
 The library's procedures, without loading them.
 
+### LOGOPLATFORM, LOGOVERSION
+`:logoplatform` · `:logoversion`
+Variables Logo sets at start-up. `:logoplatform` is `X16`, so a
+program can tell this Logo from UCBLogo, which sets it to the system
+it runs on, such as `Darwin`. `:logoversion` is this Logo's version.
+To check for one feature, PRIMITIVEP is often simpler:
+`if primitivep "room [...]`.
+
+```logo
+print :logoplatform
+```
+```text
+X16
+```
+
 ### PROCEDUREP, PROCEDURE?, PRIMITIVEP, PRIMITIVE?, DEFINEDP, DEFINED?
 `PROCEDUREP "name` · `PRIMITIVEP "name` · `DEFINEDP "name`
 TRUE for any procedure, a built-in one, or one you defined.

@@ -47,7 +47,9 @@ void err_too_long(uint16_t line, uint8_t kind);
    won't fit (hal.h hal_room_for); write_report, given hal_fclose's
    answer r: "x was cut short: the card is nearly full" (HAL_CUT) or
    "Couldn't write all of x" (HAL_WERR), nothing for 0. x is the word
-   name (NIL: the DRIBBLE file); write_report_text names it by text. */
+   name (NIL: the DRIBBLE file); write_report_text names it by text.
+   FILE_MISSING: "File x isn't there" (ERASEFILE). */
+#define FILE_MISSING 8
 void write_room(const char *text, uint32_t n);
 void write_failed(uint8_t r, obj name, const char *text);
 #define write_report(r, name)      write_failed((r), (name), 0)

@@ -154,8 +154,9 @@ close "scores.txt
 true
 ```
 
-`filep` says whether a file exists, and `erasefile` deletes one. `dir`
-lists the files on the card.
+`filep` says whether a file exists, and `erasefile` deletes one: it
+complains if the file isn't there, unless you add `"quiet`, as in
+`(erasefile "scores "quiet)`. `dir` lists the files on the card.
 
 ## A high-score table
 

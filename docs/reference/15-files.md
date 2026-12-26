@@ -101,8 +101,10 @@ empty word for Esc. With `"true`, a new name can be typed.
 (Library.)
 
 ### ERASEFILE, ERF
-`ERASEFILE "name`
-Deletes a file.
+`ERASEFILE "name` · `(ERASEFILE "name "quiet)`
+Deletes a file. If there's no such file, it says `File name isn't
+there`, so a mistyped name is noticed; with `"quiet` it says nothing
+(UCBLogo's ERASEFILE is always quiet).
 
 ### SETPREFIX, PREFIX
 `SETPREFIX "folder` · `PREFIX`

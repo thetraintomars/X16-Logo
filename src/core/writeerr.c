@@ -16,13 +16,17 @@
 
 /* "Not enough room on the card for x" (why 0), or hal_fclose's answer:
    "x was cut short: the card is nearly full" (HAL_CUT), "Couldn't write
-   all of x" (HAL_WERR) */
+   all of x" (HAL_WERR), "File x isn't there" (FILE_MISSING) */
 static NORETURN void fail(const char *name, uint8_t why)
 {
     err_begin();   /* (BSTR: literals would be resident, bank.h) */
     if (why == 0) {
         err_str(BSTR("Not enough room on the card for "));
         err_str(name);
+    } else if (why == FILE_MISSING) {
+        err_str(BSTR("File "));
+        err_str(name);
+        err_str(BSTR(" isn't there"));
     } else if (why & HAL_CUT) {
         err_str(name);
         err_str(BSTR(" was cut short: the card is nearly full"));

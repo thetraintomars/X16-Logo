@@ -232,6 +232,15 @@ no limit: 2147483647); prims/closing.c, bank 14. SAVEL now calls
 .SAVE contents "name, SAVE's own code (measured first, quiet), and
 EDIT.F9 counts its lines' bytes against ROOM before writing, so
 neither cuts the file it replaces. tests/fullcard.lg, streams.lg.
+ERASEFILE (Tim, 2026-12-26): a missing file is an error, "File x isn't
+there", unless (ERASEFILE "name "quiet), which is UCBLogo's ERASEFILE.
+CMDR-DOS can't say: on an SD card (ROM r49) S: of a missing file gives
+"01, FILES SCRATCHED,00,00" (count 0), and x16emu's host folder gives
+"62, FILE NOT FOUND" but a count of 0 when it does erase one; so
+fdelete_b opens the file to read first, as FILEP does. tests/parse.lg.
+LOGOPLATFORM (Tim, 2026-12-26: so programs can tell this Logo from
+UCBLogo): "X16, set and buried at start-up as UCBLogo sets it (to
+"Darwin, "Windows ...); the host build says X16 too. Reference 14.
 make test's last step, tools/check_logofmt.sh, had failed since
 afd73ba (tests/edit.lg has a 607-character line, which F7 refuses);
 it now skips files with a line past 255. (Its exit status had been

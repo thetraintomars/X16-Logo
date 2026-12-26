@@ -19,7 +19,7 @@ show readword
 a\ b |c  d| ; e
 show readword
 
-; ERASEFILE: a missing file is no error, as in UCBLogo
+; ERASEFILE: a missing file is an error, unless "quiet (UCBLogo's way)
 openwrite "erase.tmp
 setwrite "erase.tmp
 print "hello
@@ -33,7 +33,9 @@ close "erase.tmp
 erasefile "erase.tmp
 catch "error [openread "erase.tmp]
 show first error
-erasefile "erase.tmp
+catch "error [erasefile "erase.tmp]
+print item 2 error
+(erasefile "erase.tmp "quiet)
 openwrite "erase2.tmp
 close "erase2.tmp
 erf "erase2.tmp
