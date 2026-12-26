@@ -248,6 +248,41 @@ missed: only the counts were read.)
 Grouping: files are core; filepos.c sits in bank 11 (BANK_SOUND) and
 file.c in 15 with the 640x480 code, so phase C keeps both banks core.
 
+Turtle group audit, 2026-12-26 (turtle.c, graphics.c in bank 4;
+turtles.c, tell.c, draw.c, shapes.c, colors.c, screen.c, bits.c in
+14): the trig, wrapping, sprites, several turtles and colours are
+sound. Fixed:
+- Angles: RT, LT and SETH refused past +-8191 (the distance limit), so
+  SETH :a with :a growing in a loop stopped after some 800 steps;
+  UCBLogo takes any angle. prims/angle.c brings one past the limit
+  within a turn, exactly (integers by smod32, floats by integer work
+  on their bits); bank 24 (BANK_MORE) as banks 3 and 4 had no room for
+  its 589 bytes, to regroup with the turtle in phase C. HEADING within
+  1/1024 of 360 shows 0, not 360. tests/turtle.lg.
+- Whole numbers in any form: TELL, SETSH, PUTSH's colours, GETSH,
+  SETHIRESCOLORS, SETRES and the colour inputs took only a small
+  integer, so "2 or 2.0 failed, and 2.0 with "doesn't like 2", which
+  reads wrong. table.c's whole_of (resident: arg_int's body) and
+  shapes.c's whole_in (bank 14) take any whole number. SETCURSOR still
+  takes only small integers (doing it cost 217 bytes in bank 14).
+  tests/wholenums.lg.
+- A typed line past 510 from a stream (the host, the X16 test build)
+  was cut silently, and its open [ swallowed the lines after; it now
+  says "Line is too long (510 characters at most)" as LOAD does
+  (tests/typedlong.lg). Typing at the X16's prompt stops taking keys
+  at the limit, which shows; a beep there could come later.
+- HELP: READRAWLINE refuses lines past 255 since the line-length work,
+  and eleven of HELP.TXT's paragraphs and group lists were longer, so
+  those entries failed. make_help.py now splits them at spaces into
+  lines of up to 250, each but the last ending with a space, and
+  HELP.LG types such a line without ending it; make_help.py refuses a
+  line past 255 (tests/help.lg: HELP "FIXLINES).
+Documented: reference 10 (FORWARD's 8191 limit and Turtle out of
+bounds, which nothing said; RIGHT and SETHEADING take any angle).
+Grouping: the turtle is core (bank 4 with angle.c to join it); bank 14
+holds several turtles, shapes, colours, the modes, the bitwise
+operations, RERANDOM, LASTERROR and closing.c: to sort in phase C.
+
 LATER (Tim, 2026-12-26): the guide has no section on the bitwise
 operations (BITAND, BITOR, BITXOR, BITNOT, ASHIFT, LSHIFT: only
 reference 01). Add one when $ hex and % binary numbers come to the

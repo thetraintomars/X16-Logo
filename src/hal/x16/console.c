@@ -449,7 +449,7 @@ int con_readline(char *buf, uint16_t max)
     if (test_eof)
         return -1;
     uint16_t n = 0;
-    bool got_line = false;
+    bool got_line = false, cut = false;   /* cut: a longer line, said */
     int8_t back = -1;
     cbm_k_chkin(TEST_IN);
     for (;;) {
@@ -469,6 +469,8 @@ int con_readline(char *buf, uint16_t max)
             n = con_recall(&back, c, buf, max, n);   /* history */
         } else if (n + 1 < max) {
             buf[n++] = (char)c;
+        } else {
+            cut = true;
         }
         if (st & 0x40) {              /* that was the last byte */
             test_eof = true;
@@ -481,7 +483,7 @@ int con_readline(char *buf, uint16_t max)
     buf[n] = 0;
     if (test_eof && n == 0 && !got_line)
         return -1;
-    return n;   /* not echoed, like the host build reading a file */
+    return cut ? n | HAL_LONG : n;   /* not echoed, like the host build reading a file */
 }
 
 bool con_interactive(void) { return false; }

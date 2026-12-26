@@ -15,6 +15,20 @@ seth 450
 print heading
 seth -90
 print heading
+; any angle, as in UCBLogo: whole turns are taken off exactly
+seth 10000
+print heading
+rt 100000
+print heading
+seth -8191.75
+print heading
+seth 1e9
+print heading
+seth 123456.75
+print heading
+seth 359.9999
+print heading
+seth 1e300
 home
 print pos
 print heading

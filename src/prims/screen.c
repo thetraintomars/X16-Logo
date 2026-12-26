@@ -15,6 +15,7 @@
 #include "services/turtle.h"
 
 void show_graphics(void);   /* prims/draw.c */
+uint8_t whole_in(obj x, uint8_t lo, uint8_t hi);   /* shapes.c, this bank */
 
 /* Mode m: the screen cleared, every turtle home at heading 0 (the
    turtle field is the new screen's size: one step is one pixel, so
@@ -32,12 +33,12 @@ static obj set_res(uint8_t m)
 /* SETRES width: 320 (320x240, 256 colours) or 640 (640x480, 4) */
 obj p_setres(void)
 {
-    obj x = pargs[0];
-    if (x == mkfix(320))
+    int32_t w = arg_int(0);   /* "320 and 320.0 too */
+    if (w == 320)
         return set_res(GFX_LORES);
-    if (x == mkfix(640))
+    if (w == 640)
         return set_res(GFX_HIRES);
-    err_bad_input(x);
+    err_bad_input(pargs[0]);
 }
 
 obj p_hires(void) { return set_res(GFX_HIRES); }
@@ -70,10 +71,9 @@ obj p_sethirescolors(void)
     if (!is_list(l))
         err_bad_input(l);
     for (obj p = l; p != NIL; p = cdr(p)) {
-        obj x = car(p);
-        if (n == 4 || !IS_FIX(x) || fixval(x) < 0 || fixval(x) > 255)
-            err_bad_input(n == 4 ? l : x);
-        c[n++] = (uint8_t)fixval(x);
+        if (n == 4)
+            err_bad_input(l);
+        c[n++] = whole_in(car(p), 0, 255);
     }
     if (n != 4)
         err_bad_input(l);

@@ -10,6 +10,8 @@ to mine :a
 end
 help "mine
 help [fd]
+; a paragraph past 250 characters, read as two lines, shows as one
+help "fixlines
 to opt [:x "none] 1
   print :x
 end

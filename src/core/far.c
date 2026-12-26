@@ -266,6 +266,10 @@ __attribute__((noinline)) bool num_mul_overflow_far(int32_t a, int32_t b, int32_
 float atan2_impl(float y, float x);
 __attribute__((noinline)) float maths_atan2(float y, float x) { return FAR(BANK_MATHS, atan2_impl(y, x)); }
 
+/* RT LT SETH (prims/graphics.c): an angle past +-TURTLE_LIMIT (prims/angle.c) */
+bool angle_big_impl(obj a, fix16 *r);
+__attribute__((noinline)) bool angle_big(obj a, fix16 *r) { return FAR(BANK_MORE, angle_big_impl(a, r)); }
+
 /* TOWARDS, DISTANCE (prims/aim.c): turtle n's position (turtle.c) */
 void turtle_pos_of_impl(uint8_t n, fix16 *x, fix16 *y);
 __attribute__((noinline)) void turtle_pos_of(uint8_t n, fix16 *x, fix16 *y)

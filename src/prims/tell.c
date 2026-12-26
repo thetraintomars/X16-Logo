@@ -13,14 +13,11 @@
 #include "services/turtle.h"
 
 void turtles_tell(const uint8_t *n, uint8_t count, bool is_list, bool show);   /* turtles.c */
+uint8_t whole_in(obj x, uint8_t lo, uint8_t hi);   /* shapes.c, this bank */
 
-/* x as a turtle number 1..TURTLES, else an error naming x */
-static uint8_t turtle_number(obj x)
-{
-    if (!IS_FIX(x) || fixval(x) < 1 || fixval(x) > TURTLES)
-        err_bad_input(x);
-    return (uint8_t)fixval(x);
-}
+/* x as a turtle number 1..TURTLES, else an error naming x. Any whole
+   number will do, as for SETPC: "2 or 2.0 too. */
+static uint8_t turtle_number(obj x) { return whole_in(x, 1, TURTLES); }
 
 /* Tell turtles x: a number, or a list of them (1-32; a list may name a
    turtle more than once, as Atari Logo: TELL [1 1] FD 10 moves turtle 1

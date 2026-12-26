@@ -123,14 +123,18 @@ bool arg_truth(uint8_t i)
     err_bad_input(x);
 }
 
-int32_t arg_int(uint8_t i)
+/* x as a whole number (a word like "2 or a float like 2.0 too), else an
+   error naming x */
+int32_t whole_of(obj x)
 {
     num n;
     int32_t v;
-    if (!num_of(pargs[i], &n) || !num_to_int(&n, &v))
-        err_bad_input(pargs[i]);
+    if (!num_of(x, &n) || !num_to_int(&n, &v))
+        err_bad_input(x);
     return v;
 }
+
+int32_t arg_int(uint8_t i) { return whole_of(pargs[i]); }
 
 static char *pt_buf;
 static uint8_t pt_len;

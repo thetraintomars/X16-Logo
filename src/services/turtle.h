@@ -49,6 +49,7 @@ enum { PM_PAINT, PM_ERASE, PM_REVERSE };
 /* SETSH's input as a shape number, and a shape number as SHAPE outputs
    it (prims/shapes.c, bank 14; from any bank through far.c) */
 uint8_t shape_arg(obj x);
+bool angle_big(obj a, fix16 *r);   /* RT LT SETH: an angle past the limit, within +-360 (prims/angle.c) */
 obj shape_obj(uint8_t s);
 extern struct turtle_state turtle_cur;   /* the current turtle (resident) */
 /* the colour the current turtle draws in: colour 0 (the background,

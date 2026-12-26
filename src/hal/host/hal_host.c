@@ -264,6 +264,7 @@ int con_readline(char *buf, uint16_t max)
     uint16_t n = 0;
     int c;
     int8_t back = -1;   /* Up/Down in the input: history (con_recall) */
+    bool cut = false;   /* a longer line: said, not run cut short */
     while ((c = getchar()) != EOF && c != '\n')
         if (c == 0x03)   /* the STOP key as a byte in the input (tests) */
             return CON_STOP;
@@ -271,10 +272,12 @@ int con_readline(char *buf, uint16_t max)
             n = con_recall(&back, (uint8_t)c, buf, max, n);
         else if (c != '\r' && n + 1 < max)
             buf[n++] = (char)c;
+        else if (c != '\r')
+            cut = true;
     buf[n] = 0;
     if (c == EOF && n == 0)
         return -1;
-    return n;
+    return cut ? n | HAL_LONG : n;
 }
 
 bool con_interactive(void) { return isatty(0); }

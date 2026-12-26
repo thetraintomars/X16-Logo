@@ -89,17 +89,23 @@ static __attribute__((noinline)) int get_line(void)
     if (in_file >= 0) {   /* the editor's text or a file */
         n = in_file == IN_EDITOR ? edit_readline(line, LINE_MAX - 1)
                                  : hal_freadline(in_file, line, LINE_MAX - 1);
-        /* LOAD, F2, READLIST: never run a line cut short (from the editor
-           the message shows there, the text kept) */
-        if (n >= 0 && (n & HAL_LONG)) {
-            err_too_long(file_line, TOO_LONG_LINE);   /* LINE_MAX - 2 */
-            err_throw();
-        }
+    } else {
+        n = con_readline(line, LINE_MAX - 1);
+    }
+    /* LOAD, F2, READLIST, and typing from a stream (the host, the tests):
+       never run a line cut short (from the editor the message shows
+       there, the text kept). Typing at the X16's prompt stops at the
+       limit instead. */
+    if (n >= 0 && (n & HAL_LONG)) {
+        /* file_line is 0 at the console: LOAD and READLIST put it back */
+        err_too_long(file_line, TOO_LONG_LINE);   /* LINE_MAX - 2 */
+        err_throw();
+    }
+    if (in_file >= 0) {
         if (file_line)
             ++file_line;
         return n;
     }
-    n = con_readline(line, LINE_MAX - 1);
     if (n >= 0 && con_dribble >= 0) {   /* DRIBBLE: the typing too */
         for (int i = 0; i < n; ++i)
             hal_fputc(con_dribble, line[i]);

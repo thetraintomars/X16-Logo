@@ -66,13 +66,8 @@ static obj rgb_obj(uint16_t rgb)
     return l;
 }
 
-static uint8_t colour_arg(uint8_t i)
-{
-    int32_t c = arg_int(i);
-    if (c < 0 || c > 255)
-        err_bad_input(pargs[i]);
-    return (uint8_t)c;
-}
+uint8_t whole_in(obj x, uint8_t lo, uint8_t hi);   /* shapes.c, this bank */
+static uint8_t colour_arg(uint8_t i) { return whole_in(pargs[i], 0, 255); }
 
 /* entry 0 shows the background; the 640x480 mode's copies follow */
 static void show_bg(void)

@@ -19,6 +19,7 @@
 
 uint8_t gfx_read_far(int16_t x, int16_t y);   /* far.c */
 void fill_at(int16_t x, int16_t y, uint8_t pen);
+uint8_t whole_in(obj x, uint8_t lo, uint8_t hi);   /* shapes.c, this bank */
 
 /* Input i as a pixel coordinate: rounded to a whole number (positions
    are often worked out, as :x / 2), within +-TURTLE_LIMIT (the line
@@ -51,10 +52,7 @@ static uint8_t colour_arg(uint8_t i)
         turtle_pixel(&x, &y, &pen);   /* the first told turtle's pen */
         return pen;
     }
-    int32_t c = arg_int(i);
-    if (c < 0 || c > 255)
-        err_bad_input(pargs[i]);
-    return (uint8_t)c;
+    return whole_in(pargs[i], 0, 255);
 }
 
 /* drawing shows the graphics, as a turtle command does (also SETRES:

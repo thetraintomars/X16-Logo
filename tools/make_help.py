@@ -12,7 +12,11 @@ A reference file is "# Title", then sections; each entry is a heading
 text: prose is joined into one line a paragraph (the screen wraps it,
 at 40 or 80 columns), code is indented by 2, and what a ```text block
 shows is indented by 2 after "; ", as a comment. Code and output lines
-must fit 40 columns (checked here).
+must fit 40 columns (checked here). READRAWLINE reads at most 255
+characters, so a longer paragraph is split at spaces into lines of up
+to PART, each but the last ending with a space: HELP types such a line
+without ending it, so the paragraph still wraps as one. Nothing else
+ends with a space (code and output lines are stripped).
 
 HELP.IDX: line 1 is a list of 28 byte offsets in HELP.IDX itself, where
 the names starting with a, b, ... z, anything else, and the end, begin.
@@ -29,6 +33,7 @@ REF = os.path.join(ROOT, 'docs', 'reference')
 TXT = os.path.join(ROOT, 'lib', 'LOGOLIB', 'HELP.TXT')
 IDX = os.path.join(ROOT, 'lib', 'LOGOLIB', 'HELP.IDX')
 WIDTH = 40
+PART = 250   # a paragraph's lines, so READRAWLINE (255 at most) reads each
 
 problems = []
 USAGE = re.compile(r'^`[^`].*`$|^``.*``$')
@@ -43,13 +48,28 @@ def plain(s):
     return s
 
 
+def parts(text, where):
+    """a paragraph as lines of up to PART, each but the last ending with
+    a space (HELP: "more follows")"""
+    lines = []
+    while len(text) > PART:   # split at the last space that fits
+        cut = text.rfind(' ', 0, PART)
+        if cut <= 0:
+            problems.append(f'{where}: no space to split at: {text[:40]}')
+            break
+        lines.append(text[:cut + 1])
+        text = text[cut + 1:]
+    lines.append(text)
+    return lines
+
+
 def render(body, where):
     """an entry's markdown as help lines"""
     out, para, fence = [], [], None
 
     def flush():
         if para:
-            out.append(' '.join(para))
+            out.extend(parts(' '.join(para), where))
             para.clear()
     for line in body:
         if fence is not None:
@@ -120,9 +140,14 @@ def main():
                 'Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a number for a group\'s commands:', '']
     for i, (title, members) in enumerate(groups, 1):
         contents.append(f'{i:2} {title}')
-        entries.append(([str(i)], [f'{i}. {title.upper()}', ', '.join(m.upper() for m in members),
+        entries.append(([str(i)], [f'{i}. {title.upper()}',
+                                   *parts(', '.join(m.upper() for m in members), f'group {i}'),
                                    '', 'Type HELP "name for one of them.']))
     entries.append((['0'], contents))
+    for names, ls in entries:   # what READRAWLINE can read
+        for l in ls:
+            if len(l.encode('latin-1')) > 255:
+                problems.append(f'{names[0]}: a line past 255 characters: {l[:40]}')
     # HELP.TXT
     txt, where = bytearray(), {}
     for names, ls in entries:

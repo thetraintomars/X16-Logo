@@ -19,22 +19,32 @@
 #include "prims/prims.h"
 #include "services/turtle.h"
 
+/* x as a whole number lo..hi (a small number quickly), else an error
+   naming x: the turtle, shape and colour numbers of this bank (TELL:
+   tell.c) */
+uint8_t whole_in(obj x, uint8_t lo, uint8_t hi)
+{
+    int32_t v = IS_FIX(x) ? fixval(x) : whole_of(x);
+    if (v < lo || v > hi)
+        err_bad_input(x);
+    return (uint8_t)v;
+}
+
 /* is x the word given (case doesn't matter)? */
 static bool is_named(obj x, const char *name)
 {
     return is_word(x) && word_canon(x) == word_canon(intern_cstr(name));
 }
 
-/* SETSH's input: 0-32, or the word turtle (0) or triangle */
+/* SETSH's input: 0-32 (any whole number: "3, 3.0), or the word turtle
+   (0) or triangle */
 BANKED_ENTRY uint8_t shape_arg_impl(obj x)
 {
-    if (IS_FIX(x) && fixval(x) >= 0 && fixval(x) <= SPR_SHAPES)
-        return (uint8_t)fixval(x);
     if (is_named(x, BSTR("turtle")))
         return 0;
     if (is_named(x, BSTR("triangle")))
         return SHAPE_TRIANGLE;
-    err_bad_input(x);
+    return whole_in(x, 0, SPR_SHAPES);
 }
 
 /* SHAPE's output: the number, or the word triangle */
@@ -46,13 +56,7 @@ BANKED_ENTRY obj shape_obj_impl(uint8_t s)
 }
 
 /* input i as a PUTSH / GETSH shape number, 1-32 */
-static uint8_t shape_number(uint8_t i)
-{
-    obj x = pargs[i];
-    if (!IS_FIX(x) || fixval(x) < 1 || fixval(x) > SPR_SHAPES)
-        err_bad_input(x);
-    return (uint8_t)fixval(x);
-}
+static uint8_t shape_number(uint8_t i) { return whole_in(pargs[i], 1, SPR_SHAPES); }
 
 /* the 16 colours of row list r into px, or an error naming what's
    wrong: r itself if it isn't a list of 16, else the bad colour */
@@ -65,9 +69,7 @@ static void row_colours(obj r, uint8_t *px)
         obj c = car(l);
         if (n == 16)
             err_bad_input(r);
-        if (!IS_FIX(c) || fixval(c) < 0 || fixval(c) > 255)
-            err_bad_input(c);
-        px[n++] = (uint8_t)fixval(c);
+        px[n++] = whole_in(c, 0, 255);
     }
     if (n != 16)
         err_bad_input(r);

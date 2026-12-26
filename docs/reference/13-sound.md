@@ -121,7 +121,8 @@ small numbers sound thin.
 ### SETENVELOPE
 `SETENVELOPE voice [attack decay sustain release]`
 How a PSG note rises and dies away. Attack, decay and release are
-in 60ths; sustain is a volume, 0 to 63.
+in 60ths; sustain is a volume, 0 to 63. All four are whole numbers
+written without a decimal point.
 
 ```logo
 setenvelope 1 [2 10 30 40]

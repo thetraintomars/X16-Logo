@@ -3,6 +3,22 @@
 Arithmetic, maths, random numbers and bits. Numbers are whole numbers
 or decimals; `3 + 4` and `sum 3 4` are the same.
 
+A number can be written as a whole number (`42`, `-7`), a decimal
+(`3.5`, `.25`) or with an exponent (`1e3` is 1000). A quoted word that
+reads as a number is that number: `"7 + 1` is 8. Where an input must
+be a whole number, such as a count, a colour, or a turtle or shape
+number, any of these will do if its value is whole: `repeat 2`,
+`repeat "2` and `repeat 2.0` all work, and `repeat 2.5` is an error.
+The same goes for the numbers inside a list input, such as SETPOS's
+`[10.5 20]` or SETPALETTE's `[50.0 50 100]`. A quote mark inside a
+list is part of the word, so `[10 "20]` isn't two numbers.
+
+A few inputs take only numbers written without a decimal point: the
+bitwise operations (BITAND and the rest, as in UCBLogo: `bitand 6.0
+3` is an error), and the numbers inside SETCURSOR's and SETENVELOPE's
+lists (`setcursor [2.0 1]` is an error). DEFTILE's rows can also be
+written in hex with `$` and in binary with `%` (chapter 12).
+
 ## Arithmetic
 
 ### +, SUM

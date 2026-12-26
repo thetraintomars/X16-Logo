@@ -7,7 +7,11 @@ with (0, 0) in the middle; heading 0 is up, 90 is right.
 
 ### FORWARD, FD
 `FORWARD steps`
-Moves the turtle forward, drawing if the pen is down.
+Moves the turtle forward, drawing if the pen is down. A distance, and
+a position given to SETXY or SETPOS, can be up to 8191 steps either
+way. In WINDOW mode, where the turtle can leave the screen, a move
+that would take it past 8191 gives `Turtle out of bounds` and leaves
+it where it was.
 
 ```logo
 fd 50
@@ -23,7 +27,8 @@ bk 50
 
 ### RIGHT, RT
 `RIGHT degrees`
-Turns the turtle right.
+Turns the turtle right. Any number of degrees works, as in UCBLogo:
+`rt 370` turns as far as `rt 10`.
 
 ```logo
 repeat 4 [fd 40 rt 90]
@@ -71,7 +76,8 @@ show pos
 
 ### SETHEADING, SETH
 `SETHEADING degrees`
-Points the turtle that way: 0 up, 90 right, 180 down.
+Points the turtle that way: 0 up, 90 right, 180 down. Any number
+works: `seth 450` is `seth 90`.
 
 ```logo
 seth 90

@@ -1,0 +1,44 @@
+; whole numbers in any form: "2 and 2.0 work where 2 does (TELL, shapes,
+; colours, SETRES), and angles of any size (RT, LT, SETH)
+tell "2
+print who
+tell 3.0
+print who
+tell [1 2]
+print who
+tell 2.5
+tell 33
+tell 1
+setsh "3
+print shape
+setsh 2.0
+print shape
+setsh "triangle
+print shape
+setsh 0
+setsh 33
+print first getsh 1.0
+make "r [0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0]
+putsh 1 (list lput 7.5 * 2 butlast :r :r :r :r :r :r :r :r :r :r :r :r :r :r :r :r)
+print last first getsh 1
+setpc "7
+print pc
+setpc 6.0
+print pencolor
+setpc 1
+setbg 2.0
+print background
+setbg 0
+setres "320
+print res
+setres 640.0
+print res
+sethirescolors [0 1 2 3.0]
+sethirescolors [0 1 2 256]
+setres 321
+lores
+print res
+seth 10000
+print heading
+seth -0.25
+print heading

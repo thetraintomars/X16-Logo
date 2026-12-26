@@ -17,6 +17,14 @@
 
 /* x as a fix16; numbers beyond +-TURTLE_LIMIT are an error, which names
    the input `in` (x itself, or the [x y] list it came from: UCBLogo) */
+static fix16 float_fix16(float f, obj in)
+{
+    if (!(f <= (float)TURTLE_LIMIT && f >= -(float)TURTLE_LIMIT))
+        err_bad_input(in);
+    float s = f * 65536.0f;
+    return (fix16)(s < 0 ? s - 0.5f : s + 0.5f);
+}
+
 static fix16 to_fix16(obj x, obj in)
 {
     if (IS_FIX(x)) {   /* the usual case: a small integer */
@@ -33,15 +41,21 @@ static fix16 to_fix16(obj x, obj in)
             err_bad_input(in);
         return (fix16)n.i * 65536;
     }
-    float f = n.f;
-    if (!(f <= (float)TURTLE_LIMIT && f >= -(float)TURTLE_LIMIT))
-        err_bad_input(in);
-    float s = f * 65536.0f;
-    return (fix16)(s < 0 ? s - 0.5f : s + 0.5f);
+    return float_fix16(n.f, in);
 }
 
 /* input i as a fix16 */
 static fix16 arg_fix16(uint8_t i) { return to_fix16(pargs[i], pargs[i]); }
+
+/* input i as an angle: any number of degrees, as UCBLogo takes (one past
+   +-TURTLE_LIMIT is brought within a turn by prims/angle.c, bank 3) */
+static fix16 arg_angle(uint8_t i)
+{
+    fix16 r;
+    if (angle_big(pargs[i], &r))
+        return r;
+    return arg_fix16(i);
+}
 
 /* a fix16 as a Logo number; values within 1/1024 of a whole number are
    shown as that number, so a square of side 100 really ends at 0 0 */
@@ -75,8 +89,8 @@ static void arg_xy(uint8_t i, fix16 *x, fix16 *y)
 
 obj p_forward(void) { return moved(turtle_forward(arg_fix16(0))); }
 obj p_back(void) { return moved(turtle_forward(-arg_fix16(0))); }
-obj p_left(void) { turtle_right(-arg_fix16(0)); return NOVALUE; }
-obj p_right(void) { turtle_right(arg_fix16(0)); return NOVALUE; }
+obj p_left(void) { turtle_right(-arg_angle(0)); return NOVALUE; }
+obj p_right(void) { turtle_right(arg_angle(0)); return NOVALUE; }
 obj p_home(void) { return moved(turtle_home()); }
 
 obj p_setxy(void)
@@ -95,11 +109,17 @@ obj p_setpos(void)
     return moved(turtle_setxy(x, y));
 }
 
-obj p_setheading(void) { turtle_setheading(arg_fix16(0)); return NOVALUE; }
+obj p_setheading(void) { turtle_setheading(arg_angle(0)); return NOVALUE; }
 
 obj p_xcor(void) { return fix16_obj(turtle_x()); }
 obj p_ycor(void) { return fix16_obj(turtle_y()); }
-obj p_heading(void) { return fix16_obj(turtle_heading()); }
+/* a heading within 1/1024 of 360 shows as 0, not 360 (fix16_obj would
+   round it up): headings are below 360 */
+obj p_heading(void)
+{
+    fix16 h = turtle_heading();
+    return fix16_obj(h > FIX16(360) - 64 ? 0 : h);
+}
 
 obj p_pos(void)
 {

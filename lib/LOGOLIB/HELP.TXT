@@ -1464,7 +1464,7 @@ Where the text cursor is: [column row], from 0 at the top left.
 
 SETCURSOR
 SETCURSOR [column row]
-Moves the text cursor.
+Moves the text cursor. The column and row are whole numbers written without a decimal point.
 
   cleartext
   setcursor [10 2]
@@ -1472,7 +1472,8 @@ Moves the text cursor.
 
 FORWARD, FD
 FORWARD steps
-Moves the turtle forward, drawing if the pen is down.
+Moves the turtle forward, drawing if the pen is down. A distance, and a position given to SETXY or SETPOS, can be up to 8191 steps either way. In WINDOW mode, where the turtle can leave the screen, a move that would take it past 8191 gives Turtle 
+out of bounds and leaves it where it was.
 
   fd 50
 
@@ -1484,7 +1485,7 @@ Moves the turtle backward.
 
 RIGHT, RT
 RIGHT degrees
-Turns the turtle right.
+Turns the turtle right. Any number of degrees works, as in UCBLogo: rt 370 turns as far as rt 10.
 
   repeat 4 [fd 40 rt 90]
 
@@ -1521,7 +1522,7 @@ SETXY with the point as a list.
 
 SETHEADING, SETH
 SETHEADING degrees
-Points the turtle that way: 0 up, 90 right, 180 down.
+Points the turtle that way: 0 up, 90 right, 180 down. Any number works: seth 450 is seth 90.
 
   seth 90
   print heading
@@ -2051,7 +2052,7 @@ SETPAN voice side
 
 SETENVELOPE
 SETENVELOPE voice [attack decay sustain release]
-How a PSG note rises and dies away. Attack, decay and release are in 60ths; sustain is a volume, 0 to 63.
+How a PSG note rises and dies away. Attack, decay and release are in 60ths; sustain is a volume, 0 to 63. All four are whole numbers written without a decimal point.
 
   setenvelope 1 [2 10 30 40]
   note 1 "g4 30
@@ -2064,7 +2065,8 @@ Gives an FM voice a ROM instrument, 0 to 162: 0 piano, 40 violin, 48 strings, 73
   setinstrument 17 73
   note 17 "e5 60
 
-A list of 26 numbers, each 0 to 255, is an instrument of your own, in the ROM's patch format: the YM2151's registers $20 (feedback and algorithm) and $38 (wobble), then $40 to $F8 for the four operators M1 M2 C1 C2 in turn. This is the ROM's flute, number 73:
+A list of 26 numbers, each 0 to 255, is an instrument of your own, in the ROM's patch format: the YM2151's registers $20 (feedback and algorithm) and $38 (wobble), then $40 to $F8 for the four operators M1 M2 C1 C2 in turn. This is the ROM's flute, 
+number 73:
 
   make "p [204 80 49 49 49 49 41 32
     9 14 31 31 13 18 5 4 4 3 1 3 1 0
@@ -2076,7 +2078,8 @@ PATCHFILE reads one from a file of them, and INSTRUMENT takes one for PLAY and B
 
 PATCHFILE
 PATCHFILE "file n
-Instrument n of a patch file, counting from 0, as a list for SETINSTRUMENT. tools/fmpatches.py makes a patch file from an FM bank (WOPN or OPM files, which music trackers and banks for other Yamaha chips use). Banks have licences of their own: check before you share one. (Library.)
+Instrument n of a patch file, counting from 0, as a list for SETINSTRUMENT. tools/fmpatches.py makes a patch file from an FM bank (WOPN or OPM files, which music trackers and banks for other Yamaha chips use). Banks have licences of their own: check 
+before you share one. (Library.)
 
   setinstrument 17 patchfile "gm.pat 73
   note 17 "e5 60
@@ -2245,7 +2248,8 @@ The library's procedures, without loading them.
 LOGOPLATFORM, LOGOVERSION
 :logoplatform
 :logoversion
-Variables Logo sets at start-up. :logoplatform is X16, so a program can tell this Logo from UCBLogo, which sets it to the system it runs on, such as Darwin. :logoversion is this Logo's version. To check for one feature, PRIMITIVEP is often simpler: if primitivep "room [...].
+Variables Logo sets at start-up. :logoplatform is X16, so a program can tell this Logo from UCBLogo, which sets it to the system it runs on, such as Darwin. :logoversion is this Logo's version. To check for one feature, PRIMITIVEP is often simpler: 
+if primitivep "room [...].
 
   print :logoplatform
   ; X16
@@ -2334,7 +2338,8 @@ EDITFILE "name
 Edits a text file itself, such as STARTUP.LG. F2 writes it back, then loads it.
 
 EDITOR
-Arrows, Home, End, PgUp and PgDn move; Tab indents by 2. A line can be longer than the screen (the view scrolls sideways), but the editor never wraps or splits it: Logo reads lines of up to 510 characters (F2 says Line too long beyond that and keeps the text), and F1, F7, F8 and F9 work on lines of up to 255. Split a line inside brackets or with ~ at its end.
+Arrows, Home, End, PgUp and PgDn move; Tab indents by 2. A line can be longer than the screen (the view scrolls sideways), but the editor never wraps or splits it: Logo reads lines of up to 510 characters (F2 says Line too long beyond that and keeps 
+the text), and F1, F7, F8 and F9 work on lines of up to 255. Split a line inside brackets or with ~ at its end.
 
 - F1: help on the word at the cursor.
 - F2: save and leave.
@@ -2372,14 +2377,17 @@ Saves only those procedures, variables and property lists; like SAVE, it leaves 
 LOAD
 LOAD "name
 (LOAD "name "quiet)
-Reads a file: defines its procedures and runs its other lines. A line can be at most 510 characters; a longer one stops LOAD with Line 12 is too long, giving its number. EDITFILE opens such a file whole, so the line can be split there, or FIXLINES splits them all.
+Reads a file: defines its procedures and runs its other lines. A line can be at most 510 characters; a longer one stops LOAD with Line 12 is too long, giving its number. EDITFILE opens such a file whole, so the line can be split there, or FIXLINES 
+splits them all.
 
   load "kitdemo.lg
 
 FIXLINES
 FIXLINES "name
 (FIXLINES "name n)
-Splits every line of the file longer than 250 characters (or n, from 20 to 250) at a space, ending each part but the last with ~ and indenting the rest by 2, so LOAD and the editor's keys can read it. In a comment, the rest goes on a new line starting with ;. A space inside |bars| or after \ is never split. Shorter lines stay as they were, and the file is only written if a line was split. A line with 255 characters and no space stops it, with the file unchanged. If the card fills while it writes the file back, it says the fixed copy is in name.tmp. (Library.)
+Splits every line of the file longer than 250 characters (or n, from 20 to 250) at a space, ending each part but the last with ~ and indenting the rest by 2, so LOAD and the editor's keys can read it. In a comment, the rest goes on a new line 
+starting with ;. A space inside |bars| or after \ is never split. Shorter lines stay as they were, and the file is only written if a line was split. A line with 255 characters and no space stops it, with the file unchanged. If the card fills while 
+it writes the file back, it says the fixed copy is in name.tmp. (Library.)
 
   fixlines "houses
 
@@ -2498,7 +2506,8 @@ Type HELP "name for one of them.
 Type HELP "name for one of them.
 
 3. WORDS AND LISTS
-FIRST, BUTFIRST, LAST, BUTLAST, ITEM, COUNT, FIRSTS, BUTFIRSTS, FPUT, LPUT, LIST, SENTENCE, WORD, REVERSE, MEMBERP, MEMBER, SUBSTRINGP, SORT, ASCII, RAWASCII, CHAR, UPPERCASE, VBARREDP, GENSYM, QUOTED, PARSE, RUNPARSE, PICK, REMOVE, REMDUP, COMBINE, CSEQ, PUSH, QUEUE
+FIRST, BUTFIRST, LAST, BUTLAST, ITEM, COUNT, FIRSTS, BUTFIRSTS, FPUT, LPUT, LIST, SENTENCE, WORD, REVERSE, MEMBERP, MEMBER, SUBSTRINGP, SORT, ASCII, RAWASCII, CHAR, UPPERCASE, VBARREDP, GENSYM, QUOTED, PARSE, RUNPARSE, PICK, REMOVE, REMDUP, COMBINE, 
+CSEQ, PUSH, QUEUE
 
 Type HELP "name for one of them.
 
@@ -2533,7 +2542,8 @@ PRINT, TYPE, SHOW, .IMPLIEDSHOW, MORE, PRINTDEPTHLIMIT, READLIST, READWORD, READ
 Type HELP "name for one of them.
 
 10. THE TURTLE
-FORWARD, BACK, RIGHT, LEFT, HOME, SETXY, SETX, SETPOS, SETHEADING, XCOR, HEADING, TOWARDS, DISTANCE, ARC, CLEARSCREEN, CLEAN, WRAP, SETSCRUNCH, LABEL, PENUP, PENDOWN, PENDOWNP, PENPAINT, PENERASE, PENREVERSE, PENMODE, PEN, SETPENCOLOR, PENCOLOR, SETBACKGROUND, BACKGROUND, SETPALETTE, PALETTE, FILL, FILLED
+FORWARD, BACK, RIGHT, LEFT, HOME, SETXY, SETX, SETPOS, SETHEADING, XCOR, HEADING, TOWARDS, DISTANCE, ARC, CLEARSCREEN, CLEAN, WRAP, SETSCRUNCH, LABEL, PENUP, PENDOWN, PENDOWNP, PENPAINT, PENERASE, PENREVERSE, PENMODE, PEN, SETPENCOLOR, PENCOLOR, 
+SETBACKGROUND, BACKGROUND, SETPALETTE, PALETTE, FILL, FILLED
 
 Type HELP "name for one of them.
 
@@ -2548,7 +2558,8 @@ SETPIXEL, PIXEL, LINE, FILLAT, DEFTILE, SETTILE, TILE, CLEARTILES, HIRES, SETRES
 Type HELP "name for one of them.
 
 13. SOUND
-TONE, BGTONE, PLAY, BGPLAY, INSTRUMENT, QUIET, SOUNDP, NOTE, NOTEON, VOICEP, SETWAVE, SETPULSE, SETVOLUME, SETPAN, SETENVELOPE, SETINSTRUMENT, PATCHFILE, PATCHNAME, SETWOBBLE, SETVIBRATO, SETTREMOLO, PATTERN, PLAYSONG, STOPSONG, SONGP, SETTEMPO, MUTE, NEXTPATTERN, CURRENTPATTERN, FADE, ERASEPATTERN, KIT, SETDRUM
+TONE, BGTONE, PLAY, BGPLAY, INSTRUMENT, QUIET, SOUNDP, NOTE, NOTEON, VOICEP, SETWAVE, SETPULSE, SETVOLUME, SETPAN, SETENVELOPE, SETINSTRUMENT, PATCHFILE, PATCHNAME, SETWOBBLE, SETVIBRATO, SETTREMOLO, PATTERN, PLAYSONG, STOPSONG, SONGP, SETTEMPO, 
+MUTE, NEXTPATTERN, CURRENTPATTERN, FADE, ERASEPATTERN, KIT, SETDRUM
 
 Type HELP "name for one of them.
 

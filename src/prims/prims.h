@@ -118,6 +118,7 @@ void prims_init(void);   /* bind primitive names */
 /* helpers for primitive implementations */
 obj     truth_obj(bool b);
 bool    arg_truth(uint8_t i);
+int32_t whole_of(obj x);   /* a whole number, else an error naming x */
 int32_t arg_int(uint8_t i);
 uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
 /* input i as a file name (a word of 1..HAL_NAME_MAX characters), in

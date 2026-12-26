@@ -27,9 +27,17 @@ to help [:help.name 0] 1
   openread "LOGOLIB/HELP.TXT
   setread "LOGOLIB/HELP.TXT
   setreadpos first :help.at
-  repeat last :help.at [print readrawline]
+  repeat last :help.at [help.line readrawline]
   setread :help.reader
   close "LOGOLIB/HELP.TXT
+end
+
+; a line of HELP.TXT: one ending with a space is part of a paragraph
+; that goes on in the next line (tools/make_help.py splits paragraphs
+; past 250 characters, as READRAWLINE reads 255 at most)
+to help.line :help.l
+  if emptyp :help.l [print " stop]
+  ifelse equalp last :help.l "| | [type :help.l] [print :help.l]
 end
 
 ; [offset lines] of name's entry in HELP.TXT, or [] if it has none
