@@ -1840,9 +1840,10 @@ About 120 real gaps (~70 features, many are aliases):
 - *Misc/host:* `TIME RERANDOM ARITY GC HELP SHELL SETEDITOR SETLIBLOC
   SETHELPLOC SETTEMPLOC SETCSLSLOC CSLSLOAD FULLTEXT LINEP .SETSEGMENTSIZE`
 - **Lower priority, to discuss with Tim (decided 2026-12-14):** macros
-  (`.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, backquote) and the
+  (`.MACRO .DEFMACRO MACROP MACRO? MACROEXPAND`, backquote). The
   object system (`ASK TALKTO KINDOF ONEOF HAVE SELF PARENTS SOMETHING
-  ...`).
+  ...`) is left out (Tim, 2026-12-26): optional even in UCBLogo, little
+  used, and costly here; multiple turtles are the Logo-style answer.
 - **Clash with the rest of Step 8:**
   - *Resident room is the shared limit.* Every primitive costs 8 bytes
     of resident table (its name is in bank 14 since 2026-12-16). C stack
