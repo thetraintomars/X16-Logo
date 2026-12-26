@@ -4,6 +4,7 @@
 #pragma clang section text = ".bank2.text" rodata = ".bank2.rodata"
 #endif
 
+#include "core/bank.h"
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -14,6 +15,44 @@ static void arg_num(uint8_t i, num *n)
 {
     if (!num_of(pargs[i], n))
         err_bad_input(pargs[i]);
+}
+
+/* the number of bits in v (0 for 0): whole bytes first, as shifting
+   32 bits one place at a time is slow on the 6502 */
+static uint8_t bit_length(uint32_t v)
+{
+    uint8_t n = 0;
+    for (; v > 0xFF; v >>= 8)
+        n += 8;
+    for (uint8_t b = (uint8_t)v; b; b >>= 1)
+        ++n;
+    return n;
+}
+
+/* number.h. Not __builtin_mul_overflow: on the 6502 that is a 64-bit
+   multiply (__muldi3, 248 bytes of low RAM) and about 230 bytes in
+   each caller. Inputs of 16 bits (most) take one 32-bit multiply.
+   Larger ones go by their lengths in bits: up to 32 together, the
+   32-bit product is exact and only needs comparing with the limit; 34
+   or more, it is 2^32 or more; just 33 (rare) needs a divide. */
+BANKED_ENTRY bool num_mul_overflow(int32_t a, int32_t b, int32_t *r)
+{
+    if (a == (int16_t)a && b == (int16_t)b) {   /* |a * b| <= 2^30 */
+        *r = a * b;
+        return false;
+    }
+    bool neg = (a < 0) != (b < 0);
+    uint32_t ua = a < 0 ? (uint32_t)0 - (uint32_t)a : (uint32_t)a;
+    uint32_t ub = b < 0 ? (uint32_t)0 - (uint32_t)b : (uint32_t)b;
+    uint32_t limit = neg ? 0x80000000u : 0x7FFFFFFFu;
+    uint8_t len = (uint8_t)(bit_length(ua) + bit_length(ub));
+    if (len > 33 || (len == 33 && ub > limit / ua))
+        return true;
+    uint32_t p = ua * ub;
+    if (p > limit)
+        return true;
+    *r = neg ? (int32_t)((uint32_t)0 - p) : (int32_t)p;
+    return false;
 }
 
 /* make n a float (keeping its value) */
@@ -45,7 +84,7 @@ static void mul(num *acc, num *x)
 {
     if (!acc->isf && !x->isf) {
         int32_t r;
-        if (!__builtin_mul_overflow(acc->i, x->i, &r)) {
+        if (!num_mul_overflow(acc->i, x->i, &r)) {
             acc->i = r;
             return;
         }

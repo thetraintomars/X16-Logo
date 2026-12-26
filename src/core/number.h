@@ -19,6 +19,12 @@ uint8_t num_format(const num *n, char *buf);   /* buf >= 24 bytes */
 bool    num_is_number_obj(obj o);              /* fixnum, T_INT or T_FLOAT */
 
 static inline float num_tof(const num *n) { return n->isf ? n->f : (float)n->i; }
+
+/* *r = a * b; true if that doesn't fit in 32 bits (*r is then left
+   alone). In code bank BANK_ARITH (prims/arith.c); other banks call
+   num_mul_overflow_far (far.c). */
+bool num_mul_overflow(int32_t a, int32_t b, int32_t *r);
+bool num_mul_overflow_far(int32_t a, int32_t b, int32_t *r);
 bool num_to_int(const num *n, int32_t *out);   /* false if not integral */
 int8_t num_cmp(const num *a, const num *b);
 

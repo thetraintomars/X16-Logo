@@ -275,7 +275,9 @@ obj p_power(void)
     }
     while (k--) {   /* acc *= base, integers while they fit */
         int32_t r;
-        if (!acc.isf && !base.isf && !__builtin_mul_overflow(acc.i, base.i, &r)) {
+        if (!acc.isf && !base.isf && acc.i == (int16_t)acc.i && base.i == (int16_t)base.i) {
+            acc.i *= base.i;   /* fits (|product| <= 2^30): no far call */
+        } else if (!acc.isf && !base.isf && !num_mul_overflow_far(acc.i, base.i, &r)) {
             acc.i = r;
         } else {
             acc.f = num_tof(&acc) * num_tof(&base);

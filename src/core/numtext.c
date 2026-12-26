@@ -148,7 +148,9 @@ static uint8_t fmt_float(float x, char *buf)
         m *= 10.0f;
         --e;
     }
-    int32_t d = (int32_t)(m * 100000.0f + 0.5f);
+    /* unsigned: d is never negative, and a signed divide by 10 would
+       bring in __divmodsi4 (626 bytes of low RAM) for this alone */
+    uint32_t d = (uint32_t)(m * 100000.0f + 0.5f);
     if (d >= 1000000) {
         d /= 10;
         ++e;

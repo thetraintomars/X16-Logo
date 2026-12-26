@@ -257,6 +257,12 @@ __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)
     FARV(BANK_LINES, turtle_outline_impl(base, n));
 }
 
+/* POWER (maths.c, bank 10): PRODUCT's checked multiply (arith.c) */
+__attribute__((noinline)) bool num_mul_overflow_far(int32_t a, int32_t b, int32_t *r)
+{
+    return FAR(BANK_ARITH, num_mul_overflow(a, b, r));
+}
+
 float atan2_impl(float y, float x);
 __attribute__((noinline)) float maths_atan2(float y, float x) { return FAR(BANK_MATHS, atan2_impl(y, x)); }
 

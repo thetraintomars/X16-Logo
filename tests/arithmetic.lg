@@ -44,3 +44,22 @@ print 4 <> 4
 print numberp 3
 print numberp "3
 print numberp "abc
+; products and powers at the edge of 32-bit integers: exact while they
+; fit (even past 16-bit inputs), floats after
+print 46340 * 46340
+print 46341 * 46341
+print (minus 65536) * 32768
+print 65536 * 32768
+print 65536 * (minus 32769)
+print 123457 * 1001
+print 0 * 2147483647
+print 2147483647 * 1
+print (minus 1) * (minus 2147483647)
+print 2147483647 * (minus 1)
+print (product 1000 1000 2147)
+print (product 1000 1000 2148)
+print power 3 19
+print power 3 20
+print power -2 31
+print power 2 31
+print power -7 11
