@@ -42,6 +42,16 @@ void err_putc(char c);
    (255 ...)" (READWORD). unwind.c, through far.c. */
 enum { TOO_LONG_LINE, TOO_LONG_KEY, TOO_LONG_WORD };
 void err_too_long(uint16_t line, uint8_t kind);
+/* Writing files (writeerr.c, through far.c; text must be in low RAM):
+   write_room: "Not enough room on the card for x" if n more bytes
+   won't fit (hal.h hal_room_for); write_report, given hal_fclose's
+   answer r: "x was cut short: the card is nearly full" (HAL_CUT) or
+   "Couldn't write all of x" (HAL_WERR), nothing for 0. x is the word
+   name (NIL: the DRIBBLE file); write_report_text names it by text. */
+void write_room(const char *text, uint32_t n);
+void write_failed(uint8_t r, obj name, const char *text);
+#define write_report(r, name)      write_failed((r), (name), 0)
+#define write_report_text(r, text) write_failed((r), NIL, (text))
 
 NORETURN void err_simple(uint8_t code, const char *msg);
 /* Pass an error on to the outer handler (err_jmp, err_bank, restored by

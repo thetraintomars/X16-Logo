@@ -1,0 +1,37 @@
+; env: LOGO_FREE_KB=100
+; A nearly full card (simulated: 100 KB free, so 36 KB to write after
+; the 64 KB margin, hal.h hal_room). CMDR-DOS damages a full card, so
+; writing stops short, and every write that can't be done says so.
+to keep
+  print "kept
+end
+save "keep.tmp
+; a SAVE that won't fit leaves the file as it was
+make "big []
+repeat 5000 [make "big fput "abcdefgh :big]
+catch "error [save "keep.tmp]
+print item 2 error
+ern "big
+erase "keep
+load "keep.tmp
+keep
+; a stream that runs out of room is cut short, and CLOSE says so
+openwrite "cut.tmp
+setwrite "cut.tmp
+repeat 500 [print "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij]
+setwrite []
+catch "error [close "cut.tmp]
+print item 2 error
+print allopen
+; with no room left, nothing is opened to write (or emptied)
+catch "error [openwrite "keep.tmp]
+print item 2 error
+catch "error [dribble "keep.tmp]
+print item 2 error
+; nor does the editor's F2 (raw keys: a line, F2, then F10 to leave)
+editfile "keep.tmp
+print "changed
+load "keep.tmp
+erasefile "cut.tmp
+erasefile "keep.tmp
+print "done

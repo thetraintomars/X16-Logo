@@ -2,7 +2,7 @@
 abs
 1214 7
 allopen
-45977 4
+46289 4
 and
 5058 9
 apply
@@ -106,7 +106,7 @@ catch
 char
 8000 7
 choose.file
-44712 5
+44859 5
 clean
 27289 4
 clearscreen
@@ -120,9 +120,9 @@ clearwhens
 clickpos
 32059 4
 close
-45909 5
+46056 5
 closeall
-45909 5
+46056 5
 co
 23380 5
 combine
@@ -164,9 +164,9 @@ dequeue
 difference
 102 10
 dir
-44413 7
+44560 7
 dirs
-44523 6
+44670 6
 distance
 27025 5
 do.until
@@ -174,7 +174,7 @@ do.until
 do.while
 17799 10
 dribble
-46010 5
+46322 5
 each
 29794 7
 ed
@@ -214,9 +214,9 @@ emptyp
 end
 13961 4
 eof?
-45729 4
+45876 4
 eofp
-45729 4
+45876 4
 equal?
 3674 12
 equalp
@@ -228,13 +228,13 @@ erall
 erase
 41110 9
 erasefile
-44907 4
+45054 4
 erasepattern
 39171 7
 erasepatterns
 39171 7
 erf
-44907 4
+45054 4
 ern
 41247 5
 erns
@@ -256,9 +256,9 @@ fd
 fence
 27354 9
 filep
-44608 7
+44755 7
 files
-44523 6
+44670 6
 fill
 29144 8
 fillat
@@ -274,7 +274,7 @@ first
 firsts
 6183 7
 fixlines
-43782 7
+43841 7
 for
 17305 13
 foreach
@@ -396,7 +396,7 @@ listtoarray
 ln
 2266 11
 load
-43460 7
+43519 7
 local
 13004 15
 localmake
@@ -464,7 +464,7 @@ nextpattern
 nodes
 23712 7
 nodribble
-46010 5
+46322 5
 not
 5348 7
 note
@@ -484,13 +484,13 @@ numberp
 op
 14006 11
 openappend
-45061 11
+45208 11
 openread
-45270 12
+45417 12
 openupdate
-45450 4
+45597 4
 openwrite
-45061 11
+45208 11
 or
 5252 8
 output
@@ -582,7 +582,7 @@ ppt
 pr
 23978 10
 prefix
-44955 5
+45102 5
 preparse
 15324 11
 primitive?
@@ -642,11 +642,11 @@ readchar
 readchars
 25529 4
 reader
-45653 5
+45800 5
 readlist
 25033 7
 readpos
-45786 5
+45933 5
 readrawline
 25326 4
 readword
@@ -698,7 +698,7 @@ rw
 save
 43239 7
 savel
-43362 4
+43421 4
 screenmode
 34560 8
 scrunch
@@ -744,13 +744,13 @@ setpixel
 setpos
 26516 8
 setprefix
-44955 5
+45102 5
 setpulse
 36093 4
 setread
-45523 5
+45670 5
 setreadpos
-45786 5
+45933 5
 setres
 33716 5
 setscrunch
@@ -782,9 +782,9 @@ setwave
 setwobble
 37855 7
 setwrite
-45523 5
+45670 5
 setwritepos
-45786 5
+45933 5
 setx
 26444 5
 setxy
@@ -824,7 +824,7 @@ ss
 st
 29939 5
 startup.lg
-44324 3
+44471 3
 step
 22747 4
 stepped
@@ -930,9 +930,9 @@ wordp
 wrap
 27354 9
 writepos
-45786 5
+45933 5
 writer
-45653 5
+45800 5
 xcor
 26737 13
 ycor
@@ -960,37 +960,37 @@ ycor
 /
 528 11
 0
-49648 19
+49960 19
 1
-46118 5
+46430 5
 10
-47929 5
+48241 5
 11
-48286 5
+48598 5
 12
-48566 5
+48878 5
 13
-48806 5
+49118 5
 14
-49165 5
+49477 5
 15
-49410 5
+49722 5
 2
-46325 5
+46637 5
 3
-46457 5
+46769 5
 4
-46779 5
+47091 5
 5
-46996 5
+47308 5
 6
-47226 5
+47538 5
 7
-47421 5
+47733 5
 8
-47584 5
+47896 5
 9
-47730 5
+48042 5
 :
 12664 4
 <

@@ -191,6 +191,43 @@ File names are checked once (file_name_arg: 40 characters with the
 prefix), so the HAL's buffer limits only guard. OPEN QUESTION for Tim:
 a failed write is never reported (con.c ignores hal_fputc's answer), so
 PRINT to a file or SAVE on a full card loses text silently.
+Full card, simulated 2026-12-26 (x16emu r49 with -sdcard, ROM r49's
+CMDR-DOS; a 40 MB FAT32 image from macOS, filled to 11 KB free, fsck
+clean; a probe PRG writing byte by byte as hal_fputc does): CMDR-DOS
+takes every byte; READST is nonzero (01, timeout) on only 5 of 20,000,
+the first one among them; CLOSE leaves "20,READ ERROR", not a full-disk
+message; and the card is damaged: the new file's entry has its size and
+no clusters, and the file already there (FILLER.BIN) has a broken
+cluster chain. The next file written is damaged the same way. On an
+empty card the same writes are fine, with or without the status read
+after opening (as fopen_b does). So reporting can't undo it: to be
+confirmed on real hardware (a spare card), and perhaps reported to the
+ROM's developers.
+Done the same day (Tim: A plus a space check, "so we don't trash
+someone's card with data"): Logo never fills the card. hal.h hal_room:
+free space from a listing's last line ("150 KB FREE.", room.c, bank
+19; "BLOCKS FREE." of x16emu's host folder: no limit), less a 64 KB
+margin, in 256-byte pages; hal_fputc counts it down and, once it runs
+out, reads it again and then drops the bytes and marks the file;
+hal_fopen won't open to write with no room (before "@:" empties the
+file: err_cant_open says "Not enough room on the card for x"). SAVE
+measures its text first (CON_TO_COUNT) and EDITFILE's F2 checks its
+size, so a file that won't fit is left as it was. hal_fclose (now in
+dir.c, bank 18) gives HAL_CUT / HAL_WERR, checking the drive's status
+after closing a written file; CLOSE, CLOSEALL, NODRIBBLE, SAVE and the
+editor report "x was cut short: the card is nearly full" or "Couldn't
+write all of x" (core/writeerr.c, bank 20). CLOSEALL, DRIBBLE and
+NODRIBBLE moved to prims/closing.c (bank 14; bank 10 was full).
+FIXLINES keeps name.tmp if copying back fails, and says so. Host:
+LOGO_FREE_KB simulates a card; tests/fullcard.lg (a first line "; env:
+..." sets a test's variables; host only, the emulator runner skips it).
+On the 40 MB image with 150 KB free (test build, ROM r49): the SAVE
+that wouldn't fit was refused with the old file kept, the stream was
+cut at 86 KB, and the card ended with 64 KB free and fsck clean (but
+for OUT.TXT, the test build's, left open when the emulator was
+stopped). Resident cost 225 bytes (C stack room 3,242 -> 3,017).
+Not covered: SAVEL and F9 write through OPENWRITE, so they are cut
+(and say so) but not measured first: the file they replace is cut.
 Grouping: files are core; filepos.c sits in bank 11 (BANK_SOUND) and
 file.c in 15 with the 640x480 code, so phase C keeps both banks core.
 

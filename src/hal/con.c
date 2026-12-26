@@ -3,6 +3,7 @@
 
 int8_t con_output = -1;   /* see hal.h */
 int8_t con_dribble = -1;  /* see hal.h */
+uint32_t con_count;       /* see hal.h */
 
 void ed_putc(char c);     /* services/edbuf.c */
 
@@ -35,12 +36,15 @@ bool con_redirected(char c)
             hal_fputc(con_dribble, c);
         return false;
     }
+    if (con_output == CON_TO_COUNT)
+        ++con_count;
+    else
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no editor */
     if (con_output == CON_TO_EDITOR)
         ed_putc(c);
     else
 #endif
-        hal_fputc(con_output, c);
+        hal_fputc(con_output, c);   /* a failure: hal_fclose reports it */
     return true;
 }
 

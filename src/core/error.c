@@ -122,6 +122,8 @@ void err_no_value(obj word)
 /* "I can't open file x" (40): LOAD, SAVE, OPENREAD ... */
 void err_cant_open(const char *name)
 {
+    if (hal_full)   /* hal.h: a file to write, and no room on the card */
+        write_room(name, 1);
     err_begin();
     err_code = 40;
     err_str("I can't open file ");

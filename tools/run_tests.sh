@@ -64,7 +64,10 @@ shopt -s nullglob
 for t in tests/*.lg; do
     exp="${t%.lg}.expected"
     [ -f "$exp" ] || { echo "skip  $t (no .expected)"; continue; }
-    if diff -u "$exp" <(LOGO_SCREENSUM=1 "$BIN" <"$t" 2>&1) >/tmp/x16logo_diff.$$; then
+    # a first line "; env: NAME=value ..." sets them for that test (host
+    # only: tools/emu_logo_test.sh skips it)
+    envs=$(sed -n '1s/^; env: //p' "$t")
+    if diff -u "$exp" <(env LOGO_SCREENSUM=1 $envs "$BIN" <"$t" 2>&1) >/tmp/x16logo_diff.$$; then
         echo "ok    $t"
         pass=$((pass + 1))
     else

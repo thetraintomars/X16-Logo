@@ -34,6 +34,11 @@ pass=0
 fail=0
 
 for t in ${TESTS:-tests/*.lg}; do
+    # "; env: ..." on the first line: a host-only test (tools/run_tests.sh)
+    if head -1 "$t" | grep -q '^; env: '; then
+        echo "skip  $t (host only)"
+        continue
+    fi
     exp="${t%.lg}.expected"
     cp "$t" "$FSROOT/TEST.LG"
     log=$(mktemp)

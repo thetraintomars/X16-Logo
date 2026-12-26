@@ -2353,7 +2353,7 @@ Shows how to use a command. HELP alone lists the groups; HELP with a number list
 SAVE
 SAVE "name
 (SAVE "name "quiet)
-Saves every procedure, variable and property list POALL would print.
+Saves every procedure, variable and property list POALL would print. If they won't fit on the card, the file is left as it was.
 
   save "snow.lg
 
@@ -2371,7 +2371,7 @@ Reads a file: defines its procedures and runs its other lines. A line can be at 
 FIXLINES
 FIXLINES "name
 (FIXLINES "name n)
-Splits every line of the file longer than 250 characters (or n, from 20 to 250) at a space, ending each part but the last with ~ and indenting the rest by 2, so LOAD and the editor's keys can read it. In a comment, the rest goes on a new line starting with ;. A space inside |bars| or after \ is never split. Shorter lines stay as they were, and the file is only written if a line was split. A line with 255 characters and no space stops it, with the file unchanged. (Library.)
+Splits every line of the file longer than 250 characters (or n, from 20 to 250) at a space, ending each part but the last with ~ and indenting the rest by 2, so LOAD and the editor's keys can read it. In a comment, the rest goes on a new line starting with ;. A space inside |bars| or after \ is never split. Shorter lines stay as they were, and the file is only written if a line was split. A line with 255 characters and no space stops it, with the file unchanged. If the card fills while it writes the file back, it says the fixed copy is in name.tmp. (Library.)
 
   fixlines "houses
 
@@ -2461,7 +2461,7 @@ The position in the file, in bytes from 0, and moving it.
 CLOSE, CLOSEALL
 CLOSE "name
 CLOSEALL
-Close a file, or all of them.
+Close a file, or all of them. If writing it failed, it says so after closing it: cut.txt was cut short: the card is nearly full, or Couldn't write all of cut.txt. CLOSEALL closes them all first.
 
 ALLOPEN
 ALLOPEN

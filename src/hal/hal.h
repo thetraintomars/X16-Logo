@@ -133,10 +133,36 @@ int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline;
 int    hal_fgetc(int8_t h);           /* next character, -1 at the end    */
 bool   hal_feof(int8_t h);            /* nothing more to read             */
 bool   hal_fputc(int8_t h, char c);   /* '\n' ends a line; false: error   */
-void   hal_fclose(int8_t h);          /* ignores -1 and closed handles    */
+uint8_t hal_fclose(int8_t h);         /* how writing went (below); ignores
+                                         -1 and closed handles (0)        */
 void   hal_fdelete(const char *name); /* ERASEFILE; nothing if not there  */
 bool   hal_ftell(int8_t h, uint32_t *pos); /* false: not known (cartridge) */
 bool   hal_fseek(int8_t h, uint32_t pos);  /* false: can't (cartridge)     */
+
+/* Room on the card. A full card is damaged by CMDR-DOS (ROM r49, in
+   x16emu: files written then lose their clusters, and so may a file
+   already there; docs/NEXT.md 2026-12-26), so writing stops
+   HAL_MARGIN_KB short of full. hal_room is how many more 256-byte
+   pages may be written (at most HAL_ROOM_MAX; HAL_ROOM_ANY: no limit,
+   as for x16emu's host folder; the margin makes pages close enough):
+   hal_room_for reads it from the drive, false if n more bytes won't
+   fit. hal_fputc counts it down, a page at a time, and once it is 0
+   reads it again (the most may have been reached, or another file
+   written), then drops the bytes and marks the file. hal_fopen won't
+   open a file to write with no room at all (before "@:" empties it):
+   it gives -1 with hal_full set, and err_cant_open then says "Not
+   enough room on the card for x". hal_fclose then
+   gives HAL_CUT (bytes were dropped) and/or HAL_WERR (a write or the
+   drive failed), 0 if all went well. Host: LOGO_FREE_KB sets the free
+   space, less what has been written since (no limit without it). */
+#define HAL_MARGIN_KB 64
+#define HAL_ROOM_ANY  0xFFFFu
+#define HAL_ROOM_MAX  0xFFFEu   /* 16 MB */
+#define HAL_CUT  1
+#define HAL_WERR 2
+extern uint16_t hal_room;
+extern bool hal_full;   /* the last hal_fopen: refused, no room */
+bool hal_room_for(uint32_t n);
 
 /* Directory listings (DIR, FILES, DIRS), one at a time: hal_dir_open
    lists folder `path` ("" for the program's folder) with names matching
@@ -171,6 +197,10 @@ bool con_more_stopped(void);
    editor's text instead (EDIT, services/edbuf.c ed_putc). (hal/con.c) */
 extern int8_t con_output;
 #define CON_TO_EDITOR (-2)
+/* CON_TO_COUNT: only counted, in con_count (SAVE measures what it will
+   write, to know it fits: hal_room_for) */
+#define CON_TO_COUNT (-3)
+extern uint32_t con_count;
 /* con_putc's first step on every platform: true if c went to a file or
    the editor (con_output), false if it belongs on the screen */
 bool con_redirected(char c);

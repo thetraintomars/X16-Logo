@@ -661,6 +661,7 @@ BANKED_ENTRY int ed_op(uint8_t op, char *p, uint16_t n)
     case ED_OP_CURLINE: return (int)ed_cur_line(n);
     case ED_OP_PUTLINE: ed_put_line(p, (uint8_t)n); break;
     case ED_OP_GOTO: ed_goto_line(n); break;
+    case ED_OP_SIZE: return (int)(length() + 1);   /* and a last new line */
     }
     return 0;
 }

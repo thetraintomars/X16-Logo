@@ -22,6 +22,7 @@ enum {
     ED_OP_CURLINE,   /* the cursor's line when F1/F7/F8 left (n 1: its column) */
     ED_OP_PUTLINE,   /* one more line (p, n bytes) at the cursor */
     ED_OP_GOTO,      /* cursor to the start of line n (from 1) */
+    ED_OP_SIZE,      /* the text's length in bytes (EDITFILE: room for it) */
 };
 #define ED_QUIT 0     /* ED_OP_RUN: F10, Esc or STOP */
 #define ED_SAVE 255   /* F2 */
@@ -41,5 +42,6 @@ int edit_op(uint8_t op, char *p, uint16_t n);   /* far.c */
 #define edit_cur_col()     ((uint16_t)edit_op(ED_OP_CURLINE, 0, 1))
 #define edit_put_line(s, n) ((void)edit_op(ED_OP_PUTLINE, (char *)(s), (n)))
 #define edit_goto_line(n)  ((void)edit_op(ED_OP_GOTO, 0, (n)))
+#define edit_size()        ((uint16_t)edit_op(ED_OP_SIZE, 0, 0))
 
 #endif

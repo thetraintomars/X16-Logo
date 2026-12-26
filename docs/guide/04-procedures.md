@@ -195,7 +195,10 @@ on the SD card. Next time, bring them back with:
 load "houses
 ```
 
-`dir` lists the files on the card.
+`dir` lists the files on the card. If the card is nearly full, `save`
+says `Not enough room on the card for houses` and leaves the file you
+saved before as it was: Logo always keeps 64 KB of the card free,
+because a completely full card can damage the files on it.
 
 You can also write programs on another computer and copy them to the
 card. Logo reads them the same way, so a line longer than 510

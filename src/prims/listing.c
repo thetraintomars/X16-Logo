@@ -613,15 +613,25 @@ BANKED_ENTRY void edit_fill_impl(obj x)
    variables, property lists) to the file, replacing it; LOAD reads it
    back, then say "x saved" for each procedure unless QUIET. Output then
    goes back where it went before (the screen, or SETWRITE's file), on
-   an error too, after closing the file. */
+   an error too, after closing the file. It is measured first (printed
+   to CON_TO_COUNT), so a file that won't fit on the card is left as it
+   was (hal.h hal_room), and a failed write is reported (write_report). */
 obj p_save(void)
 {
     bool quiet = quiet_arg(1);   /* before the file is open */
-    char *name = file_name_arg(0);
+    char name[HAL_NAME_MAX + 1];   /* printing may use txt_b */
+    memcpy(name, file_name_arg(0), sizeof name);   /* (txt_b: 256 bytes) */
+    obj c = contents(true, true, true, false);
+    PROTECT(c);
+    int8_t was = con_output;
+    con_count = 0;
+    con_output = CON_TO_COUNT;
+    printout(c, false);
+    con_output = was;
+    write_room(name, con_count);
     int8_t h = hal_fopen(name, 'w');
     if (h < 0)
         err_cant_open(name);
-    int8_t was = con_output;
     jmp_buf outer;
     uint8_t outer_bank = err_bank;
     memcpy(outer, err_jmp, sizeof outer);
@@ -633,14 +643,13 @@ obj p_save(void)
         err_rejump();   /* maps the outer handler's bank: not this one */
     }
     err_bank = mem_bank_get();
-    obj c = contents(true, true, true, false);
-    PROTECT(c);
     con_output = h;
     printout(c, false);
     con_output = was;
-    hal_fclose(h);
+    uint8_t r = hal_fclose(h);
     memcpy(err_jmp, outer, sizeof outer);
     err_bank = outer_bank;
+    write_report_text(r, name);
     if (!quiet)   /* "x saved", as LOAD says "x defined" */
         for (obj l = car(c); l != NIL; l = cdr(l)) {
             print_obj(car(l), false, OUT);

@@ -1,8 +1,11 @@
 /* dir.c — directory listings (DIR, FILES, DIRS) through CMDR-DOS (SD
    card, or the host filesystem in x16emu); split from file.c, as the
    two don't fit one code bank. Code bank 18 (BANK_DIR; it has moved as
-   banks filled: see core/bank.h), behind resident wrappers at the end. Strings passed in must be in low RAM. The
-   cartridge's library isn't listed (file.c). */
+   banks filled: see core/bank.h), behind resident wrappers at the end.
+   Strings passed in must be in low RAM. The cartridge's library isn't
+   listed (file.c), and the room left on the card is read by room.c.
+   Closing files (hal_fclose) is here too, as bank 15 (file.c) and 19
+   (room.c) were full: it checks how writing went. */
 #include <cbm.h>
 
 #include "core/bank.h"
@@ -16,6 +19,7 @@
 #endif
 
 #include "dos.h"
+#include "file.h"
 
 #define DIR_LFN 11   /* the directory listing (secondary address 0) */
 
@@ -153,6 +157,23 @@ static BANKED void dir_close_b(void)
     dir_close_cd();
 }
 
+/* a file written to is checked as it closes: CMDR-DOS reports some
+   failures only then (a full card: "20,READ ERROR") */
+static BANKED uint8_t fclose_b(int8_t h)
+{
+    if (h < 0 || h >= HAL_FILES || !in_use[h])
+        return 0;
+    uint8_t r = wrote[h];
+    wrote[h] = 0;
+    if (in_use[h] == IN_DRIVE) {
+        cbm_k_close((uint8_t)(FIRST_LFN + h));
+        if ((r & WROTE) && dos_status() >= 20)
+            r |= HAL_WERR;
+    }
+    in_use[h] = 0;
+    return r & (HAL_CUT | HAL_WERR);
+}
+
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
 __attribute__((noinline)) bool hal_dir_open(const char *path, const char *pattern, bool dirs_only)
@@ -166,6 +187,8 @@ __attribute__((noinline)) bool hal_dir_next(char *name, uint8_t max, bool *is_di
 }
 
 __attribute__((noinline)) void hal_dir_close(void) { FARV(BANK_DIR, dir_close_b()); }
+
+__attribute__((noinline)) uint8_t hal_fclose(int8_t h) { return FAR(BANK_DIR, fclose_b(h)); }
 
 /* ERASEFILE: the DOS scratch command, "S:name" (a missing file is not
    an error, as in UCBLogo); here for dos_command */

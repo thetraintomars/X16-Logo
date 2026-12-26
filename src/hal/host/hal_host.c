@@ -336,8 +336,33 @@ static void fs_path(const char *name, char *path, size_t size)
     }
 }
 
+/* the room on the card (hal.h), simulated: LOGO_FREE_KB is the free
+   space when Logo starts, and every byte written uses it up (no limit
+   without it); wrote[] as on the X16 */
+uint16_t hal_room = HAL_ROOM_ANY;
+bool hal_full;
+static uint64_t host_written;
+static uint8_t wrote[HAL_FILES], room_tick;
+
+/* as x16/room.c, from LOGO_FREE_KB less what has been written */
+bool hal_room_for(uint32_t n)
+{
+    const char *e = getenv("LOGO_FREE_KB");
+    hal_room = HAL_ROOM_ANY;
+    if (!e)
+        return true;
+    uint64_t kb = strtoul(e, NULL, 10);
+    kb = kb > host_written / 1024 ? kb - host_written / 1024 : 0;
+    kb = kb > HAL_MARGIN_KB ? kb - HAL_MARGIN_KB : 0;
+    hal_room = kb >= HAL_ROOM_MAX / 4 ? HAL_ROOM_MAX : (uint16_t)(kb * 4);
+    return (n + 255) >> 8 <= hal_room;
+}
+
 int8_t hal_fopen(const char *name, char mode)
 {
+    hal_full = mode != 'r' && !hal_room_for(1);
+    if (hal_full)
+        return -1;
     int8_t h = 0;
     while (h < HAL_FILES && files[h])
         ++h;
@@ -448,8 +473,20 @@ void hal_dir_close(void)
 
 bool hal_fputc(int8_t h, char c)
 {
+    if (hal_room != HAL_ROOM_ANY && !++room_tick) {   /* as on the X16 */
+        if (!hal_room && !hal_room_for(256)) {
+            wrote[h] |= HAL_CUT;
+            --room_tick;
+            return false;
+        }
+        --hal_room;
+    }
     switch_to(h, 'w');
-    return fputc(c, files[h]) != EOF;
+    ++host_written;
+    bool ok = fputc(c, files[h]) != EOF;
+    if (!ok)
+        wrote[h] |= HAL_WERR;
+    return ok;
 }
 
 bool hal_ftell(int8_t h, uint32_t *pos)
@@ -467,12 +504,16 @@ bool hal_fseek(int8_t h, uint32_t pos)
     return fseek(files[h], (long)pos, SEEK_SET) == 0;
 }
 
-void hal_fclose(int8_t h)
+uint8_t hal_fclose(int8_t h)
 {
     if (h < 0 || h >= HAL_FILES || !files[h])
-        return;
-    fclose(files[h]);
+        return 0;
+    uint8_t r = wrote[h];
+    wrote[h] = 0;
+    if (fclose(files[h]) != 0)
+        r |= HAL_WERR;
     files[h] = NULL;
+    return r;
 }
 
 /* ---- timing ---------------------------------------------------------- */

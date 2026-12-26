@@ -536,13 +536,14 @@ run:
         }
         err_bank = mem_bank_get();
         if (ed_file) {   /* write the text back (an error shows in the editor) */
+            memcpy(txt_b, ed_fname, sizeof ed_fname);
+            write_room(txt_b, edit_size());   /* the file kept if it won't fit */
             int8_t h = ed_fopen('w');
             if (h < 0)
                 err_cant_open(txt_b);
             bool ok = edit_save(h);
-            hal_fclose(h);
-            if (!ok)
-                err_cant_open(txt_b);
+            uint8_t r = hal_fclose(h);
+            write_report_text(ok || r ? r : HAL_WERR, txt_b);
         }
         load_verbose = false;   /* the editor's text: nothing to report */
         obj run = read_file(IN_EDITOR, 1, "");

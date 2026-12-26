@@ -303,6 +303,16 @@ __attribute__((noinline)) void err_too_long(uint16_t line, uint8_t kind)
 {
     FARV(BANK_CONTROL, err_too_long_impl(line, kind));
 }
+void write_room_impl(const char *text, uint32_t n);
+void write_report_impl(uint8_t r, obj name, const char *text);
+__attribute__((noinline)) void write_room(const char *text, uint32_t n)
+{
+    FARV(BANK_EXTRA, write_room_impl(text, n));
+}
+__attribute__((noinline)) void write_failed(uint8_t r, obj name, const char *text)
+{
+    FARV(BANK_EXTRA, write_report_impl(r, name, text));
+}
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
 void goto_jump_impl(void);
 __attribute__((noinline)) void goto_jump(void) { FARV(BANK_DATA2, goto_jump_impl()); }

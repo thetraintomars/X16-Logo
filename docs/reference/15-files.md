@@ -3,12 +3,19 @@
 Saving and loading programs, folders, and reading and writing files
 of your own. File names can include a folder: `LOGOLIB/ARC.LG`.
 
+Logo never fills the SD card: it stops writing 64 KB short, because
+writing to a full card can damage files already on it. SAVE and the
+editor check first, and leave a file as it was if the new one won't
+fit: `Not enough room on the card for snow.lg`. A file you write
+yourself that runs out of room is cut short, and CLOSE says so. Any
+other failed write is reported too, never skipped silently.
+
 ## Programs
 
 ### SAVE
 `SAVE "name` · `(SAVE "name "quiet)`
 Saves every procedure, variable and property list POALL would
-print.
+print. If they won't fit on the card, the file is left as it was.
 
 ```logo norun
 save "snow.lg
@@ -39,7 +46,8 @@ In a comment, the rest goes on a new line starting with `;`. A space
 inside `|bars|` or after `\` is never split. Shorter lines stay as
 they were, and the file is only written if a line was split. A line
 with 255 characters and no space stops it, with the file unchanged.
-(Library.)
+If the card fills while it writes the file back, it says the fixed
+copy is in `name.tmp`. (Library.)
 
 ```logo norun
 fixlines "houses
@@ -145,7 +153,9 @@ The position in the file, in bytes from 0, and moving it.
 
 ### CLOSE, CLOSEALL
 `CLOSE "name` · `CLOSEALL`
-Close a file, or all of them.
+Close a file, or all of them. If writing it failed, it says so after
+closing it: `cut.txt was cut short: the card is nearly full`, or
+`Couldn't write all of cut.txt`. CLOSEALL closes them all first.
 
 ### ALLOPEN
 `ALLOPEN`

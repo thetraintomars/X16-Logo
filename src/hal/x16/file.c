@@ -23,7 +23,8 @@
    Low RAM: opening, reading and closing run from code bank BANK_FILES
    (15), behind small resident wrappers at the end of this file;
    hal_fputc and hal_feof stay resident, as console output (con_putc)
-   can be sent to a file from any bank. File names and buffers passed in
+   can be sent to a file from any bank. The room left on the card
+   (hal.h hal_room) is read by room.c; files are closed by dir.c. File names and buffers passed in
    must be in low RAM (not another bank's rodata). */
 #include <cbm.h>
 
@@ -51,6 +52,12 @@ bool at_eof[HAL_FILES];
 /* a line ended with '\r': a '\n' straight after it belongs to it
    (cleared by a seek: filepos.c) */
 bool after_cr[HAL_FILES];
+
+/* how writing each file went (file.h); resident, for hal_fputc */
+uint8_t wrote[HAL_FILES];
+uint16_t hal_room = HAL_ROOM_ANY;   /* room.c reads it */
+bool hal_full;
+static uint8_t room_tick;   /* bytes into the page being written */
 
 /* ---- the cartridge's library -----------------------------------------
    The cartridge build (tools/make_cart.py, cart/boot.s) keeps the
@@ -264,30 +271,34 @@ bool hal_feof(int8_t h) { return at_eof[h]; }
    opens it again, at its end, so writing adds to it. */
 bool hal_fputc(int8_t h, char c)
 {
-    if (at_eof[h]) {
+    uint8_t i = (uint8_t)h;
+    if (hal_room != HAL_ROOM_ANY && !++room_tick) {   /* never fill the card */
+        if (!hal_room && !hal_room_for(256)) {
+            wrote[i] |= HAL_CUT;
+            --room_tick;   /* the next byte asks again */
+            return false;
+        }
+        --hal_room;
+    }
+    if (at_eof[i]) {
         uint32_t end;
         hal_ftell(h, &end);
     }
-    cbm_k_chkout((uint8_t)(FIRST_LFN + h));
+    cbm_k_chkout((uint8_t)(FIRST_LFN + i));
     cbm_k_ciout((uint8_t)c);
     uint8_t st = cbm_k_readst();
     cbm_k_clrch();
+    wrote[i] |= st ? WROTE | HAL_WERR : WROTE;
     return st == 0;
-}
-
-static BANKED void fclose_b(int8_t h)
-{
-    if (h < 0 || h >= HAL_FILES || !in_use[h])
-        return;
-    if (in_use[h] == IN_DRIVE)
-        cbm_k_close((uint8_t)(FIRST_LFN + h));
-    in_use[h] = 0;
 }
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
 __attribute__((noinline)) int8_t hal_fopen(const char *name, char mode)
 {
+    hal_full = mode != 'r' && !hal_room_for(1);
+    if (hal_full)
+        return -1;
     int8_t h = FAR(BANK_FILES, fopen_b(name, mode));
     if (h >= 0)
         file_opened(h, name, mode);   /* filepos.c */
@@ -301,5 +312,4 @@ __attribute__((noinline)) int hal_freadline(int8_t h, char *buf, uint16_t max)
     return FAR(BANK_FILES, freadline_b(h, buf, max));
 }
 
-__attribute__((noinline)) void hal_fclose(int8_t h) { FARV(BANK_FILES, fclose_b(h)); }
 
