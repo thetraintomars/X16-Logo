@@ -1,8 +1,8 @@
 /* lfo.c — SETWOBBLE, SETVIBRATO, SETTREMOLO on the X16 (2026-12-23):
  * the YM2151's LFO, which every FM voice shares, written through the
- * ROM (lfo.s). Code bank 21 (BANK_LFO, which had room; bank 22, the
- * voices', had none), reached through far.c's fmv_lfo (hal.h) from the
- * primitives (prims/voices.c) and voices.c.
+ * ROM (voicefm.s's fv_rom_write and fv_rom_read). Code bank 22
+ * (BANK_VOICES), with the primitives (prims/voices.c) and voices.c that
+ * call it: in bank 21 until 2026-12-26, when the audit made room.
  *
  * wob: each channel's PMS and AMS register ($38 + ch: vibrato << 4 |
  * tremolo), which Logo keeps, not the instrument's: some ROM patches
@@ -17,20 +17,17 @@
  * tremolo). The speeds were measured too: 5 and 2 a second exactly.
  */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
-#pragma clang section text = ".bank21.text" rodata = ".bank21.rodata"
-#define LDATA __attribute__((section(".bank21.data.lfo")))
-#define LCONST __attribute__((section(".bank21.rodata.lfo")))   /* (LTO would
-   merge an equal table of another bank: x16/voices.c has this one) */
+#pragma clang section text = ".bank22.text" rodata = ".bank22.rodata"
+#define LDATA __attribute__((section(".bank22.data.lfo")))
 #else
 #define LDATA
-#define LCONST
 #endif
 
 #include "core/bank.h"
 #include "hal/hal.h"
 
-void lfo_rom_write(uint8_t val, uint8_t reg);   /* lfo.s */
-uint8_t lfo_rom_read(uint8_t reg);
+void fv_rom_write(uint8_t value, uint8_t reg);   /* voicefm.s */
+uint8_t fv_rom_read(uint8_t reg);
 
 static LDATA uint8_t wob[FM_VOICES] = {0};
 static LDATA bool wob_on = false;
@@ -41,7 +38,7 @@ void snd_sum_byte(uint8_t b);   /* x16/sound.c, resident */
 static void sum_reg(uint8_t reg)
 {
     snd_sum_byte(reg);
-    snd_sum_byte(lfo_rom_read(reg));
+    snd_sum_byte(fv_rom_read(reg));
 }
 #else
 #define sum_reg(reg) ((void)0)
@@ -52,15 +49,15 @@ static void sum_reg(uint8_t reg)
    AMS-EN bit, the top of D1R ($A0 + 8k + ch) */
 static void lfo_put(uint8_t ch)
 {
-    static LCONST const uint8_t carriers[8] = {8, 8, 8, 8, 12, 14, 14, 15};
-    lfo_rom_write(wob[ch], (uint8_t)(0x38 + ch));
+    static const uint8_t carriers[8] = {8, 8, 8, 8, 12, 14, 14, 15};
+    fv_rom_write(wob[ch], (uint8_t)(0x38 + ch));
     sum_reg((uint8_t)(0x38 + ch));
     if (!(wob[ch] & 3))
         return;
-    uint8_t car = carriers[lfo_rom_read((uint8_t)(0x20 + ch)) & 7];
+    uint8_t car = carriers[fv_rom_read((uint8_t)(0x20 + ch)) & 7];
     for (uint8_t r = (uint8_t)(0xA0 + ch); r < 0xC0; r = (uint8_t)(r + 8), car >>= 1) {
-        uint8_t d = lfo_rom_read(r) & 0x7F;
-        lfo_rom_write(car & 1 ? (uint8_t)(d | 0x80) : d, r);
+        uint8_t d = fv_rom_read(r) & 0x7F;
+        fv_rom_write(car & 1 ? (uint8_t)(d | 0x80) : d, r);
     }
 }
 
@@ -69,8 +66,8 @@ static void start(void)
     if (wob_on)
         return;
     wob_on = true;
-    lfo_rom_write(0x80 | 127, 0x19);   /* PMD */
-    lfo_rom_write(42, 0x19);           /* AMD: a third (as below) */
+    fv_rom_write(0x80 | 127, 0x19);   /* PMD */
+    fv_rom_write(42, 0x19);           /* AMD: a third (as below) */
     for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
         lfo_put(ch);   /* the instruments' own wobble off */
 }
@@ -80,17 +77,17 @@ static void start(void)
    (MAME's ym2151: (16 + low) << high, 52.9 Hz at 255), each speed's
    nearest worked out once (hal.h). FMV_VIBRATO, FMV_TREMOLO: channel
    a's level b. FMV_PUT: channel a's wobble, after an instrument load. */
-BANKED_ENTRY void lfo_op(uint8_t op, uint8_t a, uint8_t b)
+void fmv_lfo(uint8_t op, uint8_t a, uint8_t b)
 {
-    static LCONST const uint8_t lfrq[53] = FM_WOBBLE_LFRQ;
+    static const uint8_t lfrq[53] = FM_WOBBLE_LFRQ;
     if (op == FMV_PUT) {
         lfo_put(a);
         return;
     }
     start();
     if (op == FMV_WOBBLE) {
-        lfo_rom_write(lfrq[a], 0x18);
-        lfo_rom_write((uint8_t)((lfo_rom_read(0x1B) & 0xC0) | b), 0x1B);
+        fv_rom_write(lfrq[a], 0x18);
+        fv_rom_write((uint8_t)((fv_rom_read(0x1B) & 0xC0) | b), 0x1B);
         sum_reg(0x18);
         sum_reg(0x1B);
         return;

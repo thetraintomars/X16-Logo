@@ -91,8 +91,10 @@ banks 22-24. Option c: CASCADE stays in bank 24 beside the drums until
 phase C's trampoline frees resident room, then the boundary is drawn
 once. Calls into the engine from outside (each wants phase C's "module
 loaded?" check): QUIET, STOP and shutdown (voices_quiet_far,
-voices_busy_far), vs_irq's song_task and voice_task, the voices'
-fmv_lfo (bank 21, moving into 22).
+voices_busy_far), vs_irq's song_task and voice_task. The FM wobble
+(x16/lfo.c) moved from bank 21 into 22 (2026-12-26): a direct call
+now, lfo.s gone (voicefm.s's fv_rom_write and fv_rom_read are the
+same), +22 bytes C stack room, bank 21 (the editor) 311 -> 680 free.
 
 **2026-12-25 (instruments of your own, Tim):** `SETINSTRUMENT voice [26
 numbers]` loads a patch in the ROM's format (hal.h fmv_own, a buffer in

@@ -69,9 +69,6 @@
 #define BANK_DRUMS 24   /* the drum kit's names (prims/drums.c, 2026-12-23) */
 #define BANK_CASCADE 24 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
-#define BANK_LFO 21     /* (2026-12-23) SETWOBBLE and its kin on the X16
-                           (x16/lfo.c, lfo.s, through far.c's fmv_lfo):
-                           bank 22 had no room, nor 19 in the test build */
 #define BANK_EXTRA 20   /* (2026-12-18) the X16 line editor (x16/console.c
                            con_readline: out of bank 7 for ERRACT), the
                            printer (core/print.c), FULLTEXT ARITY (prims/
