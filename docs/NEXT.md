@@ -133,6 +133,23 @@ with files and input) and FILLED could be a graphics-extras module.
 PIXEL in 640x480 gives the slot, 240-243, not the colour drawn with
 (the screen keeps slots; WHEN [over] reads the same): Tim, documented
 for now (guide 39 and 42, reference 11 and 12), not changed.
+
+Phase B, editor, 2026-12-26: audited editor.c, edbuf.c, edscreen.c,
+edhook.c. One bug, losing text: .EDTEXT (F1, F7, F8, F9's round trip)
+cut a line longer than a word (255) to fit, EDIT.F7 then failed (Word
+too long) and LIB.EDKEY put the cut text back, so the line lost its
+end (and its ]): F2 then read an open [ that swallowed END and, in a
+test, everything typed after. And the reader (F2) cut lines past 510.
+Now ED_OP_READLINE adds ED_LONG when a line didn't fit: .EDTEXT then
+leaves the text as it is and outputs [], with "Line n is too long for
+this key (255 characters at most)" for .EDIT [] (LIB.EDLOOP.LG stops
+on []); the reader says "Line too long (510 characters at most)" in
+the editor, the text kept (tests/edit.lg, tools/make_edit_test.py).
+Tidied: edbuf.c's clipboard keys (F3 F4 F5), an unused variable,
+edhook.c's F-key list. Grouping: the editor is a module candidate
+(bank 21, 7.2 KB with edscreen.c; edhook.c's 857 bytes in bank 11 and
+edbuf.c's resident 140 go with it); the REPL's calls (edit_op) are the
+only way in.
 Grouping: a games module would be motion.c, when.c and tiles.c (10.9
 KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
 lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5

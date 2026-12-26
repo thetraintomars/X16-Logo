@@ -14,7 +14,9 @@ enum {
     ED_OP_START,     /* cursor to the start (after filling) */
     ED_OP_ROOM,      /* buffer not nearly full */
     ED_OP_REWIND,    /* read from the start */
-    ED_OP_READLINE,  /* the next line into p (n bytes), as hal_freadline */
+    ED_OP_READLINE,  /* the next line into p (n bytes), as hal_freadline;
+                        a longer line is cut to fit and ED_LONG is added
+                        to the length, so the caller can say so */
     ED_OP_LOAD,      /* EDITFILE: open file n's text in */
     ED_OP_SAVE,      /* EDITFILE: the text out to file n; 0: error */
     ED_OP_CURLINE,   /* the cursor's line when F1/F7/F8 left (n 1: its column) */
@@ -23,6 +25,7 @@ enum {
 };
 #define ED_QUIT 0     /* ED_OP_RUN: F10, Esc or STOP */
 #define ED_SAVE 255   /* F2 */
+#define ED_LONG 0x4000   /* ED_OP_READLINE: the line didn't fit */
 
 int ed_op(uint8_t op, char *p, uint16_t n);
 int edit_op(uint8_t op, char *p, uint16_t n);   /* far.c */

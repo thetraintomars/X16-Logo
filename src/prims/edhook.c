@@ -1,10 +1,10 @@
 /*
- * edhook.c — the editor's round trip to Logo (F1, F7, F8). Code bank
+ * edhook.c — the editor's round trip to Logo (F1, F7, F8, F9). Code bank
  * BANK_SOUND (11).
  *
- * When F1, F7 or F8 leaves the editor, .EDIT outputs the key's number.
- * EDIT (lib/LOGOLIB/EDIT.LG) then takes the text with .EDTEXT, runs the
- * Logo procedure EDIT.F1, EDIT.F7 or EDIT.F8 on it, puts the result back
+ * When F1, F7, F8 or F9 leaves the editor, .EDIT outputs the key's
+ * number. EDIT (lib/LOGOLIB/LIB.EDLOOP.LG) then takes the text with
+ * .EDTEXT, runs the Logo procedure EDIT.Fn on it, puts the result back
  * with .EDLINES and calls .EDIT [] again, which opens the editor on that
  * text with the cursor on the same line. So help, formatting and loading
  * are library procedures that users may replace.
@@ -29,7 +29,9 @@ uint8_t ed_keep;   /* .EDLINES filled the text: 1, or 2 with a message */
 
 /* .EDTEXT: [line [text lines] column], the cursor's line, the text as a
    list of words, one per line (kept as typed: digits stay text), and the
-   cursor's column (from 0) */
+   cursor's column (from 0). A line too long for a word (WORD_MAX) can't
+   go to Logo whole: then [], the text is left as it is, and .EDIT []
+   opens it again saying which line (LIB.EDLOOP.LG). */
 obj p_edtext(void)
 {
     lbuild b;
@@ -37,8 +39,20 @@ obj p_edtext(void)
     PROTECT(b.head);
     edit_rewind();
     int n;
-    while ((n = edit_readline(txt_a, WORD_MAX + 1)) >= 0)
+    uint16_t line = 0;
+    while ((n = edit_readline(txt_a, WORD_MAX + 1)) >= 0) {
+        ++line;
+        if (n & ED_LONG) {
+            err_begin();
+            err_str(BSTR(" Line "));
+            err_obj(mkfix(line));
+            err_str(BSTR(" is too long for this key (255 characters at most)"));
+            ed_keep = 2;   /* .EDIT []: the text as it is, and this */
+            UNPROTECT(1);
+            return NIL;
+        }
         lb_add(&b, intern(txt_a, (uint8_t)n));   /* as READWORD makes words */
+    }
     obj out = cons(num_from_i32(edit_cur_col()), NIL);
     PROTECT(out);
     out = cons(b.head, out);

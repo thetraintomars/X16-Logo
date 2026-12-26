@@ -1,6 +1,7 @@
 /*
  * editor.c — the full-screen text editor behind EDIT. Code bank
- * BANK_FILES2 (21; in 11 until F6 Find, 2026-12-20), with the X16 editor screen (hal/x16/edscreen.c).
+ * BANK_FILES2 (21; in 11 until F6 Find, 2026-12-20), with the X16
+ * editor screen (hal/x16/edscreen.c).
  *
  * The text is a gap buffer (edbuf.c); the cursor is always at the gap,
  * so typing and deleting cost nothing and moving the cursor moves the
@@ -192,7 +193,7 @@ static bool clip_adding;      /* the last key cut or copied: add to it */
    and has none), to the clipboard; false if it is full */
 static bool clip_line(void)
 {
-    uint16_t ls = line_start(ed_gs), le = line_end(ls), n = length();
+    uint16_t ls = line_start(ed_gs), le = line_end(ls);
     if (!clip_adding)
         clip_len = 0;
     if (clip_len + (le - ls) + 1 > ED_CLIP_SIZE - FIND_MAX)
@@ -200,7 +201,6 @@ static bool clip_line(void)
     for (uint16_t p = ls; p < le; ++p)
         eb_set((uint16_t)(ED_CLIP + clip_len++), ch(p));
     eb_set((uint16_t)(ED_CLIP + clip_len++), '\n');
-    (void)n;
     return true;
 }
 
@@ -590,7 +590,7 @@ static void ed_rewind(void) { rpos = 0; }
 
 static int ed_readline(char *buf, uint16_t max)
 {
-    uint16_t n = length(), k = 0;
+    uint16_t n = length(), k = 0, cut = 0;
     if (rpos >= n)
         return -1;
     while (rpos < n) {
@@ -599,9 +599,11 @@ static int ed_readline(char *buf, uint16_t max)
             break;
         if (k + 1 < max)
             buf[k++] = (char)c;
+        else
+            cut = ED_LONG;   /* never cut silently: the text would be lost */
     }
     buf[k] = 0;
-    return k;
+    return (int)(k | cut);
 }
 
 /* EDITFILE: the rest of the open file h into the text (what doesn't fit

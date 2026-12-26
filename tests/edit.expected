@@ -175,6 +175,9 @@ to efp
 print "efp
 end
 true
+long defined
+word039
+false
 print is a primitive  in edit
 [run lib.edloop .edit :ed.what]
-[[broken efp fnd greet longone messy ops-x sq three]]
+[[broken efp fnd greet long longone messy ops-x sq three]]

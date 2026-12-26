@@ -154,6 +154,15 @@ t.append('show :ef\n')
 t.append('openread "ef.tmp\nsetread "ef.tmp\n'
          'repeat 4 [print readrawline]\nshow eofp\n'
          'setread []\nclose "ef.tmp\nerasefile "ef.tmp\n')
+# a line too long to be a word (2026-12-26): F7 leaves the text as it
+# was (it used to cut the line to 255 characters), so F2 saves it whole;
+# a line too long for the reader (510) is an error in the editor
+long = 'print [' + ' '.join('word%03d' % i for i in range(40)) + ']'
+t.append('to long\n' + long + '\nend\n')
+t.append('edit "long\n' + keys(F7, F2))
+t.append('show last last first butfirst text "long\n')
+t.append('edit "toolong\n' + keys(DOWN, 'print [' + 'x' * 600 + ']', F2, F10))
+t.append('show procedurep "toolong\n')
 # primitives can't be edited
 t.append('edit "print\n')
 t.append('show (list procedures)\n')

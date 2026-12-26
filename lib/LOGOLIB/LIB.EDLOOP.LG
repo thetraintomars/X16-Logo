@@ -14,6 +14,8 @@ end
 
 to lib.edkey :ed.key
   localmake "ed.text .edtext
+  ; a line too long to be a word: .EDTEXT kept the text and the message
+  if emptyp :ed.text [stop]
   localmake "ed.col last :ed.text
   make "ed.text butlast :ed.text
   localmake "ed.proc word "edit.f :ed.key

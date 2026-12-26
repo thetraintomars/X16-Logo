@@ -77,8 +77,12 @@ static uint16_t inst_len;
    the end. */
 static __attribute__((noinline)) int get_line(void)
 {
-    if (in_file == IN_EDITOR)
-        return edit_readline(line, LINE_MAX - 1);
+    if (in_file == IN_EDITOR) {
+        int n = edit_readline(line, LINE_MAX - 1);
+        if (n >= 0 && (n & ED_LONG))   /* shown in the editor, the text kept */
+            err_simple(0, BSTR("Line too long (510 characters at most)"));
+        return n;
+    }
     if (in_file >= 0)
         return hal_freadline(in_file, line, LINE_MAX - 1);
     int n = con_readline(line, LINE_MAX - 1);
