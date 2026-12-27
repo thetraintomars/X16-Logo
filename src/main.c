@@ -13,7 +13,7 @@
 #include "hal/hal.h"
 
 /* The test build's end-of-run reports run once, after the program, and
-   call only resident code: on the X16 they sit in code bank 1 (called
+   call only resident code (and the KERNAL): on the X16 they sit in code bank 1 (called
    through FARV) to keep the test build's low RAM close to the real
    one's. */
 #if defined(HAL_X16) && defined(LOGO_TEST_FILE)
@@ -60,62 +60,12 @@
     print_sum("sound ", snd_checksum());
 }
 
-#if defined(LOGO_TEST_FILE) && defined(HAL_X16)
-/* Stack high-water marks for the emulator tests. The C soft stack grows
-   down from __stack ($9F00) towards __heap_start (end of variables;
-   nothing uses the C heap); the 6502 hardware stack (return addresses,
-   saved registers) grows down through page 1 from the S register. Fill
-   the unused parts with a pattern at start-up and find the lowest byte
-   that changed at the end. */
-extern char __heap_start[], __stack[], __rc0[];
-#define CSTACK_FILL 0xA5
-
-#define HWSTACK ((volatile uint8_t *)0x0100)
-
-static void cstack_fill(void)
-{
-    char *sp = (char *)*(volatile uint16_t *)__rc0;   /* soft stack pointer */
-    for (char *p = __heap_start; p < sp - 32; ++p)
-        *p = (char)CSTACK_FILL;
-    uint8_t s;
-    __asm__ volatile("tsx" : "=x"(s));   /* hardware stack pointer */
-    for (uint8_t i = 0; i < (uint8_t)(s - 16); ++i)
-        HWSTACK[i] = CSTACK_FILL;
-}
-
-/* v in decimal: here in bank 20, not con_putu, which a second caller
-   would take out of line into resident RAM (2026-12-23) */
-static REPORT_CODE void rep_u(uint16_t v)
-{
-    char b[6];
-    uint8_t n = 0;
-    do {
-        b[n++] = (char)('0' + v % 10);
-        v /= 10;
-    } while (v);
-    while (n)
-        con_putc(b[--n]);
-}
-
-static REPORT_CODE void cstack_report(void)
-{
-    char *p = __heap_start;
-    while (p < __stack && *p == (char)CSTACK_FILL)
-        ++p;
-    con_puts("@@CSTACK ");
-    rep_u((uint16_t)(__stack - p));
-    con_puts(" OF ");
-    rep_u((uint16_t)(__stack - __heap_start));
-    uint8_t i = 0;   /* hardware stack: bytes used of page 1 */
-    while (HWSTACK[i] == CSTACK_FILL)
-        ++i;
-    con_puts(" HW ");
-    rep_u((uint16_t)(256 - i));
-    con_puts("@@\n");
-}
-#else
-[[maybe_unused]] static inline void cstack_fill(void) {}
-[[maybe_unused]] static inline void cstack_report(void) {}
+#if defined(LOGO_TEST_FILE)
+/* the test build's markers and stack high-water marks for the emulator
+   tools (x16-kit/emutest): its report runs in bank 20, through FARV */
+#define EMUTEST_PUTS(str) con_puts(str)
+#define EMUTEST_CODE REPORT_CODE
+#include "../x16-kit/emutest/emutest.h"
 #endif
 
 #if defined(LOGO_TEST_FILE)
@@ -123,8 +73,14 @@ static REPORT_CODE void cstack_report(void)
    allows it by name, so it must stay out of line) */
 static __attribute__((noinline)) void test_reports(void)
 {
-    FARV(BANK_EXTRA, cstack_report());
+    FARV(BANK_EXTRA, emutest_report());
     FARV(BANK_EXTRA, print_screen_sum());
+#if defined(HAL_X16)
+    /* the last frame for emushot.sh's -gif file, if one is being
+       recorded; harmless otherwise. After @@RAN@@, so benchmarks don't
+       include the wait. */
+    FARV(BANK_EXTRA, emutest_frame());
+#endif
 }
 #endif
 
@@ -142,7 +98,9 @@ static const char *exit_msg;
 
 [[maybe_unused]] static int run_logo(void)
 {
-    cstack_fill();
+#if defined(LOGO_TEST_FILE)
+    emutest_fill();   /* first: what's in use now isn't counted */
+#endif
     switch (logo_init()) {
     case LOGO_INIT_NO_MEMORY:
         START_FAILED("X16 LOGO NEEDS AT LEAST 336 KB OF BANKED RAM\r",
@@ -154,26 +112,17 @@ static const char *exit_msg;
         return 1;
     }
 #if defined(LOGO_TEST_FILE)
-    con_puts("@@BEGIN@@\n");
+    emutest_begin();
 #endif
     module_setup();   /* LOGO.CFG: modules left out, and what it says */
     repl_run();
 #if defined(LOGO_TEST_FILE)
-    con_puts("@@RAN@@\n");   /* end of the timed part (tools/emu_bench.sh) */
-    test_reports();   /* @@CSTACK used OF room@@, screen and sound sums */
+    emutest_ran();   /* end of the timed part (emubench.sh) */
+    test_reports();   /* @@STACK@@, screen and sound sums, the last frame */
 #if defined(HAL_X16)
-    /* x16emu: capture one frame into the -gif file if one is being
-       recorded (tools/emu_screenshot.sh); harmless otherwise. After
-       @@RAN@@, so benchmarks don't include the wait. */
-    *(volatile uint8_t *)0x9FB5 = 1;
     hal_wait_ticks(60);
 #endif
-    con_puts("@@END@@\n");
-#if defined(HAL_X16)
-    /* x16emu prints "User debug 1: $EE" on a line of its own: an end
-       marker that is easy to find even in an instruction trace */
-    *(volatile uint8_t *)0x9FB9 = 0xEE;
-#endif
+    emutest_end();   /* @@END@@, then x16emu's "User debug 1: $EE" */
 #elif defined(HAL_HOST)
     if (getenv("LOGO_SCREENSUM"))
         print_screen_sum();

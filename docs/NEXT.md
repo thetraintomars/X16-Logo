@@ -143,6 +143,29 @@ compiler-rt (the library's objects name compiler-rt/lib/builtins/), not
 the SDK; offering it is Tim's call (docs/MODULES.md). Next: D2, the
 emulator test and profiling tools.
 
+D2 (2026-12-27): `x16-kit/emutest/`: emutest.sh (golden tests),
+emubench.sh, emuprofile.sh with trace_profile.py, emushot.sh, and
+emutest.h (the markers, the stack high-water marks taken from main.c,
+emutest_frame, the $EE end marker); example/sum.c with two tests, run
+by `make kit-test`. Settings: the card folder and PRG as arguments,
+EMU_INPUT (Logo: TEST.LG), EMU_PREPARE (a program run before each test;
+exit 3 skips it): Logo's is tools/emu_logo_prepare.sh, the `; env:`
+line and LOGO.CFG. tools/emu_logo_test.sh, emu_bench.sh, emu_profile.sh
+and emu_screenshot.sh are now thin wrappers. Changes on the way:
+- The stack marker is @@STACK (was @@CSTACK); every line that starts
+  and ends with @@ is a marker, left out of the compared output.
+- trace_profile.py kept no line-table sequence ends, so code without
+  line information (the C library, the compiler's helpers) was counted
+  as the line before it; it now shows "function (no lines)". Logo's
+  per-line profiles of resident code before this overstated a few lines.
+- emutest_frame waits 2 ticks before and after asking x16emu for the
+  frame: asked for at once, the GIF could show a screen half drawn.
+- emushot.sh has PYTHON= (the PATH's python3 here is PlatformIO's,
+  without Pillow; /opt/homebrew/bin/python3 has it).
+- Test build only: 14 bytes less C stack room (2,344 -> 2,330;
+  emutest_frame and its wait are in bank 20 through test_reports); the
+  release build is unchanged (2,456).
+
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be
 modules (sound ~21 KB, games ~13.5 KB, editor ~8 KB, FILL/LABEL 6.4

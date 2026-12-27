@@ -5,9 +5,10 @@
 Reads an x16emu -trace log and counts executed instructions per function
 (or per source line with --lines and llvm-dwarfdump's --debug-info and
 --debug-line output, of a build with -g),
-only between the @@BEGIN@@ and @@END@@ markers that the LOGO_TEST_FILE
-build prints. SYMS is "addr name section" per line (see emu_profile.sh).
-Banked code is reported as bN:function. Writes a JSON object; exits
+only between the @@BEGIN@@ and @@END@@ markers the program prints
+(emutest.h). SYMS is "addr name section" per line (see emuprofile.sh).
+Code in banked RAM (sections named .bankN...) is reported as
+bN:function. Part of x16-kit (MIT licence; see README.md). Writes a JSON object; exits
 with status 3 (and no output) if the trace has no @@END@@ yet.
 """
 import bisect, collections, json, re, sys
@@ -100,16 +101,19 @@ def load_lines(info_path, line_path, lo, bk):
             a, ln, f = int(m.group(1), 16), int(m.group(2)), int(m.group(3))
             seq.append((a, f"{files.get(f, '?')}:{ln}"))
             if "end_sequence" in line:
-                seq.pop()
+                # the end: code after it has no lines of its own (the C
+                # library's, say), so it must not count as this line
+                seq[-1] = (a, None)
                 end_seq()
     end_seq()
-    for b in rows:
-        rows[b].sort()
+    for b in rows:   # where one sequence ends and the next starts, the start wins
+        rows[b].sort(key=lambda r: (r[0], r[1] is not None))
     keys = {b: [a for a, _ in r] for b, r in rows.items()}
 
     def lookup(bank, pc):
+        """the line, or None for code without lines"""
         k = bisect.bisect_right(keys.get(bank, []), pc) - 1
-        return rows[bank][k][1] if k >= 0 else "?"
+        return rows[bank][k][1] if k >= 0 else None
     return lookup
 
 
@@ -144,17 +148,19 @@ def main():
             continue
         pc = int(line[i + 3:i + 7], 16)
         if 0x801 <= pc < 0xA000:
-            name = lines(None, pc) if lines else lo[bisect.bisect_right(la, pc) - 1][1]
+            fn = lo[bisect.bisect_right(la, pc) - 1][1]
+            name = (lines(None, pc) or f"{fn} (no lines)") if lines else fn
             if addrs:
                 name = f"{name} {pc:04x}"
         elif pc < 0xC000:
             bs = line[i - 2:i]
             b = int(bs, 16) if bs != "--" else -1
             k = bisect.bisect_right(ba.get(b, []), pc) - 1
+            fn = bk[b][k][1] if k >= 0 else "?"
             if lines:
-                name = f"b{b}:" + lines(b, pc)
+                name = f"b{b}:" + (lines(b, pc) or f"{fn} (no lines)")
             else:
-                name = f"b{b}:" + (bk[b][k][1] if k >= 0 else "?")
+                name = f"b{b}:" + fn
         else:
             name = "ROM"
         cnt[name] += 1

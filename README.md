@@ -304,6 +304,9 @@ speed (run `make emu-logo-test` first to build `build/x16test`).
 the X16 build (per function and per source line) from an emulator trace.
 `tools/emu_screenshot.sh prog.lg out.png` saves the X16 screen after a
 program runs (shapes are exact; the emulator's GIF output may change colours).
+These four are X16 Logo's settings for the tools in
+[x16-kit/emutest](x16-kit/emutest/README.md), which work for any X16
+program; `make kit-test` tests the kit itself.
 `tools/palettes.py export` writes the palettes in
 [utils/retropalettes.lg](utils/retropalettes.lg) as `.pal` and `.gpl`
 files for drawing programs such as Pixelorama, in the colours the X16

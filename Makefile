@@ -67,7 +67,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test size bank-inventory clean ucb-compare vscode screenshots check-format
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test kit-test size bank-inventory clean ucb-compare vscode screenshots check-format
 
 all: x16 host
 
@@ -221,6 +221,15 @@ emu-cart-test:
 		&& cp $(LIB_HELP) $(BUILD)/x16cartfs/LOGOLIB/
 	@X16EMU="$(X16EMU)" EMU_CART=$(BUILD)/x16test/LOGO.CRT EMU_FSROOT=$(BUILD)/x16cartfs \
 		TESTS="$${TESTS:-$(CART_TESTS)}" tools/emu_logo_test.sh $(BUILD)/x16test
+
+# x16-kit's own tests: the float helpers on the host, emutest's example
+# program in the emulator
+kit-test:
+	@mkdir -p $(BUILD)/host $(BUILD)/kit/card
+	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float x16-kit/float/test_float.c && $(BUILD)/host/test_float
+	@$(X16_CC) -Os -g -o $(BUILD)/kit/card/SUM.PRG x16-kit/emutest/example/sum.c
+	@X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/kit/card $(BUILD)/kit/card/SUM.PRG \
+		x16-kit/emutest/example/tests/*.in
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

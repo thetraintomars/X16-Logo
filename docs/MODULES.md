@@ -30,7 +30,8 @@ candidates are everything around it.
   the LLVM exception, so contributing means offering the code under that
   licence; Tim decides, and the offer is his (no `gh` here).
 
-**2. Emulator test and profiling tools** (`tools/emu_*.sh`)
+**2. Emulator test and profiling tools** (`x16-kit/emutest/`: done
+2026-12-27; `tools/emu_*.sh` are X16 Logo's settings for them)
 - Golden tests: run a program in x16emu with input from a file, capture
   the output, compare with an expected file (`emu_logo_test.sh`).
 - Real-speed benchmarks (`emu_bench.sh`).
@@ -38,9 +39,11 @@ candidates are everything around it.
   instruction counts per function and per source line. As far as we
   know nothing else does this for llvm-mos on the X16.
 - Screenshots of the emulator screen (`emu_screenshot.sh`).
-- Coupling: light. They assume the `@@BEGIN@@`/`@@RAN@@`/`@@END@@`
-  markers, a `TEST.LG` input file and the `build/x16test` path. Make
-  those settings and document the marker protocol (about a page).
+- Coupling: light. They assumed the `@@BEGIN@@`/`@@RAN@@`/`@@END@@`
+  markers, a `TEST.LG` input file and the `build/x16test` path; the kit
+  makes those settings, documents the markers, and has `emutest.h` (the
+  markers and the stack measurement, for any llvm-mos program) and an
+  example program with tests (`make kit-test`).
 
 **3. Banked-code kit for llvm-mos**
 - Running C from banked RAM at $A000:
