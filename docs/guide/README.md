@@ -65,8 +65,8 @@ programs fast enough.
     THROW and ERROR
 27. [Three bugs, found and fixed](27-case-studies.md): a tree, a quiz
     and a game
-28. [Is it fast enough?](28-speed.md): TIMEIT, and choosing the faster
-    way
+28. [Is it fast enough?](28-speed.md): TIMEIT, choosing the faster
+    way, and making room
 
 ## Part 4: Advanced programming
 

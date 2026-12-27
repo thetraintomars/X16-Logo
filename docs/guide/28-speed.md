@@ -153,6 +153,36 @@ And don't speed up what's already fast enough. A program that's easy
 to read and quick enough is better than one that's hard to read and
 slightly quicker.
 
+## When memory runs short
+
+Speed isn't the only limit. Every list and word a program keeps takes
+nodes from the workspace, and `nodes` shows how many are still free:
+
+```logo norun
+print nodes
+```
+
+If a program that builds big lists stops with `Out of space`, first
+check it isn't keeping lists it no longer needs: erase a variable with
+`ern "name`, or `make "name []`, and the space comes back.
+
+On an X16 with 512 KB of memory you can also give the workspace more
+room by leaving out parts of Logo the program doesn't use. Put a file
+called `LOGO.CFG` beside `LOGO.PRG`, with this line in it:
+
+```text
+leave sound
+```
+
+Logo then starts without NOTE, the voices, songs and drums (TONE and
+PLAY still work), and the workspace gets about 2,000 more nodes. The
+games and 640 by 480 parts can be left out the same way, but on a 512
+KB X16 the workspace is already as big as it can be once sound is out.
+On an X16 with more memory, the workspace is already that big, so
+leaving parts out doesn't change it. The reference's LOGO.CFG entry
+lists what each part holds, and UNLOADMODULE and LOADMODULE do the same
+while Logo runs.
+
 ## Things to try
 
 1. Time `repeat 100 [fd 1]` against `fd 100`. How many instructions

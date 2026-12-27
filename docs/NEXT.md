@@ -36,8 +36,10 @@ loading mechanism; D. releases. Decisions:
 - A module left out gives its RAM banks to the heap. The heap maps a
   handle's bank through a 32-entry table, `heap_banks` (heap.c), so it
   can use any free bank; measured 0-1.4% slower on the 18 benchmarks.
-  The cap stays 32 banks, so on 512 KB this gains at most one heap
-  bank today; it pays off as the code banks grow.
+  The cap stays 32 banks, so on 512 KB (30 heap banks since C3) this
+  gains at most two heap banks, which leaving out sound alone gives
+  (measured: 28,555 -> 30,603 nodes); it pays off as the code banks
+  grow.
 - Modules are chosen by a LOGO.CFG file beside LOGO.PRG (no file:
   everything), plus commands to unload and load a module while Logo
   runs. LOADMODULE works only if nothing lives in the module's banks
@@ -124,6 +126,11 @@ loading mechanism; D. releases. Decisions:
   - Tests: tests/loadmodule.lg (host and emulator: the reload is real
     on the X16, a no-op on the host), tests/modbusy.lg (host only, 45
     banks: the heap's growth and the busy case).
+- C5 (2026-12-27): guide chapter 28 gains "When memory runs short":
+  NODES, freeing lists with ERN, and LOGO.CFG's `leave sound` on a 512
+  KB X16 (about 2,000 more nodes; nothing more to gain from the other
+  modules there, nor from any module on a larger X16). The guide's
+  README entry for chapter 28 says so. Phase C is done; next is phase D.
 
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be
