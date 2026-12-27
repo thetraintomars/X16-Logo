@@ -147,7 +147,8 @@ every figure was run twice.
 - **Phase 1 is done** (2026-12-27): the peephole, and the depth inside
   Logo, above. `make forth-test` builds the test version and runs
   `forth/tests/` in the emulator; it isn't part of `make test`, which
-  runs on the host only.
+  runs on the host only. `make forth-run` builds the ordinary version
+  and starts it in the emulator, to type at.
 - **Phase 2, step 1, the bank split (done 2026-12-27):** bank 1 was
   nearly full (7,934 of 8,188 bytes) after the peephole's 1.9 KB of C.
   The words that don't compile or parse moved to a new bank 3, the
