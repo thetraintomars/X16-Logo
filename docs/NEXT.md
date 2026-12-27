@@ -19,7 +19,26 @@ array, listitem, buildlist, applycall under 80 (num_parse). A shared
 trampoline at ~60 extra cycles a call would cost at most ~1.5%
 (squares). Tim chose the mixed version: the busy six (gfx_plot,
 angle_big, hof, loop_step, template_setup, num_parse) stay direct, the
-rest go through one shared routine. Other options, for later: a code
+rest go through one shared routine. Built (2026-12-27): x16-kit/banks/
+far_tramp.s (44 bytes) and banks.h FAR_STUB/FARV_STUB, 6-byte naked
+stubs (jsr far_tramp; .byte bank; .short target-1). The trampoline uses
+__rc16-__rc19 (caller-saved, not argument registers: checked on a
+compiled probe) and keeps the caller's bank on the hardware stack.
+check_banks.py checks each stub's bank and target (TRAMPOLINE setting),
+and was shown to catch a wrong bank. 84 stubs (85 in the test build):
+C stack room 2,235 -> 3,405 (test build 2,109 -> 3,141). Kept in C: the
+busy six; con_readline, hal_freadline, hal_dir_next and turtle_aim,
+whose targets grew by 32-161 bytes as stubs (link-time optimisation had
+built their constant inputs into the target, which a stub prevents);
+and the wrappers with logic (module guards, PROF, several calls).
+Moving the stubs also grew bank 7 in the test build past full (it had
+10 bytes free), so SETPREFIX/PREFIX moved from core/repl.c to a new
+core/prefix.c in bank 20 (BANK_PREFIX), with their table entries in
+bank 15 (core/modstub.c, MDL in prims.def) going there through far.c
+prefix_op. Lesson: no primitive may sit in bank 1, 5 or 9, which the
+table's 4-bit bank field uses to mean banks 17, the motion code and
+22 (bank.h); a first try in bank 9 ran the voices' code for PREFIX,
+and only the emulator caught it (settings.lg), not the host. Other options, for later: a code
 bank 26 when a feature needs it (one heap bank fewer on 512 KB), and
 sharing the dos.h helpers copied into 4 banks (87 bytes each).
 

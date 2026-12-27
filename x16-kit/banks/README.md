@@ -7,7 +7,8 @@ banks. This kit has what that takes with llvm-mos:
 
 | File | What it does |
 |---|---|
-| `banks.h` | The rules, and the macros for calling into a bank: `FAR`, `FARV`, `FAR_WRAPPER`, `BANKED_ENTRY`, and `BSTR` for strings kept in a bank |
+| `banks.h` | The rules, and the macros for calling into a bank: `FAR`, `FARV`, `FAR_WRAPPER`, `BANKED_ENTRY`, `FAR_STUB`, `FARV_STUB`, and `BSTR` for strings kept in a bank |
+| `far_tramp.s` | The shared routine behind `FAR_STUB`: link it in if you use stubs |
 | `bankload.h` | Loads the banks from a file at start-up, and checks that each one is right |
 | `pack_banks.py` | Packs the banks, cut out of the linked program with `llvm-objcopy`, into that file, each with a signature |
 | `check_banks.py` | Reads the linked program and finds calls that break the rules, before they crash on the machine |
@@ -47,6 +48,42 @@ banks. This kit has what that takes with llvm-mos:
    function `BANKED_ENTRY`.
 6. **`check_banks.py`** runs after the link and fails the build if any
    rule is broken.
+
+## Stubs: smaller wrappers for rare calls
+
+A wrapper written in C takes about 22 bytes of ordinary RAM, and a
+large program can need a hundred of them. For an entry point that
+isn't called often, `FAR_STUB` makes a 6-byte one instead:
+
+```c
+FAR_STUB(uint32_t, square, (uint16_t x), (x), BANK_MATHS, square_in_bank)
+```
+
+The stub is `jsr far_tramp` followed by the bank and the banked
+function's address. `far_tramp.s` reads those, maps the bank, calls
+the function with the caller's registers untouched, and maps the
+caller's bank back. `FARV_STUB` is the same for a function with no
+result. The costs:
+
+- **About 60 cycles more a call** than a C wrapper, so keep C wrappers
+  for calls in a program's busy loops.
+- **The banked function must take the same inputs, in the same order,
+  and give the same result**, since the stub passes the registers on
+  as they are. The macro declares both functions with the same
+  prototype, so a mismatch is a compile error.
+- **Link-time optimisation can no longer see through the call.** With a
+  C wrapper, it can build constant inputs into the banked function, for
+  example a buffer and length that are always the same. With a stub it
+  can't, so the banked code can grow. If a stub makes a bank grow by
+  more than the RAM it saves, keep that wrapper in C.
+
+`check_banks.py` checks every stub: the jsr must start the function,
+and the address after it must be a function of the bank it names. It
+prints how many stubs it found.
+
+In X16 Logo, 84 wrappers became stubs, which gave back about 1,170
+bytes of ordinary RAM. The six busiest stay in C, as do four whose
+inputs are constants and the ones that do more than pass the call on.
 
 ## The rules
 
@@ -127,6 +164,7 @@ short Python file (`example/banks_config.py`):
 | `PAST_END_OK` | banks whose code may use memory past the bank's end, where the program keeps data |
 | `DATA_FIRST` | banks that start with data, not code |
 | `PAGE_SAFE` | variables that must not cross a 256-byte page |
+| `TRAMPOLINE` | the stubs' shared routine (default `far_tramp`) |
 
 **`banks.h`**: define `BANK_GET()` and `BANK_SET(b)` before including
 it if your program switches banks through functions of its own.

@@ -63,7 +63,7 @@
                            2026-12-26); */
 #define BANK_LAYOUT 15  /* the text layout: TEXTSCREEN SPLITSCREEN FULLSCREEN
                            (x16/console.c screen_set_b) */
-#define BANK_MODSTUB 15 /* the module primitives' table entries (core/modstub.c) */
+#define BANK_MODSTUB 15 /* table entries for primitives in banks over 15: the modules, SETPREFIX, PREFIX (core/modstub.c) */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
 #define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
 #define BANK_MOTION 16  /* Step 9: turtles that move by themselves (services/motion.c) */
@@ -88,6 +88,9 @@
                            wrappers (far.c), as the table can't name it */
 #define BANK_REDEF 9    /* which primitives may be redefined (prims/redef.c;
                            bank 20 until 2026-12-27) */
+#define BANK_PREFIX 20  /* SETPREFIX PREFIX (core/prefix.c; bank 7 until
+                            2026-12-27, when the test build's bank 7 was full;
+                            table entries in BANK_MODSTUB) */
 #define BANK_WRITEERR 9 /* write errors (core/writeerr.c; bank 20 until
                            2026-12-27) */
 #define BANK_LINEEDIT BANK_EXTRA

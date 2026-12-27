@@ -305,8 +305,10 @@ __attribute__((noinline)) int8_t hal_fopen(const char *name, char mode)
     return h;
 }
 
-__attribute__((noinline)) int hal_fgetc(int8_t h) { return FAR(BANK_FILES, fgetc_b(h)); }
+FAR_STUB(int, hal_fgetc, (int8_t h), (h), BANK_FILES, fgetc_b)
 
+/* a C wrapper, not a FAR_STUB: link-time optimisation passes its
+   constant inputs on into the target, which a stub would stop */
 __attribute__((noinline)) int hal_freadline(int8_t h, char *buf, uint16_t max)
 {
     return FAR(BANK_FILES, freadline_b(h, buf, max));

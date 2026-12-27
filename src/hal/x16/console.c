@@ -190,7 +190,7 @@ static BANK15 void screen_set_b(uint8_t m)
     tiles_redraw();   /* the graphics part is back: its tiles (tiles.c) */
 }
 
-__attribute__((noinline)) void screen_set(uint8_t m) { FARV(BANK_LAYOUT, screen_set_b(m)); }
+FARV_STUB(screen_set, (uint8_t m), (m), BANK_LAYOUT, screen_set_b)
 
 /* SETSPLIT n (prims/screen.c, bank 14, where this is): the strip gets
    n rows in 320x240, 2n in 640x480. Shown already, it is laid out
@@ -655,6 +655,8 @@ LINE_EDIT BANKED_ENTRY int con_readline_impl(char *buf, uint16_t max)
     return stopped ? CON_STOP : len;
 }
 
+/* a C wrapper, not a FAR_STUB: link-time optimisation passes its
+   constant inputs on into the target, which a stub would stop */
 __attribute__((noinline)) int con_readline(char *buf, uint16_t max)
 {
     return FAR(BANK_LINEEDIT, con_readline_impl(buf, max));

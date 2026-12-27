@@ -32,6 +32,10 @@ SETTINGS.py is a Python file that may set:
   PAGE_SAFE      names of resident variables that must not cross a
                  256-byte page (indexed tables, where crossing costs a
                  cycle)
+  TRAMPOLINE     the shared trampoline's name (default "far_tramp",
+                 far_tramp.s): each FAR_STUB is a resident function that
+                 starts with a jsr to it, then the target's bank and
+                 address-1; the target must be a function of that bank
 Prints each problem and exits 1, or prints "bank check: ok".
 """
 import re
@@ -40,6 +44,8 @@ import subprocess
 import sys
 
 CALL = re.compile(r"^\s*([0-9a-f]+):.*\t(jsr|jmp)\s+\$([0-9a-f]{4})")
+# any call, whatever its address's width (the trampoline may sit below $1000)
+ANYCALL = re.compile(r"^\s*([0-9a-f]+):.*\t(jsr|jmp)\s+\$([0-9a-f]+)\b")
 # a store to $00 (the RAM bank register) from banked code would unmap
 # the running code
 BANKWRITE = re.compile(r"^\s*([0-9a-f]+):.*\t(sta|stx|sty|stz|inc|dec)\s+\$0\b(?!x)")
@@ -64,6 +70,7 @@ def main():
     past_end_ok = set(cfg.get("PAST_END_OK", ()))
     data_first = set(cfg.get("DATA_FIRST", ()))
     page_safe = set(cfg.get("PAGE_SAFE", ()))
+    trampoline = cfg.get("TRAMPOLINE", "far_tramp")
 
     def dump(*args):
         return subprocess.run([objdump, *args, elf], capture_output=True, text=True,
@@ -121,8 +128,17 @@ def main():
                 return other
         return None
 
+    tramp = None
+    for line in syms.splitlines():
+        m = SYM.match(line)
+        if m and m.group(4) == trampoline and not m.group(2).startswith(".bank"):
+            tramp = int(m.group(1), 16)
+    stubs = []   # (name, address) of each FAR_STUB
+
     problems = []
     section = func = None
+    func_at = None
+    stub = False
     for line in out.splitlines():
         m = SECTION.match(line)
         if m:
@@ -131,9 +147,26 @@ def main():
             continue
         m = FUNC.match(line)
         if m:
-            func = m.group(2)
+            func, func_at = m.group(2), int(m.group(1), 16)
+            stub = False
             continue
         banked = section is not None and section.startswith(".bank")
+        # a stub's bytes after its jsr are data (bank, address), not code
+        if stub:
+            continue
+        m = ANYCALL.match(line)
+        if m and tramp is not None and int(m.group(3), 16) == tramp:
+            where = int(m.group(1), 16)
+            if banked:
+                problems.append(f"{section} {func}: {m.group(2)} {trampoline} (banked code calls "
+                                "resident stubs, never the trampoline itself)")
+            elif m.group(2) != "jsr" or where != func_at:
+                problems.append(f"{section} {func}: {m.group(2)} {trampoline} not at the start of "
+                                "a stub")
+            else:
+                stubs.append((func, where))
+                stub = True
+            continue
         # data before a DATA_FIRST bank's first function isn't code
         if section in data_first and func in (None, section):
             continue
@@ -166,6 +199,48 @@ def main():
         elif func not in allowed:
             problems.append(f"{section} {func}: {m.group(2)} ${target:04x} (resident code calling a bank: "
                             "not a FAR wrapper named in ALLOWED)")
+
+    # each stub's bank and target, from its bytes
+    if stubs:
+        raw = {}
+        rsec = None
+        resident = set()   # loaded sections in resident RAM (not debug info)
+        for line in hdr.splitlines():
+            m = HDR.match(line)
+            if m and 0x0800 <= int(m.group(3), 16) < 0xA000:
+                resident.add(m.group(1))
+        for line in dump("-s").splitlines():
+            if line.startswith("Contents of section "):
+                name = line[len("Contents of section "):].rstrip(":")
+                rsec = name if name in resident else None
+                continue
+            if rsec is None:
+                continue
+            parts = line.split()
+            if len(parts) < 2:
+                continue
+            try:
+                at = int(parts[0], 16)
+            except ValueError:
+                continue
+            for word in parts[1:5]:
+                if not re.fullmatch(r"[0-9a-f]{2,8}", word):
+                    break
+                for i in range(0, len(word), 2):
+                    raw[at] = int(word[i:i + 2], 16)
+                    at += 1
+        for name, at in stubs:
+            try:
+                bank = raw[at + 3]
+                target = raw[at + 4] + 256 * raw[at + 5] + 1
+            except KeyError:
+                problems.append(f"{name}: can't read the stub's bytes")
+                continue
+            sec = f".bank{bank}"
+            if target not in bank_funcs.get(sec, set()):
+                problems.append(f"{name}: stub for ${target:04x} in {sec}, which has no "
+                                "function there")
+        print(f"FAR stubs: {len(stubs)}")
 
     for name in sorted(avoided):
         if re.search(r"<" + re.escape(name) + r">:", out):

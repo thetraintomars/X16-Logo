@@ -172,17 +172,8 @@ static BANKED void opened_b(int8_t h, const char *name, char mode)
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
-__attribute__((noinline)) void file_opened(int8_t h, const char *name, char mode)
-{
-    FARV(BANK_SOUND, opened_b(h, name, mode));
-}
+FARV_STUB(file_opened, (int8_t h, const char *name, char mode), (h, name, mode), BANK_SOUND, opened_b)
 
-__attribute__((noinline)) bool hal_ftell(int8_t h, uint32_t *pos)
-{
-    return FAR(BANK_SOUND, tell_b(h, pos));
-}
+FAR_STUB(bool, hal_ftell, (int8_t h, uint32_t *pos), (h, pos), BANK_SOUND, tell_b)
 
-__attribute__((noinline)) bool hal_fseek(int8_t h, uint32_t pos)
-{
-    return FAR(BANK_SOUND, seek_b(h, pos));
-}
+FAR_STUB(bool, hal_fseek, (int8_t h, uint32_t pos), (h, pos), BANK_SOUND, seek_b)

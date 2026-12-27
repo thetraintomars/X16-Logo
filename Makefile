@@ -44,7 +44,7 @@ HOST_BIN  := $(BUILD)/host/logo
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)
 # x16-kit/: parts released on their own (docs/MODULES.md); the build uses
 # them from there, so the project and the kit never differ
-KIT_SRC    := x16-kit/float/float.c
+KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
 ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) x16-kit/banks/banks.h x16-kit/banks/bankload.h \

@@ -87,4 +87,4 @@ static BANKED bool room_for_b(uint32_t n)
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
-__attribute__((noinline)) bool hal_room_for(uint32_t n) { return FAR(BANK_EVALSLOW, room_for_b(n)); }
+FAR_STUB(bool, hal_room_for, (uint32_t n), (n), BANK_EVALSLOW, room_for_b)

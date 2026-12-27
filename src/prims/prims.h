@@ -126,6 +126,7 @@ uint8_t arg_text(uint8_t i, char *buf);    /* word or number as text */
 char   *file_name_arg(uint8_t i);
 void    prefix_apply(char *name);
 bool    fixed_primitive(obj bind);   /* bind holds a primitive TO may not replace (redef.c) */   /* SETPREFIX's folder (core/repl.c) */
+obj prefix_op(uint8_t op);   /* resident (far.c): into BANK_PREFIX */
 obj p_setprefix(void);
 obj p_prefix(void);
 /* LOAD's and SAVE's optional input: true for the word QUIET, false if

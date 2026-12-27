@@ -25,10 +25,7 @@ void snd_sum_byte(uint8_t b)
 
 /* snd_sum_regs (sndbank.c, bank 11) from bank 22 (x16/voices.c), which
    had no room for its own copy (2026-12-23) */
-__attribute__((noinline)) void snd_sum_regs_far(uint8_t voice, uint8_t first, uint8_t n)
-{
-    FARV(BANK_SOUND, snd_sum_regs(voice, first, n));
-}
+FARV_STUB(snd_sum_regs_far, (uint8_t voice, uint8_t first, uint8_t n), (voice, first, n), BANK_SOUND, snd_sum_regs)
 #else
 uint32_t snd_checksum(void) { return 0; }
 #endif
@@ -55,10 +52,7 @@ __attribute__((noinline)) bool voices_busy_far(void)
     return !(mod_out & MOD_SOUND) && FAR(BANK_VOICES, voices_busy());
 }
 
-__attribute__((noinline)) void mouse_start(void)
-{
-    FARV(BANK_SOUND, mouse_start_x16());
-}
+FARV_STUB(mouse_start, (void), (), BANK_SOUND, mouse_start_x16)
 
 /* noinline: a FAR wrapper (bank.h rule 2), so it stays out of main */
 __attribute__((noinline)) void snd_shutdown_x16(void)

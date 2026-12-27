@@ -29,27 +29,19 @@ __attribute__((noinline)) obj treeify_list(obj list)
     return FAR(BANK_FRONT, treeify_list_impl(list));
 }
 
-__attribute__((noinline)) obj proc_cache(obj proc)
-{
-    return FAR(BANK_FRONT, proc_cache_impl(proc));
-}
+FAR_STUB(obj, proc_cache, (obj proc), (proc), BANK_FRONT, proc_cache_impl)
 
-__attribute__((noinline)) void repl_run(void) { FARV(BANK_REPL, repl_run_impl()); }
+FARV_STUB(repl_run, (void), (), BANK_REPL, repl_run_impl)
 
 void prefix_apply_impl(char *name);
-__attribute__((noinline)) void prefix_apply(char *name) { FARV(BANK_REPL, prefix_apply_impl(name)); }
+FARV_STUB(prefix_apply, (char *name), (name), BANK_PREFIX, prefix_apply_impl)
+FAR_STUB(obj, prefix_op, (uint8_t op), (op), BANK_PREFIX, prefix_dispatch)
 
 /* front end (bank 1) entry points used by the REPL (bank 7) */
 int8_t reader_parse_impl(const char *s, uint16_t len, bool more, obj *out);
 void   proc_define_impl(obj name, obj formals, obj lines, uint8_t pf);
-__attribute__((noinline)) int8_t reader_parse(const char *s, uint16_t len, bool more, obj *out)
-{
-    return FAR(BANK_FRONT, reader_parse_impl(s, len, more, out));
-}
-__attribute__((noinline)) void proc_define(obj name, obj formals, obj lines, uint8_t pf)
-{
-    FARV(BANK_DEFINE, proc_define_impl(name, formals, lines, pf));
-}
+FAR_STUB(int8_t, reader_parse, (const char *s, uint16_t len, bool more, obj *out), (s, len, more, out), BANK_FRONT, reader_parse_impl)
+FARV_STUB(proc_define, (obj name, obj formals, obj lines, uint8_t pf), (name, formals, lines, pf), BANK_DEFINE, proc_define_impl)
 
 void turtle_start_impl(void);
 void turtles_init_impl(void);
@@ -60,29 +52,23 @@ __attribute__((noinline)) void turtle_start(void)
 }
 
 void turtles_set_impl(obj x, bool show);
-__attribute__((noinline)) void turtles_set(obj x, bool show) { FARV(BANK_TURTLES, turtles_set_impl(x, show)); }
+FARV_STUB(turtles_set, (obj x, bool show), (x, show), BANK_TURTLES, turtles_set_impl)
 obj p_who(void);
-__attribute__((noinline)) obj turtles_who(void) { return FAR(BANK_TURTLES, p_who()); }
+FAR_STUB(obj, turtles_who, (void), (), BANK_TURTLES, p_who)
 
 /* the turtle-free drawing commands (prims/draw.c, bank 14) reach the
    pixel reader and FILL's flood (bank 13) through these */
-__attribute__((noinline)) uint8_t gfx_read_far(int16_t x, int16_t y)
-{
-    return FAR(BANK_GRAPHICS2, gfx_read(x, y));
-}
+FAR_STUB(uint8_t, gfx_read_far, (int16_t x, int16_t y), (x, y), BANK_GRAPHICS2, gfx_read)
 void fill_at_impl(int16_t x, int16_t y, uint8_t pen);
-__attribute__((noinline)) void fill_at(int16_t x, int16_t y, uint8_t pen)
-{
-    FARV(BANK_GRAPHICS2, fill_at_impl(x, y, pen));
-}
+FARV_STUB(fill_at, (int16_t x, int16_t y, uint8_t pen), (x, y, pen), BANK_GRAPHICS2, fill_at_impl)
 
 uint8_t shape_arg_impl(obj x);
-__attribute__((noinline)) uint8_t shape_arg(obj x) { return FAR(BANK_TURTLES, shape_arg_impl(x)); }
+FAR_STUB(uint8_t, shape_arg, (obj x), (x), BANK_TURTLES, shape_arg_impl)
 obj shape_obj_impl(uint8_t s);
-__attribute__((noinline)) obj shape_obj(uint8_t s) { return FAR(BANK_TURTLES, shape_obj_impl(s)); }
+FAR_STUB(obj, shape_obj, (uint8_t s), (s), BANK_TURTLES, shape_obj_impl)
 
 void turtle_resize_impl(void);
-__attribute__((noinline)) void turtle_resize(void) { FARV(BANK_TURTLE, turtle_resize_impl()); }
+FARV_STUB(turtle_resize, (void), (), BANK_TURTLE, turtle_resize_impl)
 
 /* turtles that move by themselves (services/motion.h) */
 void motion_set_impl(uint8_t i, fix16 vx, fix16 vy, bool follow);
@@ -112,15 +98,14 @@ __attribute__((noinline)) void motion_drain(void)
         FARV(BANK_MOTION, motion_drain_impl());
 }
 void turtle_aim_impl(fix16 s);
+/* a C wrapper, not a FAR_STUB: link-time optimisation passes its
+   constant inputs on into the target, which a stub would stop */
 __attribute__((noinline)) void turtle_aim(fix16 s)
 {
     FARV(BANK_TURTLE, turtle_aim_impl(s));
 }
 void turtle_trail_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
-__attribute__((noinline)) void turtle_trail(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c)
-{
-    FARV(BANK_LINES, turtle_trail_impl(x0, y0, x1, y1, c));
-}
+FARV_STUB(turtle_trail, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c), (x0, y0, x1, y1, c), BANK_LINES, turtle_trail_impl)
 void tiles_redraw_impl(void);
 __attribute__((noinline)) void tiles_redraw(void)
 {
@@ -128,25 +113,19 @@ __attribute__((noinline)) void tiles_redraw(void)
         FARV(BANK_TILES, tiles_redraw_impl());
 }
 /* the tile primitives (tiles.c), from their stubs in BANK_WHEN (when.c) */
-__attribute__((noinline)) obj tiles_op(uint8_t op) { return FAR(BANK_TILES, tiles_dispatch(op)); }
+FAR_STUB(obj, tiles_op, (uint8_t op), (op), BANK_TILES, tiles_dispatch)
 bool when_poll_impl(uint8_t how);
-__attribute__((noinline)) bool when_poll(uint8_t how) { return FAR(BANK_WHEN, when_poll_impl(how)); }
+FAR_STUB(bool, when_poll, (uint8_t how), (how), BANK_WHEN, when_poll_impl)
 obj when_take_impl(void);
-__attribute__((noinline)) obj when_take(void) { return FAR(BANK_WHEN, when_take_impl()); }
+FAR_STUB(obj, when_take, (void), (), BANK_WHEN, when_take_impl)
 void turtle_motion_push_impl(bool force);
-__attribute__((noinline)) void turtle_motion_push(bool force)
-{
-    FARV(BANK_TURTLE, turtle_motion_push_impl(force));
-}
+FARV_STUB(turtle_motion_push, (bool force), (force), BANK_TURTLE, turtle_motion_push_impl)
 void turtle_line_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
-__attribute__((noinline)) void turtle_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c,
-                                           uint8_t how)
-{
-    FARV(BANK_LINES, turtle_line_impl(x0, y0, x1, y1, c, how));
-}
+FARV_STUB(turtle_line, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c,
+                                           uint8_t how), (x0, y0, x1, y1, c, how), BANK_LINES, turtle_line_impl)
 
 void turtle_select_impl(uint8_t n);
-__attribute__((noinline)) void turtle_select(uint8_t n) { FARV(BANK_TURTLES, turtle_select_impl(n)); }
+FARV_STUB(turtle_select, (uint8_t n), (n), BANK_TURTLES, turtle_select_impl)
 
 /* the first told turtle current, for code that uses "the" turtle
    (FILL, LABEL, FILLED) after a per-turtle primitive left another */
@@ -161,35 +140,20 @@ static __attribute__((noinline)) void turtle_first(void)
 obj array_item_impl(obj arr, uint16_t i);
 obj list_to_array_impl(obj list, int16_t origin);
 obj array_to_list_impl(obj arr);
-__attribute__((noinline)) obj array_item(obj arr, uint16_t i)
-{
-    return FAR(BANK_DATA2, array_item_impl(arr, i));
-}
-__attribute__((noinline)) obj list_to_array(obj list, int16_t origin)
-{
-    return FAR(BANK_DATA2, list_to_array_impl(list, origin));
-}
-__attribute__((noinline)) obj array_to_list(obj arr)
-{
-    return FAR(BANK_DATA2, array_to_list_impl(arr));
-}
+FAR_STUB(obj, array_item, (obj arr, uint16_t i), (arr, i), BANK_DATA2, array_item_impl)
+FAR_STUB(obj, list_to_array, (obj list, int16_t origin), (list, origin), BANK_DATA2, list_to_array_impl)
+FAR_STUB(obj, array_to_list, (obj arr), (arr), BANK_DATA2, array_to_list_impl)
 
 obj vararg_setup_impl(obj proc);
-__attribute__((noinline)) obj vararg_setup(obj proc)
-{
-    return FAR(BANK_LOOPS, vararg_setup_impl(proc));
-}
+FAR_STUB(obj, vararg_setup, (obj proc), (proc), BANK_LOOPS, vararg_setup_impl)
 
 /* the variables set at start-up (startvars.c) */
 void start_vars_impl(void);
-__attribute__((noinline)) void start_vars(void) { FARV(BANK_FILES2, start_vars_impl()); }
+FARV_STUB(start_vars, (void), (), BANK_FILES2, start_vars_impl)
 
 /* library autoload (repl.c): the procedure for word, or NIL */
 obj autoload_impl(obj word);
-__attribute__((noinline)) obj proc_autoload(obj word)
-{
-    return FAR(BANK_REPL, autoload_impl(word));
-}
+FAR_STUB(obj, proc_autoload, (obj word), (word), BANK_REPL, autoload_impl)
 
 /* numbers to and from text (numtext.c) */
 bool    num_parse_impl(const char *s, uint8_t len, num *out);
@@ -198,32 +162,23 @@ __attribute__((noinline)) bool num_parse(const char *s, uint8_t len, num *out)
 {
     return FAR(BANK_CONTROL, num_parse_impl(s, len, out));
 }
-__attribute__((noinline)) uint8_t num_format(const num *n, char *buf)
-{
-    return FAR(BANK_CONTROL, num_format_impl(n, buf));
-}
+FAR_STUB(uint8_t, num_format, (const num *n, char *buf), (n, buf), BANK_CONTROL, num_format_impl)
 
 void print_obj_impl(obj o, uint8_t how, putc_fn put);
-__attribute__((noinline)) void print_obj(obj o, uint8_t how, putc_fn put)
-{
-    FARV(BANK_EXTRA, print_obj_impl(o, how, put));
-}
+FARV_STUB(print_obj, (obj o, uint8_t how, putc_fn put), (o, how, put), BANK_EXTRA, print_obj_impl)
 
 uint8_t loop_start_impl(uint8_t ctl);
 uint8_t loop_step_impl(obj v);
-__attribute__((noinline)) uint8_t loop_start(uint8_t ctl)
-{
-    return FAR(BANK_LOOPS, loop_start_impl(ctl));
-}
+FAR_STUB(uint8_t, loop_start, (uint8_t ctl), (ctl), BANK_LOOPS, loop_start_impl)
 __attribute__((noinline)) uint8_t loop_step(obj v) { return FAR(BANK_LOOPS, loop_step_impl(v)); }
 uint8_t sort_step_impl(obj v);
 obj hof_impl(uint8_t op, obj v);
 __attribute__((noinline)) obj hof(uint8_t op, obj v) { return FAR(BANK_SORT, hof_impl(op, v)); }
-__attribute__((noinline)) uint8_t sort_step(obj v) { return FAR(BANK_SORT, sort_step_impl(v)); }
+FAR_STUB(uint8_t, sort_step, (obj v), (v), BANK_SORT, sort_step_impl)
 uint8_t cond_start_impl(void);
 uint8_t cond_step_impl(obj v);
-__attribute__((noinline)) uint8_t cond_start(void) { return FAR(BANK_SORT, cond_start_impl()); }
-__attribute__((noinline)) uint8_t cond_step(obj v) { return FAR(BANK_SORT, cond_step_impl(v)); }
+FAR_STUB(uint8_t, cond_start, (void), (), BANK_SORT, cond_start_impl)
+FAR_STUB(uint8_t, cond_step, (obj v), (v), BANK_SORT, cond_step_impl)
 obj parse_impl(bool run);
 __attribute__((noinline)) obj p_parse(void) { return FAR(BANK_FRONT, parse_impl(false)); }
 __attribute__((noinline)) obj p_runparse(void) { return FAR(BANK_FRONT, parse_impl(true)); }
@@ -231,26 +186,26 @@ __attribute__((noinline)) obj p_runparse(void) { return FAR(BANK_FRONT, parse_im
 /* bank 20 (BANK_EXTRA) primitives: the table can't name the bank */
 obj fulltext_impl(void);
 obj arity_impl(void);
-__attribute__((noinline)) obj p_fulltext(void) { return FAR(BANK_EXTRA, fulltext_impl()); }
-__attribute__((noinline)) obj p_arity(void) { return FAR(BANK_EXTRA, arity_impl()); }
+FAR_STUB(obj, p_fulltext, (void), (), BANK_EXTRA, fulltext_impl)
+FAR_STUB(obj, p_arity, (void), (), BANK_EXTRA, arity_impl)
 bool fixed_primitive_impl(obj bind);
-__attribute__((noinline)) bool fixed_primitive(obj bind) { return FAR(BANK_REDEF, fixed_primitive_impl(bind)); }
+FAR_STUB(bool, fixed_primitive, (obj bind), (bind), BANK_REDEF, fixed_primitive_impl)
 obj case_cond_impl(void);
-__attribute__((noinline)) obj case_cond(void) { return FAR(BANK_SORT, case_cond_impl()); }
+FAR_STUB(obj, case_cond, (void), (), BANK_SORT, case_cond_impl)
 uint8_t cascade_step_impl(obj v);
-__attribute__((noinline)) uint8_t cascade_step(obj v) { return FAR(BANK_CASCADE, cascade_step_impl(v)); }
+FAR_STUB(uint8_t, cascade_step, (obj v), (v), BANK_CASCADE, cascade_step_impl)
 
 /* the drum kit's names (prims/drums.c, bank 24), for PATTERN and SETDRUM */
 uint8_t drum_of_impl(obj x);
 uint16_t kit_step_impl(obj x);
 uint16_t pitch_impl(obj x, uint8_t kind);
-__attribute__((noinline)) uint8_t drum_of(obj x) { return FAR(BANK_DRUMS, drum_of_impl(x)); }
-__attribute__((noinline)) uint16_t kit_step(obj x) { return FAR(BANK_DRUMS, kit_step_impl(x)); }
-__attribute__((noinline)) uint16_t pitch_far(obj x, uint8_t kind) { return FAR(BANK_DRUMS, pitch_impl(x, kind)); }
+FAR_STUB(uint8_t, drum_of, (obj x), (x), BANK_DRUMS, drum_of_impl)
+FAR_STUB(uint16_t, kit_step, (obj x), (x), BANK_DRUMS, kit_step_impl)
+FAR_STUB(uint16_t, pitch_far, (obj x, uint8_t kind), (x, kind), BANK_DRUMS, pitch_impl)
 obj repeat_next_slow_impl(obj oi, obj oc);
-__attribute__((noinline)) obj repeat_next_slow(obj oi, obj oc) { return FAR(BANK_EVALSLOW, repeat_next_slow_impl(oi, oc)); }
+FAR_STUB(obj, repeat_next_slow, (obj oi, obj oc), (oi, oc), BANK_EVALSLOW, repeat_next_slow_impl)
 void dont_say_impl(obj v);
-__attribute__((noinline)) void dont_say(obj v) { FARV(BANK_PRIMS, dont_say_impl(v)); }
+FARV_STUB(dont_say, (obj v), (v), BANK_PRIMS, dont_say_impl)
 
 /* CATCH, THROW, CATCH "ERROR, unwinding (core/unwind.c, bank 9) */
 void catch_start_impl(void);
@@ -262,8 +217,8 @@ bool test_get_impl(void);   /* prims/control.c */
 /* EDIT (repl.c p_dotedit): filling the text (listing.c, bank 12), the
    editor itself (services/editor.c, bank 11) */
 void edit_fill_impl(obj x);
-__attribute__((noinline)) void edit_fill(obj x) { FARV(BANK_WORKSPACE, edit_fill_impl(x)); }
-__attribute__((noinline)) int edit_op(uint8_t op, char *p, uint16_t n) { return FAR(BANK_FILES2, ed_op(op, p, n)); }
+FARV_STUB(edit_fill, (obj x), (x), BANK_WORKSPACE, edit_fill_impl)
+FAR_STUB(int, edit_op, (uint8_t op, char *p, uint16_t n), (op, p, n), BANK_FILES2, ed_op)
 #if defined(HAL_X16)
 extern uint8_t ed_parked;
 __attribute__((noinline)) void edit_hide(void)
@@ -281,13 +236,10 @@ __attribute__((noinline)) void turtle_outline(uint16_t base, uint16_t n)
 }
 
 /* POWER (maths.c, bank 10): PRODUCT's checked multiply (arith.c) */
-__attribute__((noinline)) bool num_mul_overflow_far(int32_t a, int32_t b, int32_t *r)
-{
-    return FAR(BANK_ARITH, num_mul_overflow(a, b, r));
-}
+FAR_STUB(bool, num_mul_overflow_far, (int32_t a, int32_t b, int32_t *r), (a, b, r), BANK_ARITH, num_mul_overflow)
 
 float atan2_impl(float y, float x);
-__attribute__((noinline)) float maths_atan2(float y, float x) { return FAR(BANK_MATHS, atan2_impl(y, x)); }
+FAR_STUB(float, maths_atan2, (float y, float x), (y, x), BANK_MATHS, atan2_impl)
 
 /* RT LT SETH (prims/graphics.c): an angle past +-TURTLE_LIMIT (prims/angle.c) */
 bool angle_big_impl(obj a, fix16 *r);
@@ -295,10 +247,7 @@ __attribute__((noinline)) bool angle_big(obj a, fix16 *r) { return FAR(BANK_MORE
 
 /* TOWARDS, DISTANCE (prims/aim.c): turtle n's position (turtle.c) */
 void turtle_pos_of_impl(uint8_t n, fix16 *x, fix16 *y);
-__attribute__((noinline)) void turtle_pos_of(uint8_t n, fix16 *x, fix16 *y)
-{
-    FARV(BANK_TURTLE, turtle_pos_of_impl(n, x, y));
-}
+FARV_STUB(turtle_pos_of, (uint8_t n, fix16 *x, fix16 *y), (n, x, y), BANK_TURTLE, turtle_pos_of_impl)
 
 bool turtle_where_impl(int16_t *x, int16_t *y, uint8_t *pen);
 __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen)
@@ -308,12 +257,12 @@ __attribute__((noinline)) bool turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen
 }
 
 void logo_setup_impl(void);
-__attribute__((noinline)) void logo_setup(void) { FARV(BANK_SETUP, logo_setup_impl()); }
+FARV_STUB(logo_setup, (void), (), BANK_SETUP, logo_setup_impl)
 /* modules (core/module.c) */
 void module_setup_impl(void);
 NORETURN void module_missing_impl(uint8_t mod);
-__attribute__((noinline)) void module_setup(void) { FARV(BANK_MODULES, module_setup_impl()); }
-__attribute__((noinline)) obj module_op(uint8_t op) { return FAR(BANK_MODULES, module_dispatch(op)); }
+FARV_STUB(module_setup, (void), (), BANK_MODULES, module_setup_impl)
+FAR_STUB(obj, module_op, (uint8_t op), (op), BANK_MODULES, module_dispatch)
 __attribute__((noinline)) NORETURN void module_missing(uint8_t mod)
 {
     FARV(BANK_MODULES, module_missing_impl(mod));
@@ -324,22 +273,19 @@ __attribute__((noinline)) NORETURN void module_missing(uint8_t mod)
 obj  err_where_impl(obj where);
 void err_obj_impl(obj o);
 void err_prim_name_impl(void);
-__attribute__((noinline)) obj err_where(obj where) { return FAR(BANK_CONTROL, err_where_impl(where)); }
+FAR_STUB(obj, err_where, (obj where), (where), BANK_CONTROL, err_where_impl)
 obj current_line_impl(void);
-__attribute__((noinline)) obj current_line(void) { return FAR(BANK_CONTROL, current_line_impl()); }
+FAR_STUB(obj, current_line, (void), (), BANK_CONTROL, current_line_impl)
 
 /* TRACE and STEP's hooks (core/debug.c, bank 19); PAUSE and CONTINUE
    (core/pause.c, bank 17) */
 obj dbg_hook_impl(uint8_t op, obj x);
 obj pause_op_impl(uint8_t op);
-__attribute__((noinline)) obj dbg_hook(uint8_t op, obj x) { return FAR(BANK_EVALSLOW, dbg_hook_impl(op, x)); }
-__attribute__((noinline)) obj pause_op(uint8_t op) { return FAR(BANK_EVALSLOW, pause_op_impl(op)); }
-__attribute__((noinline)) void err_obj(obj o) { FARV(BANK_CONTROL, err_obj_impl(o)); }
+FAR_STUB(obj, dbg_hook, (uint8_t op, obj x), (op, x), BANK_EVALSLOW, dbg_hook_impl)
+FAR_STUB(obj, pause_op, (uint8_t op), (op), BANK_EVALSLOW, pause_op_impl)
+FARV_STUB(err_obj, (obj o), (o), BANK_CONTROL, err_obj_impl)
 void err_too_long_impl(uint16_t line, uint8_t kind);
-__attribute__((noinline)) void err_too_long(uint16_t line, uint8_t kind)
-{
-    FARV(BANK_CONTROL, err_too_long_impl(line, kind));
-}
+FARV_STUB(err_too_long, (uint16_t line, uint8_t kind), (line, kind), BANK_CONTROL, err_too_long_impl)
 void err_too_big_impl(void);
 __attribute__((noinline)) void err_too_big(void)
 {
@@ -348,38 +294,29 @@ __attribute__((noinline)) void err_too_big(void)
 }
 void write_room_impl(const char *text, uint32_t n);
 void write_report_impl(uint8_t r, obj name, const char *text);
-__attribute__((noinline)) void write_room(const char *text, uint32_t n)
-{
-    FARV(BANK_WRITEERR, write_room_impl(text, n));
-}
-__attribute__((noinline)) void write_failed(uint8_t r, obj name, const char *text)
-{
-    FARV(BANK_WRITEERR, write_report_impl(r, name, text));
-}
-__attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
+FARV_STUB(write_room, (const char *text, uint32_t n), (text, n), BANK_WRITEERR, write_room_impl)
+FARV_STUB(write_failed, (uint8_t r, obj name, const char *text), (r, name, text), BANK_WRITEERR, write_report_impl)
+FARV_STUB(err_prim_name, (void), (), BANK_CONTROL, err_prim_name_impl)
 void goto_jump_impl(void);
-__attribute__((noinline)) void goto_jump(void) { FARV(BANK_DATA2, goto_jump_impl()); }
+FARV_STUB(goto_jump, (void), (), BANK_DATA2, goto_jump_impl)
 void scrunch_op_impl(uint8_t op);
 obj scrunch_impl(bool set);
 obj pixel_pos_impl(int16_t px, int16_t py);
-__attribute__((noinline)) obj pixel_pos(int16_t px, int16_t py) { return FAR(BANK_EXTRA, pixel_pos_impl(px, py)); }
-__attribute__((noinline)) void scrunch_op(uint8_t op) { FARV(BANK_EXTRA, scrunch_op_impl(op)); }
+FAR_STUB(obj, pixel_pos, (int16_t px, int16_t py), (px, py), BANK_EXTRA, pixel_pos_impl)
+FARV_STUB(scrunch_op, (uint8_t op), (op), BANK_EXTRA, scrunch_op_impl)
 __attribute__((noinline)) obj p_setscrunch(void) { return FAR(BANK_EXTRA, scrunch_impl(true)); }
 __attribute__((noinline)) obj p_scrunch(void) { return FAR(BANK_EXTRA, scrunch_impl(false)); }
 void macro_check_impl(obj v);
-__attribute__((noinline)) void macro_check(obj v) { FARV(BANK_DATA2, macro_check_impl(v)); }
+FARV_STUB(macro_check, (obj v), (v), BANK_DATA2, macro_check_impl)
 
 void check_redefine_impl(obj name, obj bind);
-__attribute__((noinline)) void check_redefine(obj name, obj bind)
-{
-    FARV(BANK_WORKSPACE, check_redefine_impl(name, bind));
-}
-__attribute__((noinline)) bool test_get(void) { return FAR(BANK_TEST, test_get_impl()); }
-__attribute__((noinline)) void catch_start(void) { FARV(BANK_CONTROL, catch_start_impl()); }
-__attribute__((noinline)) void unwind_to(uint16_t limit) { FARV(BANK_CONTROL, unwind_to_impl(limit)); }
-__attribute__((noinline)) bool throw_find(void) { return FAR(BANK_CONTROL, throw_find_impl()); }
-__attribute__((noinline)) bool catch_error(void) { return FAR(BANK_CONTROL, catch_error_impl()); }
-__attribute__((noinline)) bool catch_wanted(void) { return FAR(BANK_CONTROL, catch_wanted_impl()); }
+FARV_STUB(check_redefine, (obj name, obj bind), (name, bind), BANK_WORKSPACE, check_redefine_impl)
+FAR_STUB(bool, test_get, (void), (), BANK_TEST, test_get_impl)
+FARV_STUB(catch_start, (void), (), BANK_CONTROL, catch_start_impl)
+FARV_STUB(unwind_to, (uint16_t limit), (limit), BANK_CONTROL, unwind_to_impl)
+FAR_STUB(bool, throw_find, (void), (), BANK_CONTROL, throw_find_impl)
+FAR_STUB(bool, catch_error, (void), (), BANK_CONTROL, catch_error_impl)
+FAR_STUB(bool, catch_wanted, (void), (), BANK_CONTROL, catch_wanted_impl)
 
 obj template_setup_impl(bool is_apply);
 __attribute__((noinline)) obj template_setup(bool is_apply)
@@ -426,9 +363,9 @@ __attribute__((noinline)) obj prim_call(const struct prim *p)
 /* the songs' primitives (prims/song.c, bank 23), from their stubs in
    bank 22 (prims/voices.c) */
 #include "prims/song.h"
-__attribute__((noinline)) obj song_op(uint8_t op) { return FAR(BANK_SONG, song_dispatch(op)); }
+FAR_STUB(obj, song_op, (uint8_t op), (op), BANK_SONG, song_dispatch)
 
 /* the STOP key, in a program (error.c err_stopped) or at the prompt
    (repl.c): every sound, songs and queues too (sndbank.c snd_quiet) */
-__attribute__((noinline)) void sound_stop_all(void) { FARV(BANK_SOUND, snd_quiet()); }
+FARV_STUB(sound_stop_all, (void), (), BANK_SOUND, snd_quiet)
 

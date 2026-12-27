@@ -98,7 +98,7 @@ void hal_wait_ticks(uint16_t ticks)
 
 /* turtle motion's start (services/motion.c): the dispatcher in, which
    runs the motion task (x16/motion.s) */
-__attribute__((noinline)) void motion_irq_start(void) { FARV(BANK_VSYNC, vs_install()); }
+FARV_STUB(motion_irq_start, (void), (), BANK_VSYNC, vs_install)
 
 /* ---- banked RAM ------------------------------------------------------ */
 uint16_t mem_bank_count(void) { return get_numbanks(); }

@@ -2,27 +2,26 @@
 (bank.h's rules; the Makefile runs it after every X16 link)."""
 
 # the resident FAR wrappers (core/far.c and a few others)
-ALLOWED = {"treeify_list", "angle_big", "err_too_big", "macro_check", "goto_jump", "scrunch_op", "pixel_pos", "p_setscrunch", "p_scrunch", "p_fulltext", "p_arity", "con_readline", "prefix_apply", "fixed_primitive", "proc_cache", "repl_run", "prim_call", "turtle_start",
-           "array_item", "list_to_array", "array_to_list", "reader_parse", "proc_define",
-           "template_setup", "print_obj",
-           "loop_start", "loop_step",
-           "num_parse", "num_format",
-           "proc_autoload", "vararg_setup",
-           "test_get", "catch_start", "unwind_to", "throw_find", "catch_error", "catch_wanted",
-           "err_stopped", "snd_shutdown_x16", "check_redefine",
-           "hal_fopen", "hal_freadline", "hal_fclose", "hal_fgetc", "hal_ftell", "hal_fseek", "file_opened", "start_vars",
-           "hal_dir_open", "hal_dir_next", "hal_dir_close", "hal_fdelete",
-           "logo_setup", "err_where", "err_obj", "err_prim_name",
-           "turtle_pixel", "turtle_select", "turtle_each", "turtle_resize",
-           "hi_clear", "hi_read", "hi_span", "hi_scan", "hi_leaves", "hi_solid", "gfx_plot", "gfx_line",
-           "gfx_set_mode", "gfx_hires_colors", "gfx_dither", "turtles_set", "turtles_who", "shape_arg", "shape_obj", "gfx_read_far", "fill_at", "mouse_start", "vs_start", "voices_quiet_far", "voices_busy_far", "song_op", "tiles_op", "module_setup", "module_missing", "module_op", "sound_stop_all", "err_too_long", "write_room", "write_failed", "hal_room_for", "snd_sum_regs_far", "turtle_outline", "edit_fill", "edit_op", "edit_hide",
-           "test_reports",   # the test build's end-of-run reports (main.c)
-           # Step 9, turtle motion (services/motion.h)
-           "motion_set", "motion_screen", "motion_stop_all", "motion_drain", "motion_irq_start",
-           "turtle_aim", "turtle_trail", "turtle_line", "turtle_motion_push",
-           "when_poll", "when_take", "tiles_redraw", "screen_set", "sort_step", "hof", "cond_start", "cond_step", "case_cond", "p_parse", "p_runparse", "current_line", "dbg_hook", "pause_op", "cascade_step", "drum_of", "kit_step", "pitch_far", "repeat_next_slow", "dont_say", "turtle_pos_of", "maths_atan2", "num_mul_overflow_far",
-           "vs_irq",  # vs_irq: the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
-           "motion_task"}  # bank 5; vs_irq maps the bank first (x16/motion.s)
+ALLOWED = {
+    # wrappers still written in C: the busy ones, kept fast (2026-12-27:
+    # the rest are 6-byte FAR_STUBs through far_tramp, which the checker
+    # verifies on its own)
+    "template_setup", "loop_step", "num_parse", "hof", "angle_big", "gfx_plot",
+    # wrappers whose constant inputs link-time optimisation passes on
+    # into the target (a stub would grow the banks more than it saves)
+    "con_readline", "hal_freadline", "hal_dir_next", "turtle_aim",
+    # wrappers that do more than pass the call on
+    "treeify_list", "err_too_big", "p_setscrunch", "p_scrunch", "prim_call",
+    "turtle_start", "err_stopped", "snd_shutdown_x16", "hal_fopen",
+    "turtle_pixel", "turtle_each", "hi_clear", "hi_read", "hi_span",
+    "hi_scan", "hi_leaves", "hi_solid", "gfx_line", "gfx_set_mode",
+    "gfx_hires_colors", "gfx_dither", "vs_start", "voices_quiet_far",
+    "voices_busy_far", "module_missing", "turtle_outline", "edit_hide",
+    "test_reports", "motion_set", "motion_screen", "motion_stop_all",
+    "motion_drain", "tiles_redraw", "p_parse", "p_runparse",
+    "vs_irq",       # the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
+    "motion_task",  # bank 5; vs_irq maps the bank first (x16/motion.s)
+}
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way
 

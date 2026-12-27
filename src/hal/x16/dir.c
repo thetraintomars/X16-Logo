@@ -176,19 +176,18 @@ static BANKED uint8_t fclose_b(int8_t h)
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
-__attribute__((noinline)) bool hal_dir_open(const char *path, const char *pattern, bool dirs_only)
-{
-    return FAR(BANK_DIR, dir_open_b(path, pattern, dirs_only));
-}
+FAR_STUB(bool, hal_dir_open, (const char *path, const char *pattern, bool dirs_only), (path, pattern, dirs_only), BANK_DIR, dir_open_b)
 
+/* a C wrapper, not a FAR_STUB: link-time optimisation passes its
+   constant inputs on into the target, which a stub would stop */
 __attribute__((noinline)) bool hal_dir_next(char *name, uint8_t max, bool *is_dir)
 {
     return FAR(BANK_DIR, dir_next_b(name, max, is_dir));
 }
 
-__attribute__((noinline)) void hal_dir_close(void) { FARV(BANK_DIR, dir_close_b()); }
+FARV_STUB(hal_dir_close, (void), (), BANK_DIR, dir_close_b)
 
-__attribute__((noinline)) uint8_t hal_fclose(int8_t h) { return FAR(BANK_DIR, fclose_b(h)); }
+FAR_STUB(uint8_t, hal_fclose, (int8_t h), (h), BANK_DIR, fclose_b)
 
 /* ERASEFILE: the DOS scratch command, "S:name"; false if there was no
    such file. Its answer can't say (ROM r49 on an SD card: "01, FILES
@@ -214,4 +213,4 @@ static BANKED bool fdelete_b(const char *name)
     return true;
 }
 
-__attribute__((noinline)) bool hal_fdelete(const char *name) { return FAR(BANK_DIR, fdelete_b(name)); }
+FAR_STUB(bool, hal_fdelete, (const char *name), (name), BANK_DIR, fdelete_b)

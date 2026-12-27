@@ -91,6 +91,44 @@
 #define BANKED_ENTRY __attribute__((noinline))
 #define FAR_WRAPPER __attribute__((noinline))
 
+/* FAR_STUB(type, name, (params), (args), bank, target): a resident
+   entry point `type name(params)` into `target`, a function of `bank`
+   with the very same parameters and result, as a 6-byte stub that
+   calls far_tramp (far_tramp.s, which the program links). A FAR
+   wrapper in C takes about 22 resident bytes; a stub costs about 60
+   cycles more a call. FARV_STUB(name, (params), (args), bank, target)
+   is the same for a function with no result. args are params' names,
+   in order: the stub hands the caller's registers on unchanged, so it
+   can't convert, reorder or add an argument (write a FAR wrapper for
+   that). Both functions are declared here too, so a prototype
+   elsewhere that differs is a compile error. check_banks.py checks
+   that each stub's target is a function of its bank.
+   On anything but the 6502 they are plain functions making the call. */
+#if defined(__mos__)
+/* naked: the body is the whole function, and the "i" operands make the
+   target a real reference, so link-time optimisation keeps it */
+#define FAR_STUB(type, name, params, args, bank, target)                      \
+    type target params;                                                       \
+    type name params;                                                         \
+    _Pragma("clang diagnostic push")                                          \
+    _Pragma("clang diagnostic ignored \"-Wunused-parameter\"")                \
+    __attribute__((naked)) type name params                                   \
+    {                                                                         \
+        __asm__ volatile("jsr far_tramp\n\t.byte %0\n\t.short %1-1"           \
+                         :: "i"(bank), "i"(target));                          \
+    }                                                                         \
+    _Pragma("clang diagnostic pop")
+#define FARV_STUB(name, params, args, bank, target)                           \
+    FAR_STUB(void, name, params, args, bank, target)
+#else
+#define FAR_STUB(type, name, params, args, bank, target)                      \
+    type target params;                                                       \
+    type name params { return target args; }
+#define FARV_STUB(name, params, args, bank, target)                           \
+    void target params;                                                       \
+    void name params { target args; }
+#endif
+
 /* BSTR("text"): a string constant in the calling file's bank, not in
    resident RAM. Only for strings read while that bank is mapped (by
    code in the same bank, or passed straight to a resident function
