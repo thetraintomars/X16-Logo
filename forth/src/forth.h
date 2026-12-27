@@ -6,9 +6,12 @@
 #include <stdint.h>
 
 #define SYS_BANK 1      /* the interpreter and compiler */
-#define DICT0 3         /* the first code bank: xt bank index 0 */
+#define SYS2_BANK 2     /* start-up, number printing, error messages */
+#define SYS3_BANK 3     /* the words written in C that don't compile */
+#define DICT0 4         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 11    /* data space, $A000-$BFFF */
+#define DATA_BANK 12    /* data space, $A000-$BFFF */
+#define NBANKS 4        /* banks 1-4 come from FORTH.BNK */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -84,9 +87,11 @@ void d_poke(uint16_t a, uint8_t v);
 
 /* sys.c (bank SYS_BANK) */
 void sys_dispatch(uint8_t id);
-void sys_init(void);
-/* sys2.c (bank 2) */
 void interp_line(void);
+/* sys2.c (bank SYS2_BANK) */
+void sys_init(void);
 void on_error(void);
+/* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */
+void sys_dispatch3(uint8_t id);
 
 #endif

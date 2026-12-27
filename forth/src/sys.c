@@ -84,23 +84,7 @@ static uint16_t cs_leave[CS_MAX]; /* DO: the LEAVE operands, linked */
 
 /* ---- the data stack, from C ------------------------------------------- */
 
-static void push(uint16_t v)
-{
-    uint8_t x = f_dsp - 2;
-    if (x < DS_LOW)
-        f_abort(ERR_DSOVER);
-    *(uint16_t *)(uintptr_t)x = v;
-    f_dsp = x;
-}
-
-static uint16_t pop(void)
-{
-    uint8_t x = f_dsp;
-    if (x > DSP0 - 2)
-        f_abort(ERR_DSUNDER);
-    f_dsp = x + 2;
-    return *(uint16_t *)(uintptr_t)x;
-}
+/* push and pop are in main.c (fsys.h) */
 
 /* ---- output ------------------------------------------------------------ */
 
@@ -548,21 +532,6 @@ static void def_lit_word(uint16_t v)
     add_header(s, len, xt, F_LIT, v, 0);
 }
 
-static uint16_t data_take(uint16_t n)
-{
-    uint16_t a = dp;
-    if ((uint32_t)dp + n > DATA_END)
-        f_abort(ERR_DATAFULL);
-    dp += n;
-    return a;
-}
-
-static void type(uint16_t a, uint16_t n)
-{
-    for (; n; n--)
-        emit((char)d_peek(a++));
-}
-
 /* ." and .( : print now, or compile the string into data space and
    code that types it */
 static void dot_string(char delim)
@@ -593,40 +562,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     uint8_t len;
     uint16_t v;
     switch (id) {
-    case S_DOT:
-        print_n_far((int16_t)pop());
-        break;
-    case S_UDOT:
-        print_u_far(pop());
-        break;
-    case S_DDOT:
-        v = pop();
-        print_n_far((int32_t)((uint32_t)v << 16 | pop()));
-        break;
-    case S_DOTS: {
-        uint8_t x;
-        emit('<');
-        print_u_far((DSP0 - f_dsp) / 2);
-        emit('>');
-        emit(' ');
-        for (x = DSP0 - 2; x >= f_dsp && x < DSP0; x -= 2)
-            print_n_far(*(int16_t *)(uintptr_t)x);
-        break;
-    }
-    case S_CR:
-        emit('\r');
-        break;
-    case S_SPACE:
-        emit(' ');
-        break;
-    case S_SPACES:
-        for (v = pop(); (int16_t)v > 0; v--)
-            emit(' ');
-        break;
-    case S_TYPE:
-        v = pop();
-        type(pop(), v);
-        break;
     case S_COLON:
         if (state)
             f_abort(ERR_STRUCT);
@@ -662,23 +597,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_CREATE:
         def_lit_word(dp);
         break;
-    case S_ALLOT:
-        data_take(pop());
-        break;
-    case S_COMMA:
-        v = pop();
-        {
-            uint16_t a = data_take(2);
-            d_poke(a, (uint8_t)v);
-            d_poke(a + 1, (uint8_t)(v >> 8));
-        }
-        break;
-    case S_CCOMMA:
-        d_poke(data_take(1), (uint8_t)pop());
-        break;
-    case S_HERE:
-        push(dp);
-        break;
     case S_TICK:
     case S_BTICK: {
         int16_t i;
@@ -694,9 +612,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
             c_lit(h_xt[i]);
         break;
     }
-    case S_IMMEDIATE:
-        h_flags[nwords - 1] |= F_IMM;
-        break;
     case S_LITERAL:
         c_lit(pop());
         break;
@@ -817,22 +732,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_DOTPAREN:
         dot_string(')');
         break;
-    case S_DECIMAL:
-        d_poke(base_addr, 10);
-        break;
-    case S_HEX:
-        d_poke(base_addr, 16);
-        break;
-    case S_WORDS:
-        words_far();
-        break;
-    case S_BYE:
-        bye_flag = 1;
-        tin = tlen;
-        break;
-    case S_DEPTH:
-        push((DSP0 - f_dsp) / 2);
-        break;
     case S_CHAR:
     case S_BCHAR:
         len = need_name(&s);
@@ -847,8 +746,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_RBRACKET:
         state = 1;
         break;
-    case S_ABORT:
-        f_abort(ERR_ABORT);
     }
 }
 
@@ -885,7 +782,10 @@ BANKED_ENTRY void interp_line(void)
                 if (id != S_IF && id != S_WHILE && id != S_UNTIL && id != S_SEMI &&
                     id != S_EXIT && id != S_PAREN && id != S_BACKSLASH)
                     pk_clear();
-                sys_dispatch(id);
+                if (id >= S3_FIRST)
+                    sys3_far(id);
+                else
+                    sys_dispatch(id);
             } else if (f & F_LIT) {
                 push(h_val[i]);
             } else {

@@ -164,18 +164,24 @@ f_abort_again:
         jmp fr_pop
 
 ; ---- calling C from Forth ----------------------------------------------
-; Compiled code: lda #id / jsr f_sys. Runs sys_dispatch(id) in the
-; system bank with X saved in f_dsp.
+; Compiled code: lda #id / jsr f_sys. Runs sys_dispatch(id) in bank
+; SYS_BANK, or for an id from 128 sys_dispatch3(id) in bank SYS3_BANK,
+; with X saved in f_dsp.
         .globl f_sys
 f_sys:  stx mos8(f_dsp)
         tay
         lda RAM_BANK
         pha
-        lda #SYS_BANK
-        sta RAM_BANK
         tya
+        bmi 1f
+        ldx #SYS_BANK
+        stx RAM_BANK
         jsr sys_dispatch
-        pla
+        bra 2f
+1:      ldx #SYS3_BANK
+        stx RAM_BANK
+        jsr sys_dispatch3
+2:      pla
         sta RAM_BANK
         ldx mos8(f_dsp)
         rts

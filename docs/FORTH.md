@@ -25,18 +25,19 @@ Logo calling Forth.
 ## How the prototype is built
 
 `forth/build.sh OUT [flags]` builds `FORTH.PRG` and `FORTH.BNK` (banks
-1-3). `-DFORTH_TEST_FILE` makes the build that reads `TEST.IN`, for the
+1-4). `-DFORTH_TEST_FILE` makes the build that reads `TEST.IN`, for the
 emulator tests (`forth/tests/`) and benchmarks (`forth/bench/`), with
 x16-kit/emutest's tools.
 
 | Where | What |
 |---|---|
 | Resident (`main.c`, `resident.s`) | loading, reading lines, the word headers, error frames, calls between banks, the data-bank helpers |
-| Bank 1 (`sys.c`, C) | the outer interpreter, the compiler, the words written in C |
+| Bank 1 (`sys.c`, C) | the outer interpreter, the compiler, and the C words that compile or parse |
 | Bank 2 (`sys2.c`, C) | start-up, number printing, `WORDS`, error messages |
-| Bank 3 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
-| Banks 4-10 | more code banks: each starts with a copy of the kernel |
-| Bank 11 | data space: variables, `ALLOT`, `,`, strings |
+| Bank 3 (`sys3.c`, C) | the other C words: output, data space, `BASE`, `DEPTH`, ... |
+| Bank 4 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
+| Banks 5-11 | more code banks: each starts with a copy of the kernel |
+| Bank 12 | data space: variables, `ALLOT`, `,`, strings |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -77,7 +78,10 @@ x16-kit/emutest's tools.
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
-  `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`.
+  `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`, or
+  for a word numbered from 128 maps bank 3 and calls `sys_dispatch3`.
+  At the prompt the interpreter runs bank 1's words directly and bank
+  3's through `sys3_far`.
 - **Errors** unwind like `longjmp`. Each C-to-Forth entry
   (`forth_execute`, `f_guard`) saves a frame: the 6502 stack pointer,
   the C stack pointer, and the 12 bytes of callee-saved registers. Code
@@ -144,9 +148,12 @@ every figure was run twice.
   Logo, above. `make forth-test` builds the test version and runs
   `forth/tests/` in the emulator; it isn't part of `make test`, which
   runs on the host only.
-- **Bank 1 is nearly full** (7,934 of 8,188 bytes): the peephole's C
-  came to about 1.9 KB. Phase 2 has to split the C across more banks
-  before adding words.
+- **Phase 2, step 1, the bank split (done 2026-12-27):** bank 1 was
+  nearly full (7,934 of 8,188 bytes) after the peephole's 1.9 KB of C.
+  The words that don't compile or parse moved to a new bank 3, the
+  kernel to bank 4 and data space to bank 12. Bank 1 now holds 7,023
+  bytes, bank 2 2,753, bank 3 1,711. New words that only use the stacks
+  and memory go in bank 3.
 - **Phase 2, FORTH.PRG on its own:**
   - Forth 2012 Core and Core Extensions: `DOES>`, `S"`, `EVALUATE`,
     `POSTPONE`, `[IF]`, and the rest.

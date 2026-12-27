@@ -76,60 +76,60 @@ BANKED_ENTRY void words(void)
 
 struct sysw {
     const char *name;
-    uint8_t flags;
+    uint8_t id, flags;
 };
 
-static const struct sysw sysws[S_COUNT_] = {
-    [S_DOT] = {".", 0},
-    [S_UDOT] = {"u.", 0},
-    [S_DDOT] = {"d.", 0},
-    [S_DOTS] = {".s", 0},
-    [S_CR] = {"cr", 0},
-    [S_SPACE] = {"space", 0},
-    [S_SPACES] = {"spaces", 0},
-    [S_TYPE] = {"type", 0},
-    [S_COLON] = {":", 0},
-    [S_SEMI] = {";", F_IMM | F_CONLY},
-    [S_CONSTANT] = {"constant", 0},
-    [S_VARIABLE] = {"variable", 0},
-    [S_CREATE] = {"create", 0},
-    [S_ALLOT] = {"allot", 0},
-    [S_COMMA] = {",", 0},
-    [S_CCOMMA] = {"c,", 0},
-    [S_HERE] = {"here", 0},
-    [S_TICK] = {"'", 0},
-    [S_BTICK] = {"[']", F_IMM | F_CONLY},
-    [S_IMMEDIATE] = {"immediate", 0},
-    [S_LITERAL] = {"literal", F_IMM | F_CONLY},
-    [S_IF] = {"if", F_IMM | F_CONLY},
-    [S_ELSE] = {"else", F_IMM | F_CONLY},
-    [S_THEN] = {"then", F_IMM | F_CONLY},
-    [S_BEGIN] = {"begin", F_IMM | F_CONLY},
-    [S_UNTIL] = {"until", F_IMM | F_CONLY},
-    [S_AGAIN] = {"again", F_IMM | F_CONLY},
-    [S_WHILE] = {"while", F_IMM | F_CONLY},
-    [S_REPEAT] = {"repeat", F_IMM | F_CONLY},
-    [S_DO] = {"do", F_IMM | F_CONLY},
-    [S_QDO] = {"?do", F_IMM | F_CONLY},
-    [S_LOOP] = {"loop", F_IMM | F_CONLY},
-    [S_PLOOP] = {"+loop", F_IMM | F_CONLY},
-    [S_LEAVE] = {"leave", F_IMM | F_CONLY},
-    [S_EXIT] = {"exit", F_IMM | F_CONLY},
-    [S_RECURSE] = {"recurse", F_IMM | F_CONLY},
-    [S_PAREN] = {"(", F_IMM},
-    [S_BACKSLASH] = {"\\", F_IMM},
-    [S_DOTQ] = {".\"", F_IMM},
-    [S_DECIMAL] = {"decimal", 0},
-    [S_HEX] = {"hex", 0},
-    [S_WORDS] = {"words", 0},
-    [S_BYE] = {"bye", 0},
-    [S_DEPTH] = {"depth", 0},
-    [S_CHAR] = {"char", 0},
-    [S_BCHAR] = {"[char]", F_IMM | F_CONLY},
-    [S_LBRACKET] = {"[", F_IMM},
-    [S_RBRACKET] = {"]", 0},
-    [S_ABORT] = {"abort", 0},
-    [S_DOTPAREN] = {".(", F_IMM},
+static const struct sysw sysws[] = {
+    {".", S_DOT, 0},
+    {"u.", S_UDOT, 0},
+    {"d.", S_DDOT, 0},
+    {".s", S_DOTS, 0},
+    {"cr", S_CR, 0},
+    {"space", S_SPACE, 0},
+    {"spaces", S_SPACES, 0},
+    {"type", S_TYPE, 0},
+    {":", S_COLON, 0},
+    {";", S_SEMI, F_IMM | F_CONLY},
+    {"constant", S_CONSTANT, 0},
+    {"variable", S_VARIABLE, 0},
+    {"create", S_CREATE, 0},
+    {"allot", S_ALLOT, 0},
+    {",", S_COMMA, 0},
+    {"c,", S_CCOMMA, 0},
+    {"here", S_HERE, 0},
+    {"'", S_TICK, 0},
+    {"[']", S_BTICK, F_IMM | F_CONLY},
+    {"immediate", S_IMMEDIATE, 0},
+    {"literal", S_LITERAL, F_IMM | F_CONLY},
+    {"if", S_IF, F_IMM | F_CONLY},
+    {"else", S_ELSE, F_IMM | F_CONLY},
+    {"then", S_THEN, F_IMM | F_CONLY},
+    {"begin", S_BEGIN, F_IMM | F_CONLY},
+    {"until", S_UNTIL, F_IMM | F_CONLY},
+    {"again", S_AGAIN, F_IMM | F_CONLY},
+    {"while", S_WHILE, F_IMM | F_CONLY},
+    {"repeat", S_REPEAT, F_IMM | F_CONLY},
+    {"do", S_DO, F_IMM | F_CONLY},
+    {"?do", S_QDO, F_IMM | F_CONLY},
+    {"loop", S_LOOP, F_IMM | F_CONLY},
+    {"+loop", S_PLOOP, F_IMM | F_CONLY},
+    {"leave", S_LEAVE, F_IMM | F_CONLY},
+    {"exit", S_EXIT, F_IMM | F_CONLY},
+    {"recurse", S_RECURSE, F_IMM | F_CONLY},
+    {"(", S_PAREN, F_IMM},
+    {"\\", S_BACKSLASH, F_IMM},
+    {".\"", S_DOTQ, F_IMM},
+    {"decimal", S_DECIMAL, 0},
+    {"hex", S_HEX, 0},
+    {"words", S_WORDS, 0},
+    {"bye", S_BYE, 0},
+    {"depth", S_DEPTH, 0},
+    {"char", S_CHAR, 0},
+    {"[char]", S_BCHAR, F_IMM | F_CONLY},
+    {"[", S_LBRACKET, F_IMM},
+    {"]", S_RBRACKET, 0},
+    {"abort", S_ABORT, 0},
+    {".(", S_DOTPAREN, F_IMM},
 };
 
 /* ---- the kernel's words -------------------------------------------------- */
@@ -191,11 +191,12 @@ static void add_kernel(void)
    A definition copies its first 5 bytes inline. */
 static void add_sys(void)
 {
-    uint8_t id;
-    for (id = 0; id < S_COUNT_; id++) {
-        const char *n = sysws[id].name;
+    uint8_t k, id;
+    for (k = 0; k < sizeof sysws / sizeof sysws[0]; k++) {
+        const char *n = sysws[k].name;
         uint8_t len = 0;
         uint16_t xt = xt_of(0, cp);
+        id = sysws[k].id;
         while (n[len])
             len++;
         k8(0xA9); /* lda #id */
@@ -203,7 +204,7 @@ static void add_sys(void)
         k8(0x20); /* jsr f_sys */
         k16((uint16_t)(uintptr_t)f_sys);
         k8(0x60); /* rts */
-        add_header(n, len, xt, sysws[id].flags | F_SYS | F_INLINE, id, 5);
+        add_header(n, len, xt, sysws[k].flags | F_SYS | F_INLINE, id, 5);
     }
 }
 

@@ -33,6 +33,14 @@ RANDOM, removed), so Forth there would get about 65-70 calls. `make
 forth-test` runs forth/tests/ in the emulator. Bank 1 has 254 bytes
 free: phase 2 starts by splitting the C. Details in FORTH.md.
 
+**2026-12-27: Forth, phase 2 step 1 (bank split).** New forth/src/sys3.c
+in bank 3 (words numbered from S3_FIRST = 128: output, data space,
+BASE, WORDS, DEPTH, ABORT; f_sys picks the bank by the top bit, the
+interpreter calls sys3_far). Kernel now bank 4 (DICT0), data bank 12;
+push/pop/data_take are resident (main.c). Bank 1: 7,023 bytes.
+Known, older: `.S` prints `<2 >` (print_u32 always adds a space); fix
+with the pictured-number words.
+
 **2026-12-27: bank room** (Tim: "Examine the banks and propose change
 to make more space"). Step 1 done: core/writeerr.c (BANK_WRITEERR) and
 prims/redef.c (BANK_REDEF) moved from bank 20 to bank 9: bank 20 has

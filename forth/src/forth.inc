@@ -4,8 +4,9 @@
 CHROUT    = $FFD2
 
 SYS_BANK  = 1           ; the interpreter and compiler (C)
-DICT0     = 3           ; the first code bank; xt bank index 0
-DATA_BANK = 11          ; Forth's data space at $A000-$BFFF
+SYS3_BANK = 3           ; the words written in C that don't compile
+DICT0     = 4           ; the first code bank; xt bank index 0
+DATA_BANK = 12          ; Forth's data space at $A000-$BFFF
 
 LOOP_MAX  = 15          ; DO loops nested at most
 RS_LOW    = $30         ; the 6502 stack pointer may not go below this

@@ -108,12 +108,42 @@ uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t flags,
 
 /* ---- into bank 2 ----------------------------------------------------------- */
 
-#define SYS2 2
-FAR_WRAPPER void print_n_far(int32_t v) { FARV(SYS2, print_n(v)); }
-FAR_WRAPPER void print_u_far(uint32_t u) { FARV(SYS2, print_u32(u, 0)); }
-FAR_WRAPPER void words_far(void) { FARV(SYS2, words()); }
-FAR_WRAPPER void init_far(void) { FARV(SYS2, sys_init()); }
-FAR_WRAPPER void on_error_far(void) { FARV(SYS2, on_error()); }
+FAR_WRAPPER void print_n_far(int32_t v) { FARV(SYS2_BANK, print_n(v)); }
+FAR_WRAPPER void print_u_far(uint32_t u) { FARV(SYS2_BANK, print_u32(u, 0)); }
+FAR_WRAPPER void words_far(void) { FARV(SYS2_BANK, words()); }
+FAR_WRAPPER void init_far(void) { FARV(SYS2_BANK, sys_init()); }
+FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
+/* ---- into bank 3: a word written in C, run from the interpreter */
+FAR_WRAPPER void sys3_far(uint8_t id) { FARV(SYS3_BANK, sys_dispatch3(id)); }
+
+/* the data stack, from C (X is in f_dsp while C runs) */
+void push(uint16_t v)
+{
+    uint8_t x = f_dsp - 2;
+    if (x < DS_LOW)
+        f_abort(ERR_DSOVER);
+    *(uint16_t *)(uintptr_t)x = v;
+    f_dsp = x;
+}
+
+uint16_t pop(void)
+{
+    uint8_t x = f_dsp;
+    if (x > DSP0 - 2)
+        f_abort(ERR_DSUNDER);
+    f_dsp = x + 2;
+    return *(uint16_t *)(uintptr_t)x;
+}
+
+/* n bytes of data space */
+uint16_t data_take(uint16_t n)
+{
+    uint16_t a = dp;
+    if ((uint32_t)dp + n > DATA_END)
+        f_abort(ERR_DATAFULL);
+    dp += n;
+    return a;
+}
 
 static void say(const char *s)
 {
@@ -150,7 +180,7 @@ int main(void)
     uint8_t r;
     emutest_fill();
     cbm_k_chrout(0x0F); /* ISO mode: plain ASCII */
-    if (!bank_load("FORTH.BNK", 8, 1, 3, "FO")) {
+    if (!bank_load("FORTH.BNK", 8, 1, NBANKS, "FO")) {
         say("Can't load FORTH.BNK\r");
         return 1;
     }

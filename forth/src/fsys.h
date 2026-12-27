@@ -1,4 +1,4 @@
-/* fsys.h — what the Forth prototype's two system banks share. */
+/* fsys.h — what the Forth prototype's system banks (1-3) share. */
 #ifndef FSYS_H
 #define FSYS_H
 
@@ -8,15 +8,23 @@ extern uint8_t state, tin, cp_idx, def_idx;
 extern uint16_t nwords, nnames, cp, kernel_top, dp, base_addr;
 extern uint16_t def_word, def_cp, def_nnames;
 
+/* The words written in C, by number: below S3_FIRST in bank 1
+   (sys_dispatch: the compiler and the words that parse), from S3_FIRST
+   in bank 3 (sys_dispatch3). f_sys picks the bank by the top bit. */
 enum {
-    S_DOT, S_UDOT, S_DDOT, S_DOTS, S_CR, S_SPACE, S_SPACES, S_TYPE,
-    S_COLON, S_SEMI, S_CONSTANT, S_VARIABLE, S_CREATE, S_ALLOT, S_COMMA,
-    S_CCOMMA, S_HERE, S_TICK, S_BTICK, S_IMMEDIATE, S_LITERAL, S_IF,
-    S_ELSE, S_THEN, S_BEGIN, S_UNTIL, S_AGAIN, S_WHILE, S_REPEAT, S_DO,
-    S_QDO, S_LOOP, S_PLOOP, S_LEAVE, S_EXIT, S_RECURSE, S_PAREN,
-    S_BACKSLASH, S_DOTQ, S_DECIMAL, S_HEX, S_WORDS, S_BYE, S_DEPTH,
-    S_CHAR, S_BCHAR, S_LBRACKET, S_RBRACKET, S_ABORT, S_DOTPAREN,
-    S_COUNT_
+    S_COLON, S_SEMI, S_CONSTANT, S_VARIABLE, S_CREATE, S_TICK, S_BTICK,
+    S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL, S_AGAIN, S_WHILE,
+    S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE, S_EXIT, S_RECURSE,
+    S_PAREN, S_BACKSLASH, S_DOTQ, S_CHAR, S_BCHAR, S_LBRACKET,
+    S_RBRACKET, S_DOTPAREN,
+    S1_END_
+};
+#define S3_FIRST 128
+enum {
+    S_DOT = S3_FIRST, S_UDOT, S_DDOT, S_DOTS, S_CR, S_SPACE, S_SPACES,
+    S_TYPE, S_ALLOT, S_COMMA, S_CCOMMA, S_HERE, S_IMMEDIATE, S_DECIMAL,
+    S_HEX, S_WORDS, S_BYE, S_DEPTH, S_ABORT,
+    S3_END_
 };
 
 
@@ -29,6 +37,10 @@ void print_u_far(uint32_t u);
 void words_far(void);
 void init_far(void);
 void on_error_far(void);
+void sys3_far(uint8_t id);
+uint16_t data_take(uint16_t n);
+void push(uint16_t v);
+uint16_t pop(void);
 
 /* sys2.c (bank 2) */
 void print_n(int32_t v);

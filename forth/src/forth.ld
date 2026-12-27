@@ -1,6 +1,6 @@
 /* forth.ld — the Forth prototype: llvm-mos's cx16 PRG layout plus
-   three banks run at $A000: 1-2 the interpreter and compiler (C),
-   3 the kernel (the first code bank). Based on x16-kit/banks's
+   four banks run at $A000: 1-3 the interpreter, the compiler and the
+   words written in C, 4 the kernel (the first code bank). Based on x16-kit/banks's
    example.ld. */
 
 __basic_zp_start = 0x0002;
@@ -17,13 +17,15 @@ SECTIONS {
     OVERLAY 0xA000 : AT (0x10000) {
         .bank1 { *(.bank1.text .bank1.text.* .bank1.rodata .bank1.rodata.* .bank1.data .bank1.data.*) }
         .bank2 { *(.bank2.text .bank2.text.* .bank2.rodata .bank2.rodata.* .bank2.data .bank2.data.*) }
-        .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.*) }
+        .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.* .bank3.data .bank3.data.*) }
+        .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.*) }
     } >bankwin
 }
 
 ASSERT(SIZEOF(.bank1) <= 0x1ffc, "bank 1 is full")
 ASSERT(SIZEOF(.bank2) <= 0x1ffc, "bank 2 is full")
 ASSERT(SIZEOF(.bank3) <= 0x1ffc, "bank 3 is full")
+ASSERT(SIZEOF(.bank4) <= 0x1ffc, "bank 4 is full")
 
 __stack = 0x9f00;
 
