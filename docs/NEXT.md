@@ -7,6 +7,22 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-27: bank room** (Tim: "Examine the banks and propose change
+to make more space"). Step 1 done: core/writeerr.c (BANK_WRITEERR) and
+prims/redef.c (BANK_REDEF) moved from bank 20 to bank 9: bank 20 has
+940 bytes free (was 14), bank 9 has 672. No resident change. Step 4,
+the FAR entry points (123 of them, about 3,009 resident bytes, median
+22): profiled calls per benchmark at 512 KB: squares 2,465 (gfx_plot),
+map 2,081 and mapapply 1,696 (hof, loop_step), whileloop 2,038
+(loop_step), circles 771 (angle_big), apply/foreach under 550, fib,
+array, listitem, buildlist, applycall under 80 (num_parse). A shared
+trampoline at ~60 extra cycles a call would cost at most ~1.5%
+(squares). Tim chose the mixed version: the busy six (gfx_plot,
+angle_big, hof, loop_step, template_setup, num_parse) stay direct, the
+rest go through one shared routine. Other options, for later: a code
+bank 26 when a feature needs it (one heap bank fewer on 512 KB), and
+sharing the dos.h helpers copied into 4 banks (87 bytes each).
+
 **2026-12-27: lazy sweeping done** (PLAN.md Step 9b has the numbers):
 the allocator's collection only marks, and banks are swept one at a
 time as the free list runs low (heap.c node_alloc_low, sweep_next,
@@ -411,8 +427,8 @@ there" though FILES shows it; now (Tim, 2026-12-27) "x is in the
 cartridge's library, which can't be changed" (streams.c: on the X16, a
 file the card can't erase that still opens to read is the cartridge's,
 as hal_fopen tries the card first). "quiet stays quiet for it too, as
-it means "erase it if you can". No resident cost; bank 20 (writeerr.c)
-has 10 bytes left. Checked by hand in the emulator from the cartridge
+it means "erase it if you can". No resident cost; writeerr.c was then in bank 20, with 10
+bytes left (moved to bank 9 the same day, below). Checked by hand in the emulator from the cartridge
 (a shared test can't: the host would really erase the library file).
 LOGOPLATFORM (Tim, 2026-12-26: so programs can tell this Logo from
 UCBLogo): "X16, set and buried at start-up as UCBLogo sets it (to

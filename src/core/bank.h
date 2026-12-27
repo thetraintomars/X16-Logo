@@ -84,9 +84,12 @@
 #define BANK_EXTRA 20   /* (2026-12-18) the X16 line editor (x16/console.c
                            con_readline: out of bank 7 for ERRACT), the
                            printer (core/print.c), FULLTEXT ARITY (prims/
-                           procinfo.c), which primitives may be redefined
-                           (prims/redef.c); primitives here need resident
+                           procinfo.c); primitives here need resident
                            wrappers (far.c), as the table can't name it */
+#define BANK_REDEF 9    /* which primitives may be redefined (prims/redef.c;
+                           bank 20 until 2026-12-27) */
+#define BANK_WRITEERR 9 /* write errors (core/writeerr.c; bank 20 until
+                           2026-12-27) */
 #define BANK_LINEEDIT BANK_EXTRA
 #define BANK_FILES2 21  /* (2026-12-20) the full-screen editor (editor.c,
                            x16/edscreen.c) and the start-up variables;

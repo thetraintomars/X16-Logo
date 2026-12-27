@@ -1,10 +1,11 @@
 /*
  * writeerr.c — a file that couldn't be written is never silent
- * (error.h write_room, write_report). Code bank BANK_EXTRA (20), through
- * far.c. The card itself is protected by the HAL (hal.h hal_room).
+ * (error.h write_room, write_report). Code bank BANK_WRITEERR (9), through
+ * far.c (bank 20 until 2026-12-27, which then had 14 bytes free). The
+ * card itself is protected by the HAL (hal.h hal_room).
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank20.text" rodata = ".bank20.rodata"
+#pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"
 #endif
 
 #include "core/bank.h"

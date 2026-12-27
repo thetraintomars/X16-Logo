@@ -1,8 +1,9 @@
 /* redef.c — may a program redefine a primitive? (TO, DEFINE, COPYDEF,
-   ERASE: prims/listing.c). Code bank 20 (BANK_EXTRA), through far.c's
-   fixed_primitive: bank 12 had no room for REDEFP. */
+   ERASE: prims/listing.c). Code bank 9 (BANK_REDEF), through far.c's
+   fixed_primitive: bank 12 had no room for REDEFP (in bank 20 until
+   2026-12-27, which then had 14 bytes free). */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank20.text" rodata = ".bank20.rodata"
+#pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"
 #endif
 
 #include "core/bank.h"

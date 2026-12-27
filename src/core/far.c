@@ -234,7 +234,7 @@ obj arity_impl(void);
 __attribute__((noinline)) obj p_fulltext(void) { return FAR(BANK_EXTRA, fulltext_impl()); }
 __attribute__((noinline)) obj p_arity(void) { return FAR(BANK_EXTRA, arity_impl()); }
 bool fixed_primitive_impl(obj bind);
-__attribute__((noinline)) bool fixed_primitive(obj bind) { return FAR(BANK_EXTRA, fixed_primitive_impl(bind)); }
+__attribute__((noinline)) bool fixed_primitive(obj bind) { return FAR(BANK_REDEF, fixed_primitive_impl(bind)); }
 obj case_cond_impl(void);
 __attribute__((noinline)) obj case_cond(void) { return FAR(BANK_SORT, case_cond_impl()); }
 uint8_t cascade_step_impl(obj v);
@@ -350,11 +350,11 @@ void write_room_impl(const char *text, uint32_t n);
 void write_report_impl(uint8_t r, obj name, const char *text);
 __attribute__((noinline)) void write_room(const char *text, uint32_t n)
 {
-    FARV(BANK_EXTRA, write_room_impl(text, n));
+    FARV(BANK_WRITEERR, write_room_impl(text, n));
 }
 __attribute__((noinline)) void write_failed(uint8_t r, obj name, const char *text)
 {
-    FARV(BANK_EXTRA, write_report_impl(r, name, text));
+    FARV(BANK_WRITEERR, write_report_impl(r, name, text));
 }
 __attribute__((noinline)) void err_prim_name(void) { FARV(BANK_CONTROL, err_prim_name_impl()); }
 void goto_jump_impl(void);
