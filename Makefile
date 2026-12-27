@@ -213,8 +213,11 @@ emu-logo-test: $(X16_PRG)
 # the tests write: the library comes from the cartridge.
 # TESTS="tests/x.lg ..." picks some. Not dir.lg, which lists
 # the SD card's LOGOLIB folder (FILES doesn't list the cartridge), nor
-# dirfull.lg, which does too.
-CART_TESTS := $(filter-out tests/dir.lg tests/dirfull.lg,$(wildcard tests/*.lg))
+# dirfull.lg, which does too; tests/cart/ holds the tests only the
+# cartridge runs (the host and emulator runs take tests/*.lg only), such
+# as its own dir.lg.
+CART_TESTS := $(filter-out tests/dir.lg tests/dirfull.lg,$(wildcard tests/*.lg)) \
+              $(wildcard tests/cart/*.lg)
 emu-cart-test:
 	@rm -f $(BUILD)/x16test/LOGO.CRT
 	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE \

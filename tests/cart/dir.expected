@@ -1,0 +1,15 @@
+[HELP.IDX HELP.TXT]
+[HELP.IDX HELP.TXT]
+[]
+true
+[LOGOLIB]
+[]
+HELP.TXT
+true
+false
+true
+LOGOLIB/ARC.LG is in the cartridge's library, which can't be changed
+true
+File LOGOLIB/NOTHING.LG isn't there
+I can't open file nofolder
+files doesn't like [a] as input

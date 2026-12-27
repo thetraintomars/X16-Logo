@@ -1,0 +1,24 @@
+; FILES DIRS DIR with the cartridge: they list the SD card, not the
+; cartridge's built-in library, so the card's LOGOLIB/ holds only HELP's
+; two files (as beside a real cartridge). The library's files are still
+; there to read, and can't be erased. Run only by make emu-cart-test.
+show (files "LOGOLIB/*)
+show (files "LOGOLIB/help*)
+show (files "LOGOLIB/ARC*)
+show memberp "LOGOLIB dirs
+show (dirs "LOGO*)
+show (dirs "LOGOLIB/*)
+(dir "LOGOLIB/HELP.T*)
+show filep "LOGOLIB/ARC.LG
+show filep "LOGOLIB/NOTHING.LG
+openread "LOGOLIB/ARC.LG
+setread "LOGOLIB/ARC.LG
+show wordp readrawline
+setread []
+close "LOGOLIB/ARC.LG
+erasefile "LOGOLIB/ARC.LG
+(erasefile "LOGOLIB/ARC.LG "quiet)
+show filep "LOGOLIB/ARC.LG
+erasefile "LOGOLIB/NOTHING.LG
+show (files "nofolder/*)
+show (files [a])
