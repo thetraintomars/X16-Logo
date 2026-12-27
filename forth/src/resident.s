@@ -1,0 +1,363 @@
+; resident.s — the Forth prototype's resident machinery: zero page,
+; the loop stack, error frames, calls between code banks, and access
+; to the data bank. Everything that switches RAM_BANK is here, in
+; ordinary RAM, never in a bank.
+
+RAM_BANK = $00
+
+        .include "forth.inc"
+
+; ---- zero page ---------------------------------------------------------
+; The data stack: 8 bytes spare below (so a loop body that pushes a
+; few cells too many is caught at its back edge before it reaches
+; anything else), 56 bytes (28 cells) in use, 8 spare above for
+; underflow.
+        .section .zp.bss,"aw",@nobits
+        .globl f_stack, f_dsp, f_lsp, f_tmp, f_fp
+f_stack: .zero 72
+f_dsp:  .zero 1         ; X, while C code runs
+f_lsp:  .zero 1         ; the loop stack's top level (0: none)
+f_tmp:  .zero 6         ; scratch for the primitives
+f_fp:   .zero 2         ; the far call's inline bytes
+
+; ---- ordinary RAM -------------------------------------------------------
+        .section .bss.forth,"aw",@nobits
+        .globl lp_clo, lp_chi, lp_flo, lp_fhi, f_err, f_w
+f_w:    .zero 2         ; the address a call jumps to
+lp_clo: .zero LOOP_MAX+1
+lp_chi: .zero LOOP_MAX+1
+lp_flo: .zero LOOP_MAX+1
+lp_fhi: .zero LOOP_MAX+1
+f_err:  .zero 1         ; the error being unwound (0: none)
+f_t:    .zero 1
+f_tmpx: .zero 1
+f_savb: .zero 1
+f_sav_s: .zero 1        ; the innermost frame: the 6502 stack pointer
+f_sav_sp: .zero 2       ; and the C soft stack pointer
+
+        .section .text.forth_res,"ax",@progbits
+
+; ---- frames ------------------------------------------------------------
+; uint8_t forth_execute(uint16_t xt): runs a Forth word from C. Returns
+; 0, or the error that stopped it. Saves the frame f_abort unwinds to.
+        .globl forth_execute
+forth_execute:
+        sta f_w
+        stx f_w+1
+        jsr fr_push
+        jsr r_xt_decode
+        ldx mos8(f_dsp)
+        jsr fr_jump
+        stx mos8(f_dsp)
+        lda #0
+        jmp fr_pop
+
+; uint8_t f_guard(void (*fn)(void)): calls a C function in the system
+; bank under a frame, so it can stop with f_abort. Returns 0 or the
+; error.
+        .globl f_guard
+f_guard:
+        lda mos8(__rc2)         ; a pointer comes in __rc2/__rc3
+        sta f_w
+        lda mos8(__rc3)
+        sta f_w+1
+        jsr fr_push
+        lda #SYS_BANK
+        sta RAM_BANK
+        jsr fr_jump
+        lda #0
+        jmp fr_pop
+
+; fr_push saves the caller's bank and the outer frame on the 6502 stack
+; under its own return address, and makes this the innermost frame.
+fr_push:
+        pla                     ; our return address, to put back on top
+        sta mos8(f_fp)
+        pla
+        sta mos8(f_fp+1)
+        lda RAM_BANK
+        pha
+        lda f_sav_s
+        pha
+        lda f_sav_sp
+        pha
+        lda f_sav_sp+1
+        pha
+        sec                     ; 12 bytes of the C soft stack keep the
+        lda mos8(__rc0)         ; caller's callee-saved registers, which
+        sbc #12                 ; f_abort puts back: code it cuts short
+        sta mos8(__rc0)         ; never restores them itself
+        sta f_sav_sp
+        lda mos8(__rc1)
+        sbc #0
+        sta mos8(__rc1)
+        sta f_sav_sp+1
+        ldy #9
+1:      lda __rc20,y            ; __rc20-__rc29 are $0E-$17
+        sta (mos8(__rc0)),y
+        dey
+        bpl 1b
+        ldy #10
+        lda mos8(__rc30)
+        sta (mos8(__rc0)),y
+        iny
+        lda mos8(__rc31)
+        sta (mos8(__rc0)),y
+        tsx
+        stx f_sav_s
+        lda mos8(f_fp+1)
+        pha
+        lda mos8(f_fp)
+        pha
+        rts
+
+; fr_pop: A = the result. Restores the outer frame and the caller's
+; bank, and returns to forth_execute's or f_guard's caller.
+fr_pop:
+        tay
+        clc                     ; give back fr_push's 12 bytes
+        lda mos8(__rc0)
+        adc #12
+        sta mos8(__rc0)
+        lda mos8(__rc1)
+        adc #0
+        sta mos8(__rc1)
+        pla
+        sta f_sav_sp+1
+        pla
+        sta f_sav_sp
+        pla
+        sta f_sav_s
+        pla
+        sta RAM_BANK
+        tya
+        ldx #0
+        rts
+
+fr_jump:
+        jmp (f_w)
+
+; f_abort: A = error. Unwinds to the innermost frame, which returns the
+; error to its C caller. void f_abort(uint8_t) from C, never returns.
+        .globl f_abort, f_abort_again
+f_abort:
+        sta f_err
+f_abort_again:
+        ldx f_sav_s
+        txs
+        lda f_sav_sp
+        sta mos8(__rc0)
+        lda f_sav_sp+1
+        sta mos8(__rc1)
+        ldy #9
+1:      lda (mos8(__rc0)),y
+        sta __rc20,y
+        dey
+        bpl 1b
+        ldy #10
+        lda (mos8(__rc0)),y
+        sta mos8(__rc30)
+        iny
+        lda (mos8(__rc0)),y
+        sta mos8(__rc31)
+        lda f_err
+        jmp fr_pop
+
+; ---- calling C from Forth ----------------------------------------------
+; Compiled code: lda #id / jsr f_sys. Runs sys_dispatch(id) in the
+; system bank with X saved in f_dsp.
+        .globl f_sys
+f_sys:  stx mos8(f_dsp)
+        tay
+        lda RAM_BANK
+        pha
+        lda #SYS_BANK
+        sta RAM_BANK
+        tya
+        jsr sys_dispatch
+        pla
+        sta RAM_BANK
+        ldx mos8(f_dsp)
+        rts
+
+; ---- calls between code banks ------------------------------------------
+; r_xt_decode: f_w = an xt. Maps its bank and makes f_w its address.
+r_xt_decode:
+        lda f_w+1
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc #DICT0
+        sta RAM_BANK
+        lda f_w+1
+        and #$1f
+        ora #$a0
+        sta f_w+1
+        rts
+
+; Compiled code: jsr r_farcall / .byte bank / .short target.
+        .globl r_farcall
+r_farcall:
+        pla
+        sta mos8(f_fp)
+        pla
+        sta mos8(f_fp+1)
+        jsr r_rs_chk
+        ldy #1
+        lda (mos8(f_fp)),y
+        sta f_t
+        iny
+        lda (mos8(f_fp)),y
+        sta f_w
+        iny
+        lda (mos8(f_fp)),y
+        sta f_w+1
+        clc                     ; return past the 3 inline bytes
+        lda mos8(f_fp)
+        adc #3
+        tay
+        lda mos8(f_fp+1)
+        adc #0
+        pha
+        phy
+        lda RAM_BANK
+        pha
+        lda #>(far_back-1)
+        pha
+        lda #<(far_back-1)
+        pha
+        lda f_t
+        sta RAM_BANK
+        jmp (f_w)
+
+far_back:
+        pla
+        sta RAM_BANK
+        rts
+
+; EXECUTE ( xt -- ), from the kernel.
+        .globl r_execute
+r_execute:
+        lda 0,x
+        sta f_w
+        lda 1,x
+        sta f_w+1
+        inx
+        inx
+        jsr r_rs_chk
+        lda RAM_BANK
+        pha
+        lda #>(far_back-1)
+        pha
+        lda #<(far_back-1)
+        pha
+        jsr r_xt_decode
+        jmp (f_w)
+
+; The return stack check, before a call that could recurse.
+        .globl r_rs_chk
+r_rs_chk:
+        stx f_tmpx
+        tsx
+        cpx #RS_LOW
+        ldx f_tmpx
+        bcc 1f
+        rts
+1:      lda #ERR_RSTACK
+        jmp f_abort
+
+; The data stack check failed at a loop's back edge: which way?
+        .globl r_ds_err
+r_ds_err:
+        cpx #<(f_stack+8)
+        bcc 1f
+        lda #ERR_DSUNDER
+        jmp f_abort
+1:      lda #ERR_DSOVER
+        jmp f_abort
+
+; ---- the data bank -------------------------------------------------------
+        .globl r_fetch_far, r_store_far, r_cfetch_far, r_cstore_far, r_pstore
+r_fetch_far:
+        lda RAM_BANK
+        sta f_savb
+        lda #DATA_BANK
+        sta RAM_BANK
+        lda (0,x)
+        tay
+        inc 0,x
+        bne 1f
+        inc 1,x
+1:      lda (0,x)
+        sta 1,x
+        sty 0,x
+        lda f_savb
+        sta RAM_BANK
+        rts
+
+r_store_far:
+        lda RAM_BANK
+        sta f_savb
+        lda #DATA_BANK
+        sta RAM_BANK
+        lda 2,x
+        sta (0,x)
+        inc 0,x
+        bne 1f
+        inc 1,x
+1:      lda 3,x
+        sta (0,x)
+        lda f_savb
+        sta RAM_BANK
+        rts
+
+r_cfetch_far:
+        lda RAM_BANK
+        sta f_savb
+        lda #DATA_BANK
+        sta RAM_BANK
+        lda (0,x)
+        sta 0,x
+        stz 1,x
+        lda f_savb
+        sta RAM_BANK
+        rts
+
+r_cstore_far:
+        lda RAM_BANK
+        sta f_savb
+        lda #DATA_BANK
+        sta RAM_BANK
+        lda 2,x
+        sta (0,x)
+        lda f_savb
+        sta RAM_BANK
+        rts
+
+; +! ( n addr -- ), near or far; the kernel drops the two cells.
+r_pstore:
+        lda 1,x
+        cmp #$a0
+        bcc 2f
+        lda RAM_BANK
+        sta f_savb
+        lda #DATA_BANK
+        sta RAM_BANK
+        jsr 2f
+        lda f_savb
+        sta RAM_BANK
+        rts
+2:      clc
+        lda (0,x)
+        adc 2,x
+        sta (0,x)
+        inc 0,x                 ; inc and bne keep the carry
+        bne 3f
+        inc 1,x
+3:      lda (0,x)
+        adc 3,x
+        sta (0,x)
+        rts

@@ -7,6 +7,23 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-27: Forth, phase 1 (the prototype)**. Tim's decisions: modern
+Forth (Forth 2012) with Tali Forth 2 (public domain) as the guide,
+16-bit cells, Logo's names for the X16 words where reasonable, start
+now, and Forth must reach the new hardware (MIDI) too. The prototype is
+in forth/ (build.sh, tests/basic.fs, bench/); the design, the
+measurements and the next steps are in [FORTH.md](FORTH.md). It runs in
+x16emu: tests/basic.fs passes, and against Logo's benchmarks it is
+33-85x faster (fib 65x, forloop 76x, whileloop 33x with data in the
+data bank, 43x in ordinary RAM). Recursion stops at 88 deep with a
+clear error. To run: `forth/build.sh OUT -DFORTH_TEST_FILE`, copy
+FORTH.PRG and FORTH.BNK to a card folder, then x16-kit/emutest's
+emutest.sh or emubench.sh. Also changed: x16-kit/banks/check_banks.py
+no longer counts an indexed store (`sta $0,x`, zero page at X) as a
+write to the bank register; kit-test and Logo's bank checks pass.
+Not yet in `make test` or CI. Next: the phase 1 speed-ups in FORTH.md,
+then phase 2.
+
 **2026-12-27: bank room** (Tim: "Examine the banks and propose change
 to make more space"). Step 1 done: core/writeerr.c (BANK_WRITEERR) and
 prims/redef.c (BANK_REDEF) moved from bank 20 to bank 9: bank 20 has

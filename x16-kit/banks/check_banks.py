@@ -48,7 +48,8 @@ CALL = re.compile(r"^\s*([0-9a-f]+):.*\t(jsr|jmp)\s+\$([0-9a-f]{4})")
 ANYCALL = re.compile(r"^\s*([0-9a-f]+):.*\t(jsr|jmp)\s+\$([0-9a-f]+)\b")
 # a store to $00 (the RAM bank register) from banked code would unmap
 # the running code
-BANKWRITE = re.compile(r"^\s*([0-9a-f]+):.*\t(sta|stx|sty|stz|inc|dec)\s+\$0\b(?!x)")
+# (not an indexed store such as sta $0,x, which writes zero page at X)
+BANKWRITE = re.compile(r"^\s*([0-9a-f]+):.*\t(sta|stx|sty|stz|inc|dec)\s+\$0\b(?!x|,)")
 HDR = re.compile(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s")
 FUNC = re.compile(r"^([0-9a-f]+) <(.+)>:$")
 SECTION = re.compile(r"^Disassembly of section (\S+):")

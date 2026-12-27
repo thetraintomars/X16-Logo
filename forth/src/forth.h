@@ -1,0 +1,92 @@
+/* forth.h — the Forth prototype's shared declarations. Keep the
+   constants in step with forth.inc. */
+#ifndef FORTH_H
+#define FORTH_H
+
+#include <stdint.h>
+
+#define SYS_BANK 1      /* the interpreter and compiler */
+#define DICT0 3         /* the first code bank: xt bank index 0 */
+#define NDICT 8         /* code banks DICT0 .. DICT0+7 */
+#define DATA_BANK 11    /* data space, $A000-$BFFF */
+#define CODE_END 0xBFFC /* a code bank's last byte + 1 */
+
+#ifndef RAM_BANK
+#define RAM_BANK (*(volatile uint8_t *)0x00)
+#endif
+
+/* errors: 1-5 come from the assembly (forth.inc) */
+#define ERR_LOOPS 1
+#define ERR_DIV0 2
+#define ERR_RSTACK 3
+#define ERR_DSOVER 4
+#define ERR_DSUNDER 5
+#define ERR_UNDEF 6     /* err_name holds the word */
+#define ERR_CONLY 7     /* err_name */
+#define ERR_STRUCT 8    /* err_name */
+#define ERR_DEFLONG 9
+#define ERR_CODEFULL 10
+#define ERR_NONAME 11
+#define ERR_DATAFULL 12
+#define ERR_DICTFULL 13
+#define ERR_ABORT 14
+
+/* header flags */
+#define F_IMM 1         /* runs while compiling */
+#define F_INLINE 2      /* copy h_ilen bytes of its code, not call it */
+#define F_CONLY 4       /* only inside a definition */
+#define F_LIT 8         /* compiles as the literal h_val */
+#define F_HIDDEN 16     /* being defined */
+#define F_SYS 32        /* in C: h_val is its sys_dispatch number */
+
+/* Data space: the data bank, or with FORTH_DATA_LOW (to measure what
+   the bank costs) 8 KB of ordinary RAM */
+#if defined(FORTH_DATA_LOW)
+extern uint8_t data_low[8192];
+#define DATA_START ((uint16_t)(uintptr_t)data_low)
+#define DATA_END (DATA_START + 8192u)
+#else
+#define DATA_START 0xA000u
+#define DATA_END 0xC000u
+#endif
+
+#define MAXW 480
+#define NAMES 4096
+#define TIBMAX 160
+
+/* resident.s */
+extern uint8_t f_stack[72];
+extern uint8_t f_dsp, f_lsp, f_err;
+#define DSP0 ((uint8_t)(uintptr_t)f_stack + 64)  /* an empty stack */
+#define DS_LOW ((uint8_t)(uintptr_t)f_stack + 8) /* the most it may hold */
+uint8_t forth_execute(uint16_t xt);
+uint8_t f_guard(void (*fn)(void));
+__attribute__((noreturn)) void f_abort(uint8_t err);
+extern char f_sys[], r_farcall[], r_rs_chk[], r_ds_err[];
+extern uint8_t lp_clo[];
+
+/* kernel.s (bank DICT0) */
+extern char k_start[], k_end[];
+
+/* main.c (resident) */
+extern uint16_t h_xt[MAXW], h_val[MAXW], h_name[MAXW];
+extern uint8_t h_flags[MAXW], h_ilen[MAXW];
+extern char names[NAMES];
+extern char tib[TIBMAX];
+extern uint8_t tlen;
+extern uint8_t bye_flag;
+extern char err_name[32];
+uint8_t cb_peek(uint8_t bank, uint16_t a);
+void cb_poke(uint8_t bank, uint16_t a, uint8_t v);
+void cb_copy(uint8_t to, uint8_t from, uint16_t a, uint16_t n);
+uint8_t d_peek(uint16_t a);
+void d_poke(uint16_t a, uint8_t v);
+
+/* sys.c (bank SYS_BANK) */
+void sys_dispatch(uint8_t id);
+void sys_init(void);
+/* sys2.c (bank 2) */
+void interp_line(void);
+void on_error(void);
+
+#endif

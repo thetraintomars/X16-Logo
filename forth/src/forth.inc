@@ -1,0 +1,17 @@
+; forth.inc — constants shared by the Forth prototype's assembly files.
+; Keep in step with forth.h.
+
+CHROUT    = $FFD2
+
+SYS_BANK  = 1           ; the interpreter and compiler (C)
+DICT0     = 3           ; the first code bank; xt bank index 0
+DATA_BANK = 11          ; Forth's data space at $A000-$BFFF
+
+LOOP_MAX  = 15          ; DO loops nested at most
+RS_LOW    = $30         ; the 6502 stack pointer may not go below this
+
+ERR_LOOPS  = 1
+ERR_DIV0   = 2
+ERR_RSTACK = 3
+ERR_DSOVER = 4
+ERR_DSUNDER = 5

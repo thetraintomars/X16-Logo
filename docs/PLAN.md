@@ -610,7 +610,8 @@ another language (see §11, Forth), and free of GC interactions.
 
 ## 11. Future: Forth, and calling Forth from Logo
 
-Not scheduled; recorded so earlier steps don't close the door.
+Started 2026-12-27: the decisions, the prototype (in `forth/`) and its
+measurements are in [FORTH.md](FORTH.md). The aims below still stand.
 
 The aim is a **three-layer teaching machine**: Logo for ideas, Forth for
 speed, assembly for the last few cycles, each callable from the one above.
