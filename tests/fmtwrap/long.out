@@ -1,0 +1,15 @@
+; lines past 255 characters, split by the PC formatters (tools/check_logofmt.sh)
+to big
+  make "l [item0 item1 item2 item3 item4 item5 item6 item7 item8 item9 item10 item11 item12 item13 item14 item15 item16 item17 item18 item19 item20 item21 item22 item23 item24 item25 item26 item27 item28 item29 item30 item31 item32 item33 item34 ~
+    item35 item36 item37 item38 item39 item40 item41 item42 item43 item44 item45 item46 item47 item48 item49 item50 item51 item52 item53 item54 item55 item56 item57 item58 item59 item60 item61 item62 item63 item64 item65 item66 item67 item68 item69 ~
+    item70 item71 item72 item73 item74 item75 item76 item77 item78 item79 item80 item81 item82 item83 item84 item85 item86 item87 item88 item89 item90 item91 item92 item93 item94 item95 item96 item97 item98 item99 item100 item101 item102 item103 ~
+    item104 item105 item106 item107 item108 item109 item110 item111 item112 item113 item114 item115 item116 item117 item118 item119]
+  print 0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 + 28 + 29 + 30 + 31 + 32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 + 44 + 45 + 46 + 47 + 48 + 49 + ~
+  50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 + 65 + 66 + 67 + 68 + 69 + 70 + 71 + 72 + 73 + 74 + 75 + 76 + 77 + 78 + 79 + 80 + 81 + 82 + 83 + 84 + 85 + 86 + 87 + 88 + 89 + 90 + 91 + 92 + 93 + 94 + 95 + 96 + 97 + 98 + ~
+  99 + 100 ; and a long comment note0 note1 note2 note3 note4 note5 note6 note7 note8 note9 note10 note11 note12 note13 note14 note15 note16 note17 note18 note19 note20 note21 note22 note23 note24 note25 note26 note27 note28 note29 note30 note31
+  ; note32 note33 note34 note35 note36 note37 note38 note39
+  make "w [|a b c| \ x [n0 m0] [n1 m1] [n2 m2] [n3 m3] [n4 m4] [n5 m5] [n6 m6] [n7 m7] [n8 m8] [n9 m9] [n10 m10] [n11 m11] [n12 m12] [n13 m13] [n14 m14] [n15 m15] [n16 m16] [n17 m17] [n18 m18] [n19 m19] [n20 m20] [n21 m21] [n22 m22] [n23 m23] [n24 ~
+      m24] [n25 m25] [n26 m26] [n27 m27] [n28 m28] [n29 m29] [n30 m30] [n31 m31] [n32 m32] [n33 m33] [n34 m34] [n35 m35] [n36 m36] [n37 m37] [n38 m38] [n39 m39]]
+  print count :l
+end
+print |xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|

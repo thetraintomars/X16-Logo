@@ -342,9 +342,11 @@ the screen after it, even with a SETWRITE file in use (it now restores
 the writer, on an error too; tests/saveload.lg). Comments: streams.c's
 error codes were swapped (41 already open, 42 not open, as UCBLogo).
 File names are checked once (file_name_arg: 40 characters with the
-prefix), so the HAL's buffer limits only guard. OPEN QUESTION for Tim:
-a failed write is never reported (con.c ignores hal_fputc's answer), so
-PRINT to a file or SAVE on a full card loses text silently.
+prefix), so the HAL's buffer limits only guard. A failed write was
+never reported (con.c ignored hal_fputc's answer), so PRINT to a file
+or SAVE on a full card lost text silently. SETTLED 2026-12-26 (Tim:
+option A plus a space check): writes are refused below a 64 KB margin
+and CLOSE reports a cut-short file; see "Full card" below and ROOM.
 Full card, simulated 2026-12-26 (x16emu r49 with -sdcard, ROM r49's
 CMDR-DOS; a 40 MB FAT32 image from macOS, filled to 11 KB free, fsck
 clean; a probe PRG writing byte by byte as hal_fputc does): CMDR-DOS
@@ -474,22 +476,28 @@ yes-or-no facts in one number"). Tim's decisions:
 How: numtext.c num_parse_impl (bank 9) reads the marks, so typed code,
 lists, READWORD, "words and array origins all take them; procdef.c
 moved from bank 9 to bank 15 (BANK_DEFINE) to make room (bank 9 has
-1,602 bytes free after). HEX and BIN are in words.c (bank 3). No
-resident cost. SETCURSOR's and SETENVELOPE's lists still take only
+1,602 bytes free after). HEX and BIN are in words.c (bank 3); their
+two table entries cost 8 resident bytes (C stack room 2,444 -> 2,436;
+the commit said none, wrongly). SETCURSOR's and SETENVELOPE's lists still take only
 plain numbers (reference says so; making them take any whole number
-cost 217 bytes in a full bank). DEFTILE keeps its own $/% reader
-(tiles.c based()), with its "binary needs %" rule; it could share
-num_parse later to save bank 17 bytes. Typing -2147483648 gives
+cost 217 bytes in a full bank). DEFTILE's own $/% reader (tiles.c
+based()) is gone: its rows are read by num_parse like every number
+(2026-12-27, 17 bytes back in bank 16), keeping its messages and its
+"binary needs %" rule. Typing -2147483648 gives
 -2147483520, as 2147483648 is past the whole numbers and read as a
 decimal (about 7 digits); $80000000 is exact. tests/bases.lg.
 
-LATER (Tim, 2026-12-26): every formatter that runs on a PC, the VS
-Code one (editors/vscode/logofmt.js) and tools/logofmt.py alike,
-should wrap lines past 255 characters itself, inside the brackets or
-with ~, as that is easy on a modern computer (F7 can't: EDIT.F7 works
-a line at a time on words of 255). An extra pass after the F7 rules,
-the same in both, so tools/check_logofmt.sh still compares the F7
-part with EDIT.F7; and a warning for lines past 510 (LOAD's limit).
+DONE (2026-12-27; Tim asked 2026-12-26): the PC formatters,
+tools/logofmt.py and editors/vscode/logofmt.js, split a line past 255
+characters (F7 refuses one) into lines of at most 250, as FIXLINES
+does: at spaces outside |bars| and not after a backslash, each but the
+last ending with ~; a comment goes on in a line starting with ;. Each
+new line gets the indent F7 gives it, so F7 leaves the result as it is
+(checked with tools/check_logofmt.sh on a split file). A piece too long
+for any line stays, with a warning (past 510: LOAD refuses it); the
+VS Code extension shows the first as a warning message. Lines of 255
+or less format exactly as before. tests/edit.lg and tests/typedlong.lg
+keep their long lines on purpose: don't run the formatter on them.
 Grouping: a games module would be motion.c, when.c and tiles.c (10.9
 KB, two banks, and motion.s in bank 5); lines.c (WRAP and WINDOW
 lines, FILLED) and aim.c (TOWARDS is UCBLogo's) are core and need 4.5

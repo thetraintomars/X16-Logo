@@ -19,6 +19,14 @@ that belongs to what follows it (an array's origin {a b}@-1 too) or
 comes straight after ), and except in
 quoted words and TO lines. A ~ at the end of a line gets a space before
 it.
+
+Unlike F7, which refuses a line past 255 characters, this splits one
+(Tim, 2026-12-27), as FIXLINES does: at spaces, into lines of at most
+250, each but the last ending with ~; never inside |bars| or after a
+backslash; a comment goes on in a line of its own starting with ;.
+Each new line gets the indent F7 gives it, so F7 leaves the result
+alone. A run with no space to split at is left long, with a warning
+(past 255 F7 and the editor's keys refuse it, past 510 LOAD does).
 """
 import re
 import sys
@@ -26,6 +34,9 @@ import sys
 SPECIAL = set('| ;"\\()[]{}+-*/=<>')
 OPS = set('+-*/=<>')
 NUMBER = re.compile(r'^(\d+\.?\d*|\.\d+)([eE]\d+)?$')
+KEYS_MAX = 255   # F7, F1 F8 F9 work on lines of up to this
+LOAD_MAX = 510   # LOAD and F2 read lines of up to this
+WRAP = 250       # a long line is split into lines of at most this
 
 
 def scan(l, depth, ops):
@@ -128,11 +139,76 @@ def tok(out):
     return k
 
 
-def fmt_lines(lines):
+def pieces(t):
+    """t cut at the spaces it may be split at: [piece, in a comment]"""
+    res = []
+    cur, bar, esc, cmt, pcmt = '', False, False, False, False
+    for c in t:
+        if c == ' ' and not bar and not esc:
+            res.append((cur, pcmt))
+            cur, pcmt = '', cmt
+            continue
+        cur += c
+        if esc:
+            esc = False
+        elif c == '\\':
+            esc = True
+        elif c == '|':
+            bar = not bar
+        elif c == ';' and not bar:
+            cmt = True
+    res.append((cur, pcmt))
+    return res
+
+
+def lead_of(ps):
+    """how many ] or } the pieces ps start with, before anything else
+    (scan's lead for a line made of them)"""
+    k = 0
+    for piece, _ in ps:
+        for c in piece:
+            if c not in ']}':
+                return k
+            k += 1
+    return k
+
+
+def wrap(t, in_proc, depth):
+    """t (tidied, depth open before it) as lines of at most WRAP, each
+    indented as F7 indents it: [lines, depth after]"""
+    out = []
+    line = None
+    ps = pieces(t)
+    for k, (piece, pcmt) in enumerate(ps):
+        if line is None:
+            ind = (2 if in_proc else 0) + 2 * max(0, depth - lead_of(ps[k:]))
+            line = ' ' * ind + piece
+            continue
+        fits = len(line) + 1 + len(piece) + (0 if pcmt else 2) <= WRAP
+        if fits or len(piece) + 2 * depth + 4 > WRAP:
+            line += ' ' + piece   # (a piece too long for any line stays)
+            continue
+        if pcmt:
+            out.append(line)
+            piece = '; ' + piece
+        else:
+            out.append(line + ' ~')
+        depth = max(0, depth + scan(out[-1].lstrip(' '), depth, False)[1])
+        ind = (2 if in_proc else 0) + 2 * max(0, depth - lead_of([(piece, pcmt)] + ps[k + 1:]))
+        line = ' ' * ind + piece
+    out.append(line)
+    depth = max(0, depth + scan(line.lstrip(' '), depth, False)[1])
+    return out, depth
+
+
+def fmt_lines(lines, warn=None):
+    """one entry per line of lines: the line formatted, or, for a line
+    past KEYS_MAX, the lines it is split into, joined by newlines.
+    warn, a list, gets [line number, length] for each still too long."""
     in_proc = False
     depth = 0
     res = []
-    for l in lines:
+    for num, l in enumerate(lines, 1):
         t, net, lead = scan(l, depth, True)
         if not t:
             res.append('')
@@ -147,16 +223,22 @@ def fmt_lines(lines):
             res.append(t)
             continue
         ind = (2 if in_proc else 0) + 2 * max(0, depth - lead)
+        if ind + len(t) > KEYS_MAX:
+            split, depth = wrap(t, in_proc, depth)
+            res.append('\n'.join(split))
+            if warn is not None:
+                warn.extend([num, len(x)] for x in split if len(x) > KEYS_MAX)
+            continue
         depth = max(0, depth + net)
         res.append(' ' * ind + t)
     return res
 
 
-def fmt_text(text):
+def fmt_text(text, warn=None):
     lines = text.split('\n')
     if lines and lines[-1] == '':
         lines.pop()
-    return '\n'.join(fmt_lines(lines)) + '\n'
+    return '\n'.join(fmt_lines(lines, warn)) + '\n'
 
 
 def main(argv):
@@ -170,7 +252,13 @@ def main(argv):
     for path in argv:
         with open(path, encoding='latin-1', newline='') as f:
             old = f.read()
-        new = fmt_text(old)
+        warn = []
+        new = fmt_text(old, warn)
+        for num, n in warn:
+            why = 'LOAD and F2 refuse it' if n > LOAD_MAX else \
+                "F7 and the editor's F1 F8 F9 refuse it"
+            print('%s:%d: a line of %d characters with no space to split at: %s'
+                  % (path, num, n, why), file=sys.stderr)
         if mode == 'stdout':
             sys.stdout.buffer.write(new.encode('latin-1'))
         elif new != old:

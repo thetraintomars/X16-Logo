@@ -72,27 +72,6 @@ static void show(uint16_t i, uint8_t t, uint8_t color)
         con_cell(c, r, ' ', 0x01);   /* empty: as the console clears */
 }
 
-/* the value of digits t[1..n-1] in base 16 or 2, if they are all
-   digits of it and it is 0-255; else -1 */
-static int16_t based(const char *t, uint8_t n, uint8_t base)
-{
-    if (n < 2 || n > (base == 16 ? 3 : 9))
-        return -1;
-    uint8_t v = 0;
-    for (uint8_t j = 1; j < n; ++j) {
-        uint8_t d = (uint8_t)(t[j] - '0');
-        if (d > 9) {   /* a letter, either case: a-f are 10-15 */
-            d = (uint8_t)((t[j] | 0x20) - 'a' + 10);
-            if (d < 10)
-                return -1;
-        }
-        if (d >= base)
-            return -1;
-        v = (uint8_t)(v * base + d);   /* (at most 2 hex or 8 binary digits) */
-    }
-    return v;
-}
-
 /* one row of DEFTILE as its 8 pixels (bit 7 the left); errors name the
    row, or the whole list `all` */
 static uint8_t row(obj x, obj all)
@@ -100,14 +79,16 @@ static uint8_t row(obj x, obj all)
     if (!is_wordlike(x))
         err_bad_input(all);
     uint8_t n = obj_text(x, txt_a);   /* (txt_a: prims.h's buffer) */
-    if (txt_a[0] == '$' || txt_a[0] == '%') {
-        int16_t v = based(txt_a, n, txt_a[0] == '$' ? 16 : 2);
-        if (v < 0)
-            err_bad_input(x);
-        return (uint8_t)v;
-    }
+    /* $ hex and % binary are read as every number is (numtext.c,
+       2026-12-27); a bad one is named on its own, as before */
+    bool based = txt_a[0] == '$' || txt_a[0] == '%';
     num v;
     if (num_of(x, &v)) {
+        if (based) {
+            if (v.i < 0 || v.i > 255)
+                err_bad_input(x);
+            return (uint8_t)v.i;
+        }
         uint8_t j = 0;
         while (j < n && (txt_a[j] == '0' || txt_a[j] == '1'))
             ++j;
@@ -122,6 +103,8 @@ static uint8_t row(obj x, obj all)
         }
         return small(x, 255, all);
     }
+    if (based)
+        err_bad_input(x);
     if (n != 8)   /* a picture: "..XXXX.." */
         err_bad_input(all);
     uint8_t b = 0;

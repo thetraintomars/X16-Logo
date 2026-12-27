@@ -3,14 +3,18 @@
 // A JavaScript copy of tools/logofmt.py (itself a copy of
 // lib/LOGOLIB/EDIT.F7.LG), rule for rule, for the VS Code extension;
 // tools/check_logofmt.sh checks that all three give the same text. See
-// logofmt.py for the rules. From the shell, like logofmt.py --stdout:
+// logofmt.py for the rules, including the splitting of lines past 255
+// characters, which F7 refuses. From the shell, like logofmt.py --stdout:
 //
-//   node logofmt.js FILE    print the formatted text
+//   node logofmt.js FILE    print the formatted text (warnings to stderr)
 'use strict';
 
 const SPECIAL = new Set('| ;"\\()[]{}+-*/=<>');
 const OPS = new Set('+-*/=<>');
 const NUMBER = /^(\d+\.?\d*|\.\d+)([eE]\d+)?$/;
+const KEYS_MAX = 255; // F7, F1 F8 F9 work on lines of up to this
+const LOAD_MAX = 510; // LOAD and F2 read lines of up to this
+const WRAP = 250; // a long line is split into lines of at most this
 
 // [tidied text, brackets opened minus closed, ] or } before anything]
 function scan(l, depth, ops) {
@@ -109,11 +113,81 @@ function tok(out) {
   return k;
 }
 
-function formatLines(lines) {
+// t cut at the spaces it may be split at: [piece, in a comment]
+function pieces(t) {
+  const res = [];
+  let cur = '';
+  let bar = false, esc = false, cmt = false, pcmt = false;
+  for (const c of t) {
+    if (c === ' ' && !bar && !esc) {
+      res.push([cur, pcmt]);
+      cur = '';
+      pcmt = cmt;
+      continue;
+    }
+    cur += c;
+    if (esc) esc = false;
+    else if (c === '\\') esc = true;
+    else if (c === '|') bar = !bar;
+    else if (c === ';' && !bar) cmt = true;
+  }
+  res.push([cur, pcmt]);
+  return res;
+}
+
+// how many ] or } the pieces ps start with, before anything else
+function leadOf(ps) {
+  let k = 0;
+  for (const [piece] of ps) {
+    for (const c of piece) {
+      if (c !== ']' && c !== '}') return k;
+      k++;
+    }
+  }
+  return k;
+}
+
+// t (tidied, depth open before it) as lines of at most WRAP, each
+// indented as F7 indents it: [lines, depth after]
+function wrap(t, inProc, depth) {
+  const out = [];
+  let line = null;
+  const ps = pieces(t);
+  const indent = rest => ' '.repeat((inProc ? 2 : 0) + 2 * Math.max(0, depth - leadOf(rest)));
+  for (let k = 0; k < ps.length; k++) {
+    let [piece, pcmt] = ps[k];
+    if (line === null) {
+      line = indent(ps.slice(k)) + piece;
+      continue;
+    }
+    const fits = line.length + 1 + piece.length + (pcmt ? 0 : 2) <= WRAP;
+    if (fits || piece.length + 2 * depth + 4 > WRAP) {
+      line += ' ' + piece; // (a piece too long for any line stays)
+      continue;
+    }
+    if (pcmt) {
+      out.push(line);
+      piece = '; ' + piece;
+    } else {
+      out.push(line + ' ~');
+    }
+    depth = Math.max(0, depth + scan(out[out.length - 1].replace(/^ +/, ''), depth, false)[1]);
+    line = indent([[piece, pcmt]].concat(ps.slice(k + 1))) + piece;
+  }
+  out.push(line);
+  depth = Math.max(0, depth + scan(line.replace(/^ +/, ''), depth, false)[1]);
+  return [out, depth];
+}
+
+// one entry per line of lines: the line formatted, or, for a line past
+// KEYS_MAX, the lines it is split into, joined by newlines. warn, an
+// array, gets [line number, length] for each still too long.
+function formatLines(lines, warn) {
   let inProc = false;
   let depth = 0;
   const res = [];
-  for (const l of lines) {
+  for (let num = 1; num <= lines.length; num++) {
+    const l = lines[num - 1];
     const [t, net, lead] = scan(l, depth, true);
     if (!t) {
       res.push('');
@@ -133,19 +207,32 @@ function formatLines(lines) {
       continue;
     }
     const ind = (inProc ? 2 : 0) + 2 * Math.max(0, depth - lead);
+    if (ind + t.length > KEYS_MAX) {
+      const [split, after] = wrap(t, inProc, depth);
+      depth = after;
+      res.push(split.join('\n'));
+      if (warn) for (const x of split) if (x.length > KEYS_MAX) warn.push([num, x.length]);
+      continue;
+    }
     depth = Math.max(0, depth + net);
     res.push(' '.repeat(ind) + t);
   }
   return res;
 }
 
-function formatText(text) {
+function formatText(text, warn) {
   const lines = text.split('\n');
   if (lines.length && lines[lines.length - 1] === '') lines.pop();
-  return formatLines(lines).join('\n') + '\n';
+  return formatLines(lines, warn).join('\n') + '\n';
 }
 
-module.exports = { formatLines, formatText };
+// a warning's words, as logofmt.py prints them
+function warning([num, n]) {
+  const why = n > LOAD_MAX ? 'LOAD and F2 refuse it' : "F7 and the editor's F1 F8 F9 refuse it";
+  return `${num}: a line of ${n} characters with no space to split at: ${why}`;
+}
+
+module.exports = { formatLines, formatText, warning };
 
 if (require.main === module) {
   const fs = require('fs');
@@ -155,5 +242,7 @@ if (require.main === module) {
     process.exit(2);
   }
   // latin1 both ways, as logofmt.py reads and writes: bytes kept as they are
-  process.stdout.write(Buffer.from(formatText(fs.readFileSync(path, 'latin1')), 'latin1'));
+  const warn = [];
+  process.stdout.write(Buffer.from(formatText(fs.readFileSync(path, 'latin1'), warn), 'latin1'));
+  for (const w of warn) process.stderr.write(`${path}:${warning(w)}\n`);
 }

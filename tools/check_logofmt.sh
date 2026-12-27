@@ -58,4 +58,29 @@ EOF
     rm -f lib/fmtcheck.tmp
 done
 [ $fail = 0 ] && echo "logofmt: $n files format the same as F7${NODE_OK:+ (and logofmt.js)}"
+
+# Lines past 255, which F7 refuses, are split by the PC formatters
+# (2026-12-27): tests/fmtwrap/long.in must give long.out in both, with
+# the same warnings, and F7 must leave long.out's lines of 255 or less
+# as they are (the long one is there for its warning).
+if [ "${CHECK_WRAP:-1}" = 1 ]; then
+    w=tests/fmtwrap
+    python3 tools/logofmt.py --stdout $w/long.in > "$tmp/wpy" 2> "$tmp/wpyw"
+    if ! cmp -s "$tmp/wpy" $w/long.out; then
+        echo "DIFFERS: $w/long.in split by logofmt.py"; diff $w/long.out "$tmp/wpy" | head -6; fail=1
+    fi
+    if command -v node >/dev/null; then
+        node editors/vscode/logofmt.js $w/long.in > "$tmp/wjs" 2> "$tmp/wjsw"
+        if ! cmp -s "$tmp/wjs" $w/long.out || ! cmp -s "$tmp/wjsw" "$tmp/wpyw"; then
+            echo "DIFFERS: $w/long.in split by logofmt.js"; fail=1
+        fi
+    fi
+    grep -q 'no space to split at' "$tmp/wpyw" || { echo "no warning for $w/long.in"; fail=1; }
+    awk 'length <= 255' $w/long.out > "$tmp/wrapped.lg"
+    # F7 gives what logofmt.py does (the check above), and that is the file
+    python3 tools/logofmt.py --check "$tmp/wrapped.lg" > /dev/null ||
+        { echo "logofmt.py changes $w/long.out's split lines"; fail=1; }
+    CHECK_WRAP=0 "$0" "$BIN" "$tmp/wrapped.lg" > "$tmp/wf7" || { cat "$tmp/wf7"; fail=1; }
+    [ $fail = 0 ] && echo "logofmt: lines past 255 split alike, and F7 keeps them"
+fi
 exit $fail

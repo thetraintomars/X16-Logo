@@ -15,6 +15,11 @@ two colour themes in the X16's own colours, and a few snippets.
   spaces, spaces around the operators outside brackets. Text in
   `|bars|`, after a backslash and in comments stays as it is. To format
   on every save, set `"editor.formatOnSave": true` for `[x16logo]`.
+  Unlike F7, it also splits a line longer than 255 characters, which
+  the X16's editor keys refuse, into lines of at most 250: at spaces,
+  each but the last ending with `~`, and a comment carried on in a
+  line starting with `;`, as FIXLINES does. A line with no space to
+  split at is left as it is, with a warning.
 - **Themes**: *X16 Logo* (dark navy) and *X16 Logo Classic* (white on
   the X16's start-up blue). The grammar uses the usual scope names, so
   other themes colour it too.

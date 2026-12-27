@@ -211,7 +211,9 @@ long lines and all. Split the line, press F2, and Logo saves the file
 and loads it. For a file with many long lines, or one too big for the
 editor, `fixlines "houses` splits every line longer than 250
 characters for you, using `~`, and leaves the shorter ones as they
-were.
+were. If you write programs in VS Code with the X16 Logo extension
+(in this project's `editors/vscode` folder), formatting the file splits
+lines longer than 255 characters the same way.
 
 The procedures from each chapter of this guide are saved like this in
 the `examples/guide` folder. For example, this loads this chapter's:
