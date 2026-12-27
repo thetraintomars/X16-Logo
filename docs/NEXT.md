@@ -7,6 +7,26 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**Shutdown note (2026-12-27, end of session).** Everything is committed
+and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
+untracked (never commit them). Where things stand:
+- Forth: phase 1 done (prototype + peephole), phase 2 step 1 (bank
+  split) done. Next: phase 2 step 2, move the word headers (~8 KB) out
+  of resident RAM into a bank of their own (Forth inside Logo needs the
+  room), then the Forth 2012 Core/Core Ext words (DOES>, S", EVALUATE,
+  POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
+  then the Double, String and File word sets. New words that only use
+  the stacks and memory go in bank 3 (about 6.4 KB free). Check the
+  Forth 2012 test suite's licence before using it.
+- Logo: all suites pass; C stack room 3,405; bank 9 has 672 bytes free,
+  bank 7 about 200, bank 20 about 940.
+- Waiting on Tim: hardware tests before 2027-01-01, guide review about
+  2027-01-01..08, cartridge kit D4 after the cartridge is tried on
+  hardware, the llvm-mos offer, the three kit repositories, the PR #1
+  reply, the .vsix rebuild.
+- Test commands: `make test`, `make kit-test`, `make forth-test`,
+  emulator suites one at a time (they share the card folder).
+
 **2026-12-27: Forth, phase 1 (the prototype)**. Tim's decisions: modern
 Forth (Forth 2012) with Tali Forth 2 (public domain) as the guide,
 16-bit cells, Logo's names for the X16 words where reasonable, start
