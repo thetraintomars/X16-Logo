@@ -74,6 +74,8 @@ B14("bitxor", p_bitxor, 2, 0, REST)
 B14("bitnot", p_bitnot, 1, 1, 1)
 B14("ashift", p_ashift, 2, 2, 2)
 B14("lshift", p_lshift, 2, 2, 2)
+PRIM("hex", p_hex, 1, 1, 2)   /* $ and % numbers (2026-12-27) */
+PRIM("bin", p_bin, 1, 1, 2)
 B14("rerandom", p_rerandom, 0, 0, 1)
 
 /* predicates and logic */

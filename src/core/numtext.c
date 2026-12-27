@@ -32,6 +32,33 @@ BANKED_ENTRY bool num_parse_impl(const char *s, uint8_t len, num *out)
         neg = true;
         ++i;
     }
+    if (i < len && (s[i] == '$' || s[i] == '%')) {
+        /* $ hex (either case) and % binary, as X16 BASIC writes them
+           (Tim, 2026-12-27): whole numbers of up to 32 bits, so
+           $80000000-$FFFFFFFF are the negative ones, as the bitwise
+           operations see them ($FFFFFFFF is -1). More bits than that,
+           or another character, and the word isn't a number. */
+        uint8_t shift = s[i] == '$' ? 4 : 1;
+        uint32_t u = 0;
+        bool any = false;
+        while (++i < len) {
+            uint8_t d = (uint8_t)(s[i] - '0');
+            if (d > 9) {
+                d = (uint8_t)((s[i] | 0x20) - 'a' + 10);   /* a-f, A-F */
+                if (d < 10)
+                    return false;
+            }
+            if ((d >> shift) || (u >> (32 - shift)))
+                return false;   /* not a digit of the base, or past 32 bits */
+            u = u << shift | d;
+            any = true;
+        }
+        if (!any)
+            return false;
+        out->isf = false;
+        out->i = (int32_t)(neg ? 0u - u : u);
+        return true;
+    }
     while (i < len && isdig(s[i])) {
         int8_t d = (int8_t)(s[i] - '0');
         if (!ovf) {

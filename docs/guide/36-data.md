@@ -427,6 +427,95 @@ or passing a name, says what's changing out loud.
   procedure is part of that procedure, so changing it changes the
   procedure. Use arrays when you need something to change in place.
 
+## Bits: many yes-or-no facts in one number
+
+A whole number is kept as 32 bits, each one on or off, so one number
+can hold 32 yes-or-no facts. Say a game has four keys to find. Give
+each key a bit of its own. Numbers written in binary, after a `%`,
+show the bits one by one, with the first bit on the right:
+
+```logo
+make "red %0001
+make "green %0010
+make "blue %0100
+make "gold %1000
+make "keys 0
+make "keys bitor :keys :blue
+make "keys bitor :keys :red
+print bin :keys
+print bitand :keys :blue
+print bitand :keys :green
+```
+
+```text
+%101
+4
+0
+```
+
+BITOR turns bits on and leaves the others as they are, so after the
+blue key and the red one, `keys` is `%101`. BIN writes a number in
+binary, as you'd type it. BITAND keeps only the bits that are on in
+both its inputs, so it picks out one key: 4 means the blue key is
+there, 0 that the green one isn't. That makes a test:
+
+```logo
+to has.key :key
+output (bitand :keys :key) <> 0
+end
+```
+
+```logo
+print has.key :blue
+print has.key :gold
+```
+
+```text
+true
+false
+```
+
+To lose a key, BITNOT turns every bit over, so `bitnot :blue` has
+every bit on except the blue key's, and BITAND with it turns off just
+that one. BITXOR flips bits: on if they were off, off if they were on.
+
+```logo
+make "keys bitand :keys bitnot :blue
+print bin :keys
+make "keys bitxor :keys :gold
+print bin :keys
+```
+
+```text
+%1
+%1001
+```
+
+ASHIFT moves the bits along: `ashift 1 3` is `%1000`, the fourth bit,
+so the bit for key number n is `ashift 1 :n`, counting from 0.
+
+Hex, after a `$`, is a shorter way to write bits: each hex digit is
+four of them, so `$F0` is `%11110000`. The X16's memory addresses and
+colours are usually written in hex, and HEX writes a number that way.
+With a second input, in round brackets, both pad with zeros:
+
+```logo
+print hex 61440
+print (hex 255 4)
+print (bin 5 8)
+print hex -1
+```
+
+```text
+$F000
+$00FF
+%00000101
+$FFFFFFFF
+```
+
+A negative number shows all 32 of its bits, and -1 has every one of
+them on.
+
 ## Which one?
 
 | You need | Use |
@@ -437,6 +526,7 @@ or passing a name, says what's changing out loud.
 | facts about a few named things | property lists (chapter 20) |
 | things kept in order as they're added, and quick to find | a tree |
 | more data than fits in memory, or changes saved straight away | a file of fixed-size records |
+| many yes-or-no facts in one small number | bits (BITOR, BITAND) |
 
 ## Things to try
 
@@ -449,3 +539,5 @@ or passing a name, says what's changing out loud.
 - Add a `find.score :file :name` that reads records one by one until
   the name matches. (At the end of the file, `readchars 11` gives
   something empty, so test it with `emptyp`.)
+- Write `count.keys`, which outputs how many of the four keys are
+  held, by testing each bit with `has.key`.

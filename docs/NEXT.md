@@ -459,12 +459,29 @@ minus straight after @ is now a sign in all three; tests/edit.lg (made
 by tools/make_edit_test.py) has the case, and fails with the old F7.
 A .vsix built before this still has the old logofmt.js.
 
-LATER (Tim, 2026-12-26): the guide has no section on the bitwise
-operations (BITAND, BITOR, BITXOR, BITNOT, ASHIFT, LSHIFT: only
-reference 01). Add one when $ hex and % binary numbers come to the
-whole core (DEFTILE has them now), as the two go together: and a few
-new operations may be wanted with them (output in a base, for
-example), which would sit beside the bitwise ones.
+DONE (2026-12-27): $ hex and % binary numbers in the whole core, with
+HEX and BIN, and the guide's section on bits (chapter 36, "Bits: many
+yes-or-no facts in one number"). Tim's decisions:
+- $80000000-$FFFFFFFF are the negative 32-bit numbers ($FFFFFFFF is
+  -1); more than 32 bits isn't a number (leading zeros don't count).
+- Hex digits in either case; a minus before the mark (-$10 is -16;
+  $-10 stays a word). No underscores.
+- Logo's spelling rule as for any number: print "$FF shows $FF,
+  print $FF + 0 shows 255, $FF = 255 is true.
+- HEX n / (HEX n width), BIN n / (BIN n width) output a word that
+  reads back as the number; a negative n shows its 32 bits; width
+  1-8 (hex) or 1-32 (binary) pads with zeros.
+How: numtext.c num_parse_impl (bank 9) reads the marks, so typed code,
+lists, READWORD, "words and array origins all take them; procdef.c
+moved from bank 9 to bank 15 (BANK_DEFINE) to make room (bank 9 has
+1,602 bytes free after). HEX and BIN are in words.c (bank 3). No
+resident cost. SETCURSOR's and SETENVELOPE's lists still take only
+plain numbers (reference says so; making them take any whole number
+cost 217 bytes in a full bank). DEFTILE keeps its own $/% reader
+(tiles.c based()), with its "binary needs %" rule; it could share
+num_parse later to save bank 17 bytes. Typing -2147483648 gives
+-2147483520, as 2147483648 is past the whole numbers and read as a
+decimal (about 7 digits); $80000000 is exact. tests/bases.lg.
 
 LATER (Tim, 2026-12-26): every formatter that runs on a PC, the VS
 Code one (editors/vscode/logofmt.js) and tools/logofmt.py alike,

@@ -14,3 +14,4 @@ more repeat 40 [print repcount]
 setwrite []
 close "more.txt
 print "filed
+erasefile "more.txt

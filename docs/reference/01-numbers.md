@@ -4,7 +4,15 @@ Arithmetic, maths, random numbers and bits. Numbers are whole numbers
 or decimals; `3 + 4` and `sum 3 4` are the same.
 
 A number can be written as a whole number (`42`, `-7`), a decimal
-(`3.5`, `.25`) or with an exponent (`1e3` is 1000). A quoted word that
+(`3.5`, `.25`) or with an exponent (`1e3` is 1000). Whole numbers can
+also be written in hex with `$` or in binary with `%`, as X16 BASIC
+writes them: `$FF` and `$ff` are 255, `%1010` is 10, and `-$10` is
+-16. They hold up to 32 bits, so `$80000000` to `$FFFFFFFF` are the
+negative numbers, as the bitwise operations see them: `$FFFFFFFF` is
+-1. A number keeps the way it was written until arithmetic uses it, as
+any number does: `print "$FF` shows `$FF`, `print $FF + 0` shows 255,
+and `$FF = 255` is TRUE. HEX and BIN (below) write a number this way.
+A quoted word that
 reads as a number is that number: `"7 + 1` is 8. Whole numbers go up
 to 2147483647 either way; past that a result becomes a decimal.
 Decimals keep about 7 significant digits (Logo prints 6) and go up to
@@ -17,11 +25,12 @@ The same goes for the numbers inside a list input, such as SETPOS's
 `[10.5 20]` or SETPALETTE's `[50.0 50 100]`. A quote mark inside a
 list is part of the word, so `[10 "20]` isn't two numbers.
 
-A few inputs take only numbers written without a decimal point: the
-bitwise operations (BITAND and the rest, as in UCBLogo: `bitand 6.0
-3` is an error), and the numbers inside SETCURSOR's and SETENVELOPE's
-lists (`setcursor [2.0 1]` is an error). DEFTILE's rows can also be
-written in hex with `$` and in binary with `%` (chapter 12).
+A few inputs are stricter. The bitwise operations (BITAND and the
+rest) take only numbers written without a decimal point, as in
+UCBLogo: `bitand $F0 3` works, `bitand 6.0 3` is an error. The numbers
+inside SETCURSOR's and SETENVELOPE's lists must be written plainly, as
+`2`: `setcursor [2.0 1]` and `setcursor [$2 1]` are errors.
+DEFTILE's rows can be written in hex and binary too (chapter 12).
 
 ## Arithmetic
 
@@ -317,6 +326,29 @@ print lshift 16 -2
 16
 -4
 4
+```
+
+### HEX, BIN
+`HEX n` · `(HEX n width)` · `BIN n` · `(BIN n width)`
+n written as a hex (`$`) or binary (`%`) number, a word that reads
+back as the same number. A negative n shows as its 32 bits. The width
+pads with zeros, up to 8 hex digits or 32 binary ones.
+
+```logo
+print hex 255
+print (hex 255 4)
+print bin 5
+print (bin 5 8)
+print hex -1
+print (hex 255) = 255
+```
+```text
+$FF
+$00FF
+%101
+%00000101
+$FFFFFFFF
+true
 ```
 
 ## Library maths

@@ -1,0 +1,42 @@
+255
+true
+10
+-16
+-1
+-2147483648
+2147483647
+255
+48
+b
+176
+16
+8
+$FF
+[$FF %101 007]
+false
+false
+false
+false
+false
+false
+true
+$FF
+$00FF
+%101
+%00000101
+$FFFFFFFF
+$FFFFFFFF
+$0
+%10000000000000000000000000000000
+$10
+$2
+$00000001
+%00000000000000000000000000000001
+256
+true
+true
+hex doesn't like 2.5 as input
+hex doesn't like 0 as input
+hex doesn't like 9 as input
+bin doesn't like 33 as input
+hex doesn't like x as input

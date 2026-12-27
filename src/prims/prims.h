@@ -214,6 +214,8 @@ obj p_unstep(void);
 obj p_tracedp(void);
 obj p_steppedp(void);
 obj p_char(void);
+obj p_hex(void);
+obj p_bin(void);
 obj p_uppercase(void);
 obj p_lowercase(void);
 obj p_reverse(void);

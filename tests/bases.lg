@@ -1,0 +1,44 @@
+; $ hex and % binary numbers everywhere (Tim, 2026-12-27), and HEX and BIN
+print $FF + 0
+print $ff = 255
+print %1010 + 0
+print -$10 + 0
+print $FFFFFFFF + 0
+print $80000000 + 0
+print $7FFFFFFF + 0
+print $00000000FF + 0
+print 3 * $10
+print item $2 [a b c]
+print bitand $F0 %10110000
+print first {a b c}@$10
+make "x %111
+print :x + 1
+print "$FF
+show [$FF %101 007]
+print numberp "$1G
+print numberp "$
+print numberp "%
+print numberp "%102
+print numberp "$123456789
+print numberp "$-1
+print numberp "-$1
+print hex 255
+print (hex 255 4)
+print bin 5
+print (bin 5 8)
+print hex -1
+print (hex -1 4)
+print hex 0
+print bin $80000000
+print hex "16
+print hex 2.0
+print (hex 1 8)
+print (bin 1 32)
+print (hex 255) + 1
+print numberp hex 10
+print equalp hex 255 255
+print hex 2.5
+print (hex 1 0)
+print (hex 1 9)
+print (bin 1 33)
+print hex "x

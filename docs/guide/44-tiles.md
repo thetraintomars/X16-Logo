@@ -23,7 +23,7 @@ magazines: `deftile 2 [255 129 129 129 129 129 129 255]` is a square
 outline.
 
 Numbers can be written in hex after a `$`, or in binary after a `%`,
-as X16 BASIC writes them. The same square outline is
+as X16 BASIC writes them (chapter 36 has more on both). The same square outline is
 `[$FF $81 $81 $81 $81 $81 $81 $FF]` in hex, and in binary, where
 each 1 is a dot, it looks like the picture:
 

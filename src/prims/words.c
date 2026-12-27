@@ -133,6 +133,34 @@ obj p_char(void)
     return word_from_text(txt_a, 1);
 }
 
+/* HEX n / (HEX n width), BIN n / (BIN n width): n written with the
+   X16's $ (hex) or % (binary) mark, the forms the reader takes back as
+   numbers (Tim, 2026-12-27). A negative n shows as its 32 bits, so HEX -1
+   is $FFFFFFFF; the width pads with zeros up to 8 hex or 32 binary digits,
+   more digits than that would be more than 32 bits. */
+static obj in_base(uint8_t shift, char mark, uint8_t most)
+{
+    uint32_t u = (uint32_t)arg_int(0);
+    uint8_t width = 1;
+    if (pargc > 1) {
+        int32_t w = arg_int(1);
+        if (w < 1 || w > most)
+            err_bad_input(pargs[1]);
+        width = (uint8_t)w;
+    }
+    uint8_t at = 33, mask = (uint8_t)((1u << shift) - 1);
+    do {
+        uint8_t d = (uint8_t)u & mask;
+        txt_a[at--] = (char)(d < 10 ? '0' + d : 'A' - 10 + d);
+        u >>= shift;
+    } while (u || 33 - at < width);
+    txt_a[at] = mark;
+    return word_from_text(txt_a + at, (uint8_t)(34 - at));
+}
+
+obj p_hex(void) { return in_base(4, '$', 8); }
+obj p_bin(void) { return in_base(1, '%', 32); }
+
 static obj recase(bool up)
 {
     uint8_t n = arg_text(0, txt_a);

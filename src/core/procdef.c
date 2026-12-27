@@ -1,6 +1,7 @@
 /*
  * procdef.c — defining procedures (TO, DEFINE, the editor, LOAD; through
- * proc_define in far.c). Code bank 9 (BANK_DEFINE).
+ * proc_define in far.c). Code bank 15 (BANK_DEFINE; from 9 on 2026-12-27, to make room
+ * there for $ and % numbers in numtext.c).
  *
  * A call is parsed into a tree that points at the procedure's node
  * (parse.c, TCALL), and parsed trees are kept until defgen changes
@@ -22,7 +23,7 @@
  * every call parse again.
  */
 #if defined(HAL_X16)
-#pragma clang section text = ".bank9.text" rodata = ".bank9.rodata"
+#pragma clang section text = ".bank15.text" rodata = ".bank15.rodata"
 #endif
 
 #include "core/bank.h"

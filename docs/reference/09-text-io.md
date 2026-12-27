@@ -133,7 +133,7 @@ Where the text cursor is: `[column row]`, from 0 at the top left.
 ### SETCURSOR
 `SETCURSOR [column row]`
 Moves the text cursor. The column and row are whole numbers written
-without a decimal point.
+plainly, as `10`: not `10.0`, `$A` or `%1010`.
 
 ```logo
 cleartext

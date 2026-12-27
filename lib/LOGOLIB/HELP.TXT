@@ -209,6 +209,26 @@ Shift the bits of n left by that many places, or right if places is negative. AS
   ; -4
   ; 4
 
+HEX, BIN
+HEX n
+(HEX n width)
+BIN n
+(BIN n width)
+n written as a hex ($) or binary (%) number, a word that reads back as the same number. A negative n shows as its 32 bits. The width pads with zeros, up to 8 hex digits or 32 binary ones.
+
+  print hex 255
+  print (hex 255 4)
+  print bin 5
+  print (bin 5 8)
+  print hex -1
+  print (hex 255) = 255
+  ; $FF
+  ; $00FF
+  ; %101
+  ; %00000101
+  ; $FFFFFFFF
+  ; true
+
 ARCSIN, ARCCOS
 ARCSIN n
 ARCCOS n
@@ -1464,7 +1484,7 @@ Where the text cursor is: [column row], from 0 at the top left.
 
 SETCURSOR
 SETCURSOR [column row]
-Moves the text cursor. The column and row are whole numbers written without a decimal point.
+Moves the text cursor. The column and row are whole numbers written plainly, as 10: not 10.0, $A or %1010.
 
   cleartext
   setcursor [10 2]
@@ -2052,7 +2072,7 @@ SETPAN voice side
 
 SETENVELOPE
 SETENVELOPE voice [attack decay sustain release]
-How a PSG note rises and dies away. Attack, decay and release are in 60ths; sustain is a volume, 0 to 63. All four are whole numbers written without a decimal point.
+How a PSG note rises and dies away. Attack, decay and release are in 60ths; sustain is a volume, 0 to 63. All four are whole numbers written plainly, as 30: not 30.0, $1E or %11110.
 
   setenvelope 1 [2 10 30 40]
   note 1 "g4 30
@@ -2239,7 +2259,7 @@ PRIMITIVES
 Every built-in name, sorted.
 
   print count primitives
-  ; 427
+  ; 429
 
 LIBRARY
 LIBRARY
@@ -2525,7 +2545,7 @@ NODRIBBLE
 Copies everything typed and shown into a file, until NODRIBBLE.
 
 1. NUMBERS
-+, -, MINUS, *, /, REMAINDER, MODULO, INT, ROUND, ABS, SQRT, POWER, RANDOM, RERANDOM, SIN, ARCTAN, RADSIN, EXP, FORM, BITAND, BITNOT, ASHIFT, ARCSIN, ISEQ, RSEQ
++, -, MINUS, *, /, REMAINDER, MODULO, INT, ROUND, ABS, SQRT, POWER, RANDOM, RERANDOM, SIN, ARCTAN, RADSIN, EXP, FORM, BITAND, BITNOT, ASHIFT, HEX, ARCSIN, ISEQ, RSEQ
 
 Type HELP "name for one of them.
 

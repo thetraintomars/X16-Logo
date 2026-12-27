@@ -45,7 +45,8 @@
                            streams: BANK_MATHS) */
 #define BANK_LOOPS 8    /* FOR FOREACH WHILE ..., APPLY templates */
 #define BANK_CONTROL 9  /* CATCH THROW, unwinding; numbers to/from text */
-#define BANK_DEFINE 9   /* defining procedures (core/procdef.c) */
+#define BANK_DEFINE 15  /* defining procedures (core/procdef.c; bank 9 until
+                           2026-12-27) */
 #define BANK_MATHS 10   /* SIN COS ARCTAN EXP LN POWER (floats); streams */
 #define BANK_TEST 10    /* TEST, IFTRUE/IFFALSE's check (prims/control.c) */
 #define BANK_SOUND 11   /* TONE BGTONE PLAY WAIT, the sound HAL */

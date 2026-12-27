@@ -85,8 +85,8 @@ programs fast enough.
 35. [Writing your own](35-writing-your-own.md): procedures that take
     procedures, and procedures that make them
 36. [Organising data](36-data.md): stacks, queues, records, trees,
-    files you can jump around in, and changing data from inside a
-    procedure
+    files you can jump around in, changing data from inside a
+    procedure, and bits
 37. [Making your own control words](37-macros.md): macros and backquote
 38. [Project: a calculator](38-calculator.md): reading, understanding
     and working out a sum

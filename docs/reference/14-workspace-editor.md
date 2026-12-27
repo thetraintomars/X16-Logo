@@ -72,7 +72,7 @@ Every built-in name, sorted.
 print count primitives
 ```
 ```text
-427
+429
 ```
 
 ### LIBRARY
