@@ -19,7 +19,7 @@
  *  5. A function pointer handed to resident code that may switch banks
  *     (print_obj's output function, for one) must point to resident
  *     code: the callee's bank is mapped when it is called, not the
- *     caller's. tools/check_banks.py can't see these calls.
+ *     caller's. x16-kit/banks/check_banks.py can't see these calls.
  *
  * A banked source file starts with
  *     #if defined(HAL_X16)
@@ -126,45 +126,17 @@
    (unwinding, defining, numbers as text), so 9 is free to mean this. */
 #define BANK_PRIM_22 BANK_CONTROL
 
-/* BSTR("text"): a string constant in the calling file's code bank.
-   String literals land in resident .rodata whatever the file's section
-   pragma says (it moves only named constants), so banked code wraps the
-   ones it uses in BSTR to keep them out of low RAM. Only for strings
-   read while that bank is mapped: passed straight to err_str,
-   err_simple, con_puts and the like, never kept and read later from
-   another bank. */
-#if defined(HAL_X16)
-#define BSTR(s) ({ static const char bstr_[] = s; (const char *)bstr_; })
-#else
-#define BSTR(s) (s)
-#endif
-
-/* Entry points called through FAR wrappers must not be inlined into
-   their (resident) wrapper, and the wrappers themselves must stay out
-   of line (noinline) or LTO may copy a wrapper's direct call into a
-   bank into its resident caller (tools/check_banks.py then fails, as it
-   did once in the test build only). */
-#define BANKED_ENTRY __attribute__((noinline))
-
-#if defined(HAL_X16)
-#define FAR(bank, expr)                                                       \
-    ({                                                                        \
-        uint8_t far_saved_ = mem_bank_get();                                  \
-        mem_bank_set(bank);                                                   \
-        __auto_type far_result_ = (expr);                                     \
-        mem_bank_set(far_saved_);                                             \
-        far_result_;                                                          \
-    })
-#define FARV(bank, stmt)                                                      \
-    do {                                                                      \
-        uint8_t far_saved_ = mem_bank_get();                                  \
-        mem_bank_set(bank);                                                   \
-        stmt;                                                                 \
-        mem_bank_set(far_saved_);                                             \
-    } while (0)
-#else
-#define FAR(bank, expr) (expr)
-#define FARV(bank, stmt) stmt
-#endif
+/* FAR(bank, expr) and FARV(bank, stmt) (the wrappers' bank switch),
+   BANKED_ENTRY (entry points called through them must not be inlined
+   into their resident wrapper, and the wrappers themselves stay out of
+   line, or LTO may copy a wrapper's direct call into a bank into its
+   resident caller) and BSTR("text") (a string constant in the calling
+   file's code bank, for strings read while that bank is mapped: passed
+   straight to err_str, err_simple, con_puts and the like, never kept
+   and read later from another bank) come from x16-kit/banks. Logo
+   switches banks through the HAL. On the host they compile away. */
+#define BANK_GET() mem_bank_get()
+#define BANK_SET(b) mem_bank_set(b)
+#include "../../x16-kit/banks/banks.h"
 
 #endif

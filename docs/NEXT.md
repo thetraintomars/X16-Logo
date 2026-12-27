@@ -166,6 +166,26 @@ and emu_screenshot.sh are now thin wrappers. Changes on the way:
   emutest_frame and its wait are in bank 20 through test_reports); the
   release build is unchanged (2,456).
 
+D3 (2026-12-27): `x16-kit/banks/`: banks.h (the rules, FAR, FARV,
+FAR_WRAPPER, BANKED_ENTRY, BSTR; BANK_GET/BANK_SET settings; plain on
+the host), bankload.h (bank_read, bank_check, bank_load; in the header
+so constants fold), pack_banks.py (--id: Logo's is LG) and
+check_banks.py (settings file: ALLOWED, STACK_TOP, STACK_MIN, AVOIDED,
+PAST_END_OK, DATA_FIRST, PAGE_SAFE). tools/check_banks.py and
+tools/pack_banks.py are gone; Logo's settings are tools/banks_config.py
+(the same verdicts as before on both builds). example/: two banks,
+example.ld, build.sh, a test, and a -DBAD build the checker must refuse
+(`make kit-test`). Cost: 12 resident bytes (C stack room 2,456 ->
+2,444): the kit's read and check each save and restore the bank
+register, where Logo's loader did it once; kept, since a kit function
+that left the bank changed would be a trap. Those 12 bytes moved
+heap_banks across a page in the test build (PAGE_SAFE caught it), so
+logo.ld now puts heap_banks at $9EE0-$9EFF and __stack at $9EE0: one
+page whatever resident code does, and no room lost (it left resident
+RAM). It isn't cleared at start-up; heap.c reads only entries it has
+set. Next: D4, the cartridge kit, after the physical card confirms it
+(MODULES.md).
+
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be
 modules (sound ~21 KB, games ~13.5 KB, editor ~8 KB, FILL/LABEL 6.4

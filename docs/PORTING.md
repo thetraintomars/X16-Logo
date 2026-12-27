@@ -63,7 +63,7 @@ test/profiling hooks).
   with `#pragma clang section` inside `#if defined(HAL_X16)`, and calls
   between banks go through `FAR`/`FARV` (`src/core/bank.h`,
   `src/core/far.c`). On any other build these compile to plain calls.
-  `tools/check_banks.py` checks the X16 rules after linking.
+  `x16-kit/banks/check_banks.py` checks the X16 rules after linking.
 - **Assembly in the core.** `src/core/raw_x16.s` holds hand-written heap
   and stack accessors; the same operations are in C in
   `src/core/heapraw.h`, `src/core/stack.h` and `src/core/heap.c`,

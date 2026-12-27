@@ -47,7 +47,9 @@ COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src
 KIT_SRC    := x16-kit/float/float.c
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
-ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) tools/pack_banks.py tools/check_banks.py Makefile \
+ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
+              x16-kit/emutest/emutest.h x16-kit/banks/pack_banks.py x16-kit/banks/check_banks.py \
+              tools/banks_config.py Makefile \
               assets/sprites/TURTLES.BIN
 LIB_LG     := $(wildcard lib/LOGOLIB/*.LG)
 LIB_INDEX  := lib/LOGOLIB/INDEX.TXT   # LIBRARY's list (tools/make_lib_index.py)
@@ -85,11 +87,11 @@ $(X16_PRG): $(ALL_DEPS) $(LIB_FILES)
 	@for b in $(X16_BANKS); do \
 		$(OBJCOPY) -O binary --only-section=.bank$$b $(X16_DIR)/LOGO.elf $(X16_DIR)/bank$$b.bin; done
 	@printf 'LOGO.PRG: %s bytes (low RAM limit 38655)\n' "$$(wc -c < $@ | tr -d ' ')"
-	@python3 tools/pack_banks.py $(X16_BNK) 1 $(X16_BNK_IMAGES)
+	@python3 x16-kit/banks/pack_banks.py --id LG $(X16_BNK) 1 $(X16_BNK_IMAGES)
 	@# the Logo library goes next to LOGO.PRG (LOGOLIB/NAME.LG)
 	@mkdir -p $(X16_DIR)/LOGOLIB && rm -f $(X16_DIR)/LOGOLIB/*.LG   # none left over
 	@$(if $(LIB_FILES),cp $(LIB_FILES) $(X16_DIR)/LOGOLIB/)
-	@python3 tools/check_banks.py $(OBJDUMP) $(X16_DIR)/LOGO.elf
+	@python3 x16-kit/banks/check_banks.py $(OBJDUMP) $(X16_DIR)/LOGO.elf tools/banks_config.py
 
 $(X16_BNK): $(X16_PRG)
 
@@ -222,14 +224,22 @@ emu-cart-test:
 	@X16EMU="$(X16EMU)" EMU_CART=$(BUILD)/x16test/LOGO.CRT EMU_FSROOT=$(BUILD)/x16cartfs \
 		TESTS="$${TESTS:-$(CART_TESTS)}" tools/emu_logo_test.sh $(BUILD)/x16test
 
-# x16-kit's own tests: the float helpers on the host, emutest's example
-# program in the emulator
+# x16-kit's own tests: the float helpers on the host; emutest's and the
+# banks kit's examples in the emulator, and the bank check refusing a
+# broken one
 kit-test:
 	@mkdir -p $(BUILD)/host $(BUILD)/kit/card
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float x16-kit/float/test_float.c && $(BUILD)/host/test_float
 	@$(X16_CC) -Os -g -o $(BUILD)/kit/card/SUM.PRG x16-kit/emutest/example/sum.c
 	@X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/kit/card $(BUILD)/kit/card/SUM.PRG \
 		x16-kit/emutest/example/tests/*.in
+	@LLVM_MOS=$(LLVM_MOS) x16-kit/banks/example/build.sh $(BUILD)/kit/banks
+	@X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/kit/banks $(BUILD)/kit/banks/EXAMPLE.PRG \
+		x16-kit/banks/example/tests/*.in
+	@# the example with a rule broken on purpose: the check must refuse it
+	@if LLVM_MOS=$(LLVM_MOS) x16-kit/banks/example/build.sh $(BUILD)/kit/bad -DBAD \
+		> $(BUILD)/kit/bad.txt 2>&1; then echo "check_banks.py missed the broken rule"; exit 1; fi
+	@grep -q 'resident code calling a bank' $(BUILD)/kit/bad.txt && echo "check_banks.py refuses the broken example: ok"
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

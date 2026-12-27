@@ -69,8 +69,8 @@
 #endif
 
 #if defined(LOGO_TEST_FILE)
-/* the FAR wrapper for the reports (bank.h rule 2; tools/check_banks.py
-   allows it by name, so it must stay out of line) */
+/* the FAR wrapper for the reports (bank.h rule 2; tools/banks_config.py names it
+   in ALLOWED, so it must stay out of line) */
 static __attribute__((noinline)) void test_reports(void)
 {
     FARV(BANK_EXTRA, emutest_report());

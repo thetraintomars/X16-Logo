@@ -6,7 +6,7 @@
  * which the program loads into RAM bank N at startup (see core/bank.h).
  *
  * The last 4 bytes of each bank hold a signature written by
- * tools/pack_banks.py, so code may use at most $1FFC bytes per bank.
+ * x16-kit/banks/pack_banks.py, so code may use at most $1FFC bytes per bank.
  */
 
 __basic_zp_start = 0x0002;
@@ -100,8 +100,16 @@ ASSERT(SIZEOF(.bank25) <= 0x1ffc, "code bank 25 is full")
 /* the patterns: from the end of bank 23's code and data to $BFFC */
 __song_store = ADDR(.bank23) + SIZEOF(.bank23);
 
-/* Initial soft stack address: top of the BASIC area (grows down). */
-__stack = 0x9f00;
+/* The heap's bank table (heap.c heap_banks, read by core/raw_x16.s on
+   every heap access) sits at the top of the BASIC area, $9EE0-$9EFF:
+   inside one page, wherever resident code ends (crossing a page costs a
+   cycle a lookup; 2026-12-27, when 12 bytes of resident growth moved
+   it across one), and costing no room, as it left resident RAM for it.
+   Not cleared at start-up: heap.c reads only the entries it has set. */
+heap_banks = 0x9ee0;
+
+/* Initial soft stack address: just below it (grows down). */
+__stack = 0x9ee0;
 
 OUTPUT_FORMAT {
     SHORT(ORIGIN(ram))

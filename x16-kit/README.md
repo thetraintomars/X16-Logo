@@ -12,7 +12,8 @@ always the same code.
 |---|---|
 | [float](float/README.md) | Smaller int → float and float comparison helpers for llvm-mos (saves about 1.8 KB in any program that uses floats) |
 | [emutest](emutest/README.md) | Golden-output tests, real-speed timing, instruction profiles and screenshots of X16 programs in x16emu |
+| [banks](banks/README.md) | Running C code from banked RAM with llvm-mos: the call wrappers, loading the banks, and a checker for the rules |
 
-More are planned: the banked-code kit and the cartridge kit (see
-`../docs/MODULES.md`). Each folder will
+More are planned: the cartridge kit, once it has been tried on a real
+cartridge (see `../docs/MODULES.md`). Each folder will
 be released as its own project later.

@@ -23,11 +23,13 @@
 
 #define BANKSAFE __attribute__((noinline))
 
-/* heap bank k is RAM bank heap_banks[k] (heapraw.h). A lookup in
-   core/raw_x16.s takes a cycle more if the table crosses a page:
-   tools/check_banks.py fails the build then (aligning it cost up to 31
-   bytes of padding) */
+/* heap bank k is RAM bank heap_banks[k] (heapraw.h). On the X16 it is
+   at a fixed address, $9EE0, given by logo.ld: a lookup in
+   core/raw_x16.s takes a cycle more if the table crosses a page, and
+   aligning it here cost up to 31 bytes of padding. */
+#if !defined(HAL_X16)
 uint8_t heap_banks[32];
+#endif
 /* number of handle slots, incl. reserved 0-2 (a whole number of 1024-node
    banks). In zero page, and not static: core/raw_x16.s's mark reads it */
 ZEROPAGE uint16_t heap_n;
@@ -94,6 +96,10 @@ static void init_node(volatile uint8_t *p, uint8_t tag, obj a, obj b, obj c)
 
 void heap_init(uint8_t first_bank, uint8_t nbanks)
 {
+    /* entries past nbanks are left as they are (on the X16 the table
+       isn't cleared at start-up): everything reads only entries below
+       heap_n >> 10, and heap_add_bank writes an entry before counting
+       it */
     for (uint8_t k = 0; k < nbanks && k < 32; ++k)
         heap_banks[k] = (uint8_t)(first_bank + k);
     uint32_t n = (uint32_t)nbanks * 1024u;

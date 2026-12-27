@@ -8,6 +8,7 @@
 #include "hal/hal.h"
 #include "vera.h"
 #include "core/bank.h"
+#include "../../../x16-kit/banks/bankload.h"
 #include "services/motion.h"
 
 void spr_init_x16(void);    /* gfx.c */
@@ -104,39 +105,21 @@ uint16_t mem_bank_count(void) { return get_numbanks(); }
 void     mem_bank_set(uint8_t bank) { RAM_BANK = bank; }
 uint8_t  mem_bank_get(void) { return RAM_BANK; }
 
-#define BANK_SIG ((volatile uint8_t *)0xBFFC)   /* "LG", bank#, 0x5A */
-
 /* 'D' in LOGO.PRG as built; tools/make_cart.py makes it 'C' in the
    cartridge's copy, whose boot code (cart/boot.s) has already put
    LOGO.BNK in the banks. (Initialised, so it's in the PRG's image, and
    volatile, so the compiler doesn't take it as always 'D'.) */
 __attribute__((used)) volatile char hal_code_source = 'D';
 
+/* LOGO.BNK into code banks first .. first + n - 1, each checked by its
+   signature, "LG", its number and $5A (x16-kit/banks: bank_load,
+   pack_banks.py --id LG). In the cartridge they are in place already
+   and are only checked. */
 bool hal_load_code(uint8_t first, uint8_t n)
 {
-    uint8_t saved = RAM_BANK;
-    if (hal_code_source != 'C') {
-        for (uint8_t i = 0; i < n; ++i) {   /* forget any earlier image */
-            RAM_BANK = (uint8_t)(first + i);
-            BANK_SIG[0] = 0;
-        }
-        /* headerless load (secondary address 2) to $A000; the KERNAL
-           moves on to the next bank each time it passes $BFFF */
-        cbm_k_setnam("LOGO.BNK");
-        cbm_k_setlfs(1, 8, 2);
-        RAM_BANK = first;
-        cbm_k_load(0, (void *)0xA000);
-    }
-
-    bool ok = true;
-    for (uint8_t i = 0; i < n; ++i) {
-        RAM_BANK = (uint8_t)(first + i);
-        if (BANK_SIG[0] != 'L' || BANK_SIG[1] != 'G' || BANK_SIG[2] != first + i ||
-            BANK_SIG[3] != 0x5A)
-            ok = false;
-    }
-    RAM_BANK = saved;
-    return ok;
+    if (hal_code_source != 'C')
+        bank_read("LOGO.BNK", 8, first, n);
+    return bank_check(first, n, "LG");
 }
 
 /* n bytes from low RAM into code bank `bank` at $A000 + at: LOADMODULE

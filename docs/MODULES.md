@@ -45,7 +45,7 @@ candidates are everything around it.
   markers and the stack measurement, for any llvm-mos program) and an
   example program with tests (`make kit-test`).
 
-**3. Banked-code kit for llvm-mos**
+**3. Banked-code kit for llvm-mos** (`x16-kit/banks/`: done 2026-12-27)
 - Running C from banked RAM at $A000:
   - the linker-script overlay pattern (`logo.ld`);
   - `pack_banks.py`, which writes the signed bank images;
@@ -56,10 +56,13 @@ candidates are everything around it.
     C stack running short.
 - Why: the hardest problem in large X16 C programs; `check_banks.py` has
   caught real bugs here.
-- Coupling: medium. The checker's ALLOWED list is project-specific and
-  would move to a config file; the FAR macros would lose their few
-  includes of Logo headers.
-- Needs a small example program and a write-up of the rules.
+- Coupling: medium. The checker's ALLOWED list and Logo's other checks
+  are now settings (`tools/banks_config.py`); `core/bank.h` takes the
+  FAR macros and BSTR from the kit's `banks.h` and keeps Logo's bank
+  numbers; `hal_load_code` calls the kit's `bank_read` and
+  `bank_check`. The kit has an example with two banks, its linker
+  script and a test, and `make kit-test` checks that the checker
+  refuses a broken build.
 
 **4. Cartridge kit** (`src/hal/x16/cart/boot.s`, `cart.ld`,
 `tools/make_cart.py`, `src/hal/x16/cartrom.s`)
