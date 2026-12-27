@@ -1,8 +1,9 @@
 # Parts of X16 Logo other X16 developers could reuse
 
 A survey (2026-12-16) of what could be separated out into modules for
-other Commander X16 projects. Nothing has been extracted yet; this is
-the plan to work from when we do.
+other Commander X16 projects. Extracted so far, into `x16-kit/` (one
+folder per part, each with its own README, test and example; X16 Logo
+builds from there): the float helpers (2026-12-27).
 
 The project is MIT-licensed, so all of it can be shared. Two borrowed
 pieces carry their own notes, which must travel with them (see
@@ -13,15 +14,21 @@ candidates are everything around it.
 
 ## Worth separating out, in rough order of value for effort
 
-**1. Smaller float helpers for llvm-mos** (`src/hal/x16/float.c`,
-`tools/test_float.c`)
+**1. Smaller float helpers for llvm-mos** (`x16-kit/float/`: done
+2026-12-27)
 - Exact replacements for llvm-mos's int → float conversions and float
-  comparisons. They save about 1.8 KB in any llvm-mos program that uses
-  floats, on any 6502 machine, and come with a test against the host's
+  comparisons. They save 1.7–1.9 KB in any llvm-mos program that uses
+  floats, on any 6502 machine (measured on the X16, C64 and Atari), and come with a test against the host's
   IEEE floats (8M conversions, 12M comparisons).
 - Coupling: none; the file can be copied as is.
-- Better still: offer it to the llvm-mos SDK (Apache-2.0 with the LLVM
-  exception accepts MIT code), so everyone gets it.
+- Better still: offer it upstream, so everyone gets it. The helpers it
+  replaces are LLVM's generic C (`compiler-rt/lib/builtins/floatsisf.c`,
+  `floatunsisf.c`, `comparesf2.c`) built for the 6502 in the compiler's
+  repository, llvm-mos/llvm-mos (the add, subtract, multiply and divide
+  helpers there are already hand-written 6502 code); the SDK repository
+  (llvm-mos/llvm-mos-sdk) only packages them. Both are Apache-2.0 with
+  the LLVM exception, so contributing means offering the code under that
+  licence; Tim decides, and the offer is his (no `gh` here).
 
 **2. Emulator test and profiling tools** (`tools/emu_*.sh`)
 - Golden tests: run a program in x16emu with input from a file, capture

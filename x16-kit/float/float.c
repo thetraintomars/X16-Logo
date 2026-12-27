@@ -1,5 +1,7 @@
-/* float.c — small replacements for some of the compiler's soft-float
-   helpers (X16 only; resident, as code in every bank calls them).
+/* float.c — small replacements for some of llvm-mos's soft-float
+   helpers, for any 6502 target. Part of x16-kit (MIT licence; see
+   README.md). In X16 Logo it is resident, as code in every bank calls
+   it.
 
    llvm-mos's runtime library (compiler-rt, generic C) brings in about
    2.4 KB of resident code for int -> float conversion and for float
@@ -8,7 +10,7 @@
    95. The linker takes a helper from the library only if nothing
    defines it, so these definitions replace them. They give exactly
    the same results (IEEE single, round to nearest, ties to even;
-   tools/test_float.c checks them against the host's floats).
+   test_float.c checks them against the host's floats).
 
    Comparisons return a 32-bit int, as the compiler expects: negative,
    zero or positive for a < b, a == b, a > b. With a NaN (unordered),
@@ -96,7 +98,7 @@ RTLIB int32_t __gesf2(float a, float b)
 RTLIB int32_t __unordsf2(float a, float b) { return compare(a, b) == 2; }
 
 /* the same answers under the other names the compiler uses */
-#if defined(FLOAT_TEST)   /* tools/test_float.c: the host can't alias */
+#if defined(FLOAT_TEST)   /* test_float.c: the host can't alias */
 int32_t __ltsf2(float a, float b) { return __lesf2(a, b); }
 int32_t __eqsf2(float a, float b) { return __lesf2(a, b); }
 int32_t __nesf2(float a, float b) { return __lesf2(a, b); }

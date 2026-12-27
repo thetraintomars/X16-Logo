@@ -132,6 +132,17 @@ loading mechanism; D. releases. Decisions:
   modules there, nor from any module on a larger X16). The guide's
   README entry for chapter 28 says so. Phase C is done; next is phase D.
 
+**Phase D (2026-12-27):** D1, the float helpers, are in
+`x16-kit/float/` (float.c, test_float.c, size_demo.c, README), with
+`x16-kit/README.md` and `x16-kit/LICENSE` (MIT). The build uses them
+from there (Makefile KIT_SRC), so the project and the kit are one copy.
+Measured with size_demo.c: 1,700 bytes saved on the X16 (with or
+without -flto), 1,879 on the C64, 1,807 on the Atari; both builds print
+the same in x16emu. The upstream home is llvm-mos/llvm-mos's
+compiler-rt (the library's objects name compiler-rt/lib/builtins/), not
+the SDK; offering it is Tim's call (docs/MODULES.md). Next: D2, the
+emulator test and profiling tools.
+
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be
 modules (sound ~21 KB, games ~13.5 KB, editor ~8 KB, FILL/LABEL 6.4

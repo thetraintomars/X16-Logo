@@ -42,9 +42,12 @@ X16_BNK_IMAGES = $(foreach b,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 
 HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)
-X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s)
+# x16-kit/: parts released on their own (docs/MODULES.md); the build uses
+# them from there, so the project and the kit never differ
+KIT_SRC    := x16-kit/float/float.c
+X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c)
-ALL_DEPS   := $(shell find src -type f) tools/pack_banks.py tools/check_banks.py Makefile \
+ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) tools/pack_banks.py tools/check_banks.py Makefile \
               assets/sprites/TURTLES.BIN
 LIB_LG     := $(wildcard lib/LOGOLIB/*.LG)
 LIB_INDEX  := lib/LOGOLIB/INDEX.TXT   # LIBRARY's list (tools/make_lib_index.py)
@@ -93,7 +96,7 @@ $(X16_BNK): $(X16_PRG)
 $(X16_TEST): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
 	$(X16_CC) $(X16_CFLAGS) $(X16_LDFLAGS) -DLOGO_SELFTEST -o $@ src/main.c src/selftest.c \
-		src/hal/con.c $(wildcard src/hal/x16/*.c src/hal/x16/*.s)
+		src/hal/con.c $(wildcard src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
 
 $(HOST_BIN): $(ALL_DEPS)
 	@mkdir -p $(dir $@)
@@ -111,11 +114,11 @@ lib/LOGOLIB/HELP.IDX: lib/LOGOLIB/HELP.TXT
 lib/LOGOLIB/HELP.TXT: $(REF_MD) tools/make_help.py
 	@python3 tools/make_help.py
 
-# also checks the X16's own float helpers (src/hal/x16/float.c) against
-# the host's floats
+# also checks the X16's own float helpers (x16-kit/float) against the
+# host's floats
 test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@tools/run_tests.sh $(HOST_BIN)
-	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float tools/test_float.c && $(BUILD)/host/test_float
+	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float x16-kit/float/test_float.c && $(BUILD)/host/test_float
 	@python3 tools/check_guide.py
 	@python3 tools/make_help.py --check
 	@python3 tools/make_vscode.py --check

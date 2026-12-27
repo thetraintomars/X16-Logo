@@ -1,10 +1,11 @@
-/* test_float.c — checks src/hal/x16/float.c (the X16's replacements for
-   the compiler's int -> float and float comparison helpers) against the
-   host's own floats, which follow IEEE 754 exactly.
+/* test_float.c — checks float.c (replacements for llvm-mos's int ->
+   float and float comparison helpers) against the host's own floats,
+   which follow IEEE 754 exactly. Run it on any computer with a C
+   compiler, from this folder:
 
-     cc -O2 -o /tmp/test_float tools/test_float.c && /tmp/test_float
+     cc -O2 -o test_float test_float.c && ./test_float
 
-   The X16 file is compiled here under other names (the host has its own
+   The 6502 file is compiled here under other names (the host has its own
    helpers with the real ones). Prints "float helpers: ok" or each
    mismatch. */
 #include <math.h>
@@ -22,7 +23,7 @@
 #define __eqsf2       t_eqsf2
 #define __nesf2       t_nesf2
 #define __gtsf2       t_gtsf2
-#include "../src/hal/x16/float.c"
+#include "float.c"
 
 static unsigned bad;
 
