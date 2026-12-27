@@ -509,10 +509,15 @@ another language (see §11, Forth), and free of GC interactions.
           600-deep lists (mark-stack overflow), arrays, property lists,
           words, a shared tree and a cycle. 52 resident bytes (C stack
           room 2,287 -> 2,235). Benchmarks unchanged.
-        - [ ] Possible next: read the fields with absolute,Y loads, one
-          copy of the reads per page (Y = the handle's low byte): ~1
-          instruction a byte instead of 5, perhaps ~20% off the mark,
-          for ~120 more resident bytes. Not started (Tim to decide).
+        - [x] Tried and reverted (2026-12-27, Tim): reading the fields
+          with absolute,Y loads, one copy of the reads per page (Y the
+          handle's low byte, a jump table on the page). Estimated ~22%
+          off the mark; measured: the mark ~72 -> ~64 instructions a
+          node (the page dispatch costs ~6), one collection with 15,000
+          nodes kept 1,816,000 -> 1,681,000 instructions, the longest
+          pause 37 -> 34 ticks (0.62 -> 0.57 s, +/- a tick), with
+          little kept unchanged (10 ticks). Same marked set. Not worth
+          its 139 resident bytes (C stack room 2,235 -> 2,096).
       - [x] 9c: the 60 Hz dispatcher (x16/vsync.s; sound and mouse as
         tasks), then turtles that move by themselves (Tim, 2026-12-16):
         `SETSPEED n` (steps a second along the heading, negative
