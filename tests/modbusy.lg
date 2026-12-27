@@ -1,0 +1,19 @@
+; env: LOGO_CFG=LOGOLIB/LEAVE.CFG LOGO_BANKS=45
+; Modules left out and the heap (core/module.c; phase C), host only: a
+; 45-bank machine has an 11-bank heap (9116 nodes free), and the four
+; banks LEAVE.CFG frees (16, 22, 23, 25) all go to it.
+print nodes > 13000
+to try :run
+  catch "error [run :run]
+  show error
+end
+; LOADMODULE needs the module's banks empty: a list of 12000 fills the
+; workspace into them, so it can't; without the list it can
+make "big []
+repeat 12000 [make "big fput repcount :big]
+try [loadmodule "sound]
+ern "big
+loadmodule "sound
+show modules
+note 1 440 2
+print voicep 1

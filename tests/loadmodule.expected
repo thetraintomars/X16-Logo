@@ -1,0 +1,17 @@
+[sound games hires]
+try defined
+[games hires]
+[13 note needs the sound module, which isn't loaded try [catch "error [run :run]]]
+false
+false
+[13 setspeed needs the games module, which isn't loaded try [catch "error [run :run]]]
+[13 tile needs the games module, which isn't loaded try [catch "error [run :run]]]
+0
+[13 unloadmodule can't unload hires: the screen is 640 by 480 (LORES first) try [catch "error [run :run]]]
+[13 hires needs the hires module, which isn't loaded try [catch "error [run :run]]]
+[13 setres needs the hires module, which isn't loaded try [catch "error [run :run]]]
+640
+[sound games hires]
+[7 loadmodule doesn't like drums as input try [catch "error [run :run]]]
+[7 unloadmodule doesn't like [sound] as input try [catch "error [run :run]]]
+sound 0c0001ce

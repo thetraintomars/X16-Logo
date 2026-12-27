@@ -1,0 +1,9 @@
+LOGO.CFG: no module called bogus (sound, games, hires)
+LOGO.CFG: lines start with leave, not keep
+Left out (LOGO.CFG): sound games hires
+true
+try defined
+[13 loadmodule can't load sound: its memory is in use; it loads at start-up unless LOGO.CFG leaves it out try [catch "error [run :run]]]
+[sound]
+true
+sound 02bf00e0

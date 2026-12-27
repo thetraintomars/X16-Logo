@@ -323,6 +323,9 @@ obj p_distance(void);
 obj p_when(void);
 obj p_whens(void);
 obj p_clearwhens(void);
+obj p_loadmodule(void);   /* core/modstub.c */
+obj p_unloadmodule(void);
+obj p_modules(void);
 obj p_deftile(void);
 obj p_settile(void);
 obj p_tile(void);

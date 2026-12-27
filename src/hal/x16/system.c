@@ -2,6 +2,7 @@
 #include "prims/song.h"
 #include <cbm.h>
 #include <cx16.h>
+#include <string.h>
 
 #include "sound.h"
 #include "hal/hal.h"
@@ -136,6 +137,17 @@ bool hal_load_code(uint8_t first, uint8_t n)
     }
     RAM_BANK = saved;
     return ok;
+}
+
+/* n bytes from low RAM into code bank `bank` at $A000 + at: LOADMODULE
+   (core/module.c, bank 15) reloading a module's code. Resident, as it
+   maps the bank into the window banked code runs from. */
+__attribute__((noinline)) void bank_put(uint8_t bank, uint16_t at, const void *from, uint16_t n)
+{
+    uint8_t saved = RAM_BANK;
+    RAM_BANK = bank;
+    memcpy((void *)(0xA000 + at), from, n);
+    RAM_BANK = saved;
 }
 
 /* ---- platform info --------------------------------------------------- */

@@ -24,6 +24,7 @@
 #define B14(n, f, d, lo, hi)  PN_ITEM(n, lo, hi)
 #define INP(n, f, d, lo, hi)  PN_ITEM(n, lo, hi)
 #define VOI(n, f, d, lo, hi)  PN_ITEM(n, lo, hi)
+#define MDL(n, f, d, lo, hi)  PN_ITEM(n, lo, hi)
 #else
 #undef PN_KINDS_ON
 #undef MATH
@@ -47,4 +48,5 @@
 #undef B14
 #undef INP
 #undef VOI
+#undef MDL
 #endif

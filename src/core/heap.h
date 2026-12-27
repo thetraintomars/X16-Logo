@@ -12,6 +12,7 @@ void     heap_init(uint8_t first_bank, uint8_t nbanks);
    handles of the banks after it don't change; heap_add_bank reuses it. */
 bool     heap_add_bank(uint8_t bank);
 bool     heap_drop_bank(uint8_t bank);
+bool     heap_has_bank(uint8_t bank);   /* bank is one of the heap's */
 uint16_t heap_size(void);
 uint16_t heap_free(void);
 

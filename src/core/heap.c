@@ -136,9 +136,10 @@ static __attribute__((noinline)) bool bank_empty(uint8_t bank)
     return i == 1024;
 }
 
-/* The rest, rarely run (modules: core/module.c), in that file's bank. */
+/* The rest, rarely run (modules: core/module.c), in that file's bank
+   (BANK_MODULES). */
 #if defined(HAL_X16)
-#define HEAP_RARE __attribute__((section(".bank15.text"), noinline))
+#define HEAP_RARE __attribute__((section(".bank24.text"), noinline))
 #else
 #define HEAP_RARE __attribute__((noinline))
 #endif
@@ -156,6 +157,14 @@ HEAP_RARE bool heap_add_bank(uint8_t bank)
         heap_n += 1024;
     gc_collect();   /* the sweep puts its nodes on the free list */
     return true;
+}
+
+HEAP_RARE bool heap_has_bank(uint8_t bank)
+{
+    for (uint8_t k = 0; k < (uint8_t)(heap_n >> 10); ++k)
+        if (heap_banks[k] == bank)
+            return true;
+    return false;
 }
 
 HEAP_RARE bool heap_drop_bank(uint8_t bank)

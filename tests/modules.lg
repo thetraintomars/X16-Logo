@@ -1,9 +1,8 @@
-; env: LOGO_CFG=LOGOLIB/LEAVE.CFG LOGO_BANKS=45
+; env: LOGO_CFG=LOGOLIB/LEAVE.CFG
 ; Modules left out (core/module.c; phase C): tests/LOGOLIB/LEAVE.CFG
 ; leaves out sound, games and hires, and has two mistakes LOGO.CFG
-; reports at start-up. A 45-bank machine: an 11-bank heap, so the five
-; banks freed (16, 22-25) all go to it.
-print nodes > 14000
+; reports at start-up. Runs on the emulator too (emu_logo_test.sh puts
+; the file on the card as LOGO.CFG); tests/modbusy.lg is the heap's side.
 ; the modules' primitives: still primitives, each gives the error
 print primitivep "note
 to try :run

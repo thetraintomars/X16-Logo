@@ -72,7 +72,7 @@ Every built-in name, sorted.
 print count primitives
 ```
 ```text
-424
+427
 ```
 
 ### LIBRARY
@@ -115,6 +115,34 @@ still primitives (PRIMITIVEP says true), but each one stops with
 error 13: `note needs the sound module, which isn't loaded`. Each
 code bank left out adds 8 KB to the workspace, up to its limit of
 256 KB.
+
+### UNLOADMODULE, LOADMODULE
+`UNLOADMODULE "name` · `LOADMODULE "name`
+Leave a module out while Logo runs, as LOGO.CFG does at start-up, or
+load it again. UNLOADMODULE stops what the module is doing first: all
+sound for `sound`; for `games`, the moving turtles, and the tiles are
+cleared. `hires` can't be unloaded while the screen is 640 by 480: use
+LORES first. A module loaded again starts afresh: its instruments,
+patterns and tiles are gone. LOADMODULE needs the memory the module
+gave the workspace. If the workspace is using it, LOADMODULE stops
+with error 13 and the module stays out: starting Logo again always
+loads it, unless LOGO.CFG leaves it out. Neither is an error for a
+module that is already loaded, or already out.
+
+```logo
+unloadmodule "games
+show modules
+loadmodule "games
+show modules
+```
+```text
+[sound hires]
+[sound games hires]
+```
+
+### MODULES
+`MODULES`
+The modules loaded, as a list.
 
 ### PROCEDUREP, PROCEDURE?, PRIMITIVEP, PRIMITIVE?, DEFINEDP, DEFINED?
 `PROCEDUREP "name` · `PRIMITIVEP "name` · `DEFINEDP "name`

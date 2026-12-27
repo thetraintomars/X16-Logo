@@ -2,7 +2,6 @@ LOGO.CFG: no module called bogus (sound, games, hires)
 LOGO.CFG: lines start with leave, not keep
 Left out (LOGO.CFG): sound games hires
 true
-true
 try defined
 [13 note needs the sound module, which isn't loaded try [catch "error [run :run]]]
 [13 setspeed needs the games module, which isn't loaded try [catch "error [run :run]]]

@@ -66,7 +66,8 @@ loading mechanism; D. releases. Decisions:
     bank 16 again (5 already means MOT). WHEN [ontile] reads the tile
     copy itself (when.c tile_at), so WHEN works without the module.
   - Core 17: WHEN, TOWARDS and DISTANCE, line drawing (from 16).
-  - Sound module 22-24: voices; songs and their pattern store; drums.
+  - Sound module 22-24: voices; songs and their pattern store; drums
+    (C4 made 24 a core bank for module.c: the module is 22-23).
   - 640x480 module 25: hires.c, screen.c's mode switch, console.c
     con_resize. gfx.c's resident stubs map 25 for 640x480, 15 for
     lo-res; gfx_plot in 640x480 draws a one-pixel hires_line.
@@ -96,6 +97,33 @@ loading mechanism; D. releases. Decisions:
   room 2,792 -> 2,608). tests/modules.lg runs on the host and the
   emulator (emu_logo_test.sh copies a test's LOGO_CFG fixture onto
   the card as LOGO.CFG).
+- C4 (2026-12-26): UNLOADMODULE, LOADMODULE, MODULES. module.c grew
+  to about 4 KB, so it moved to bank 24 beside the drum kit's names,
+  and bank 24 became a core bank: the sound module is banks 22-23
+  (leaving it out frees 2 banks, not 3; the drums' code stays, only
+  called from 22-23). The table can't name bank 24, so the module
+  primitives' entries, and p_notloaded, are stubs in bank 15
+  (core/modstub.c) through far.c module_op; heap_add_bank and
+  heap_drop_bank (and heap_has_bank) moved to bank 24 too; cartrom.s
+  assembles cart_get twice (cart_get24 for the reload); gfx.c's XOR
+  line moved from bank 19 to 20 for the three names.
+  - UNLOADMODULE stops the module first (sound: every sound, as STOP;
+    games: motion, CLEARTILES); hires is refused in 640x480.
+  - LOADMODULE takes the banks back from the heap (heap_drop_bank:
+    nothing may live there after a collection; else error 13, "its
+    memory is in use; it loads at start-up unless LOGO.CFG leaves it
+    out", the banks given back), reloads them 512 bytes at a time
+    through txt_a/txt_b (from LOGO.BNK in the current folder, or the
+    cartridge's ROM copy; each bank's signature checked) with
+    system.c bank_put (resident), then restores the saved entries.
+    After CD, LOGO.BNK may not be in the current folder: the error
+    says so (LOGO.PRG's folder isn't remembered).
+  - Resident cost of C4: 144 bytes (bank_empty, now used, 70;
+    bank_put 40; module_op 22; 3 table entries), C stack room
+    2,608 -> 2,456.
+  - Tests: tests/loadmodule.lg (host and emulator: the reload is real
+    on the X16, a no-op on the host), tests/modbusy.lg (host only, 45
+    banks: the heap's growth and the busy case).
 
 First findings (`make bank-inventory`, 2026-12-26): 13.3 KB free in
 the 24 code banks, 6.1 KB of it in banks 23-24; groups that could be

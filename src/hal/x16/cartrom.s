@@ -1,5 +1,6 @@
-; cartrom.s — read cartridge ROM (file.c's cartridge library). Code
-; bank 15 (BANK_FILES).
+; cartrom.s — read cartridge ROM: cart_get in code bank 15 (BANK_FILES:
+; file.c's cartridge library), the same routine as cart_get24 in bank 24
+; (BANK_MODULES: LOADMODULE reloading a module's code, core/module.c).
 ;
 ; Cartridge ROM banks (32-255) appear at $C000-$FFFF in place of the
 ; KERNAL when their number is in the ROM bank register ($01). While one
@@ -10,13 +11,13 @@
 
 ROM_BANK = $01
 
-        .section .bank15.text.cartrom,"ax",@progbits
 
 ; uint8_t cart_get(struct cart_pos *p /*rc2-rc3*/): the byte at p (an
 ; address $C000-$FFFF, then a bank), and move p on by one: past $FFFF
 ; to $C000 in the next bank. Uses rc4-rc5 (caller-saved).
-        .globl cart_get
-cart_get:
+.macro CART_GET name
+        .globl \name
+\name:
         ldy #0                  ; the address, to rc4-rc5
         lda (__rc2),y
         sta __rc4
@@ -50,3 +51,9 @@ cart_get:
         sta (__rc2),y
         txa
         rts
+.endm
+
+        .section .bank15.text.cartrom,"ax",@progbits
+        CART_GET cart_get
+        .section .bank24.text.cartrom,"ax",@progbits
+        CART_GET cart_get24

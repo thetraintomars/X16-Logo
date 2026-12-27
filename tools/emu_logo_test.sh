@@ -36,11 +36,11 @@ fail=0
 for t in ${TESTS:-tests/*.lg}; do
     # "; env: ..." on the first line: a host-only test (tools/run_tests.sh),
     # unless it only names a LOGO.CFG (LOGO_CFG=, relative to tests/: it
-    # goes onto the card as LOGO.CFG) and the host's machine size
+    # goes onto the card as LOGO.CFG)
     cfg=""
     if head -1 "$t" | grep -q '^; env: '; then
         envs=$(sed -n '1s/^; env: //p' "$t")
-        others=$(tr ' ' '\n' <<<"$envs" | grep -v -e '^LOGO_CFG=' -e '^LOGO_BANKS=' -e '^$')
+        others=$(tr ' ' '\n' <<<"$envs" | grep -v -e '^LOGO_CFG=' -e '^$')
         if [ -n "$others" ]; then
             echo "skip  $t (host only)"
             continue

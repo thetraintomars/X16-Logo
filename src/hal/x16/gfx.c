@@ -135,10 +135,11 @@ void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
     any_line(x0, y0, x1, y1, color);
 }
 #else
-/* PENREVERSE in lo-res: the same walk, each pixel XORed. In bank 19
-   (bank 15 is full); hi-res XORs in hires.c's put_from. */
-#define XOR_BANK 19   /* BANK_EVALSLOW's bank: room */
-static __attribute__((section(".bank19.text"), noinline)) void xor_line(int16_t x0, int16_t y0,
+/* PENREVERSE in lo-res: the same walk, each pixel XORed. In bank 20
+   (bank 15 is full; 19 until the module primitives' names needed its
+   room); hi-res XORs in hires.c's put_from. */
+#define XOR_BANK 20   /* BANK_EXTRA's bank: room */
+static __attribute__((section(".bank20.text"), noinline)) void xor_line(int16_t x0, int16_t y0,
                                                                         int16_t x1, int16_t y1,
                                                                         uint8_t color)
 {

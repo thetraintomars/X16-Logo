@@ -1,7 +1,8 @@
 /* module.h — modules: parts of Logo that can be left out (phase C,
  * 2026-12-26), so their code banks can hold workspace or new features.
  *
- *   sound   NOTE, the voices, songs and drums (code banks 22-24)
+ *   sound   NOTE, the voices, songs and drums (code banks 22-23; the
+ *           drum kit's names in 24 stay, with module.c)
  *   games   turtles that move by themselves, tiles (bank 16)
  *   hires   the 640x480 mode (bank 25)
  *
@@ -34,7 +35,15 @@ enum { MOD_SOUND = 1, MOD_GAMES = 2, MOD_HIRES = 4 };
 extern uint8_t mod_out;
 #endif
 
-/* start-up (init.c, through far.c): read LOGO.CFG, leave out what it
+/* the module primitives' entries (core/modstub.c, bank BANK_MODSTUB):
+   LOADMODULE, UNLOADMODULE, MODULES, and the one a left-out module's
+   primitives are pointed at */
+obj p_notloaded(void);
+enum { MOP_NOTLOADED, MOP_LOAD, MOP_UNLOAD, MOP_MODULES };
+obj module_op(uint8_t op);         /* resident (far.c): into BANK_MODULES */
+obj module_dispatch(uint8_t op);   /* module.c */
+
+/* start-up (main.c, through far.c): read LOGO.CFG, leave out what it
    names */
 void module_setup(void);
 /* the error a left-out module's primitive gives: "<prim> needs the

@@ -62,8 +62,7 @@
                            2026-12-26); */
 #define BANK_LAYOUT 15  /* the text layout: TEXTSCREEN SPLITSCREEN FULLSCREEN
                            (x16/console.c screen_set_b) */
-#define BANK_MODULES 15 /* leaving modules out: LOGO.CFG, the "not loaded"
-                           primitive (core/module.c; phase C, 2026-12-26) */
+#define BANK_MODSTUB 15 /* the module primitives' table entries (core/modstub.c) */
 #define BANK_INPUT 15   /* the mouse and joysticks (prims/input.c, x16/input.c) */
 #define BANK_FILES 15   /* the X16 file HAL and the cartridge library (x16/file.c) */
 #define BANK_MOTION 16  /* Step 9: turtles that move by themselves (services/motion.c) */
@@ -76,6 +75,8 @@
                            (bank 1 full in the test build) */
 #define BANK_SORT 18    /* SORT (prims/sort.c), MAP FILTER ... (prims/hof.c),
                            conditions as lists (prims/cond.c) */
+#define BANK_MODULES 24 /* leaving modules out: LOGO.CFG, LOADMODULE ... (core/
+                           module.c; phase C, 2026-12-26), beside the drums */
 #define BANK_DRUMS 24   /* the drum kit's names (prims/drums.c, 2026-12-23) */
 #define BANK_CASCADE 15 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine, to 15 (2026-12-26) to leave 24 to the sound module */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */

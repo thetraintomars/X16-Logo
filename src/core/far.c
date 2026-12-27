@@ -313,6 +313,7 @@ __attribute__((noinline)) void logo_setup(void) { FARV(BANK_SETUP, logo_setup_im
 void module_setup_impl(void);
 NORETURN void module_missing_impl(uint8_t mod);
 __attribute__((noinline)) void module_setup(void) { FARV(BANK_MODULES, module_setup_impl()); }
+__attribute__((noinline)) obj module_op(uint8_t op) { return FAR(BANK_MODULES, module_dispatch(op)); }
 __attribute__((noinline)) NORETURN void module_missing(uint8_t mod)
 {
     FARV(BANK_MODULES, module_missing_impl(mod));

@@ -5,7 +5,7 @@
      names.h  the layout of the names in bank BANK_NAMES (offsets),
      names.c  the names themselves, in bank BANK_NAMES.
    The macros (table.c) are MATH PRIM CTRL TURT TRT DAT2 LOOP REPL TST
-   FLT SND G2 B10 WSP B14 INP MOT W17, all (name, function or CTL_*, default, min,
+   FLT SND G2 B10 WSP B14 INP MOT W17 VOI MDL, all (name, function or CTL_*, default, min,
    max). TRT is a turtle primitive run once per told turtle (TELL);
    TURT one that acts once whoever is told (CLEAN, WRAP, the screens);
    MOT a per-turtle one whose function is in BANK_MOTION (motion.c);
@@ -444,6 +444,9 @@ B10("setwritepos", p_setwritepos, 1, 1, 1)
 B10("close", p_close, 1, 1, 1)
 B14("closeall", p_closeall, 0, 0, 0)   /* closing.c */
 B14("room", p_room, 0, 0, 0)
+MDL("loadmodule", p_loadmodule, 1, 1, 1)   /* modules (core/module.c; phase C) */
+MDL("unloadmodule", p_unloadmodule, 1, 1, 1)
+MDL("modules", p_modules, 0, 0, 0)
 B10("setread", p_setread, 1, 1, 1)
 B10("setwrite", p_setwrite, 1, 1, 1)
 B10("reader", p_reader, 0, 0, 0)

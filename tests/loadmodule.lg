@@ -1,0 +1,40 @@
+; LOADMODULE, UNLOADMODULE, MODULES (core/module.c; phase C)
+show modules
+to try :run
+  catch "error [run :run]
+  show error
+end
+; sound: its sounds stop, its primitives give the error until it is back
+note 1 440 30
+unloadmodule "sound
+show modules
+try [note 1 440 10]
+print soundp
+unloadmodule "sound
+loadmodule "sound
+note 1 440 2
+wait 4
+print voicep 1
+; games: its turtles stop and its tiles go
+setspeed 3
+unloadmodule "games
+try [setspeed 5]
+try [print tile [0 0]]
+loadmodule "games
+print speed
+setspeed 0
+; hires: not while the screen is 640 by 480
+hires
+try [unloadmodule "hires]
+lores
+unloadmodule "hires
+try [hires]
+try [setres 640]
+setres 320
+loadmodule "hires
+hires
+print res
+lores
+show modules
+try [loadmodule "drums]
+try [unloadmodule [sound]]
