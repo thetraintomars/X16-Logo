@@ -13,8 +13,12 @@ negative numbers, as the bitwise operations see them: `$FFFFFFFF` is
 any number does: `print "$FF` shows `$FF`, `print $FF + 0` shows 255,
 and `$FF = 255` is TRUE. HEX and BIN (below) write a number this way.
 A quoted word that
-reads as a number is that number: `"7 + 1` is 8. Whole numbers go up
-to 2147483647 either way; past that a result becomes a decimal.
+reads as a number is that number: `"7 + 1` is 8. Whole numbers go
+from -2147483648 to 2147483647 (`$80000000` to `$7FFFFFFF`); past
+either end a result becomes a decimal. Typed in decimal, -2147483648
+itself is read as minus 2147483648, which is past the top, so it
+becomes a decimal and loses its last digits: write it as `$80000000`
+or `-2147483647 - 1` to keep it exact.
 Decimals keep about 7 significant digits (Logo prints 6) and go up to
 about 3.4e38: a result past that is an error, `Number too big`, as
 `exp 100` is. Where an input must

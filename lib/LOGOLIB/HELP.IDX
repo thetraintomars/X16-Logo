@@ -2,7 +2,7 @@
 abs
 1214 7
 allopen
-50143 4
+50216 4
 and
 5468 9
 apply
@@ -122,9 +122,9 @@ clearwhens
 clickpos
 32902 4
 close
-49910 5
+49983 5
 closeall
-49910 5
+49983 5
 co
 23790 5
 combine
@@ -176,7 +176,7 @@ do.until
 do.while
 18209 10
 dribble
-50176 5
+50249 5
 each
 30637 7
 ed
@@ -216,9 +216,9 @@ emptyp
 end
 14371 4
 eof?
-49730 4
+49803 4
 eofp
-49730 4
+49803 4
 equal?
 4084 12
 equalp
@@ -478,7 +478,7 @@ nextpattern
 nodes
 24122 7
 nodribble
-50176 5
+50249 5
 not
 5758 7
 note
@@ -498,13 +498,13 @@ numberp
 op
 14416 11
 openappend
-49062 11
+49135 11
 openread
-49271 12
+49344 12
 openupdate
-49451 4
+49524 4
 openwrite
-49062 11
+49135 11
 or
 5662 8
 output
@@ -596,7 +596,7 @@ ppt
 pr
 24388 10
 prefix
-48956 5
+49029 5
 preparse
 15734 11
 primitive?
@@ -656,11 +656,11 @@ readchar
 readchars
 25939 4
 reader
-49654 5
+49727 5
 readlist
 25443 7
 readpos
-49787 5
+49860 5
 readrawline
 25736 4
 readword
@@ -760,13 +760,13 @@ setpixel
 setpos
 27320 8
 setprefix
-48956 5
+49029 5
 setpulse
 36936 4
 setread
-49524 5
+49597 5
 setreadpos
-49787 5
+49860 5
 setres
 34559 5
 setscrunch
@@ -798,9 +798,9 @@ setwave
 setwobble
 38776 7
 setwrite
-49524 5
+49597 5
 setwritepos
-49787 5
+49860 5
 setx
 27248 5
 setxy
@@ -948,9 +948,9 @@ wordp
 wrap
 28197 9
 writepos
-49787 5
+49860 5
 writer
-49654 5
+49727 5
 xcor
 27580 13
 ycor
@@ -978,37 +978,37 @@ ycor
 /
 528 11
 0
-53875 19
+53948 19
 1
-50284 5
+50357 5
 10
-52101 6
+52174 6
 11
-52459 5
+52532 5
 12
-52739 5
+52812 5
 13
-52979 6
+53052 6
 14
-53339 5
+53412 5
 15
-53631 5
+53704 5
 2
-50496 5
+50569 5
 3
-50628 6
+50701 6
 4
-50951 5
+51024 5
 5
-51168 5
+51241 5
 6
-51398 5
+51471 5
 7
-51593 5
+51666 5
 8
-51756 5
+51829 5
 9
-51902 5
+51975 5
 :
 13074 4
 <

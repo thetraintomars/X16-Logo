@@ -106,7 +106,8 @@ Deletes a file. If there's no such file, it says `File name isn't
 there`, so a mistyped name is noticed; with `"quiet` it says nothing
 (UCBLogo's ERASEFILE is always quiet). A file in a cartridge's
 built-in library can't be erased: ERASEFILE says it's in the
-cartridge's library, which can't be changed.
+cartridge's library, which can't be changed. With `"quiet` it says
+nothing here either, and the cartridge's copy stays.
 
 ### SETPREFIX, PREFIX
 `SETPREFIX "folder` · `PREFIX`
