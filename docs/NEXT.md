@@ -14,8 +14,10 @@ finish_sweep). The longest pause with little data kept went from 0.37
 to 0.17 s at 512 KB. 149 resident bytes: C stack room 2,287 (test build
 2,161). heap_free (NODES, the banner) finishes the sweep, so it maps
 heap banks: it must stay resident and never be inlined into banked code
-(the bank check caught that once, in the test build). Next, if wanted:
-the mark loop's cost a node.
+(the bank check caught that once, in the test build). The mark loop
+then went from ~107 to ~72 instructions a kept node (PLAN.md): the
+longest pause with 15,000 nodes kept is 0.62 s (was 0.95 before both).
+C stack room 2,235 (test build 2,109).
 
 **2026-12-26 (roadmap for the next large items, Tim):** three items,
 none meant to change the language or the guide much: (1) a code audit

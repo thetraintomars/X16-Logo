@@ -495,7 +495,24 @@ another language (see §11, Forth), and free of GC interactions.
           unchanged (within ~1%). Cost: 149 resident bytes (C stack room
           2,436 -> 2,287; test build 2,310 -> 2,161). Host, GC stress,
           LOGO_GC_CHECK, emulator 95/95, cartridge, SELFTEST pass.
-        - [ ] Next: the mark loop's ~107 instructions a kept node.
+        - [x] The mark loop (2026-12-27, raw_x16.s): trace_fields
+          follows a node's last handle field at once (tf_chase) instead
+          of pushing and popping it, with its bank already mapped (a
+          list's rest never goes through the mark stack); reads only the
+          fields the mask names; skips small integers without a call.
+          pm_core is push_mark's shared start. ~107 -> ~72 instructions
+          a kept node. One collection with 15,000 nodes kept 2,352,000
+          -> 1,816,000 instructions; the longest pause 51 -> 37 ticks
+          (0.85 -> 0.62 s); with little kept unchanged (10 ticks). The
+          marked set is the C version's: NODES after RECYCLE identical
+          to the previous build at every step of a check with long and
+          600-deep lists (mark-stack overflow), arrays, property lists,
+          words, a shared tree and a cycle. 52 resident bytes (C stack
+          room 2,287 -> 2,235). Benchmarks unchanged.
+        - [ ] Possible next: read the fields with absolute,Y loads, one
+          copy of the reads per page (Y = the handle's low byte): ~1
+          instruction a byte instead of 5, perhaps ~20% off the mark,
+          for ~120 more resident bytes. Not started (Tim to decide).
       - [x] 9c: the 60 Hz dispatcher (x16/vsync.s; sound and mouse as
         tasks), then turtles that move by themselves (Tim, 2026-12-16):
         `SETSPEED n` (steps a second along the heading, negative
