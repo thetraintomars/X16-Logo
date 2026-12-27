@@ -104,7 +104,9 @@ empty word for Esc. With `"true`, a new name can be typed.
 `ERASEFILE "name` · `(ERASEFILE "name "quiet)`
 Deletes a file. If there's no such file, it says `File name isn't
 there`, so a mistyped name is noticed; with `"quiet` it says nothing
-(UCBLogo's ERASEFILE is always quiet).
+(UCBLogo's ERASEFILE is always quiet). A file in a cartridge's
+built-in library can't be erased: ERASEFILE says it's in the
+cartridge's library, which can't be changed.
 
 ### SETPREFIX, PREFIX
 `SETPREFIX "folder` · `PREFIX`

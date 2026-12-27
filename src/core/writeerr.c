@@ -27,6 +27,9 @@ static NORETURN void fail(const char *name, uint8_t why)
         err_str(BSTR("File "));
         err_str(name);
         err_str(BSTR(" isn't there"));
+    } else if (why == FILE_IN_CART) {
+        err_str(name);
+        err_str(BSTR(" is in the cartridge's library, which can't be changed"));
     } else if (why & HAL_CUT) {
         err_str(name);
         err_str(BSTR(" was cut short: the card is nearly full"));

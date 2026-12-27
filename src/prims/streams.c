@@ -108,13 +108,25 @@ obj p_openread(void) { return open_file('r'); }
 
 /* ERASEFILE "name: a missing file is an error ("File x isn't there", so
    a mistyped name is noticed), unless (ERASEFILE "name "quiet), which
-   is UCBLogo's ERASEFILE */
+   is UCBLogo's ERASEFILE. A file of the cartridge's library can't be
+   erased, and says so (Tim, 2026-12-27): on the X16, a file that
+   can't be erased from the card but opens to read is the cartridge's,
+   as opening tries the card first. */
 obj p_erasefile(void)
 {
     bool quiet = quiet_arg(1);
     char *name = file_name_arg(0);
-    if (!hal_fdelete(name) && !quiet)
-        write_report_text(FILE_MISSING, name);
+    if (hal_fdelete(name) || quiet)
+        return NOVALUE;
+    uint8_t why = FILE_MISSING;
+#if defined(HAL_X16)
+    int8_t h = hal_fopen(name, 'r');
+    if (h >= 0) {
+        hal_fclose(h);
+        why = FILE_IN_CART;
+    }
+#endif
+    write_report_text(why, name);
     return NOVALUE;
 }
 obj p_openwrite(void) { return open_file('w'); }

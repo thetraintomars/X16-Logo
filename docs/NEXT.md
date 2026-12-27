@@ -394,6 +394,14 @@ CMDR-DOS can't say: on an SD card (ROM r49) S: of a missing file gives
 "01, FILES SCRATCHED,00,00" (count 0), and x16emu's host folder gives
 "62, FILE NOT FOUND" but a count of 0 when it does erase one; so
 fdelete_b opens the file to read first, as FILEP does. tests/parse.lg.
+A file of the cartridge's library can't be erased: it said "isn't
+there" though FILES shows it; now (Tim, 2026-12-27) "x is in the
+cartridge's library, which can't be changed" (streams.c: on the X16, a
+file the card can't erase that still opens to read is the cartridge's,
+as hal_fopen tries the card first). "quiet stays quiet for it too, as
+it means "erase it if you can". No resident cost; bank 20 (writeerr.c)
+has 10 bytes left. Checked by hand in the emulator from the cartridge
+(a shared test can't: the host would really erase the library file).
 LOGOPLATFORM (Tim, 2026-12-26: so programs can tell this Logo from
 UCBLogo): "X16, set and buried at start-up as UCBLogo sets it (to
 "Darwin, "Windows ...); the host build says X16 too. Reference 14.
