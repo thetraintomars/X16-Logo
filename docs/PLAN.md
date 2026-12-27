@@ -467,6 +467,35 @@ another language (see §11, Forth), and free of GC interactions.
         - [ ] Later, if the pause still shows in games: the sweep
           (now ~60% of a collection, fixed by heap size) spread over
           frames, a bank per frame (~8 ms each).
+          Measured 2026-12-27 (512 KB, 30 heap banks, every module;
+          real speed, 10 RECYCLEs minus none, steady to 0.05 s; split
+          from an instruction profile): one collection with almost no
+          data kept is 0.36 s (862,000 instructions: sweep ~53%, mark
+          ~35%, set-up ~7%); with 5,000 nodes kept 0.55 s; with 15,000
+          0.94 s (2,352,000: mark ~80%, sweep ~14%). The sweep is ~13
+          instructions a free node (~0.19 s, less as more is kept); the
+          mark ~107 a kept node (~0.04 s per 1,000). A frame is 17 ms.
+          Tim chose (2026-12-27): lazy sweeping first (a collection
+          only marks; each time the free list runs out the next bank
+          is swept, ~6 ms), done in the allocator's slow path rather
+          than the 60 Hz interrupt; then a look at the mark loop's
+          cost a node. Incremental marking (a barrier on every pointer
+          store) stays out, for the core's speed.
+        - [x] Lazy sweeping (2026-12-27, heap.c): the allocator's
+          collection (node_alloc_low) only marks, and each time the
+          free list runs low it sweeps the next bank, lowest first;
+          RECYCLE, GC, NODES and the module commands still finish the
+          sweep, so their counts stay exact. A collection first
+          finishes any sweep left (a node still marked from the last
+          one wouldn't be followed). heap_sweep_bank works on freelist
+          and nfree directly. The longest gap a program sees, at real
+          speed at 512 KB (a loop timing itself with TIMER): little data
+          kept 22 -> 10 ticks (0.37 -> 0.17 s); 15,000 nodes kept 57 ->
+          51 ticks (0.95 -> 0.85 s). Totals and the 18 benchmarks
+          unchanged (within ~1%). Cost: 149 resident bytes (C stack room
+          2,436 -> 2,287; test build 2,310 -> 2,161). Host, GC stress,
+          LOGO_GC_CHECK, emulator 95/95, cartridge, SELFTEST pass.
+        - [ ] Next: the mark loop's ~107 instructions a kept node.
       - [x] 9c: the 60 Hz dispatcher (x16/vsync.s; sound and mouse as
         tasks), then turtles that move by themselves (Tim, 2026-12-16):
         `SETSPEED n` (steps a second along the heading, negative

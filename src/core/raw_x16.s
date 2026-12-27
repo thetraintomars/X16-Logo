@@ -384,7 +384,7 @@ stack_pushv:
 ; Highest handle first, so the list comes out in handle order: exactly
 ; the C version in heap.c (the host build's; LOGO_GC_CHECK compares it
 ; with the simple sweep). The free list and count go in and out through
-; sweep_fl and sweep_nf (heap.c) and are kept in zero page meanwhile.
+; freelist and nfree (heap.c) and are kept in zero page meanwhile.
 ;
 ; Why assembly: one bank mapping for 1024 nodes, and each node reached
 ; with Y through pointers to its page of the tag, a.lo and a.hi planes;
@@ -402,7 +402,7 @@ STOP  = __rc10                  ; one below the last index in this page
                                 ; ($FF for 0, or 2 for FIRST_NODE)
 FL    = __rc11                  ; [2] the free list so far
 NFREE = __rc13                  ; low byte of the count; the high byte
-                                ; is counted in sweep_nf+1 directly
+                                ; is counted in nfree+1 directly
         .section .text.heap_sweep_bank,"ax",@progbits
         .globl heap_sweep_bank
 heap_sweep_bank:
@@ -416,11 +416,11 @@ heap_sweep_bank:
         stz mos8(TAG)           ; every page pointer starts at offset 0
         stz mos8(ALO)
         stz mos8(AHI)
-        lda sweep_fl
+        lda freelist
         sta mos8(FL)
-        lda sweep_fl+1
+        lda freelist+1
         sta mos8(FL+1)
-        lda sweep_nf
+        lda nfree
         sta mos8(NFREE)
         ldx #3                  ; pages 3, 2, 1, 0 of the 1 KB planes
 sw_page:
@@ -463,7 +463,7 @@ sw_next:
         bne sw_node             ; this, saving a branch)
         bra 2f
 sw_carry:
-        inc sweep_nf+1          ; the count's high byte
+        inc nfree+1          ; the count's high byte
         bra sw_next
 sw_marked:
         and #$7F                ; unmark
@@ -474,11 +474,11 @@ sw_marked:
 2:      dex
         bpl sw_page
         lda mos8(FL)
-        sta sweep_fl
+        sta freelist
         lda mos8(FL+1)
-        sta sweep_fl+1
+        sta freelist+1
         lda mos8(NFREE)
-        sta sweep_nf
+        sta nfree
         rts
 
 ; ==== the collector's mark (heap.c: push_mark, trace_fields, drain) =========

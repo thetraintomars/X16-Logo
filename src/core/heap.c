@@ -42,6 +42,13 @@ static obj      freelist;
 static uint16_t nfree;
 #endif
 static uint16_t ngc;
+/* Lazy sweeping (Tim, 2026-12-27): a collection the allocator starts
+   only marks, and each time the free list runs low the next bank is
+   swept (node_alloc_low), so the pause is the mark and the sweep is
+   spread out, ~6 ms a bank. sweep_k is the next bank to sweep, heap_n
+   >> 10 when none is left. Until a bank is swept its live nodes keep
+   their mark bit, which every tag read drops (node_tag, hraw_tag). */
+static uint8_t sweep_k;
 
 #if defined(HAL_HOST)
 struct prof_counts prof;
@@ -116,6 +123,7 @@ void heap_init(uint8_t first_bank, uint8_t nbanks)
         freelist = h;
         ++nfree;
     }
+    sweep_k = (uint8_t)(heap_n >> 10);   /* nothing to sweep */
     mem_bank_set(saved);
 }
 
@@ -192,7 +200,15 @@ HEAP_RARE bool heap_drop_bank(uint8_t bank)
 }
 
 uint16_t heap_size(void) { return heap_n - FIRST_NODE; }
-uint16_t heap_free(void) { return nfree; }
+static void finish_sweep(void);
+/* resident, never inlined into banked code: it maps heap banks */
+__attribute__((noinline)) uint16_t heap_free(void)   /* exact: the banks not swept yet are swept */
+{
+    uint8_t saved = mem_bank_get();
+    finish_sweep();
+    mem_bank_set(saved);
+    return nfree;
+}
 uint16_t gc_count(void) { return ngc; }
 
 /* ---- allocation ------------------------------------------------------ */
@@ -205,12 +221,26 @@ obj nn_roots[3];   /* node_new's handles while it collects (raw_x16.s) */
 static obj nn_roots[3];
 #endif
 
-/* RESERVE or fewer nodes free: collect, or stop with "Out of space".
-   Also raw_x16.s's node_new and cons, with the new node's handles in
-   nn_roots. */
+static void gc_mark_only(void);
+static bool sweep_next(void);
+
+/* RESERVE or fewer nodes free: sweep the next bank, or, with every bank
+   swept, collect (marking only, then sweeping banks until there are
+   enough), or stop with "Out of space". Also raw_x16.s's node_new and
+   cons, with the new node's handles in nn_roots. */
 __attribute__((noinline)) void node_alloc_low(void)
 {
-    gc_collect();
+    uint8_t saved = mem_bank_get();
+    bool marked = false;
+    while (nfree <= RESERVE) {
+        if (sweep_next())
+            continue;
+        if (marked)
+            break;   /* every bank swept since marking: too little */
+        gc_mark_only();
+        marked = true;
+    }
+    mem_bank_set(saved);
     if (nfree <= RESERVE) {
         if (!freelist)
             err_simple(1, "Out of space");
@@ -225,8 +255,11 @@ static obj alloc_raw(void)
 {
     PROF(alloc);
 #if defined(HAL_HOST)
-    if (stress_on())
-        gc_collect();
+    if (stress_on()) {   /* the allocator's own kind of collection */
+        uint8_t saved = mem_bank_get();
+        gc_mark_only();
+        mem_bank_set(saved);
+    }
 #endif
     if (nfree <= RESERVE)
         node_alloc_low();
@@ -551,20 +584,9 @@ static void finish_overflow(void)
    stands alone (its only state is freelist and nfree), so a sweep could
    later be spread over frames, a bank at a time. */
 #if defined(HAL_X16)
-/* in assembly (core/raw_x16.s), which keeps the free list and count in
-   these while it runs */
-obj sweep_fl;
-uint16_t sweep_nf;
+/* in assembly (core/raw_x16.s), on freelist and nfree */
 void heap_sweep_bank(uint8_t k);
-
-static void sweep_bank(uint8_t k)
-{
-    sweep_fl = freelist;
-    sweep_nf = nfree;
-    heap_sweep_bank(k);
-    freelist = sweep_fl;
-    nfree = sweep_nf;
-}
+#define sweep_bank heap_sweep_bank
 #else
 static void sweep_bank(uint8_t k)
 {
@@ -600,6 +622,32 @@ static void sweep_all(void)
     for (uint8_t k = (uint8_t)(heap_n >> 10); k-- > 0;)
         if (heap_banks[k])   /* 0: absent, given back (heap_drop_bank) */
             sweep_bank(k);
+    sweep_k = (uint8_t)(heap_n >> 10);
+}
+
+/* the lazy sweep's next bank, lowest first, so allocation still fills
+   the heap from the bottom up; false when every bank is swept. Leaves a
+   heap bank mapped. */
+static __attribute__((noinline)) bool sweep_next(void)
+{
+    uint8_t n = (uint8_t)(heap_n >> 8) >> 2;   /* heap_n >> 10, a byte shift */
+    for (uint8_t k; (k = sweep_k) < n;) {
+        ++sweep_k;
+        if (heap_banks[k]) {   /* 0: absent (heap_drop_bank) */
+            sweep_bank(k);
+            return true;
+        }
+    }
+    return false;
+}
+
+/* the banks a mark-only collection left: before another mark (a node
+   still marked from the last one wouldn't be followed again), and for
+   an exact free count. Leaves a heap bank mapped. */
+static __attribute__((noinline)) void finish_sweep(void)
+{
+    while (sweep_next())
+        ;
 }
 
 #if defined(HAL_HOST)
@@ -675,9 +723,11 @@ static void sweep(void)
 #define sweep sweep_all
 #endif
 
-BANKSAFE void gc_collect(void)
+/* mark everything reachable (the sweep comes after); leaves a heap
+   bank mapped */
+static __attribute__((noinline)) void gc_mark_all(void)
 {
-    uint8_t saved = mem_bank_get();
+    finish_sweep();
     ++ngc;
     eval_gc_before();
 
@@ -690,7 +740,24 @@ BANKSAFE void gc_collect(void)
     finish_overflow();
     words_gc_prune();
     finish_overflow();
+}
 
+/* the allocator's collection: mark, then leave every bank to the lazy
+   sweep (node_alloc_low), so the free list starts empty */
+static void gc_mark_only(void)
+{
+    gc_mark_all();
+    freelist = NIL;
+    nfree = 0;
+    sweep_k = 0;
+}
+
+/* a whole collection, swept at once (RECYCLE, GC, the module commands):
+   the free count is exact after it */
+BANKSAFE void gc_collect(void)
+{
+    uint8_t saved = mem_bank_get();
+    gc_mark_all();
     sweep();
     mem_bank_set(saved);
 }

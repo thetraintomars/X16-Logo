@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-27: lazy sweeping done** (PLAN.md Step 9b has the numbers):
+the allocator's collection only marks, and banks are swept one at a
+time as the free list runs low (heap.c node_alloc_low, sweep_next,
+finish_sweep). The longest pause with little data kept went from 0.37
+to 0.17 s at 512 KB. 149 resident bytes: C stack room 2,287 (test build
+2,161). heap_free (NODES, the banner) finishes the sweep, so it maps
+heap banks: it must stay resident and never be inlined into banked code
+(the bank check caught that once, in the test build). Next, if wanted:
+the mark loop's cost a node.
+
 **2026-12-26 (roadmap for the next large items, Tim):** three items,
 none meant to change the language or the guide much: (1) a code audit
 (documentation, structure, readability, stability, space); (2) modules
