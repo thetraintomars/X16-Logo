@@ -280,6 +280,75 @@ r_ds_err:
         jmp f_abort
 
 ; ---- the data bank -------------------------------------------------------
+; ---- @ ! C@ C! +! on a data-bank address fixed when compiled: the address
+; comes in Y (low) and A (high). The compiler uses these for a variable
+; or other literal address followed by the word.
+        .globl r_fetch_ya, r_store_ya, r_cfetch_ya, r_cstore_ya, r_pstore_ya
+r_fetch_ya:
+        jsr r_ya_map
+        dex
+        dex
+        lda (mos8(f_tmp))
+        sta 0,x
+        ldy #1
+        lda (mos8(f_tmp)),y
+        sta 1,x
+        bra r_ya_unmap
+
+r_store_ya:
+        jsr r_ya_map
+        lda 0,x
+        sta (mos8(f_tmp))
+        ldy #1
+        lda 1,x
+        sta (mos8(f_tmp)),y
+        inx
+        inx
+        bra r_ya_unmap
+
+r_cfetch_ya:
+        jsr r_ya_map
+        dex
+        dex
+        lda (mos8(f_tmp))
+        sta 0,x
+        stz 1,x
+        bra r_ya_unmap
+
+r_pstore_ya:
+        jsr r_ya_map
+        clc
+        lda (mos8(f_tmp))
+        adc 0,x
+        sta (mos8(f_tmp))
+        ldy #1
+        lda (mos8(f_tmp)),y
+        adc 1,x
+        sta (mos8(f_tmp)),y
+        inx
+        inx
+        bra r_ya_unmap
+
+r_cstore_ya:
+        jsr r_ya_map
+        lda 0,x
+        sta (mos8(f_tmp))
+        inx
+        inx
+r_ya_unmap:
+        lda f_savb
+        sta RAM_BANK
+        rts
+
+r_ya_map:
+        sty mos8(f_tmp)
+        sta mos8(f_tmp+1)
+        lda RAM_BANK
+        sta f_savb
+        lda #DATA_BANK
+        sta RAM_BANK
+        rts
+
         .globl r_fetch_far, r_store_far, r_cfetch_far, r_cstore_far, r_pstore
 r_fetch_far:
         lda RAM_BANK

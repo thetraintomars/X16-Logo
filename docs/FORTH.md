@@ -61,6 +61,21 @@ x16-kit/emutest's tools.
   a variable can't sit beside it. `@` and `!` on an address from $A000
   up switch to the data bank briefly, from resident code. Addresses
   below $A000 are ordinary RAM.
+- **The peephole** (`sys.c`) remembers the last two things compiled and
+  rewrites them when the next word allows:
+  - **A literal followed by `@ ! C@ C! +!`** (a variable, or a constant
+    address) becomes one access to that address. Below $A000 it is plain
+    `lda`/`sta` on the address; in the data bank it is `ldy #lo`,
+    `lda #hi`, `jsr` a resident helper that maps the bank.
+  - **A comparison followed by `IF`, `WHILE` or `UNTIL`** becomes one
+    test and branch, without making a flag. A literal just before the
+    comparison becomes the test's immediate operand (`dup 2 < if`).
+  - **A call just before `;` or `EXIT`** becomes a jump, so a
+    definition that ends by calling itself or another word doesn't use
+    the return stack for that call.
+  - **Branch targets are never rewritten:** every word that marks or
+    patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
+    `forth/tests/peephole.fs` checks each case against the plain words.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`.
 - **Errors** unwind like `longjmp`. Each C-to-Forth entry
@@ -87,36 +102,51 @@ sound or the editor yet.
 ## Measured (x16emu at real speed, 512 KB, 2026-12-27)
 
 Forth runs each program many times; the table gives the time for one
-run. The Logo times are tests/bench's baseline.
+run. The Logo times are tests/bench's baseline. "Before" is the first
+prototype, "with the peephole" the same after the peephole was added;
+every figure was run twice.
 
-| Program | Logo | Forth | Faster |
-|---|---|---|---|
-| `fib 15` (1,973 calls) | 3.28 s | 51 ms | 65× |
-| sum 1 to 1000 in a counted loop (`forloop`) | 1.33 s | 17.5 ms | 76× |
-| `while` loop with two variables, 1,000 times (`whileloop`) | 2.16 s | 66 ms | 33× |
-| the same with data space in ordinary RAM | | 50 ms | 43× |
-| recursion, per call (`deeprec`) | 1.7 ms | about 20 µs | about 85× |
+| Program | Logo | Forth before | with the peephole | Faster than Logo |
+|---|---|---|---|---|
+| `fib 15` (1,973 calls) | 3.28 s | 51 ms | 39 ms | 84× |
+| sum 1 to 1000 in a counted loop (`forloop`) | 1.33 s | 17.5 ms | 17.5 ms | 76× |
+| `while` loop with two variables, 1,000 times (`whileloop`) | 2.16 s | 66 ms | 51 ms | 42× |
+| recursion, per call (`deeprec`) | 1.7 ms | about 20 µs | about 18 µs | about 90× |
 
-- **The data bank's cost:** a loop that uses variables runs about 33%
-  slower with them in the data bank than in ordinary RAM (66 ms against
-  50 ms). Standalone FORTH.PRG can keep data space in ordinary RAM;
+- **The data bank's cost:** before the peephole, a loop that used
+  variables ran about 33% slower with them in the data bank than in
+  ordinary RAM (66 ms against 50 ms). With the fused access the
+  data-bank version (51 ms) is as fast as the old ordinary-RAM one.
+  Standalone FORTH.PRG could still keep data space in ordinary RAM;
   inside Logo there is no room for that, so it will use the data bank.
+- **`forloop` didn't change:** its loop has no variables or tests.
+  `deeprec`'s 0.15-0.19 s total is too short to measure the small gain
+  reliably.
 - **The return stack limits recursion depth:** 88 calls deep in
   FORTH.PRG. Logo's `deeprec` recurses 1,000 deep, which no Forth using
-  the 6502's own stack can do. Inside Logo the limit will be lower,
-  since Logo's C code also uses that stack.
+  the 6502's own stack can do. A definition that ends by calling itself
+  is no longer limited, since that call is now a jump
+  (`1000 down` works in the test).
+- **Inside Logo:** measured with a temporary probe in a Logo primitive,
+  the 6502 stack pointer is $D2 (210) when a primitive runs, the same at
+  the top level, in procedures nested 3 deep, in `REPEAT` and `MAP`,
+  and in a procedure 200 calls deep: Logo's evaluator doesn't recurse
+  on that stack. Allowing about 15 bytes for the call into Forth, and
+  keeping the 56 bytes Logo's tests leave for interrupts, Forth inside
+  Logo would have about 140 bytes: roughly 65-70 calls deep.
 - **Sizes:** the kernel is 1,043 bytes; banks 1 and 2 hold about 6.0 KB
   and 2.6 KB of C. The resident part, with 8 KB of word headers, ends at
   $3A2F.
 
 ## Next
 
-- **Phase 1, still to do:**
-  - Speed-ups, measured one at a time:
-    - a variable followed by `@` or `!` compiled as one access;
-    - a comparison followed by `IF` compiled as one test;
-    - a call just before `;` compiled as a jump.
-  - The return stack's depth from inside Logo.
+- **Phase 1 is done** (2026-12-27): the peephole, and the depth inside
+  Logo, above. `make forth-test` builds the test version and runs
+  `forth/tests/` in the emulator; it isn't part of `make test`, which
+  runs on the host only.
+- **Bank 1 is nearly full** (7,934 of 8,188 bytes): the peephole's C
+  came to about 1.9 KB. Phase 2 has to split the C across more banks
+  before adding words.
 - **Phase 2, FORTH.PRG on its own:**
   - Forth 2012 Core and Core Extensions: `DOES>`, `S"`, `EVALUATE`,
     `POSTPONE`, `[IF]`, and the rest.

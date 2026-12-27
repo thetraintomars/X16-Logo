@@ -69,7 +69,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test kit-test size bank-inventory clean ucb-compare vscode screenshots check-format
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test kit-test forth-test size bank-inventory clean ucb-compare vscode screenshots check-format
 
 all: x16 host
 
@@ -230,6 +230,14 @@ emu-cart-test:
 # x16-kit's own tests: the float helpers on the host; emutest's and the
 # banks kit's examples in the emulator, and the bank check refusing a
 # broken one
+# The Forth prototype (forth/): its test build, and its golden-output
+# tests in the emulator
+forth-test:
+	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth -DFORTH_TEST_FILE
+	@mkdir -p $(BUILD)/forth/card && cp $(BUILD)/forth/FORTH.PRG $(BUILD)/forth/FORTH.BNK $(BUILD)/forth/card/
+	@X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/forth/card $(BUILD)/forth/card/FORTH.PRG \
+		forth/tests/*.fs
+
 kit-test:
 	@mkdir -p $(BUILD)/host $(BUILD)/kit/card
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float x16-kit/float/test_float.c && $(BUILD)/host/test_float

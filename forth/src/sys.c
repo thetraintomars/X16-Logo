@@ -17,6 +17,10 @@
 
 /* kernel.s: what the compiler calls */
 extern char w_do[], w_qdo[], w_ploop[];
+extern char w_fetch[], w_store[], w_cfetch[], w_cstore[], w_eq[], w_ne[],
+    w_lt[], w_gt[], w_ult[], w_0eq[], w_0lt[], w_0ne[], w_pstore[];
+/* resident.s: @ ! C@ C! on a fixed data-bank address in Y (low) and A */
+extern char r_fetch_ya[], r_store_ya[], r_cfetch_ya[], r_cstore_ya[], r_pstore_ya[];
 
 /* opcodes */
 #define DEX 0xCA
@@ -41,6 +45,18 @@ extern char w_do[], w_qdo[], w_ploop[];
 #define LDA_AY 0xB9
 #define ADC_I 0x69
 #define STA_AY 0x99
+#define LDA_A 0xAD
+#define STA_A 0x8D
+#define LDY_I 0xA0
+#define CMP_ZX 0xD5
+#define SBC_ZX 0xF5
+#define CMP_I 0xC9
+#define SBC_I 0xE9
+#define BVC 0x50
+#define EOR_I 0x49
+#define BMI 0x30
+#define BEQ 0xF0
+#define ADC_A 0x6D
 
 /* ---- state ------------------------------------------------------------- */
 
@@ -186,7 +202,7 @@ static uint8_t number(const char *s, uint8_t len, uint32_t *v, uint8_t *dbl)
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
 static uint16_t xt_addr(uint16_t xt) { return (xt & 0x1FFF) | 0xA000; }
 
-static void c8(uint8_t b)
+__attribute__((noinline)) static void c8(uint8_t b)
 {
     if (cp >= CODE_END)
         f_abort(ERR_DEFLONG);
@@ -222,9 +238,39 @@ static void code_room(uint16_t room)
     cp = kernel_top;
 }
 
+/* ---- the peephole: the last two things compiled ----------------------
+   A literal followed by @ ! C@ C! compiles as one access to that
+   address, a comparison followed by IF WHILE or UNTIL as one test (and
+   a literal before the comparison as an immediate operand), and a call
+   just before ; or EXIT as a jump. Only code that runs straight
+   through is ever rewritten: every word that marks or patches a branch
+   target clears the record first (interp_line). */
+enum { PK_NONE, PK_LIT, PK_CMP, PK_CALL };
+enum { C_EQ = 1, C_NE, C_LT, C_GT, C_ULT, C_0EQ, C_0LT, C_0NE };
+static uint8_t pk_kind, pk2_kind;
+static uint16_t pk_at, pk_end, pk_val, pk2_at, pk2_end, pk2_val;
+
+static void pk_note(uint8_t kind, uint16_t at, uint16_t val)
+{
+    pk2_kind = pk_kind;
+    pk2_at = pk_at;
+    pk2_end = pk_end;
+    pk2_val = pk_val;
+    pk_kind = kind;
+    pk_at = at;
+    pk_end = cp;
+    pk_val = val;
+}
+
+static void pk_clear(void) { pk_kind = pk2_kind = PK_NONE; }
+
+/* the last thing compiled, if it is `kind` and ends here */
+static uint8_t pk_last(uint8_t kind) { return pk_kind == kind && pk_end == cp; }
+
 static void c_lit(uint16_t v)
 {
     uint8_t lo = (uint8_t)v, hi = (uint8_t)(v >> 8);
+    uint16_t at = cp;
     c8(DEX);
     c8(DEX);
     c8(LDA_I);
@@ -241,20 +287,86 @@ static void c_lit(uint16_t v)
         c8(STA_ZX);
     }
     c8(1);
+    pk_note(PK_LIT, at, v);
 }
 
 static void c_call(uint16_t xt)
 {
     uint8_t idx = (uint8_t)(xt >> 13);
-    uint16_t a = xt_addr(xt);
+    uint16_t a = xt_addr(xt), at = cp;
     c8(JSR);
     if (idx == cp_idx || a < kernel_top) {
         c16(a);
+        pk_note(PK_CALL, at, 0);
     } else {
         c16((uint16_t)(uintptr_t)r_farcall);
         c8(DICT0 + idx);
         c16(a);
+        pk_note(PK_NONE, at, 0);
     }
+}
+
+#define K(w) ((uint16_t)(uintptr_t)(w))
+
+/* the comparisons, in C_ order, and the memory words */
+static char *const cmp_words[] = {w_eq, w_ne, w_lt, w_gt, w_ult, w_0eq, w_0lt, w_0ne};
+static char *const mem_words[] = {w_fetch, w_cfetch, w_store, w_cstore, w_pstore};
+static char *const mem_helpers[] = {r_fetch_ya, r_cfetch_ya, r_store_ya, r_cstore_ya, r_pstore_ya};
+
+/* `lit @` etc. below $A000: the code, with $FF k standing for the
+   address plus k */
+#define AD(k) 0xFF, k
+static const uint8_t t_fetch[] = {DEX, DEX, LDA_A, AD(0), STA_ZX, 0, LDA_A, AD(1), STA_ZX, 1};
+static const uint8_t t_cfetch[] = {DEX, DEX, LDA_A, AD(0), STA_ZX, 0, STZ_ZX, 1};
+static const uint8_t t_store[] = {LDA_ZX, 0, STA_A, AD(0), LDA_ZX, 1, STA_A, AD(1), INX, INX};
+static const uint8_t t_cstore[] = {LDA_ZX, 0, STA_A, AD(0), INX, INX};
+static const uint8_t t_pstore[] = {CLC, LDA_ZX, 0, ADC_A, AD(0), STA_A, AD(0),
+                                   LDA_ZX, 1, ADC_A, AD(1), STA_A, AD(1), INX, INX};
+static const uint8_t *const mem_t[] = {t_fetch, t_cfetch, t_store, t_cstore, t_pstore};
+static const uint8_t mem_n[] = {sizeof t_fetch, sizeof t_cfetch, sizeof t_store, sizeof t_cstore,
+                                sizeof t_pstore};
+
+static uint8_t find_k(char *const *t, uint8_t n, uint16_t a)
+{
+    uint8_t k;
+    for (k = 0; k < n; k++)
+        if (K(t[k]) == a)
+            return k + 1;
+    return 0;
+}
+
+/* `lit @` and the like (@ C@ ! C! +!): one access to the literal's address. Below
+   $A000 it is ordinary RAM, read or written directly; above, the data
+   bank, through a resident helper that maps it. Returns 0 if `a` isn't
+   a memory word or no literal comes just before. */
+__attribute__((noinline)) static uint8_t c_mem_fused(uint16_t a)
+{
+    uint16_t v = pk_val;
+    uint8_t k = find_k(mem_words, 5, a), n;
+    const uint8_t *t;
+    if (!k || !pk_last(PK_LIT))
+        return 0;
+    k--;
+    cp = pk_at;
+    if (v >= 0xA000) {
+        c8(LDY_I);
+        c8((uint8_t)v);
+        c8(LDA_I);
+        c8((uint8_t)(v >> 8));
+        c8(JSR);
+        c16(K(mem_helpers[k]));
+    } else {
+        for (t = mem_t[k], n = mem_n[k]; n; n--, t++) {
+            if (*t == 0xFF) {
+                c16(v + *++t);
+                n--;
+            } else {
+                c8(*t);
+            }
+        }
+    }
+    pk_note(PK_NONE, cp, 0);
+    return 1;
 }
 
 static void c_word(uint16_t i)
@@ -263,10 +375,15 @@ static void c_word(uint16_t i)
     if (f & F_LIT) {
         c_lit(h_val[i]);
     } else if (f & F_INLINE) {
-        uint16_t a = xt_addr(h_xt[i]);
+        uint16_t a = xt_addr(h_xt[i]), at = cp;
         uint8_t n = h_ilen[i];
+        if (c_mem_fused(a))
+            return;
         for (; n; n--, a++)
             c8(cb_peek(DICT0, a));
+        pk_note(PK_CMP, at, find_k(cmp_words, 8, xt_addr(h_xt[i])));
+        if (!pk_val)
+            pk_kind = PK_NONE;
     } else {
         c_call(h_xt[i]);
     }
@@ -298,6 +415,77 @@ static void c_flag(void)
     c8(0xFE);
     c8(ORA_ZX);
     c8(0xFF);
+}
+
+/* The fused tests, after the operands are dropped: a at $fe,x and b
+   at $fc,x. Each ends with its branch-if-true; the last byte is the
+   distance, filled in. With a literal for b, each `op $fc` or `op $fd`
+   becomes `op #lo` or `op #hi` (the zero-page,X opcodes are the
+   immediate ones plus $0C). */
+static const uint8_t t_eq[] = {LDA_ZX, 0xFE, CMP_ZX, 0xFC, BNE, 6, LDA_ZX, 0xFF, CMP_ZX, 0xFD, BEQ, 0};
+static const uint8_t t_ne[] = {LDA_ZX, 0xFE, CMP_ZX, 0xFC, BNE, 6, LDA_ZX, 0xFF, CMP_ZX, 0xFD, BNE, 0};
+static const uint8_t t_lt[] = {LDA_ZX, 0xFE, CMP_ZX, 0xFC, LDA_ZX, 0xFF, SBC_ZX, 0xFD, BVC, 2, EOR_I, 0x80, BMI, 0};
+static const uint8_t t_gt[] = {LDA_ZX, 0xFC, CMP_ZX, 0xFE, LDA_ZX, 0xFD, SBC_ZX, 0xFF, BVC, 2, EOR_I, 0x80, BMI, 0};
+static const uint8_t t_ult[] = {LDA_ZX, 0xFE, CMP_ZX, 0xFC, LDA_ZX, 0xFF, SBC_ZX, 0xFD, BCC, 0};
+static const uint8_t t_0eq[] = {LDA_ZX, 0xFE, ORA_ZX, 0xFF, BEQ, 0};
+static const uint8_t t_0lt[] = {LDA_ZX, 0xFF, BMI, 0};
+static const uint8_t t_0ne[] = {LDA_ZX, 0xFE, ORA_ZX, 0xFF, BNE, 0};
+static const uint8_t *const test_t[] = {t_eq, t_ne, t_lt, t_gt, t_ult, t_0eq, t_0lt, t_0ne};
+static const uint8_t test_n[] = {sizeof t_eq, sizeof t_ne, sizeof t_lt, sizeof t_gt,
+                                 sizeof t_ult, sizeof t_0eq, sizeof t_0lt, sizeof t_0ne};
+
+/* Pops a flag (or the operands of the comparison just compiled) and
+   branches forward `skip` bytes if true; falls through if false. */
+__attribute__((noinline)) static void c_test(uint8_t skip)
+{
+    uint8_t op, imm = 0, n, k, b;
+    uint16_t v = 0;
+    const uint8_t *t;
+    if (!pk_last(PK_CMP)) {
+        c_flag();
+        c8(BNE);
+        c8(skip);
+        pk_clear();
+        return;
+    }
+    op = (uint8_t)pk_val;
+    cp = pk_at;
+    if (op <= C_ULT && pk2_kind == PK_LIT && pk2_end == pk_at) {
+        imm = 1; /* TOS against the literal */
+        v = pk2_val;
+        cp = pk2_at;
+    }
+    pk_clear();
+    c8(INX);
+    c8(INX);
+    if (op <= C_ULT && !imm) {
+        c8(INX);
+        c8(INX);
+    }
+    t = test_t[op - 1];
+    n = test_n[op - 1];
+    for (k = 0; k < n; k++) {
+        b = t[k];
+        if (k == n - 1)
+            b = skip;
+        else if (k == 5 && op == C_NE)
+            b += skip; /* the first byte unequal: true */
+        else if (imm && (b == 0xFC || b == 0xFD) && k) {
+            cb_poke(DICT0 + cp_idx, cp - 1, t[k - 1] - 0x0C);
+            b = b == 0xFC ? (uint8_t)v : (uint8_t)(v >> 8);
+        }
+        c8(b);
+    }
+}
+
+/* ; and EXIT: a call just before becomes a jump */
+static uint8_t c_tail(void)
+{
+    if (!pk_last(PK_CALL))
+        return 0;
+    cb_poke(DICT0 + cp_idx, pk_at, JMP);
+    pk_clear();
+    return 1;
 }
 
 static void cs_push(uint8_t kind, uint16_t a)
@@ -456,7 +644,9 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
             name_to_err(";", 1);
             f_abort(ERR_STRUCT);
         }
-        c8(RTS);
+        if (!c_tail())
+            c8(RTS);
+        pk_clear();
         h_flags[def_word] &= ~F_HIDDEN;
         state = 0;
         break;
@@ -512,9 +702,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         break;
     case S_IF:
     case S_WHILE:
-        c_flag();
-        c8(BNE);
-        c8(3);
+        c_test(3);
         cs_push(id == S_IF ? CS_IF : CS_WHILE, c_jmp_fwd(0));
         break;
     case S_ELSE:
@@ -530,9 +718,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         break;
     case S_UNTIL:
         v = cs_pop(CS_BEGIN);
-        c_flag();
-        c8(BNE);
-        c8(CHECK_LEN + 3);
+        c_test(CHECK_LEN + 3);
         c_check();
         c8(JMP);
         c16(v);
@@ -611,7 +797,8 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         break;
     }
     case S_EXIT:
-        c8(RTS);
+        if (!c_tail())
+            c8(RTS);
         break;
     case S_RECURSE:
         c8(JSR);
@@ -692,11 +879,19 @@ BANKED_ENTRY void interp_line(void)
                 name_to_err(s, len);
                 f_abort(ERR_CONLY);
             } else if (f & F_SYS) {
-                sys_dispatch((uint8_t)h_val[i]);
+                uint8_t id = (uint8_t)h_val[i];
+                /* only these read the peephole's record; anything else
+                   may mark a branch target */
+                if (id != S_IF && id != S_WHILE && id != S_UNTIL && id != S_SEMI &&
+                    id != S_EXIT && id != S_PAREN && id != S_BACKSLASH)
+                    pk_clear();
+                sys_dispatch(id);
             } else if (f & F_LIT) {
                 push(h_val[i]);
             } else {
-                uint8_t r = forth_execute(h_xt[i]);
+                uint8_t r;
+                pk_clear();
+                r = forth_execute(h_xt[i]);
                 if (r)
                     f_abort(r);
                 check_depth();

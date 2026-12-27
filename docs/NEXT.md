@@ -21,8 +21,17 @@ FORTH.PRG and FORTH.BNK to a card folder, then x16-kit/emutest's
 emutest.sh or emubench.sh. Also changed: x16-kit/banks/check_banks.py
 no longer counts an indexed store (`sta $0,x`, zero page at X) as a
 write to the bank register; kit-test and Logo's bank checks pass.
-Not yet in `make test` or CI. Next: the phase 1 speed-ups in FORTH.md,
-then phase 2.
+Not yet in `make test` or CI.
+
+**2026-12-27: Forth, phase 1 finished.** The peephole in forth/src/sys.c
+(literal + `@ ! C@ C! +!` as one access, comparison + `IF WHILE UNTIL`
+as one test, a call before `;`/`EXIT` as a jump; resident helpers
+r_*_ya for the data bank) and forth/tests/peephole.fs. Measured: fib 51
+-> 39 ms (84x Logo), whileloop 66 -> 51 ms (42x), forloop unchanged.
+Inside Logo the 6502 stack pointer is $D2 at every primitive (probe in
+RANDOM, removed), so Forth there would get about 65-70 calls. `make
+forth-test` runs forth/tests/ in the emulator. Bank 1 has 254 bytes
+free: phase 2 starts by splitting the C. Details in FORTH.md.
 
 **2026-12-27: bank room** (Tim: "Examine the banks and propose change
 to make more space"). Step 1 done: core/writeerr.c (BANK_WRITEERR) and
