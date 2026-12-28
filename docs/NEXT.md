@@ -7,6 +7,15 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, the String word set.** /STRING (kernel), -TRAILING
+BLANK CMOVE CMOVE> COMPARE SEARCH SLITERAL REPLACES SUBSTITUTE UNESCAPE
+(bank 4). PAD is now fixed at the top of data space. The suite runs
+stringtest too: Core, Core Ext, Double, Exception, String all 0 errors.
+Room: bank 1 2.0 KB free, bank 2 1.1, bank 3 1.3, bank 4 0.97, kernel
+6.2. Next: File Access (INCLUDED and the file words) needs room: a
+fifth system bank (sys5.c, bank 5; the kernel and code banks up one
+again) is the likely way, to decide with Tim.
+
 **2026-12-28: Forth, the Double-Number word set.** D+ D- DNEGATE DABS
 D2* D2/ D0< D0= D= D< DU< D>S DMAX DMIN 2ROT (kernel), D.R M*/ (bank
 3), 2CONSTANT 2VARIABLE 2LITERAL 2VALUE (bank 4). New
@@ -123,7 +132,7 @@ untracked (never commit them). Where things stand:
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
   and a fourth system bank; all of Core and Core Ext, and the Forth
   2012 test suite passes for both, and the Double-Number word set
-  (2026-12-28). Next: the String and File word sets. New words that
+  and the String word set (2026-12-28). Next: the File word set. New words that
   only use the stacks and memory go in bank 3 (about 2.2 KB free;
   bank 2 has 1.8 KB, bank 4 4.5 KB), compiling
   words in bank 4. Check the

@@ -240,7 +240,7 @@ x16-kit/emutest's tools.
   licences). Until there is `INCLUDED`, the files are joined into one
   TEST.IN in `runtests.fth`'s order: prelimtest, tester, core,
   coreplustest, utilities, errorreport, coreexttest, doubletest,
-  exceptiontest. The test build's
+  exceptiontest, stringtest. The test build's
   `ACCEPT` reads the input's next line, so the script puts a line after
   core.fr's ACCEPT test. It needs the network, so it isn't part of
   `make forth-test`.
@@ -251,6 +251,16 @@ x16-kit/emutest's tools.
   positive twin, is allowed. `2VALUE` keeps x2 then x1, as `2!`, and
   `TO` tells it from a `VALUE` by its inline length (14 bytes, not 7):
   the header's eight flags are all in use.
+- **Strings** (bank 4, `/STRING` in the kernel): every byte goes
+  through `d_peek`/`d_poke`, so a string may be in ordinary RAM or the
+  data bank. `COMPARE` is case sensitive; REPLACES's names match
+  whatever their case, as the suite expects. REPLACES keeps a list in
+  data space, newest first, which MARKER trims. `SUBSTITUTE` turns `%%`
+  into `%` and `%name%` into its text, once (not again in what it put
+  in); any other `%` is copied and the scan goes on after it; n is -1
+  if the result doesn't fit and -2 if the two areas overlap (which the
+  standard allows). `PAD` is fixed at the top of data space, 84 bytes
+  that `ALLOT` never reaches; it used to move with `HERE`.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -270,7 +280,9 @@ ALIGNED BL TRUE FALSE FILL ERASE MOVE STATE >IN SOURCE WORD FIND >NUMBER
 KEY ACCEPT QUIT ENVIRONMENT?`, `2>R 2R> 2R@ WITHIN PICK ROLL PAD UNUSED
 PARSE PARSE-NAME SOURCE-ID REFILL SAVE-INPUT RESTORE-INPUT S\" BUFFER:
 MARKER [COMPILE]`, `D+ D- DNEGATE DABS D2* D2/ D0< D0= D= D< DU< D>S DMAX
-DMIN 2ROT D.R M*/ 2CONSTANT 2VARIABLE 2LITERAL 2VALUE`, `CR
+DMIN 2ROT D.R M*/ 2CONSTANT 2VARIABLE 2LITERAL 2VALUE`, `/STRING -TRAILING
+BLANK CMOVE CMOVE> COMPARE SEARCH SLITERAL REPLACES SUBSTITUTE
+UNESCAPE`, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -412,6 +424,12 @@ every figure was run twice.
   Double, Exception all 0). doubletest found `M*/` refusing a result of
   -2^31. Bank 2 6,879, bank 3 6,909 (1.3 KB free in each), bank 4
   4,202, kernel 1,952; resident RAM ends at $1E5A.
+- **Phase 2, the String word set (2026-12-28):** above, with more of
+  `forth/tests/strings.fs`; the suite runs stringtest.fth too, and all
+  five word sets have no errors. The suite found REPLACES's names
+  compared with their case. Bank 4 is now 7,219 bytes (969 free):
+  keeping its string helpers out of line made it 450 bytes bigger, not
+  smaller, so they stay inlined. Next in bank 4 needs room found first.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

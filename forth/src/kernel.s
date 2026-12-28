@@ -1443,6 +1443,27 @@ w_2rot:
         rts
 w_2rot_end:
 
+        .globl w_slstring, w_slstring_end ; /STRING ( a u n -- a+n u-n ) INLINE
+w_slstring:
+        clc
+        lda 4,x
+        adc 0,x
+        sta 4,x
+        lda 5,x
+        adc 1,x
+        sta 5,x
+        sec
+        lda 2,x
+        sbc 0,x
+        sta 2,x
+        lda 3,x
+        sbc 1,x
+        sta 3,x
+        inx
+        inx
+        rts
+w_slstring_end:
+
         .globl w_mplus, w_mplus_end     ; M+ ( d n -- d ) INLINE
 w_mplus:
         clc

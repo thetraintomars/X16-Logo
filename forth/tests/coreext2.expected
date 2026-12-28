@@ -5,7 +5,7 @@
 10 30 20 
 30 20 10 
 Stack empty
-64 -16384 padtext
+-1 -1 padtext
 abc def|xyz|
 0 -1 
 -1 1 2 + . <- 3 

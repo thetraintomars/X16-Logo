@@ -223,6 +223,9 @@ FARV_STUB(b1_c_word, (void), (), SYS_BANK, c_word)
 /* ---- into bank 3: a word written in C, run from the interpreter */
 FAR_WRAPPER void sys3_far(uint8_t id) { FARV(SYS3_BANK, sys_dispatch3(id)); }
 
+/* a cell of data space (or ordinary RAM) */
+uint16_t d_peek16(uint16_t a) { return d_peek(a) | (uint16_t)d_peek(a + 1) << 8; }
+
 /* the data stack, from C (X is in f_dsp while C runs). push, pop and
    data_take are kept out of line: link-time optimisation would copy
    them into every caller in banks 1-4, where room is short. */
@@ -248,7 +251,7 @@ __attribute__((noinline)) uint16_t pop(void)
 __attribute__((noinline)) uint16_t data_take(uint16_t n)
 {
     uint16_t a = dp;
-    if ((uint32_t)dp + n > DATA_END)
+    if ((uint32_t)dp + n > DATA_TOP)
         f_abort(ERR_DATAFULL);
     dp += n;
     return a;

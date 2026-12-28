@@ -78,6 +78,10 @@ extern uint8_t data_low[8192];
 #define NAMES (CODE_END - 0xA000)
 #define NAMEMAX 31      /* the longest name (Forth 2012: at least 31) */
 #define TIBMAX 160
+/* PAD: the last PAD_SIZE bytes of data space, which ALLOT and the rest
+   never reach (Forth 2012 asks for at least 84) */
+#define PAD_SIZE 84
+#define DATA_TOP (DATA_END - PAD_SIZE)
 
 /* resident.s */
 extern uint8_t f_stack[72];

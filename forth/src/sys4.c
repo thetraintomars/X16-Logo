@@ -273,6 +273,147 @@ static void postpone(void)
     }
 }
 
+/* ---- the String word set -------------------------------------------
+   Every byte through d_peek / d_poke, so strings may be in ordinary RAM
+   or the data bank. */
+
+/* COMPARE ( a1 u1 a2 u2 -- n ): -1, 0 or 1, case sensitive */
+static int8_t compare(uint16_t a1, uint16_t u1, uint16_t a2, uint16_t u2)
+{
+    for (; u1 && u2; u1--, u2--) {
+        uint8_t c1 = d_peek(a1++), c2 = d_peek(a2++);
+        if (c1 != c2)
+            return c1 < c2 ? -1 : 1;
+    }
+    return u1 ? 1 : u2 ? -1 : 0;
+}
+
+/* REPLACES's names: a list in data space, newest first, each entry
+   [link][name length][name][text length][text] (lengths a byte). The
+   newest entry for a name wins; MARKER trims the list (sys3.c). */
+uint16_t sub_head;
+
+static void replaces(uint16_t ta, uint16_t tn, uint16_t na, uint16_t nn)
+{
+    uint16_t e, k;
+    if (nn > 255 || tn > 255)
+        f_abort(ERR_STRLONG);
+    e = data_take(4 + nn + tn);
+    d_poke16(e, sub_head);
+    d_poke(e + 2, (uint8_t)nn);
+    for (k = 0; k < nn; k++)
+        d_poke(e + 3 + k, d_peek(na + k));
+    d_poke(e + 3 + nn, (uint8_t)tn);
+    for (k = 0; k < tn; k++)
+        d_poke(e + 4 + nn + k, d_peek(ta + k));
+    sub_head = e;
+}
+
+/* the entry for the name at a (n bytes), or 0. Names match whatever
+   their case, as Forth's own names do (the suite's REPL MAC3 then
+   %mac3%); COMPARE itself is case sensitive. */
+static uint8_t lower(uint8_t c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+
+static uint16_t sub_find(uint16_t a, uint16_t n)
+{
+    uint16_t e, k;
+    for (e = sub_head; e; e = d_peek16(e)) {
+        if (d_peek(e + 2) != n)
+            continue;
+        for (k = 0; k < n && lower(d_peek(e + 3 + k)) == lower(d_peek(a + k)); k++)
+            ;
+        if (k == n)
+            return e;
+    }
+    return 0;
+}
+
+/* SUBSTITUTE ( a1 u1 a2 u2 -- a2 u3 n ): a1 into the buffer a2 (u2
+   long), %% becoming %, and %name% the text REPLACES gave it; n is how
+   many names were replaced. A % that doesn't start one (an unknown name,
+   or no closing %) is copied, and the scan goes on after it. n is -1 if
+   the result doesn't fit, -2 if the two areas overlap. */
+static void substitute(void)
+{
+    uint16_t u2 = pop(), a2 = pop(), u1 = pop(), a1 = pop();
+    uint16_t out = 0, i = 0, n = 0;
+    if (a1 < a2 + u2 && a2 < a1 + u1) {
+        n = 0xFFFE;
+        goto done;
+    }
+    while (i < u1) {
+        uint8_t c = d_peek(a1 + i);
+        uint16_t from = 0, len = 1;
+        if (c == '%' && i + 1 < u1) {
+            if (d_peek(a1 + i + 1) == '%') {
+                len = 2; /* %% -> % */
+            } else {
+                uint16_t j = i + 1, e;
+                while (j < u1 && d_peek(a1 + j) != '%')
+                    j++;
+                if (j < u1 && (e = sub_find(a1 + i + 1, j - i - 1)) != 0) {
+                    uint8_t nl = d_peek(e + 2);
+                    from = e + 4 + nl; /* the text */
+                    len = j - i + 1;
+                    n++;
+                    {
+                        uint8_t tl = d_peek(e + 3 + nl), k;
+                        if (out + tl > u2) {
+                            n = 0xFFFF;
+                            goto done;
+                        }
+                        for (k = 0; k < tl; k++)
+                            d_poke(a2 + out++, d_peek(from + k));
+                    }
+                    i += len;
+                    continue;
+                }
+            }
+        }
+        if (out >= u2) {
+            n = 0xFFFF;
+            goto done;
+        }
+        d_poke(a2 + out++, c);
+        i += len;
+    }
+done:
+    push(a2);
+    push(out);
+    push(n);
+}
+
+/* UNESCAPE ( a1 u1 a2 -- a2 u2 ): a1 into a2 with each % doubled */
+static void unescape(void)
+{
+    uint16_t a2 = pop(), u1 = pop(), a1 = pop(), out = 0;
+    for (; u1; u1--) {
+        uint8_t c = d_peek(a1++);
+        if (c == '%')
+            d_poke(a2 + out++, c);
+        d_poke(a2 + out++, c);
+    }
+    push(a2);
+    push(out);
+}
+
+/* SEARCH ( a1 u1 a2 u2 -- a3 u3 flag ): a2 in a1; found, a3 u3 is the
+   rest of a1 from it, else a1 u1 */
+static void search(void)
+{
+    uint16_t u2 = pop(), a2 = pop(), u1 = pop(), a1 = pop(), k;
+    for (k = 0; u2 <= u1 && k <= u1 - u2; k++)
+        if (!compare(a1 + k, u2, a2, u2)) {
+            push(a1 + k);
+            push(u1 - k);
+            push(0xFFFF);
+            return;
+        }
+    push(a1);
+    push(u1);
+    push(0);
+}
+
 BANKED_ENTRY void sys_dispatch4(uint8_t id)
 {
     const char *s;
@@ -321,6 +462,58 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
     case S_CQUOTE:
     case S_SBQUOTE:
         string_word(id);
+        break;
+    case S_MTRAILING: { /* ( a u -- a u' ): without trailing spaces */
+        uint16_t u = pop(), a = pop();
+        while (u && d_peek(a + u - 1) == ' ')
+            u--;
+        push(a);
+        push(u);
+        break;
+    }
+    case S_BLANK: { /* ( a u -- ) */
+        uint16_t u = pop(), a = pop();
+        while (u--)
+            d_poke(a++, ' ');
+        break;
+    }
+    case S_CMOVE:     /* ( a1 a2 u -- ): from the low end */
+    case S_CMOVEUP: { /* from the high end */
+        uint16_t u = pop(), a2 = pop(), a1 = pop();
+        if (id == S_CMOVE)
+            for (; u; u--)
+                d_poke(a2++, d_peek(a1++));
+        else
+            while (u--)
+                d_poke(a2 + u, d_peek(a1 + u));
+        break;
+    }
+    case S_COMPARE: {
+        uint16_t u2 = pop(), a2 = pop(), u1 = pop();
+        push((uint16_t)(int16_t)compare(pop(), u1, a2, u2));
+        break;
+    }
+    case S_SEARCH:
+        search();
+        break;
+    case S_SLITERAL: { /* ( a u -- ): the string copied into data space */
+        uint16_t u = pop(), a = pop(), d = data_take(u), k;
+        for (k = 0; k < u; k++)
+            d_poke(d + k, d_peek(a + k));
+        c_lit(d);
+        c_lit(u);
+        break;
+    }
+    case S_REPLACES: {
+        uint16_t nn = pop(), na = pop(), tn = pop();
+        replaces(pop(), tn, na, nn);
+        break;
+    }
+    case S_SUBSTITUTE:
+        substitute();
+        break;
+    case S_UNESCAPE:
+        unescape();
         break;
     case S_BUFFER: /* ( u "name" -- ): a named, uninitialised area */
         v = data_take(pop());

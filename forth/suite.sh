@@ -23,7 +23,7 @@ COMMIT=4c87e5659c5b79bd7a6664daa56603df080c6f9b
 URL="https://raw.githubusercontent.com/gerryjackson/forth2012-test-suite/$COMMIT/src"
 # runtests.fth's order, up to the word sets the prototype has
 FILES="prelimtest.fth tester.fr core.fr coreplustest.fth utilities.fth errorreport.fth coreexttest.fth
-doubletest.fth exceptiontest.fth"
+doubletest.fth exceptiontest.fth stringtest.fth"
 
 dl="$root/tmp/forth-suite/$COMMIT"
 mkdir -p "$dl"

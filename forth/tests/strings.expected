@@ -13,3 +13,16 @@ nosuchword isn't defined
 String too long
 String too long
 20 
+2 0 defghij 12 
+-1 0 -1 1 -1 1 -1 
+-1 defghij 0 10 -1 10 
+   |
+aaaaaaghij aabcdeghij
+abcdefghij 0 
+a%%b%%%%c
+2 [XY|42|%three%|%|%one]
+2 XYXY 0 %one%
+1 Z 1 %two%
+-1 0 abcd -2 
+1 yes
+0 %three%

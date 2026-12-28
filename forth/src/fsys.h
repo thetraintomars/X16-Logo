@@ -36,7 +36,8 @@ enum {
     S_CHAR, S_BCHAR, S_DOTQ, S_DOTPAREN, S_SQUOTE, S_ABORTQ, S_EVALUATE,
     S_POSTPONE, S_VALUE, S_TO, S_DEFER, S_IS, S_ACTIONOF, S_CQUOTE,
     S_SBQUOTE, S_BUFFER, S_MARKER, S_BCOMPILE, S_2VALUE, S_2CONSTANT,
-    S_2VARIABLE, S_2LITERAL,
+    S_2VARIABLE, S_2LITERAL, S_MTRAILING, S_BLANK, S_CMOVE, S_CMOVEUP,
+    S_COMPARE, S_SEARCH, S_SLITERAL, S_REPLACES, S_SUBSTITUTE, S_UNESCAPE,
     S4_END_
 };
 _Static_assert(S1_END_ <= S4_FIRST, "bank 1's words overlap bank 4's");
@@ -75,6 +76,8 @@ extern uint8_t cs_n; /* control structures open while compiling */
 /* main.c: REFILL and SOURCE-ID */
 uint8_t refill(void);
 extern uint16_t src_id, src_addr;
+extern uint16_t sub_head; /* REPLACES's newest name, in data space (sys4.c) */
+uint16_t d_peek16(uint16_t a);
 
 /* main.c: the headers (in bank HDR_BANK), and the way into bank 2 */
 int16_t find(const char *s, uint8_t len);   /* fills hd */

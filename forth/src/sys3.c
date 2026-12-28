@@ -161,7 +161,6 @@ static void defer_store(uint16_t d, uint16_t t)
 }
 
 /* ---- memory: d_peek / d_poke reach both ordinary RAM and the data bank */
-static uint16_t d_peek16(uint16_t a) { return d_peek(a) | (uint16_t)d_peek(a + 1) << 8; }
 
 static void d_poke16(uint16_t a, uint16_t v)
 {
@@ -206,7 +205,7 @@ static uint8_t scan(uint8_t d, uint8_t skip, uint8_t *start)
 static uint16_t word(uint8_t d)
 {
     uint8_t start, n = scan(d, 1, &start), k;
-    if ((uint32_t)dp + n + 1 > DATA_END)
+    if ((uint32_t)dp + n + 1 > DATA_TOP)
         f_abort(ERR_DATAFULL);
     d_poke(dp, n);
     for (k = 0; k < n; k++)
@@ -473,13 +472,11 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         }
         break;
     }
-    case S_PAD: /* 84 bytes, 64 past HERE: moves with it */
-        if ((uint32_t)dp + 64 + 84 > DATA_END)
-            f_abort(ERR_DATAFULL);
-        push(dp + 64);
+    case S_PAD: /* fixed, at the top of data space: the user's alone */
+        push(DATA_TOP);
         break;
     case S_UNUSED:
-        push(DATA_END - dp);
+        push(DATA_TOP - dp);
         break;
     case S_PARSE:      /* ( char -- addr u ) */
     case S_PARSENAME: { /* ( -- addr u ) */
@@ -529,6 +526,8 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         cp_idx = d_peek(v + 6);
         dp = v; /* the kept cells go too */
         cr_word = NO_WORD;
+        while (sub_head >= dp) /* REPLACES's names made since (sys4.c) */
+            sub_head = d_peek16(sub_head);
         break;
     }
     case S_DDOTR: /* ( d n -- ) */

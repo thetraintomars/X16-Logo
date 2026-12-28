@@ -9,7 +9,8 @@
 10 20 30 2 roll . . . cr 10 20 30 0 roll . . . cr
 1 5 pick
 \ PAD UNUSED
-pad here - . unused here + . s" padtext" pad swap move pad 7 type cr
+\ PAD is fixed at the top of data space, just past what UNUSED counts
+pad here unused + = . here 10 allot pad - here 10 - pad - = . s" padtext" pad swap move pad 7 type cr
 \ PARSE PARSE-NAME
 char ) parse abc def) type ." |" parse-name   xyz type ." |" cr
 \ SOURCE-ID: 0 here, -1 in EVALUATE
