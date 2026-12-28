@@ -76,7 +76,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         push(dp);
         break;
     case S_IMMEDIATE:
-        h_flags[nwords - 1] |= F_IMM;
+        hdr_flags(nwords - 1, F_IMM, 0);
         break;
     case S_DECIMAL:
         d_poke(base_addr, 10);

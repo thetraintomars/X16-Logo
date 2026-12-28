@@ -7,13 +7,20 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, phase 2 step 2 (headers to bank 13).** The word
+headers left resident RAM for bank 13 (FORTH.md has the layout):
+resident RAM ends at $1DBE (was $3B27), the table holds 512 words, and
+names are 31 characters at most ("Name too long" otherwise). New
+forth/tests/headers.fs; all three Forth tests pass at 2 MB and 512 KB.
+Next: the Forth 2012 Core/Core Ext words (DOES>, S", EVALUATE,
+POSTPONE, [IF]), then CATCH/THROW and pictured numbers. Tim replied to
+PR #1 and installed the .vsix on this Mac (2026-12-28).
+
 **Shutdown note (2026-12-27, end of session).** Everything is committed
 and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
 untracked (never commit them). Where things stand:
-- Forth: phase 1 done (prototype + peephole), phase 2 step 1 (bank
-  split) done. Next: phase 2 step 2, move the word headers (~8 KB) out
-  of resident RAM into a bank of their own (Forth inside Logo needs the
-  room), then the Forth 2012 Core/Core Ext words (DOES>, S", EVALUATE,
+- Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
+  split) and 2 (headers to bank 13, 2026-12-28) done. Next: the Forth 2012 Core/Core Ext words (DOES>, S", EVALUATE,
   POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
   then the Double, String and File word sets. New words that only use
   the stacks and memory go in bank 3 (about 6.4 KB free). Check the
@@ -22,8 +29,8 @@ untracked (never commit them). Where things stand:
   bank 7 about 200, bank 20 about 940.
 - Waiting on Tim: hardware tests before 2027-01-01, guide review about
   2027-01-01..08, cartridge kit D4 after the cartridge is tried on
-  hardware, the llvm-mos offer, the three kit repositories, the PR #1
-  reply, the .vsix rebuild.
+  hardware, the llvm-mos offer, the three kit repositories. (Done
+  2026-12-28: the PR #1 reply, the .vsix installed.)
 - Test commands: `make test`, `make kit-test`, `make forth-test`,
   emulator suites one at a time (they share the card folder).
 

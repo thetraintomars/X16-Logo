@@ -64,12 +64,11 @@ BANKED_ENTRY void words(void)
 {
     int16_t i;
     for (i = (int16_t)nwords - 1; i >= 0; i--) {
-        const char *n = &names[h_name[i]];
-        uint8_t k;
-        if (h_flags[i] & F_HIDDEN)
-            continue;
-        for (k = 0; k < (uint8_t)n[0]; k++)
-            emit(n[k + 1]);
+        uint8_t len = hdr_name((uint16_t)i), k;
+        if (!len)
+            continue; /* hidden */
+        for (k = 0; k < len; k++)
+            emit(hname[k]);
         emit(' ');
     }
 }
@@ -256,6 +255,7 @@ BANKED_ENTRY void on_error(void)
     case ERR_NONAME: say("A name is missing"); break;
     case ERR_DATAFULL: say("Data space full"); break;
     case ERR_DICTFULL: say("Too many words"); break;
+    case ERR_NAMELONG: say("Name too long (31 characters at most)"); break;
     case ERR_ABORT: break;
     default: say("Error"); break;
     }

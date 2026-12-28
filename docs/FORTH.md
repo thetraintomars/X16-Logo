@@ -31,13 +31,14 @@ x16-kit/emutest's tools.
 
 | Where | What |
 |---|---|
-| Resident (`main.c`, `resident.s`) | loading, reading lines, the word headers, error frames, calls between banks, the data-bank helpers |
+| Resident (`main.c`, `resident.s`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers |
 | Bank 1 (`sys.c`, C) | the outer interpreter, the compiler, and the C words that compile or parse |
 | Bank 2 (`sys2.c`, C) | start-up, number printing, `WORDS`, error messages |
 | Bank 3 (`sys3.c`, C) | the other C words: output, data space, `BASE`, `DEPTH`, ... |
 | Bank 4 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
 | Banks 5-11 | more code banks: each starts with a copy of the kernel |
 | Bank 12 | data space: variables, `ALLOT`, `,`, strings |
+| Bank 13 | the word headers: up to 512 words, 4,092 bytes of names |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -77,6 +78,18 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
+- **The word headers** are in bank 13, as parallel arrays (xt, value,
+  flags, inline length, name offset) and the names, each a length byte
+  then the characters (`struct hbank`, main.c). Only four resident
+  routines map that bank: `find`, `add_header`, `hdr_flags` and
+  `hdr_name`, and each puts the caller's bank back. `find` and
+  `add_header` copy the name they are given into the resident `hname`
+  first, because the caller may pass a name in its own bank (bank 2's
+  start-up table).
+  `find` returns the index and leaves the word's fields in the resident
+  `hd`. Names are 31 characters at most (Forth 2012's minimum); a longer
+  one gives "Name too long", whether it is being defined or looked up.
+  Case doesn't matter, and `WORDS` shows names as they were typed.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`, or
   for a word numbered from 128 maps bank 3 and calls `sys_dispatch3`.
@@ -139,8 +152,8 @@ every figure was run twice.
   keeping the 56 bytes Logo's tests leave for interrupts, Forth inside
   Logo would have about 140 bytes: roughly 65-70 calls deep.
 - **Sizes:** the kernel is 1,043 bytes; banks 1 and 2 hold about 6.0 KB
-  and 2.6 KB of C. The resident part, with 8 KB of word headers, ends at
-  $3A2F.
+  and 2.6 KB of C. The resident part, with 8 KB of word headers, ended
+  at $3A2F; after phase 2 step 2 moved them to bank 13 it ends at $1DBE.
 
 ## Next
 
@@ -155,12 +168,19 @@ every figure was run twice.
   kernel to bank 4 and data space to bank 12. Bank 1 now holds 7,023
   bytes, bank 2 2,753, bank 3 1,711. New words that only use the stacks
   and memory go in bank 3.
+- **Phase 2, step 2, the headers out of resident RAM (done
+  2026-12-28):** the headers moved to bank 13 (above). Resident RAM ends
+  at $1DBE (was $3B27 before this step): 7.5 KB more for the C stack,
+  and the room Forth inside Logo needs. The table holds 512 words (was
+  480) and 4,092 bytes of names. Bank 1 went down to 6,825 bytes, bank
+  2 to 2,650. `forth/tests/headers.fs` tests case, the newest
+  definition winning, `IMMEDIATE`, `'`, 31- and 32-character names, a
+  definition taken back after an error, and a full table.
 - **Phase 2, FORTH.PRG on its own:**
   - Forth 2012 Core and Core Extensions: `DOES>`, `S"`, `EVALUATE`,
     `POSTPONE`, `[IF]`, and the rest.
   - Exceptions (`CATCH`, `THROW`), and the Double, String and File
     Access word sets.
-  - Word headers moved out of resident RAM.
   - Tests against the Forth 2012 test suite, if its licence allows.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
   existing C services, the new hardware (MIDI), and the editor.

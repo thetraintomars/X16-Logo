@@ -6,7 +6,7 @@
 
 extern uint8_t state, tin, cp_idx, def_idx;
 extern uint16_t nwords, nnames, cp, kernel_top, dp, base_addr;
-extern uint16_t def_word, def_cp, def_nnames;
+extern uint16_t def_word, def_xt, def_cp, def_nnames;
 
 /* The words written in C, by number: below S3_FIRST in bank 1
    (sys_dispatch: the compiler and the words that parse), from S3_FIRST
@@ -28,10 +28,12 @@ enum {
 };
 
 
-/* main.c: the headers, and the way into bank 2 */
-int16_t find(const char *s, uint8_t len);
+/* main.c: the headers (in bank HDR_BANK), and the way into bank 2 */
+int16_t find(const char *s, uint8_t len);   /* fills hd */
 uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t flags,
                     uint16_t val, uint8_t ilen);
+void hdr_flags(uint16_t i, uint8_t set, uint8_t clear);
+uint8_t hdr_name(uint16_t i);               /* fills hname */
 void print_n_far(int32_t v);
 void print_u_far(uint32_t u);
 void words_far(void);

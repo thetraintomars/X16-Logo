@@ -11,6 +11,7 @@
 #define DICT0 4         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
 #define DATA_BANK 12    /* data space, $A000-$BFFF */
+#define HDR_BANK 13     /* the word headers (main.c's struct hbank) */
 #define NBANKS 4        /* banks 1-4 come from FORTH.BNK */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
@@ -33,6 +34,7 @@
 #define ERR_DATAFULL 12
 #define ERR_DICTFULL 13
 #define ERR_ABORT 14
+#define ERR_NAMELONG 15
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -53,8 +55,11 @@ extern uint8_t data_low[8192];
 #define DATA_END 0xC000u
 #endif
 
-#define MAXW 480
-#define NAMES 4096
+/* the header bank: MAXW words, and their names in the rest of it, up
+   to CODE_END like every bank (bankload.h's signature is past it) */
+#define MAXW 512
+#define NAMES (CODE_END - 0xA000 - 8 * MAXW)
+#define NAMEMAX 31      /* the longest name (Forth 2012: at least 31) */
 #define TIBMAX 160
 
 /* resident.s */
@@ -72,9 +77,12 @@ extern uint8_t lp_clo[];
 extern char k_start[], k_end[];
 
 /* main.c (resident) */
-extern uint16_t h_xt[MAXW], h_val[MAXW], h_name[MAXW];
-extern uint8_t h_flags[MAXW], h_ilen[MAXW];
-extern char names[NAMES];
+struct hdr {            /* one word's header, as find() gives it */
+    uint16_t xt, val;
+    uint8_t flags, ilen;
+};
+extern struct hdr hd;
+extern char hname[NAMEMAX + 1]; /* a name, for find(), hdr_name() */
 extern char tib[TIBMAX];
 extern uint8_t tlen;
 extern uint8_t bye_flag;

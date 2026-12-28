@@ -69,6 +69,7 @@ uint16_t kernel_top;     /* the kernel and stubs: in every bank */
 uint16_t dp;             /* data space's next byte */
 uint16_t base_addr;      /* BASE's cell */
 uint16_t def_word;       /* the word being defined */
+uint16_t def_xt;         /* its xt, for RECURSE */
 uint16_t def_cp;         /* to undo it after an error */
 uint8_t def_idx;
 uint16_t def_nnames;
@@ -108,6 +109,16 @@ static void name_to_err(const char *s, uint8_t len)
     for (k = 0; k < len; k++)
         err_name[k] = s[k];
     err_name[len] = 0;
+}
+
+/* s isn't a word (or a number): say so. A name longer than any word
+   can have says that instead, as err_name would cut it short. */
+__attribute__((noreturn)) static void undefined(const char *s, uint8_t len)
+{
+    if (len > NAMEMAX)
+        f_abort(ERR_NAMELONG);
+    name_to_err(s, len);
+    f_abort(ERR_UNDEF);
 }
 
 static uint8_t lower(uint8_t c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
@@ -353,23 +364,24 @@ __attribute__((noinline)) static uint8_t c_mem_fused(uint16_t a)
     return 1;
 }
 
-static void c_word(uint16_t i)
+/* compile the word in hd */
+static void c_word(void)
 {
-    uint8_t f = h_flags[i];
+    uint8_t f = hd.flags;
     if (f & F_LIT) {
-        c_lit(h_val[i]);
+        c_lit(hd.val);
     } else if (f & F_INLINE) {
-        uint16_t a = xt_addr(h_xt[i]), at = cp;
-        uint8_t n = h_ilen[i];
+        uint16_t a = xt_addr(hd.xt), at = cp;
+        uint8_t n = hd.ilen;
         if (c_mem_fused(a))
             return;
         for (; n; n--, a++)
             c8(cb_peek(DICT0, a));
-        pk_note(PK_CMP, at, find_k(cmp_words, 8, xt_addr(h_xt[i])));
+        pk_note(PK_CMP, at, find_k(cmp_words, 8, xt_addr(hd.xt)));
         if (!pk_val)
             pk_kind = PK_NONE;
     } else {
-        c_call(h_xt[i]);
+        c_call(hd.xt);
     }
 }
 
@@ -570,7 +582,8 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         def_cp = cp;
         def_idx = cp_idx;
         def_nnames = nnames;
-        def_word = add_header(s, len, xt_of(cp_idx, cp), F_HIDDEN, 0, 0);
+        def_xt = xt_of(cp_idx, cp);
+        def_word = add_header(s, len, def_xt, F_HIDDEN, 0, 0);
         cs_n = 0;
         state = 1;
         break;
@@ -582,7 +595,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         if (!c_tail())
             c8(RTS);
         pk_clear();
-        h_flags[def_word] &= ~F_HIDDEN;
+        hdr_flags(def_word, 0, F_HIDDEN);
         state = 0;
         break;
     case S_CONSTANT:
@@ -602,14 +615,12 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         int16_t i;
         len = need_name(&s);
         i = find(s, len);
-        if (i < 0) {
-            name_to_err(s, len);
-            f_abort(ERR_UNDEF);
-        }
+        if (i < 0)
+            undefined(s, len);
         if (id == S_TICK)
-            push(h_xt[i]);
+            push(hd.xt);
         else
-            c_lit(h_xt[i]);
+            c_lit(hd.xt);
         break;
     }
     case S_LITERAL:
@@ -718,7 +729,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_RECURSE:
         c8(JSR);
         c16((uint16_t)(uintptr_t)r_rs_chk);
-        c_call(h_xt[def_word]);
+        c_call(def_xt);
         break;
     case S_PAREN:
         parse_to(')', &s);
@@ -769,14 +780,14 @@ BANKED_ENTRY void interp_line(void)
     while ((len = parse_name(&s)) != 0) {
         i = find(s, len);
         if (i >= 0) {
-            f = h_flags[i];
+            f = hd.flags;
             if (state && !(f & F_IMM)) {
-                c_word((uint16_t)i);
+                c_word();
             } else if (!state && (f & F_CONLY)) {
                 name_to_err(s, len);
                 f_abort(ERR_CONLY);
             } else if (f & F_SYS) {
-                uint8_t id = (uint8_t)h_val[i];
+                uint8_t id = (uint8_t)hd.val;
                 /* only these read the peephole's record; anything else
                    may mark a branch target */
                 if (id != S_IF && id != S_WHILE && id != S_UNTIL && id != S_SEMI &&
@@ -787,11 +798,11 @@ BANKED_ENTRY void interp_line(void)
                 else
                     sys_dispatch(id);
             } else if (f & F_LIT) {
-                push(h_val[i]);
+                push(hd.val);
             } else {
                 uint8_t r;
                 pk_clear();
-                r = forth_execute(h_xt[i]);
+                r = forth_execute(hd.xt);
                 if (r)
                     f_abort(r);
                 check_depth();
@@ -807,8 +818,7 @@ BANKED_ENTRY void interp_line(void)
                     push((uint16_t)(v >> 16));
             }
         } else {
-            name_to_err(s, len);
-            f_abort(ERR_UNDEF);
+            undefined(s, len);
         }
     }
 }
