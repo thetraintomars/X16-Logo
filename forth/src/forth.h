@@ -38,7 +38,9 @@
 #define ERR_NOTCREATE 16 /* DOES> or >BODY on a word CREATE didn't make */
 #define ERR_STRLONG 17  /* S" at the prompt, EVALUATE */
 #define ERR_THROW 18    /* THROW of f_throw's number (forth.inc) */
-#define ERR_LAST 18     /* resident.s's err_std has one code for each */
+#define ERR_PICTURE 19  /* the pictured number's buffer is full */
+#define ERR_ABORTQ 20   /* ABORT": its message is at abortq_a, abortq_n */
+#define ERR_LAST 20     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */

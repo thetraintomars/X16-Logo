@@ -194,8 +194,6 @@ FAR_WRAPPER uint8_t hdr_name(uint16_t i)
 
 /* ---- into bank 2 ----------------------------------------------------------- */
 
-FAR_WRAPPER void print_n_far(int32_t v) { FARV(SYS2_BANK, print_n(v)); }
-FAR_WRAPPER void print_u_far(uint32_t u) { FARV(SYS2_BANK, print_u32(u, 0)); }
 FAR_WRAPPER void words_far(void) { FARV(SYS2_BANK, words()); }
 FAR_WRAPPER void init_far(void) { FARV(SYS2_BANK, sys_init()); }
 FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }

@@ -62,30 +62,151 @@ static void do_does(uint16_t d)
     hdr_flags(cr_word, 0, F_LIT);
 }
 
+/* ---- pictured numbers: <# # #S #> HOLD HOLDS SIGN, and . U. D. .R U.R .S
+   The digits are made right to left, from hold_buf's end down to hld.
+   Forth 2012 asks for room for at least 2 * 16 + 2 characters. */
+#define HOLD_MAX 40
+static char hold_buf[HOLD_MAX];
+static uint8_t hld = HOLD_MAX;
+
+static void hold(char c)
+{
+    if (!hld)
+        f_abort(ERR_PICTURE);
+    hold_buf[--hld] = c;
+}
+
+/* ud's last digit in BASE into the picture; returns ud / BASE. Short
+   division a byte at a time, as BASE fits a byte: 32-bit / and % would
+   each link a library routine of about 340 resident bytes. */
+static uint32_t digit(uint32_t u)
+{
+    uint8_t b = (uint8_t)d_peek(base_addr), k;
+    uint8_t *p = (uint8_t *)&u; /* little-endian: p[3] is the top byte */
+    uint16_t r = 0;
+    if (b < 2 || b > 36)
+        b = 10;
+    for (k = 4; k--;) {
+        r = r << 8 | p[k];
+        p[k] = (uint8_t)(r / b);
+        r %= b;
+    }
+    hold((char)(r < 10 ? '0' + r : 'A' - 10 + r));
+    return u;
+}
+
+/* a double: high cell on top */
+static uint32_t pop_ud(void)
+{
+    uint16_t hi = pop();
+    return (uint32_t)hi << 16 | pop();
+}
+
+static void push_ud(uint32_t u)
+{
+    push((uint16_t)u);
+    push((uint16_t)(u >> 16));
+}
+
+/* u (with a - if neg), right-aligned in w columns, then a space if sp */
+static void show(uint32_t u, uint8_t neg, uint8_t w, uint8_t sp)
+{
+    uint8_t k;
+    hld = HOLD_MAX;
+    do
+        u = digit(u);
+    while (u);
+    if (neg)
+        hold('-');
+    for (k = HOLD_MAX - hld; k < w; k++)
+        emit(' ');
+    for (k = hld; k < HOLD_MAX; k++)
+        emit(hold_buf[k]);
+    if (sp)
+        emit(' ');
+}
+
+/* a signed number, as show */
+static void show_n(int32_t v, uint8_t w, uint8_t sp)
+{
+    if (v < 0)
+        show((uint32_t)-v, 1, w, sp);
+    else
+        show((uint32_t)v, 0, w, sp);
+}
+
 BANKED_ENTRY void sys_dispatch3(uint8_t id)
 {
     uint16_t v;
     switch (id) {
     case S_DOT:
-        print_n_far((int16_t)pop());
+        show_n((int16_t)pop(), 0, 1);
         break;
     case S_UDOT:
-        print_u_far(pop());
+        show(pop(), 0, 0, 1);
         break;
     case S_DDOT:
-        v = pop();
-        print_n_far((int32_t)((uint32_t)v << 16 | pop()));
+        show_n((int32_t)pop_ud(), 0, 1);
         break;
-    case S_DOTS: {
+    case S_DOTR:
+    case S_UDOTR:
+        v = pop(); /* the width */
+        if (id == S_DOTR)
+            show_n((int16_t)pop(), (uint8_t)v, 0);
+        else
+            show(pop(), 0, (uint8_t)v, 0);
+        break;
+    case S_DOTS: { /* <depth> then the cells, deepest first */
         uint8_t x;
         emit('<');
-        print_u_far((DSP0 - f_dsp) / 2);
+        show((DSP0 - f_dsp) / 2, 0, 0, 0);
         emit('>');
         emit(' ');
         for (x = DSP0 - 2; x >= f_dsp && x < DSP0; x -= 2)
-            print_n_far(*(int16_t *)(uintptr_t)x);
+            show_n(*(int16_t *)(uintptr_t)x, 0, 1);
         break;
     }
+    case S_ABORTQ_RT: { /* ( flag addr u ): a true flag stops, with the message */
+        uint16_t u = pop(), a = pop();
+        if (pop()) {
+            abortq_a = a;
+            abortq_n = u;
+            f_abort(ERR_ABORTQ);
+        }
+        break;
+    }
+    case S_LTNUM:
+        hld = HOLD_MAX;
+        break;
+    case S_NUM:
+        push_ud(digit(pop_ud()));
+        break;
+    case S_NUMS: {
+        uint32_t u = pop_ud();
+        do
+            u = digit(u);
+        while (u);
+        push_ud(0);
+        break;
+    }
+    case S_NUMGT:
+        pop_ud();
+        push((uint16_t)(uintptr_t)&hold_buf[hld]);
+        push(HOLD_MAX - hld);
+        break;
+    case S_HOLD:
+        hold((char)pop());
+        break;
+    case S_HOLDS: { /* ( addr u ): the string goes in whole, last char first */
+        uint16_t u = pop(), a = pop();
+        while (u)
+            hold((char)d_peek(a + --u));
+        break;
+    }
+    case S_SIGN:
+        if ((int16_t)pop() < 0)
+            hold('-');
+        break;
     case S_CR:
         emit('\r');
         break;

@@ -162,6 +162,17 @@ x16-kit/emutest's tools.
   caught". `EVALUATE` runs its line under a frame of its own (`f_guard`),
   so the calling line is put back before an error goes on outwards, and
   a `CATCH` can carry on with it. `STATE` isn't restored.
+- **Numbers:** `<# # #S #> HOLD HOLDS SIGN` build a number right to left
+  in a 40-byte resident buffer (Forth 2012 asks for at least 34 with
+  16-bit cells); overflowing it is an error (-17). `.`, `U.`, `D.`,
+  `.R`, `U.R` and `.S` use the same code (sys3.c's `show`); `.S` prints
+  `<2> 1 2`. A digit is made by short division a byte at a time, as
+  BASE fits a byte: C's 32-bit `/` and `%` would each link a library
+  routine of about 340 resident bytes. Bank 2 keeps its own small
+  printer for the error messages.
+- **`ABORT"`** compiles like `S"`, then `(abort")` (bank 3): a true flag
+  keeps the message's address and length and stops with code -2;
+  uncaught, `on_error` prints the message, and a `CATCH` gets -2.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -173,8 +184,9 @@ The prototype has about 100 words: the stack, arithmetic, comparison
 and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 ?DO LOOP +LOOP LEAVE UNLOOP EXIT RECURSE`, `VARIABLE CONSTANT CREATE
 DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL POSTPONE
-COMPILE, [IF] [ELSE] [THEN] CATCH THROW`, `UM*
-UM/MOD /MOD M+ D.`, `. U. .S CR EMIT TYPE ." .( S" EVALUATE`, `BASE
+COMPILE, [IF] [ELSE] [THEN] CATCH THROW ABORT"`, `UM*
+UM/MOD /MOD M+ D.`, `<# # #S #> HOLD HOLDS SIGN . U. .R U.R .S`, `CR
+EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
 
@@ -262,6 +274,10 @@ every figure was run twice.
 - **Phase 2, `CATCH` and `THROW` (2026-12-28):** above, with
   `forth/tests/catch.fs`. Bank 1 grew 19 bytes (7,190), bank 2 77, bank
   3 28; the resident part 195 (it ends at $2140).
+- **Phase 2, pictured numbers and `ABORT"` (2026-12-28):** above, with
+  `forth/tests/numbers.fs` and more of `catch.fs`. `.S` no longer
+  prints `<2 >`. Bank 1 7,200, bank 2 2,971, bank 3 2,496; resident
+  RAM ends at $2183.
 - **Bank 1's room** (1,017 bytes left) won't hold all the compiling
   words still to come (`CASE`, `VALUE`/`TO`, `DEFER`/`IS`, `:NONAME`,
   `ABORT"`, `C"`, ...). Two ways out, to choose between when it fills:
@@ -275,8 +291,6 @@ every figure was run twice.
   - Forth 2012 Core and Core Extensions (the rest: `CASE`, `VALUE`,
     `DEFER`, `:NONAME`, `0>`, `C"`, `ABORT"`, ...):
     `POSTPONE`, `[IF]`, and the rest.
-  - Pictured numbers (`<# # #S #> HOLD SIGN`), which also fix `.S`'s
-    `<2 >`; `ABORT"`.
   - The Double, String and File Access word sets.
   - Tests against the Forth 2012 test suite, if its licence allows.
 - **Phase 3:** graphics, turtle, sound and sprite words over the

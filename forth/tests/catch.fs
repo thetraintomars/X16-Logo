@@ -28,6 +28,11 @@
 \ CATCH at the prompt, and inside a definition
 : safe-div ['] / catch if drop drop 0 then ;
 10 2 safe-div . 10 0 safe-div . cr
+\ ABORT": nothing on a false flag; on a true one, -2 when caught (and no
+\ message), the message when not
+: check abort" it went wrong" 5 ;
+0 check . ' check 1 swap catch . cr
+1 check
 \ uncaught: a THROW, and -1 THROW is ABORT (silent)
 -99 throw
 -1 throw

@@ -12,6 +12,7 @@ extern uint16_t def_word, def_xt, def_cp, def_nnames;
 #define NO_WORD 0xFFFF
 extern uint16_t cr_word, cr_rts;
 extern uint8_t skip; /* [IF] [ELSE]: levels of [IF] being skipped */
+extern uint16_t abortq_a, abortq_n; /* ABORT"'s message, for on_error */
 extern uint8_t cr_idx;
 
 /* The words written in C, by number: below S3_FIRST in bank 1
@@ -22,7 +23,7 @@ enum {
     S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL, S_AGAIN, S_WHILE,
     S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE, S_EXIT, S_RECURSE,
     S_PAREN, S_BACKSLASH, S_DOTQ, S_CHAR, S_BCHAR, S_LBRACKET,
-    S_RBRACKET, S_DOTPAREN, S_DOES, S_SQUOTE, S_EVALUATE, S_POSTPONE,
+    S_RBRACKET, S_DOTPAREN, S_DOES, S_SQUOTE, S_ABORTQ, S_EVALUATE, S_POSTPONE,
     S_COMPILEC, S_BIF, S_BELSE, S_BTHEN,
     S_POSTPONE_RT, /* (postpone): no name, compiled by POSTPONE */
     S1_END_
@@ -33,7 +34,9 @@ enum {
     S_TYPE, S_ALLOT, S_COMMA, S_CCOMMA, S_HERE, S_IMMEDIATE, S_DECIMAL,
     S_HEX, S_WORDS, S_BYE, S_DEPTH, S_ABORT, S_TOBODY,
     S_DOES_RT, /* (does): no name; resident.s's r_does runs it */
-    S_THROW,
+    S_THROW, S_LTNUM, S_NUM, S_NUMS, S_NUMGT, S_HOLD, S_HOLDS, S_SIGN,
+    S_DOTR, S_UDOTR,
+    S_ABORTQ_RT, /* (abort"): no name, compiled by ABORT" */
     S3_END_
 };
 
@@ -45,8 +48,6 @@ uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t flags,
 void hdr_get(uint16_t i);                   /* fills hd */
 void hdr_flags(uint16_t i, uint8_t set, uint8_t clear);
 uint8_t hdr_name(uint16_t i);               /* fills hname */
-void print_n_far(int32_t v);
-void print_u_far(uint32_t u);
 void words_far(void);
 void init_far(void);
 void on_error_far(void);

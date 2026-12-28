@@ -7,6 +7,15 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, pictured numbers and ABORT".** `<# # #S #> HOLD
+HOLDS SIGN .R U.R`; `. U. D. .S` rebuilt on them (sys3.c show), `.S`
+prints `<2> 1 2`. Digits by byte-wise short division: 32-bit / and %
+had linked 678 resident bytes of library. ABORT" gives -2, or its
+message uncaught. New forth/tests/numbers.fs; all eight pass at 2 MB
+and 512 KB. Bank 1 7,200, resident ends $2183. Next: the rest of Core
+Ext (CASE, VALUE/TO, DEFER/IS, :NONAME, 0>, ...), deciding bank 1's
+room first (FORTH.md).
+
 **2026-12-28: Forth, CATCH and THROW.** CATCH is resident (r_catch,
 a frame like forth_execute's); errors give Forth 2012's codes
 (resident.s err_std), THROW's own number otherwise, -1 THROW is ABORT.
@@ -54,9 +63,9 @@ and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
 untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
-  S"/EVALUATE, POSTPONE, [IF], CATCH/THROW (2026-12-28). Next:
-  pictured numbers (fixes `.S` `<2 >`), ABORT", then the Double,
-  String and File word sets. New words that only use
+  S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
+  (2026-12-28). Next: the rest of Core Ext (bank 1 is nearly full:
+  FORTH.md), then the Double, String and File word sets. New words that only use
   the stacks and memory go in bank 3 (about 6.4 KB free). Check the
   Forth 2012 test suite's licence before using it.
 - Logo: all suites pass; C stack room 3,405; bank 9 has 672 bytes free,

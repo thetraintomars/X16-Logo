@@ -76,6 +76,7 @@ uint16_t def_nnames;
 /* CREATE's newest word, for DOES> (fsys.h) */
 uint16_t cr_word = NO_WORD;
 uint8_t skip;
+uint16_t abortq_a, abortq_n;
 uint8_t cr_idx;
 uint16_t cr_rts;
 
@@ -572,9 +573,9 @@ static void c_does(void)
     c16((uint16_t)(uintptr_t)r_does);
 }
 
-/* ." .( and S" : the string up to the next ". Compiling, it goes into
-   data space, with code that pushes its address and length, and for ."
-   types it. ." and .( typed at the prompt print it; S" puts it in one
+/* ." .( S" and ABORT" : the string up to the next ". Compiling, it goes
+   into data space, with code that pushes its address and length, then
+   for ." TYPE, for ABORT" (abort"), which tests the flag under them. ." and .( typed at the prompt print it; S" puts it in one
    of two resident buffers (Forth 2012's File word set: at least two),
    and pushes that. */
 #define SBUF 80
@@ -597,9 +598,9 @@ __attribute__((noinline)) static void string_word(uint8_t id)
             d_poke(a + k, (uint8_t)s[k]);
         c_lit(a);
         c_lit(len);
-        if (id == S_DOTQ) {
+        if (id == S_DOTQ || id == S_ABORTQ) {
             c8(LDA_I);
-            c8(S_TYPE);
+            c8(id == S_DOTQ ? S_TYPE : S_ABORTQ_RT);
             c8(JSR);
             c16((uint16_t)(uintptr_t)f_sys);
         }
@@ -873,6 +874,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_DOTQ:
     case S_DOTPAREN:
     case S_SQUOTE:
+    case S_ABORTQ:
         string_word(id);
         break;
     case S_POSTPONE:

@@ -34,6 +34,7 @@ static void say(const char *s)
 
 static uint8_t base(void) { return d_peek(base_addr); }
 
+/* for on_error's messages; Forth's own number printing is sys3.c's */
 BANKED_ENTRY void print_u32(uint32_t u, uint8_t neg)
 {
     char buf[34];
@@ -130,9 +131,19 @@ static const struct sysw sysws[] = {
     {"]", S_RBRACKET, 0},
     {"abort", S_ABORT, 0},
     {">body", S_TOBODY, 0},
+    {"<#", S_LTNUM, 0},
+    {"#", S_NUM, 0},
+    {"#s", S_NUMS, 0},
+    {"#>", S_NUMGT, 0},
+    {"hold", S_HOLD, 0},
+    {"holds", S_HOLDS, 0},
+    {"sign", S_SIGN, 0},
+    {".r", S_DOTR, 0},
+    {"u.r", S_UDOTR, 0},
     {"throw", S_THROW, 0},
     {".(", S_DOTPAREN, F_IMM},
     {"s\"", S_SQUOTE, F_IMM},
+    {"abort\"", S_ABORTQ, F_IMM | F_CONLY},
     {"evaluate", S_EVALUATE, 0},
     {"postpone", S_POSTPONE, F_IMM | F_CONLY},
     {"compile,", S_COMPILEC, 0},
@@ -269,6 +280,13 @@ BANKED_ENTRY void on_error(void)
     case ERR_NOTCREATE: say("Needs a word made by CREATE"); break;
     case ERR_STRLONG: say("String too long"); break;
     case ERR_THROW: say("THROW "); print_n((int16_t)f_throw); say("not caught"); break;
+    case ERR_PICTURE: say("Number too long for <# #>"); break;
+    case ERR_ABORTQ: {
+        uint16_t k;
+        for (k = 0; k < abortq_n; k++)
+            emit((char)d_peek(abortq_a + k));
+        break;
+    }
     case ERR_ABORT: break;
     default: say("Error"); break;
     }

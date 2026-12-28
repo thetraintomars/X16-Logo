@@ -277,6 +277,8 @@ err_std:
         .byte -31               ; 16 ERR_NOTCREATE: >BODY on a non-CREATE word
         .byte -18               ; 17 ERR_STRLONG: parsed string overflow
         .byte 0                 ; 18 ERR_THROW: (f_throw instead)
+        .byte -17               ; 19 ERR_PICTURE: pictured output overflow
+        .byte -2                ; 20 ERR_ABORTQ: ABORT"
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.
