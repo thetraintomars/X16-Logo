@@ -7,6 +7,13 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, DOES> and >BODY.** DOES> compiles `jsr r_does`
+(resident.s), which takes the DOES> part's address off the 6502 stack;
+sys3.c's do_does patches CREATE's word (FORTH.md). New
+forth/tests/does.fs, including the far call between code banks; all
+four Forth tests pass at 2 MB and 512 KB. Bank 1 6,850 (1,338 free),
+bank 3 2,599. Next: S", EVALUATE, POSTPONE, [IF].
+
 **2026-12-28: Forth, phase 2 step 2 (headers to bank 13).** The word
 headers left resident RAM for bank 13 (FORTH.md has the layout):
 resident RAM ends at $1DBE (was $3B27), the table holds 512 words, and
@@ -20,8 +27,9 @@ PR #1 and installed the .vsix on this Mac (2026-12-28).
 and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
 untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
-  split) and 2 (headers to bank 13, 2026-12-28) done. Next: the Forth 2012 Core/Core Ext words (DOES>, S", EVALUATE,
-  POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
+  split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
+  (2026-12-28). Next: the rest of the Forth 2012 Core/Core Ext words
+  (S", EVALUATE, POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
   then the Double, String and File word sets. New words that only use
   the stacks and memory go in bank 3 (about 6.4 KB free). Check the
   Forth 2012 test suite's licence before using it.

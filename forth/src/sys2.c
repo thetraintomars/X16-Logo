@@ -92,6 +92,7 @@ static const struct sysw sysws[] = {
     {"constant", S_CONSTANT, 0},
     {"variable", S_VARIABLE, 0},
     {"create", S_CREATE, 0},
+    {"does>", S_DOES, F_IMM | F_CONLY},
     {"allot", S_ALLOT, 0},
     {",", S_COMMA, 0},
     {"c,", S_CCOMMA, 0},
@@ -128,6 +129,7 @@ static const struct sysw sysws[] = {
     {"[", S_LBRACKET, F_IMM},
     {"]", S_RBRACKET, 0},
     {"abort", S_ABORT, 0},
+    {">body", S_TOBODY, 0},
     {".(", S_DOTPAREN, F_IMM},
 };
 
@@ -256,6 +258,7 @@ BANKED_ENTRY void on_error(void)
     case ERR_DATAFULL: say("Data space full"); break;
     case ERR_DICTFULL: say("Too many words"); break;
     case ERR_NAMELONG: say("Name too long (31 characters at most)"); break;
+    case ERR_NOTCREATE: say("Needs a word made by CREATE"); break;
     case ERR_ABORT: break;
     default: say("Error"); break;
     }

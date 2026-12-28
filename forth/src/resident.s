@@ -186,6 +186,40 @@ f_sys:  stx mos8(f_dsp)
         ldx mos8(f_dsp)
         rts
 
+; ---- DOES> ---------------------------------------------------------------
+; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.
+; Run by the defining word, once CREATE has made the new word: the
+; return address (minus one) is where the DOES> part starts, in the code
+; bank now mapped. Its xt goes on the data stack for (does), sys3.c's
+; do_does, which makes the new word run it. Taking the return address
+; off the 6502 stack means f_sys's rts returns from the defining word
+; itself: the DOES> part doesn't run now, only when the new word does.
+        .globl r_does
+r_does: pla                     ; the DOES> part's address - 1
+        clc
+        adc #1
+        sta f_w
+        pla
+        adc #0
+        and #$1f                ; xt: (bank - DICT0) << 13 | address & $1FFF
+        sta f_w+1
+        lda RAM_BANK
+        sec
+        sbc #DICT0
+        asl
+        asl
+        asl
+        asl
+        asl
+        ora f_w+1
+        dex
+        dex
+        sta 1,x
+        lda f_w
+        sta 0,x
+        lda #S_DOES_RT
+        jmp f_sys
+
 ; ---- calls between code banks ------------------------------------------
 ; r_xt_decode: f_w = an xt. Maps its bank and makes f_w its address.
 r_xt_decode:

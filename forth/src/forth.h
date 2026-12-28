@@ -35,6 +35,7 @@
 #define ERR_DICTFULL 13
 #define ERR_ABORT 14
 #define ERR_NAMELONG 15
+#define ERR_NOTCREATE 16 /* DOES> or >BODY on a word CREATE didn't make */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -70,7 +71,7 @@ extern uint8_t f_dsp, f_lsp, f_err;
 uint8_t forth_execute(uint16_t xt);
 uint8_t f_guard(void (*fn)(void));
 __attribute__((noreturn)) void f_abort(uint8_t err);
-extern char f_sys[], r_farcall[], r_rs_chk[], r_ds_err[];
+extern char f_sys[], r_farcall[], r_rs_chk[], r_ds_err[], r_does[];
 extern uint8_t lp_clo[];
 
 /* kernel.s (bank DICT0) */

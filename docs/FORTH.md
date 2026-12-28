@@ -90,6 +90,20 @@ x16-kit/emutest's tools.
   `hd`. Names are 31 characters at most (Forth 2012's minimum); a longer
   one gives "Name too long", whether it is being defined or looked up.
   Case doesn't matter, and `WORDS` shows names as they were typed.
+- **`CREATE ... DOES>`**: CREATE's word is the literal of its data
+  address, `rts`, and 6 spare bytes. `DOES>` compiles only `jsr r_does`
+  (resident.s), and the DOES> part follows it. When the defining word
+  runs, `r_does` takes its own return address off the 6502 stack: that
+  is where the DOES> part starts, in the code bank now mapped, so it
+  makes that an xt and runs `(does)` (sys3.c's `do_does`). Taking the
+  return address also ends the defining word. `do_does` turns the new
+  word's `rts` into `jmp` to the DOES> part (the same code bank) or
+  `jsr r_farcall` / bank / address / `rts` (another one), and clears its
+  literal flag so it is called from then on. It refuses ("Needs a word
+  made by CREATE") if the newest word isn't CREATE's. `>BODY` reads the
+  data address back out of the literal; it refuses a word whose code
+  doesn't start with one, but can't tell a CREATE word from a colon
+  definition that starts with a number.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`, or
   for a word numbered from 128 maps bank 3 and calls `sys_dispatch3`.
@@ -111,10 +125,10 @@ x16-kit/emutest's tools.
 The prototype has about 100 words: the stack, arithmetic, comparison
 and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 ?DO LOOP +LOOP LEAVE UNLOOP EXIT RECURSE`, `VARIABLE CONSTANT CREATE
-ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL`, `UM* UM/MOD /MOD M+
-D.`, `. U. .S CR EMIT TYPE ." .(`, `BASE DECIMAL HEX`, and `$ # % 'c'`
-numbers. It doesn't have `DOES>`, strings beyond `."`, files, graphics,
-sound or the editor yet.
+DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL`, `UM*
+UM/MOD /MOD M+ D.`, `. U. .S CR EMIT TYPE ." .(`, `BASE DECIMAL HEX`,
+and `$ # % 'c'` numbers. It doesn't have strings beyond `."`, files,
+graphics, sound or the editor yet.
 
 ## Measured (x16emu at real speed, 512 KB, 2026-12-27)
 
@@ -176,8 +190,15 @@ every figure was run twice.
   2 to 2,650. `forth/tests/headers.fs` tests case, the newest
   definition winning, `IMMEDIATE`, `'`, 31- and 32-character names, a
   definition taken back after an error, and a full table.
+- **Phase 2, `DOES>` and `>BODY` (2026-12-28):** above.
+  `forth/tests/does.fs` has the classic defining words, words with their
+  own data, a DOES> word compiled and run by `EXECUTE`, `>BODY`, the
+  errors, and a defining word in one code bank making a word in the
+  next (the far call). A first version in C (a patched literal, then
+  `(does)` in bank 1) took 750 bytes of bank 1; with `r_does` bank 1
+  grew 25 bytes (6,850) and bank 3 885 (2,599: `do_does`, `>BODY`).
 - **Phase 2, FORTH.PRG on its own:**
-  - Forth 2012 Core and Core Extensions: `DOES>`, `S"`, `EVALUATE`,
+  - Forth 2012 Core and Core Extensions: `S"`, `EVALUATE`,
     `POSTPONE`, `[IF]`, and the rest.
   - Exceptions (`CATCH`, `THROW`), and the Double, String and File
     Access word sets.

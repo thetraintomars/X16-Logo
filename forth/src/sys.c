@@ -73,6 +73,10 @@ uint16_t def_xt;         /* its xt, for RECURSE */
 uint16_t def_cp;         /* to undo it after an error */
 uint8_t def_idx;
 uint16_t def_nnames;
+/* CREATE's newest word, for DOES> (fsys.h) */
+uint16_t cr_word = NO_WORD;
+uint8_t cr_idx;
+uint16_t cr_rts;
 
 
 /* the control-flow stack, while compiling */
@@ -531,17 +535,35 @@ static void c_loop_end(uint16_t start)
 
 /* ---- the words written in C -------------------------------------------- */
 
-/* a word whose code pushes `v`: CONSTANT, VARIABLE, CREATE */
-static void def_lit_word(uint16_t v)
+/* A word whose code pushes `v`: CONSTANT, VARIABLE, CREATE. Its code
+   is the literal (at most 10 bytes) and rts; returns where the rts is.
+   CREATE adds DOES_ROOM spare bytes after it: DOES> replaces the rts
+   with a jump or far call to its code (sys3.c's do_does). */
+#define DOES_ROOM 6
+static uint16_t def_lit_word(uint16_t v)
 {
     const char *s;
     uint8_t len = need_name(&s);
-    uint16_t xt;
-    code_room(16);
+    uint16_t xt, w;
+    cr_word = NO_WORD;
+    code_room(10 + 1 + DOES_ROOM);
     xt = xt_of(cp_idx, cp);
     c_lit(v);
+    w = cp;
     c8(RTS);
     add_header(s, len, xt, F_LIT, v, 0);
+    return w;
+}
+
+/* DOES> while compiling: jsr r_does (resident.s), which ends the
+   defining word's part when it runs; the DOES> part follows. */
+static void c_does(void)
+{
+    if (cs_n)
+        f_abort(ERR_STRUCT);
+    pk_clear();
+    c8(JSR);
+    c16((uint16_t)(uintptr_t)r_does);
 }
 
 /* ." and .( : print now, or compile the string into data space and
@@ -582,6 +604,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         def_cp = cp;
         def_idx = cp_idx;
         def_nnames = nnames;
+        cr_word = NO_WORD;
         def_xt = xt_of(cp_idx, cp);
         def_word = add_header(s, len, def_xt, F_HIDDEN, 0, 0);
         cs_n = 0;
@@ -607,8 +630,17 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         d_poke(v + 1, 0);
         def_lit_word(v);
         break;
-    case S_CREATE:
-        def_lit_word(dp);
+    case S_CREATE: {
+        uint8_t k;
+        cr_rts = def_lit_word(dp);
+        cr_idx = cp_idx;
+        cr_word = nwords - 1;
+        for (k = 0; k < DOES_ROOM; k++)
+            c8(RTS);
+        break;
+    }
+    case S_DOES:
+        c_does();
         break;
     case S_TICK:
     case S_BTICK: {

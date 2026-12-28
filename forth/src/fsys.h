@@ -7,6 +7,11 @@
 extern uint8_t state, tin, cp_idx, def_idx;
 extern uint16_t nwords, nnames, cp, kernel_top, dp, base_addr;
 extern uint16_t def_word, def_xt, def_cp, def_nnames;
+/* CREATE's newest word, for DOES>: its index (NO_WORD if the newest
+   word isn't CREATE's), its code bank (an xt's index) and its rts */
+#define NO_WORD 0xFFFF
+extern uint16_t cr_word, cr_rts;
+extern uint8_t cr_idx;
 
 /* The words written in C, by number: below S3_FIRST in bank 1
    (sys_dispatch: the compiler and the words that parse), from S3_FIRST
@@ -16,14 +21,15 @@ enum {
     S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL, S_AGAIN, S_WHILE,
     S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE, S_EXIT, S_RECURSE,
     S_PAREN, S_BACKSLASH, S_DOTQ, S_CHAR, S_BCHAR, S_LBRACKET,
-    S_RBRACKET, S_DOTPAREN,
+    S_RBRACKET, S_DOTPAREN, S_DOES,
     S1_END_
 };
 #define S3_FIRST 128
 enum {
     S_DOT = S3_FIRST, S_UDOT, S_DDOT, S_DOTS, S_CR, S_SPACE, S_SPACES,
     S_TYPE, S_ALLOT, S_COMMA, S_CCOMMA, S_HERE, S_IMMEDIATE, S_DECIMAL,
-    S_HEX, S_WORDS, S_BYE, S_DEPTH, S_ABORT,
+    S_HEX, S_WORDS, S_BYE, S_DEPTH, S_ABORT, S_TOBODY,
+    S_DOES_RT, /* (does): no name; resident.s's r_does runs it */
     S3_END_
 };
 
@@ -48,5 +54,7 @@ uint16_t pop(void);
 void print_n(int32_t v);
 void print_u32(uint32_t u, uint8_t neg);
 void words(void);
+
+_Static_assert(S_DOES_RT == 148, "forth.inc's S_DOES_RT is out of step");
 
 #endif
