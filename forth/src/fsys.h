@@ -15,19 +15,28 @@ extern uint8_t skip; /* [IF] [ELSE]: levels of [IF] being skipped */
 extern uint16_t abortq_a, abortq_n; /* ABORT"'s message, for on_error */
 extern uint8_t cr_idx;
 
-/* The words written in C, by number: below S3_FIRST in bank 1
-   (sys_dispatch: the compiler and the words that parse), from S3_FIRST
-   in bank 3 (sys_dispatch3). f_sys picks the bank by the top bit. */
+/* The words written in C, by number: below S4_FIRST in bank 1
+   (sys_dispatch: the interpreter's own words, control structures),
+   S4_FIRST to 127 in bank 4 (sys_dispatch4: words that define words or
+   parse strings), from S3_FIRST in bank 3 (sys_dispatch3: the rest).
+   f_sys picks the bank from the number. */
 enum {
-    S_COLON, S_SEMI, S_CONSTANT, S_VARIABLE, S_CREATE, S_TICK, S_BTICK,
-    S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL, S_AGAIN, S_WHILE,
-    S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE, S_EXIT, S_RECURSE,
-    S_PAREN, S_BACKSLASH, S_DOTQ, S_CHAR, S_BCHAR, S_LBRACKET,
-    S_RBRACKET, S_DOTPAREN, S_DOES, S_SQUOTE, S_ABORTQ, S_EVALUATE, S_POSTPONE,
+    S_COLON, S_SEMI, S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL,
+    S_AGAIN, S_WHILE, S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE,
+    S_EXIT, S_RECURSE, S_PAREN, S_BACKSLASH, S_LBRACKET, S_RBRACKET,
     S_COMPILEC, S_BIF, S_BELSE, S_BTHEN,
     S_POSTPONE_RT, /* (postpone): no name, compiled by POSTPONE */
     S1_END_
 };
+#define S4_FIRST 64
+enum {
+    S_CONSTANT = S4_FIRST, S_VARIABLE, S_CREATE, S_DOES, S_TICK, S_BTICK,
+    S_CHAR, S_BCHAR, S_DOTQ, S_DOTPAREN, S_SQUOTE, S_ABORTQ, S_EVALUATE,
+    S_POSTPONE,
+    S4_END_
+};
+_Static_assert(S1_END_ <= S4_FIRST, "bank 1's words overlap bank 4's");
+_Static_assert(S4_END_ <= 128, "bank 4's words overlap bank 3's");
 #define S3_FIRST 128
 enum {
     S_DOT = S3_FIRST, S_UDOT, S_DDOT, S_DOTS, S_CR, S_SPACE, S_SPACES,
@@ -40,6 +49,18 @@ enum {
     S3_END_
 };
 
+
+/* bank 1's helpers for bank 4 (main.c's stubs into sys.c) */
+void b1_c8(uint8_t b);
+void b1_c_lit(uint16_t v);
+void b1_c_call(uint16_t xt);
+void b1_pk_clear(void);
+uint8_t b1_need_name(const char **s);
+uint8_t b1_parse_to(char delim, const char **s);
+void b1_code_room(uint16_t room);
+void b1_undefined(const char *s, uint8_t len); /* never returns */
+void sys4_far(uint8_t id);                     /* into bank 4 */
+extern uint8_t cs_n; /* control structures open while compiling */
 
 /* main.c: the headers (in bank HDR_BANK), and the way into bank 2 */
 int16_t find(const char *s, uint8_t len);   /* fills hd */

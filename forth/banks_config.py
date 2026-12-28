@@ -4,6 +4,7 @@ x16-kit/banks/check_banks.py"""
 # resident code that enters a bank: the frames and the calls from Forth
 # into C (resident.s), and the far calls between code banks
 ALLOWED = {"forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute",
+           "r_catch",
            "words_far", "init_far",
            "on_error_far", "sys3_far",
            # main.c's helpers that reach the code and data banks

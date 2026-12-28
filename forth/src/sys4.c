@@ -1,0 +1,231 @@
+/* sys4.c — the Forth prototype's fourth system bank: compiling words
+   that define words or parse strings (CONSTANT VARIABLE CREATE DOES> '
+   ['] CHAR [CHAR] ." .( S" ABORT" EVALUATE POSTPONE), numbered from
+   S4_FIRST. Bank 1 keeps the interpreter, the control structures and
+   the peephole. The code-making helpers are bank 1's, reached through
+   main.c's b1_* stubs (FAR_STUB): compiling isn't time-critical, and a
+   stub is 6 resident bytes. Compiled code reaches these words through
+   f_sys, the interpreter through main.c's sys4_far. */
+#pragma clang section text = ".bank4.text" rodata = ".bank4.rodata"
+
+#include <cbm.h>
+#include <stdint.h>
+
+#include "../../x16-kit/banks/banks.h"
+#include "forth.h"
+#include "fsys.h"
+
+/* bank 1's helpers, by their names there */
+#define c8 b1_c8
+#define c_lit b1_c_lit
+#define c_call b1_c_call
+#define pk_clear b1_pk_clear
+#define need_name b1_need_name
+#define parse_to b1_parse_to
+#define code_room b1_code_room
+#define undefined b1_undefined
+
+/* opcodes */
+#define DEX 0xCA
+#define LDA_I 0xA9
+#define STA_ZX 0x95
+#define JSR 0x20
+#define RTS 0x60
+
+static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
+
+static void c16(uint16_t w)
+{
+    c8((uint8_t)w);
+    c8((uint8_t)(w >> 8));
+}
+
+static void emit(char c) { cbm_k_chrout((uint8_t)c); }
+
+/* A word whose code pushes `v`: CONSTANT, VARIABLE, CREATE. Its code
+   is the literal (at most 10 bytes) and rts; returns where the rts is.
+   CREATE adds DOES_ROOM spare bytes after it: DOES> replaces the rts
+   with a jump or far call to its code (sys3.c's do_does). */
+#define DOES_ROOM 6
+static uint16_t def_lit_word(uint16_t v)
+{
+    const char *s;
+    uint8_t len = need_name(&s);
+    uint16_t xt, w;
+    cr_word = NO_WORD;
+    code_room(10 + 1 + DOES_ROOM);
+    xt = xt_of(cp_idx, cp);
+    c_lit(v);
+    w = cp;
+    c8(RTS);
+    add_header(s, len, xt, F_LIT, v, 0);
+    return w;
+}
+
+/* DOES> while compiling: jsr r_does (resident.s), which ends the
+   defining word's part when it runs; the DOES> part follows. */
+static void c_does(void)
+{
+    if (cs_n)
+        f_abort(ERR_STRUCT);
+    pk_clear();
+    c8(JSR);
+    c16((uint16_t)(uintptr_t)r_does);
+}
+
+/* ." .( S" and ABORT" : the string up to the next ". Compiling, it goes
+   into data space, with code that pushes its address and length, then
+   for ." TYPE, for ABORT" (abort"), which tests the flag under them. ." and .( typed at the prompt print it; S" puts it in one
+   of two resident buffers (Forth 2012's File word set: at least two),
+   and pushes that. */
+#define SBUF 80
+static char sbuf[2][SBUF];
+static uint8_t sbuf_n;
+
+__attribute__((noinline)) static void string_word(uint8_t id)
+{
+    const char *s;
+    uint8_t len = parse_to(id == S_DOTPAREN ? ')' : '"', &s), k;
+    uint16_t a;
+    if (id != S_SQUOTE && (!state || id == S_DOTPAREN)) {
+        for (k = 0; k < len; k++)
+            emit(s[k]);
+        return;
+    }
+    if (state) {
+        a = data_take(len);
+        for (k = 0; k < len; k++)
+            d_poke(a + k, (uint8_t)s[k]);
+        c_lit(a);
+        c_lit(len);
+        if (id == S_DOTQ || id == S_ABORTQ) {
+            c8(LDA_I);
+            c8(id == S_DOTQ ? S_TYPE : S_ABORTQ_RT);
+            c8(JSR);
+            c16((uint16_t)(uintptr_t)f_sys);
+        }
+        return;
+    }
+    if (len > SBUF)
+        f_abort(ERR_STRLONG);
+    sbuf_n ^= 1;
+    for (k = 0; k < len; k++)
+        sbuf[sbuf_n][k] = s[k];
+    push((uint16_t)(uintptr_t)sbuf[sbuf_n]);
+    push(len);
+}
+
+/* EVALUATE: interpret the string at a (u bytes, in data space or
+   ordinary RAM) as if it were a line typed in; then go on with the line
+   that called it, kept meanwhile on the C stack. At most TIBMAX - 1
+   characters, as it is copied into tib. */
+__attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
+{
+    char save[TIBMAX];
+    uint8_t save_len = tlen, save_in = tin, k, r;
+    if (u > TIBMAX - 1)
+        f_abort(ERR_STRLONG);
+    for (k = 0; k < tlen; k++)
+        save[k] = tib[k];
+    for (k = 0; k < (uint8_t)u; k++)
+        tib[k] = (char)d_peek(a + k);
+    tlen = (uint8_t)u;
+    /* under a frame of its own, so the calling line is put back before
+       an error goes on to the next frame out (a CATCH may go on with
+       that line) */
+    r = f_guard(interp_line);
+    for (k = 0; k < save_len; k++)
+        tib[k] = save[k];
+    tlen = save_len;
+    tin = save_in;
+    if (r)
+        f_abort(r);
+}
+
+/* POSTPONE name: an immediate word's call is compiled, so it runs when
+   the definition being compiled does; for any other word, code that
+   compiles it then: its header index, and (postpone). */
+static void postpone(void)
+{
+    const char *s;
+    uint8_t len = need_name(&s);
+    int16_t i = find(s, len);
+    if (i < 0)
+        undefined(s, len);
+    if (hd.flags & F_IMM) {
+        c_call(hd.xt);
+    } else {
+        c_lit((uint16_t)i);
+        pk_clear();
+        c8(LDA_I);
+        c8(S_POSTPONE_RT);
+        c8(JSR);
+        c16((uint16_t)(uintptr_t)f_sys);
+    }
+}
+
+BANKED_ENTRY void sys_dispatch4(uint8_t id)
+{
+    const char *s;
+    uint8_t len;
+    uint16_t v;
+    pk_clear(); /* none of these reads the peephole's record */
+    switch (id) {
+    case S_CONSTANT:
+        def_lit_word(pop());
+        break;
+    case S_VARIABLE:
+        v = data_take(2);
+        d_poke(v, 0);
+        d_poke(v + 1, 0);
+        def_lit_word(v);
+        break;
+    case S_CREATE: {
+        uint8_t k;
+        cr_rts = def_lit_word(dp);
+        cr_idx = cp_idx;
+        cr_word = nwords - 1;
+        for (k = 0; k < DOES_ROOM; k++)
+            c8(RTS);
+        break;
+    }
+    case S_DOES:
+        c_does();
+        break;
+    case S_TICK:
+    case S_BTICK: {
+        int16_t i;
+        len = need_name(&s);
+        i = find(s, len);
+        if (i < 0)
+            undefined(s, len);
+        if (id == S_TICK)
+            push(hd.xt);
+        else
+            c_lit(hd.xt);
+        break;
+    }
+    case S_DOTQ:
+    case S_DOTPAREN:
+    case S_SQUOTE:
+    case S_ABORTQ:
+        string_word(id);
+        break;
+    case S_POSTPONE:
+        postpone();
+        break;
+    case S_EVALUATE: {
+        uint16_t u = pop();
+        evaluate(pop(), u);
+        break;
+    }
+    case S_CHAR:
+    case S_BCHAR:
+        len = need_name(&s);
+        if (id == S_CHAR)
+            push((uint8_t)s[0]);
+        else
+            c_lit((uint8_t)s[0]);
+        break;
+    }
+}

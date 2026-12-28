@@ -69,7 +69,7 @@ FAR_WRAPPER void d_poke(uint16_t a, uint8_t v)
 
    The table lives in bank HDR_BANK (struct hbank, at $A000), so it takes
    no resident RAM. Only these routines map that bank; they are resident
-   because the callers run in banks 1-3, and each puts the caller's bank
+   because the callers run in banks 1-4, and each puts the caller's bank
    back before returning. A name passed in may be in the caller's bank
    (bank 2's start-up table), so it is copied to hname first, while that
    bank is still mapped. Results come back in resident variables: hd for
@@ -197,12 +197,23 @@ FAR_WRAPPER uint8_t hdr_name(uint16_t i)
 FAR_WRAPPER void words_far(void) { FARV(SYS2_BANK, words()); }
 FAR_WRAPPER void init_far(void) { FARV(SYS2_BANK, sys_init()); }
 FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
+/* ---- into bank 4, and bank 1's helpers for it: FAR_STUB, 6 bytes each */
+FARV_STUB(sys4_far, (uint8_t id), (id), SYS4_BANK, sys_dispatch4)
+FARV_STUB(b1_c8, (uint8_t b), (b), SYS_BANK, c8)
+FARV_STUB(b1_c_lit, (uint16_t v), (v), SYS_BANK, c_lit)
+FARV_STUB(b1_c_call, (uint16_t xt), (xt), SYS_BANK, c_call)
+FARV_STUB(b1_pk_clear, (void), (), SYS_BANK, pk_clear)
+FAR_STUB(uint8_t, b1_need_name, (const char **s), (s), SYS_BANK, need_name)
+FAR_STUB(uint8_t, b1_parse_to, (char delim, const char **s), (delim, s), SYS_BANK, parse_to)
+FARV_STUB(b1_code_room, (uint16_t room), (room), SYS_BANK, code_room)
+FARV_STUB(b1_undefined, (const char *s, uint8_t len), (s, len), SYS_BANK, undefined)
+
 /* ---- into bank 3: a word written in C, run from the interpreter */
 FAR_WRAPPER void sys3_far(uint8_t id) { FARV(SYS3_BANK, sys_dispatch3(id)); }
 
 /* the data stack, from C (X is in f_dsp while C runs). push, pop and
    data_take are kept out of line: link-time optimisation would copy
-   them into every caller in banks 1-3, where room is short. */
+   them into every caller in banks 1-4, where room is short. */
 __attribute__((noinline)) void push(uint16_t v)
 {
     uint8_t x = f_dsp - 2;
@@ -238,8 +249,11 @@ static void say(const char *s)
 }
 
 /* One line into tib, from the open input channel. Returns 0 at the end
-   of the input with nothing read. READST must be read straight after
-   CHRIN: printing in between resets it. */
+   of the input with nothing read. Only the test file has an end: READST
+   must be read straight after CHRIN (printing in between resets it),
+   and isn't read for the keyboard at all, which doesn't set it: it
+   still holds the $40 (end of file) that LOAD"FORTH.PRG" left, and
+   every line typed then came back empty. */
 static uint8_t at_eof;
 
 static uint8_t read_line(void)
@@ -250,8 +264,10 @@ static uint8_t read_line(void)
         return 0;
     for (;;) {
         c = cbm_k_chrin();
+#if defined(FORTH_TEST_FILE)
         if (cbm_k_readst() & 0x40)
             at_eof = 1;
+#endif
         if (c == 13 || c == 10)
             return 1;
         if (tlen < TIBMAX - 1)

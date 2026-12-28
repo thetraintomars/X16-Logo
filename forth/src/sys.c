@@ -1,5 +1,7 @@
 /* sys.c — the Forth prototype's outer interpreter and compiler, and
-   the words written in C. Runs in bank SYS_BANK; reaches the code and
+   the words written in C that compile control structures (the words
+   that define words or parse strings are sys4.c's, which uses the
+   helpers here through main.c's b1_* stubs). Runs in bank SYS_BANK; reaches the code and
    data banks only through main.c's helpers.
 
    Compiled code is subroutine threaded: a call is a jsr (or, to a word
@@ -84,7 +86,7 @@ uint16_t cr_rts;
 /* the control-flow stack, while compiling */
 #define CS_MAX 16
 enum { CS_IF, CS_BEGIN, CS_WHILE, CS_DO };
-static uint8_t cs_n;
+uint8_t cs_n;
 static uint8_t cs_kind[CS_MAX];
 static uint16_t cs_a[CS_MAX];   /* a jmp operand to patch, or a target */
 static uint16_t cs_leave[CS_MAX]; /* DO: the LEAVE operands, linked */
@@ -119,7 +121,7 @@ static void name_to_err(const char *s, uint8_t len)
 
 /* s isn't a word (or a number): say so. A name longer than any word
    can have says that instead, as err_name would cut it short. */
-__attribute__((noreturn)) static void undefined(const char *s, uint8_t len)
+__attribute__((noreturn)) void undefined(const char *s, uint8_t len)
 {
     if (len > NAMEMAX)
         f_abort(ERR_NAMELONG);
@@ -145,7 +147,7 @@ static uint8_t parse_name(const char **s)
 
 /* The text up to delim, after the blank that ended the word before it
    (." S" .( and ( skip exactly that one blank). */
-static uint8_t parse_to(char delim, const char **s)
+uint8_t parse_to(char delim, const char **s)
 {
     uint8_t start, len;
     if (tin < tlen)
@@ -160,7 +162,7 @@ static uint8_t parse_to(char delim, const char **s)
     return len;
 }
 
-static uint8_t need_name(const char **s)
+uint8_t need_name(const char **s)
 {
     uint8_t len = parse_name(s);
     if (!len)
@@ -208,7 +210,7 @@ static uint8_t number(const char *s, uint8_t len, uint32_t *v, uint8_t *dbl)
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
 static uint16_t xt_addr(uint16_t xt) { return (xt & 0x1FFF) | 0xA000; }
 
-__attribute__((noinline)) static void c8(uint8_t b)
+__attribute__((noinline)) void c8(uint8_t b)
 {
     if (cp >= CODE_END)
         f_abort(ERR_DEFLONG);
@@ -234,7 +236,7 @@ static uint16_t peek16(uint16_t at)
 
 /* Starts a new piece of code: moves to the next code bank if fewer than
    `room` bytes are left in this one. */
-static void code_room(uint16_t room)
+void code_room(uint16_t room)
 {
     if (CODE_END - cp >= room)
         return;
@@ -268,12 +270,12 @@ static void pk_note(uint8_t kind, uint16_t at, uint16_t val)
     pk_val = val;
 }
 
-static void pk_clear(void) { pk_kind = pk2_kind = PK_NONE; }
+void pk_clear(void) { pk_kind = pk2_kind = PK_NONE; }
 
 /* the last thing compiled, if it is `kind` and ends here */
 static uint8_t pk_last(uint8_t kind) { return pk_kind == kind && pk_end == cp; }
 
-static void c_lit(uint16_t v)
+void c_lit(uint16_t v)
 {
     uint8_t lo = (uint8_t)v, hi = (uint8_t)(v >> 8);
     uint16_t at = cp;
@@ -296,7 +298,7 @@ static void c_lit(uint16_t v)
     pk_note(PK_LIT, at, v);
 }
 
-static void c_call(uint16_t xt)
+void c_call(uint16_t xt)
 {
     uint8_t idx = (uint8_t)(xt >> 13);
     uint16_t a = xt_addr(xt), at = cp;
@@ -542,128 +544,6 @@ static void c_loop_end(uint16_t start)
 
 /* ---- the words written in C -------------------------------------------- */
 
-/* A word whose code pushes `v`: CONSTANT, VARIABLE, CREATE. Its code
-   is the literal (at most 10 bytes) and rts; returns where the rts is.
-   CREATE adds DOES_ROOM spare bytes after it: DOES> replaces the rts
-   with a jump or far call to its code (sys3.c's do_does). */
-#define DOES_ROOM 6
-static uint16_t def_lit_word(uint16_t v)
-{
-    const char *s;
-    uint8_t len = need_name(&s);
-    uint16_t xt, w;
-    cr_word = NO_WORD;
-    code_room(10 + 1 + DOES_ROOM);
-    xt = xt_of(cp_idx, cp);
-    c_lit(v);
-    w = cp;
-    c8(RTS);
-    add_header(s, len, xt, F_LIT, v, 0);
-    return w;
-}
-
-/* DOES> while compiling: jsr r_does (resident.s), which ends the
-   defining word's part when it runs; the DOES> part follows. */
-static void c_does(void)
-{
-    if (cs_n)
-        f_abort(ERR_STRUCT);
-    pk_clear();
-    c8(JSR);
-    c16((uint16_t)(uintptr_t)r_does);
-}
-
-/* ." .( S" and ABORT" : the string up to the next ". Compiling, it goes
-   into data space, with code that pushes its address and length, then
-   for ." TYPE, for ABORT" (abort"), which tests the flag under them. ." and .( typed at the prompt print it; S" puts it in one
-   of two resident buffers (Forth 2012's File word set: at least two),
-   and pushes that. */
-#define SBUF 80
-static char sbuf[2][SBUF];
-static uint8_t sbuf_n;
-
-__attribute__((noinline)) static void string_word(uint8_t id)
-{
-    const char *s;
-    uint8_t len = parse_to(id == S_DOTPAREN ? ')' : '"', &s), k;
-    uint16_t a;
-    if (id != S_SQUOTE && (!state || id == S_DOTPAREN)) {
-        for (k = 0; k < len; k++)
-            emit(s[k]);
-        return;
-    }
-    if (state) {
-        a = data_take(len);
-        for (k = 0; k < len; k++)
-            d_poke(a + k, (uint8_t)s[k]);
-        c_lit(a);
-        c_lit(len);
-        if (id == S_DOTQ || id == S_ABORTQ) {
-            c8(LDA_I);
-            c8(id == S_DOTQ ? S_TYPE : S_ABORTQ_RT);
-            c8(JSR);
-            c16((uint16_t)(uintptr_t)f_sys);
-        }
-        return;
-    }
-    if (len > SBUF)
-        f_abort(ERR_STRLONG);
-    sbuf_n ^= 1;
-    for (k = 0; k < len; k++)
-        sbuf[sbuf_n][k] = s[k];
-    push((uint16_t)(uintptr_t)sbuf[sbuf_n]);
-    push(len);
-}
-
-/* EVALUATE: interpret the string at a (u bytes, in data space or
-   ordinary RAM) as if it were a line typed in; then go on with the line
-   that called it, kept meanwhile on the C stack. At most TIBMAX - 1
-   characters, as it is copied into tib. */
-__attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
-{
-    char save[TIBMAX];
-    uint8_t save_len = tlen, save_in = tin, k, r;
-    if (u > TIBMAX - 1)
-        f_abort(ERR_STRLONG);
-    for (k = 0; k < tlen; k++)
-        save[k] = tib[k];
-    for (k = 0; k < (uint8_t)u; k++)
-        tib[k] = (char)d_peek(a + k);
-    tlen = (uint8_t)u;
-    /* under a frame of its own, so the calling line is put back before
-       an error goes on to the next frame out (a CATCH may go on with
-       that line) */
-    r = f_guard(interp_line);
-    for (k = 0; k < save_len; k++)
-        tib[k] = save[k];
-    tlen = save_len;
-    tin = save_in;
-    if (r)
-        f_abort(r);
-}
-
-/* POSTPONE name: an immediate word's call is compiled, so it runs when
-   the definition being compiled does; for any other word, code that
-   compiles it then: its header index, and (postpone). */
-static void postpone(void)
-{
-    const char *s;
-    uint8_t len = need_name(&s);
-    int16_t i = find(s, len);
-    if (i < 0)
-        undefined(s, len);
-    if (hd.flags & F_IMM) {
-        c_call(hd.xt);
-    } else {
-        c_lit((uint16_t)i);
-        pk_clear();
-        c8(LDA_I);
-        c8(S_POSTPONE_RT);
-        c8(JSR);
-        c16((uint16_t)(uintptr_t)f_sys);
-    }
-}
-
 /* [IF] [ELSE] [THEN] while skipping: count the [IF]s inside, and stop
    at the [ELSE] or [THEN] that matches (Forth 2012's reference
    version). Nothing skipped is looked up. */
@@ -723,40 +603,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         hdr_flags(def_word, 0, F_HIDDEN);
         state = 0;
         break;
-    case S_CONSTANT:
-        def_lit_word(pop());
-        break;
-    case S_VARIABLE:
-        v = data_take(2);
-        d_poke(v, 0);
-        d_poke(v + 1, 0);
-        def_lit_word(v);
-        break;
-    case S_CREATE: {
-        uint8_t k;
-        cr_rts = def_lit_word(dp);
-        cr_idx = cp_idx;
-        cr_word = nwords - 1;
-        for (k = 0; k < DOES_ROOM; k++)
-            c8(RTS);
-        break;
-    }
-    case S_DOES:
-        c_does();
-        break;
-    case S_TICK:
-    case S_BTICK: {
-        int16_t i;
-        len = need_name(&s);
-        i = find(s, len);
-        if (i < 0)
-            undefined(s, len);
-        if (id == S_TICK)
-            push(hd.xt);
-        else
-            c_lit(hd.xt);
-        break;
-    }
     case S_LITERAL:
         c_lit(pop());
         break;
@@ -871,15 +717,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_BACKSLASH:
         tin = tlen;
         break;
-    case S_DOTQ:
-    case S_DOTPAREN:
-    case S_SQUOTE:
-    case S_ABORTQ:
-        string_word(id);
-        break;
-    case S_POSTPONE:
-        postpone();
-        break;
     case S_POSTPONE_RT:
         hdr_get(pop());
         c_word();
@@ -895,19 +732,6 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         skip = 1;
         break;
     case S_BTHEN:
-        break;
-    case S_EVALUATE: {
-        uint16_t u = pop();
-        evaluate(pop(), u);
-        break;
-    }
-    case S_CHAR:
-    case S_BCHAR:
-        len = need_name(&s);
-        if (id == S_CHAR)
-            push((uint8_t)s[0]);
-        else
-            c_lit((uint8_t)s[0]);
         break;
     case S_LBRACKET:
         state = 0;
@@ -953,6 +777,8 @@ BANKED_ENTRY void interp_line(void)
                 if (id >= S3_FIRST) {
                     pk_clear();
                     sys3_far(id);
+                } else if (id >= S4_FIRST) {
+                    sys4_far(id); /* clears the peephole itself */
                 } else {
                     sys_dispatch(id); /* clears the peephole as needed */
                 }

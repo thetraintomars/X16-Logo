@@ -8,11 +8,12 @@
 #define SYS_BANK 1      /* the interpreter and compiler */
 #define SYS2_BANK 2     /* start-up, number printing, error messages */
 #define SYS3_BANK 3     /* the words written in C that don't compile */
-#define DICT0 4         /* the first code bank: xt bank index 0 */
+#define SYS4_BANK 4     /* the compiling words that define or parse */
+#define DICT0 5         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 12    /* data space, $A000-$BFFF */
-#define HDR_BANK 13     /* the word headers (main.c's struct hbank) */
-#define NBANKS 4        /* banks 1-4 come from FORTH.BNK */
+#define DATA_BANK 13    /* data space, $A000-$BFFF */
+#define HDR_BANK 14     /* the word headers (main.c's struct hbank) */
+#define NBANKS 5        /* banks 1-5 come from FORTH.BNK */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -106,6 +107,8 @@ void interp_line(void);
 /* sys2.c (bank SYS2_BANK) */
 void sys_init(void);
 void on_error(void);
+/* sys4.c (bank SYS4_BANK): the words numbered from S4_FIRST */
+void sys_dispatch4(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */
 void sys_dispatch3(uint8_t id);
 

@@ -1,6 +1,6 @@
 ; kernel.s — the Forth kernel: the primitives every code bank holds.
 ;
-; Linked at $A000 in bank 4 (the first code bank). At start-up the
+; Linked at $A000 in bank 5 (the first code bank). At start-up the
 ; system copies the kernel, and the stubs it adds after it, to the
 ; start of every other code bank, so a primitive has the same address
 ; in every bank and compiled code can always reach it with a plain jsr,
@@ -22,7 +22,7 @@ RAM_BANK = $00
 
         .include "forth.inc"
 
-        .section .bank4.text,"ax",@progbits
+        .section .bank5.text,"ax",@progbits
         .globl k_start
 k_start:
 

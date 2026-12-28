@@ -25,20 +25,21 @@ Logo calling Forth.
 ## How the prototype is built
 
 `forth/build.sh OUT [flags]` builds `FORTH.PRG` and `FORTH.BNK` (banks
-1-4). `-DFORTH_TEST_FILE` makes the build that reads `TEST.IN`, for the
+1-5). `-DFORTH_TEST_FILE` makes the build that reads `TEST.IN`, for the
 emulator tests (`forth/tests/`) and benchmarks (`forth/bench/`), with
 x16-kit/emutest's tools.
 
 | Where | What |
 |---|---|
 | Resident (`main.c`, `resident.s`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers |
-| Bank 1 (`sys.c`, C) | the outer interpreter, the compiler, and the C words that compile or parse |
-| Bank 2 (`sys2.c`, C) | start-up, number printing, `WORDS`, error messages |
-| Bank 3 (`sys3.c`, C) | the other C words: output, data space, `BASE`, `DEPTH`, ... |
-| Bank 4 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
-| Banks 5-11 | more code banks: each starts with a copy of the kernel |
-| Bank 12 | data space: variables, `ALLOT`, `,`, strings |
-| Bank 13 | the word headers: up to 512 words, 4,092 bytes of names |
+| Bank 1 (`sys.c`, C) | the outer interpreter, the code-making helpers and the peephole, control structures |
+| Bank 2 (`sys2.c`, C) | start-up, `WORDS`, error messages |
+| Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
+| Bank 4 (`sys4.c`, C) | the compiling words that define words or parse strings: `CONSTANT` ... `CREATE DOES>`, `' CHAR`, `." S" ABORT" EVALUATE POSTPONE` |
+| Bank 5 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
+| Banks 6-12 | more code banks: each starts with a copy of the kernel |
+| Bank 13 | data space: variables, `ALLOT`, `,`, strings |
+| Bank 14 | the word headers: up to 512 words, 4,092 bytes of names |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -78,7 +79,7 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
-- **The word headers** are in bank 13, as parallel arrays (xt, value,
+- **The word headers** are in bank 14, as parallel arrays (xt, value,
   flags, inline length, name offset) and the names, each a length byte
   then the characters (`struct hbank`, main.c). Only four resident
   routines map that bank: `find`, `add_header`, `hdr_flags` and
@@ -136,10 +137,15 @@ x16-kit/emutest's tools.
   reads lines, it works across lines and inside `EVALUATE`. An error
   sets it back to 0.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
-  `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`, or
-  for a word numbered from 128 maps bank 3 and calls `sys_dispatch3`.
-  At the prompt the interpreter runs bank 1's words directly and bank
-  3's through `sys3_far`.
+  `jsr f_sys`, `rts`). By its number, `f_sys` maps bank 1 and calls
+  `sys_dispatch` (below 64), bank 4 and `sys_dispatch4` (64-127), or
+  bank 3 and `sys_dispatch3` (from 128). At the prompt the interpreter
+  runs bank 1's words directly, bank 4's through `sys4_far` and bank
+  3's through `sys3_far`. Bank 4's words use bank 1's helpers (`c8`,
+  `c_lit`, `c_call`, `pk_clear`, `need_name`, `parse_to`, `code_room`,
+  `undefined`) through `b1_*` FAR stubs in main.c: 6 resident bytes
+  each, and x16-kit's 44-byte `far_tramp`, about 60 cycles a call, which
+  only compiling pays.
 - **Errors** unwind like `longjmp`. Each C-to-Forth entry
   (`forth_execute`, `f_guard`) saves a frame: the 6502 stack pointer,
   the C stack pointer, and the 12 bytes of callee-saved registers. Code
@@ -278,15 +284,20 @@ every figure was run twice.
   `forth/tests/numbers.fs` and more of `catch.fs`. `.S` no longer
   prints `<2 >`. Bank 1 7,200, bank 2 2,971, bank 3 2,496; resident
   RAM ends at $2183.
-- **Bank 1's room** (1,017 bytes left) won't hold all the compiling
-  words still to come (`CASE`, `VALUE`/`TO`, `DEFER`/`IS`, `:NONAME`,
-  `ABORT"`, `C"`, ...). Two ways out, to choose between when it fills:
-  move the words that only parse (`CHAR`, `(`, `\`, `.(`, the `[IF]`
-  skipping) to bank 3, with `parse_name`/`parse_to` made resident (about
-  240 bytes); or a fourth system bank for more compiling words, reaching
-  bank 1's `c8`, `c_lit` and `c_call` through FAR stubs (compiling isn't
-  speed-critical). Resident room matters for Forth inside Logo, which
-  favours the second.
+- **Phase 2, the fourth system bank (2026-12-28, Tim's choice):** bank
+  1 had 1,017 bytes left, too few for the rest of Core Ext. The words
+  that define words or parse strings moved to a new bank 4 (above);
+  the kernel and code banks moved up one (5-12), data space to 13, the
+  headers to 14. Bank 1 7,200 -> 5,712 bytes (2,476 free), bank 4 1,570;
+  resident RAM 129 bytes more (nine stubs and `far_tramp`), ending at
+  $2204. The other way, making the parsing resident and moving the
+  parse-only words to bank 3, would have cost about 240 resident bytes
+  for less room. New compiling words go in bank 4 unless they need bank
+  1's control-structure stack or peephole; `CASE` belongs in bank 1.
+  Also fixed: typed at the keyboard (not with `-prg`, but after
+  `LOAD"FORTH.PRG"`), every line came back empty, as `read_line` read
+  READST, which still held LOAD's end-of-file; it now reads it only for
+  the test file. Found by typing into x16emu with `-bas`.
 - **Phase 2, FORTH.PRG on its own:**
   - Forth 2012 Core and Core Extensions (the rest: `CASE`, `VALUE`,
     `DEFER`, `:NONAME`, `0>`, `C"`, `ABORT"`, ...):

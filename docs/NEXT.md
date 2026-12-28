@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, fourth system bank (Tim: option 1).** New
+forth/src/sys4.c in bank 4: CONSTANT VARIABLE CREATE DOES> ' ['] CHAR
+[CHAR] ." .( S" ABORT" EVALUATE POSTPONE, using bank 1's helpers
+through b1_* FAR stubs (main.c, x16-kit far_tramp). Kernel now bank 5,
+code banks 5-12, data 13, headers 14. Bank 1 5,712 (2,476 free), bank 4
+1,570, resident ends $2204. Fixed: the keyboard build after
+LOAD"FORTH.PRG" saw every line as empty (READST still $40 from LOAD).
+All eight tests pass at 2 MB and 512 KB. Next: Core Ext: CASE (bank
+1), VALUE/TO, DEFER/IS, :NONAME, 0>, C" (bank 4).
+
 **2026-12-28: Forth, pictured numbers and ABORT".** `<# # #S #> HOLD
 HOLDS SIGN .R U.R`; `. U. D. .S` rebuilt on them (sys3.c show), `.S`
 prints `<2> 1 2`. Digits by byte-wise short division: 32-bit / and %
@@ -64,9 +74,10 @@ untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
-  (2026-12-28). Next: the rest of Core Ext (bank 1 is nearly full:
-  FORTH.md), then the Double, String and File word sets. New words that only use
-  the stacks and memory go in bank 3 (about 6.4 KB free). Check the
+  and a fourth system bank (2026-12-28). Next: the rest of Core Ext,
+  then the Double, String and File word sets. New words that only use
+  the stacks and memory go in bank 3 (about 5.6 KB free), compiling
+  words in bank 4. Check the
   Forth 2012 test suite's licence before using it.
 - Logo: all suites pass; C stack room 3,405; bank 9 has 672 bytes free,
   bank 7 about 200, bank 20 about 940.
