@@ -1,9 +1,8 @@
-# gfx — bitmap graphics for the Commander X16 (design draft)
+# gfx — bitmap graphics for the Commander X16
 
-**Status (2026-12-28): extracted; X16 Logo builds from it** (its
-settings: `../../src/gfx_config.h`), with every test passing as before,
-the same bank sizes and the same speed. To come: this folder's own test
-and example. It was X16 Logo's `src/hal/x16/gfx.c`, `src/hal/hires.c`,
+**Status (2026-12-28): done; X16 Logo builds from it** (its settings:
+`../../src/gfx_config.h`), with every test passing as before, the same
+bank sizes and the same speed. It was X16 Logo's `src/hal/x16/gfx.c`, `src/hal/hires.c`,
 `src/hal/x16/screen.c` and the lo-res half of `src/hal/host/hal_host.c`,
 so that X16 Logo and X16 Forth draw with the same code, and anyone else
 can too. It is the first of
@@ -58,8 +57,11 @@ fill needs (Logo's FILL); a program that doesn't fill leaves them out.
 | `gfx_lores.c` | 320×240 drawing, through `gfx_io.h` |
 | `gfx_hires.c` | 640×480 drawing and dithering, through `gfx_io.h` (Logo's hires.c as it is) |
 | `gfx_x16.c` | VERA's display set-up for each mode (Logo's x16/screen.c) |
-| `gfx_host.c` | VRAM and palette as arrays, for testing on a PC; can write a picture as a PPM file |
-| `test/`, `example/` | a host test against known checksums; an X16 example that draws in both modes |
+| `gfx_place.h` | where each part goes, from the program's `gfx_config.h` |
+| `gfx_host.c` | VRAM as an array, for testing on a PC (the program supplies `gfx_host_pal[256]`, its starting palette) |
+| `example/draw.c`, `example/pictures.h` | an X16 program that draws four pictures in both modes and prints their checksums |
+| `test/test_gfx.c` | the same pictures on a PC, whose checksums must be the X16's, and checks of XOR, read, scan and clipping |
+| `test.sh` | builds and runs both (`make kit-test` in X16 Logo runs it) |
 
 Today Logo has two lo-res implementations, VERA's in gfx.c and a host
 copy in hal_host.c that must stay in step. With `gfx_io.h`, there is one.
@@ -87,6 +89,18 @@ in `GFX_FILL_BANK` and are called from there, as Logo's FILL is.
 page size and the mouse's range there, and its module guard (when the
 640×480 module is left out) stays in Logo, outside the kit.
 
+## Using it
+
+1. Put the KERNAL in screen mode $80 (`cx16_k_screen_mode_set(0x80)`)
+   first: gfx's 320×240 is that mode's layer 0, kept as it is the first
+   time `gfx_set_mode` is called and put back after 640×480.
+2. Compile `gfx.c gfx_lores.c gfx_xor.c gfx_hires.c` (and `gfx_fill.c`
+   with `-DGFX_FILL`) with `-I` this folder. For a program all in
+   resident RAM that is all; `example/draw.c` is one.
+3. To put parts in banks (x16-kit/banks), write a `gfx_config.h`
+   somewhere on the include path, as above.
+4. `gfx_set_mode(GFX_LORES)`, then draw.
+
 ## Not in this module
 
 - Sprites (Logo's turtles): with the turtle module.
@@ -100,5 +114,6 @@ page size and the mouse's range there, and its module guard (when the
   suites at 2 MB and 512 KB, and the bank checker.
 - The graphics benchmarks (squares, circles, fill) must not get slower
   (docs: the performance gate).
-- The kit's own host test draws in both modes and compares checksums.
+- The kit's own test draws four pictures in both modes on a PC and in
+  x16emu, and requires the same checksums.
 - Then X16 Forth builds it with its own config, for phase 3.

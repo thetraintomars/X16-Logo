@@ -47,11 +47,12 @@ test/profiling hooks).
    editor); the line reader handles Up/Down with `con_recall` (history,
    kept by the core: `con_history`). The editor needs `ed_screen`,
    `ed_row`, `ed_cursor` (an 80x60 text screen) and keys from `con_getc`.
-   **Graphics** (`gfx_*`): the 320x240 mode's routines are per
-   platform; the 640x480 4-colour mode (`src/hal/hires.c`, with its
-   dithering) is shared and draws through the few routines in
-   `src/hal/hires_io.h` (VRAM as a byte stream, the palette): supply
-   those and it works as is.
+   **Graphics** (`gfx_*`): x16-kit/gfx, both modes (320x240, and
+   640x480 with its dithering), shared by every platform: it draws
+   through the five routines in `x16-kit/gfx/gfx_io.h` (VRAM as a byte
+   stream, the palette): supply those and it works as is (the host build
+   uses the kit's gfx_host.c arrays). Where its code goes, and Logo's
+   hooks into it, are `src/gfx_config.h`.
 5. **Files** (`hal_fopen` and friends): text files by name, a few open
    at once, for reading or writing: the Logo library's autoload
    (`LOGOLIB/NAME.LG`), `LOAD`, `SAVE`. `con_putc` must honour

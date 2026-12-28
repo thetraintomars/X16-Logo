@@ -58,8 +58,9 @@
 #define BANK_TURTLES 14 /* several turtles: TELL WHO (8c), their state; shapes,
                            colours, the modes, LINE PIXEL, the bitwise operations,
                            CLOSEALL DRIBBLE ROOM (prims/closing.c): to regroup */
-#define BANK_HIRES 25   /* the 640x480 mode (hal/hires.c, x16/screen.c,
-                           console.c con_resize): a module (phase C,
+#define BANK_HIRES 25   /* the 640x480 mode (x16-kit/gfx's gfx_hires.c, by
+                           src/gfx_config.h; console.c logo_gfx_mode
+                           and con_resize): a module (phase C,
                            2026-12-26); */
 #define BANK_LAYOUT 15  /* the text layout: TEXTSCREEN SPLITSCREEN FULLSCREEN
                            (x16/console.c screen_set_b) */

@@ -263,6 +263,7 @@ kit-test:
 	@if LLVM_MOS=$(LLVM_MOS) x16-kit/banks/example/build.sh $(BUILD)/kit/bad -DBAD \
 		> $(BUILD)/kit/bad.txt 2>&1; then echo "check_banks.py missed the broken rule"; exit 1; fi
 	@grep -q 'resident code calling a bank' $(BUILD)/kit/bad.txt && echo "check_banks.py refuses the broken example: ok"
+	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/gfx/test.sh $(BUILD)/kit/gfx
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

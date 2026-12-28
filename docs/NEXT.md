@@ -7,6 +7,20 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/gfx, the first of phase 3's modules (Tim: proper
+modules, fill helpers in).** Logo's bitmap graphics moved into
+x16-kit/gfx (commit ee60c8f): one implementation for the X16 and the
+host, through gfx_io.h's five routines; bank placement from each
+program's gfx_config.h (Logo's src/gfx_config.h: banks 15, 20, 13, 25,
+as before). Logo: host 103 passed, emulator 95 passed, banks 1-24 the
+same size, bank 25 -17 bytes, C stack room 3,418; squares, circles,
+circle_st the same speed. Then the kit's own test: example/pictures.h's
+four pictures drawn on the PC (test/test_gfx.c, with checks of XOR,
+read, scan, clipping) and in x16emu (example/draw.c) give the same
+checksums; x16-kit/gfx/test.sh, in `make kit-test`. Next: Forth's
+graphics words over the kit (a sixth system bank, or the prelude), then
+the sound module (MODULES.md 7), then the turtle (9).
+
 **2026-12-28: Forth, Facility and the cheap Tools words.** A Forth
 prelude in bank 2 (compiled at start-up): structures, PAGE EMIT? EKEY
 EKEY? EKEY>CHAR, ? DUMP [DEFINED] [UNDEFINED]. AT-XY MS N>R NR>

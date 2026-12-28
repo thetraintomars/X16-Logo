@@ -3,7 +3,8 @@
 A survey (2026-12-16) of what could be separated out into modules for
 other Commander X16 projects. Extracted so far, into `x16-kit/` (one
 folder per part, each with its own README, test and example; X16 Logo
-builds from there): the float helpers (2026-12-27).
+builds from there): the float helpers, the emulator tools and the
+banked-code kit (2026-12-27), bitmap graphics (2026-12-28).
 
 The project is MIT-licensed, so all of it can be shared. Two borrowed
 pieces carry their own notes, which must travel with them (see
@@ -75,13 +76,16 @@ candidates are everything around it.
 - Caveat: untested on real hardware. Wait for the physical card before
   publishing.
 
-**5. 640×480 four-colour mode with dithering** (`src/hal/hires.c`,
-`hires_io.h`, `src/hal/x16/screen.c`)
-- Switches VERA to the 2 bpp bitmap and back (palette slots 240–243) and
-  draws other colours as the best mix of the four with Bayer ordered
-  dithering, plus the fill support that copes with patterns.
-- Coupling: portable by design (hardware only through `hires_io.h`);
-  still uses a few hal.h constants.
+**5. Bitmap graphics, both modes** (`x16-kit/gfx/`: done 2026-12-28,
+with item 6's fill helpers; Tim chose proper modules over copying)
+- 320×240 in 256 colours and 640×480 in 4 with Bayer dithering, plot,
+  line, XOR, clear, checksum, and the helpers a flood fill needs; one
+  implementation for the X16 and a PC, through five I/O routines
+  (`gfx_io.h`). Each program places its parts in banks with its own
+  `gfx_config.h` (Logo's: `src/gfx_config.h`, the same banks as
+  before). Logo builds from it with every test, bank size and benchmark
+  as before; its own test draws four pictures on the PC and in x16emu
+  and requires the same checksums.
 - The X16 community has little 640×480 bitmap code, so this fills a gap.
 
 **6. Fast flood fill and polygon fill** (`src/prims/fill.c`)

@@ -2,7 +2,7 @@
    LORES / HIRES), SETHIRESCOLORS, SETDITHER (not in UCBLogo); and the
    text window, as UCBLogo: CLEARTEXT/CT, CURSOR, SETCURSOR. Code bank
    BANK_TURTLES (14). The modes and the window are the HAL's (hal.h
-   gfx_set_mode, con_cursor; hal/hires.c). */
+   gfx_set_mode, con_cursor; x16-kit/gfx). */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"
 #endif
