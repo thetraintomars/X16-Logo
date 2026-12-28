@@ -4,7 +4,8 @@
    in golden RAM (core/memmap.h: GOLDEN_SOUND), BGTONE on PSG voice 14
    (Logo's voice 15; TONE has 16), and the checksum in the test builds,
    which print it after a run so golden tests check sound on both. Read
-   by assembly too: only #defines. */
+   by assembly too: only #defines (C declarations under
+   !__ASSEMBLER__). */
 #if defined(HAL_X16) && !defined(LOGO_SELFTEST)
 #define PSG_BANK 11
 #endif
@@ -14,4 +15,18 @@
 #define SND_VOLUME 63
 #if defined(LOGO_TEST_FILE) || defined(HAL_HOST)
 #define PSG_CHECKSUM 1
+#endif
+/* the voices (NOTE ...): code bank 22 (BANK_VOICES) with their task,
+   their state and the voice primitives (prims/voices.c); the song's
+   FADE (prims/song.h) takes off their song notes' levels; the first
+   note starts the dispatcher (x16/sound.c vs_start, resident); the
+   checksum's register reads are in bank 11, reached through a FAR stub */
+#if defined(HAL_X16) && !defined(LOGO_SELFTEST)
+#define PSGV_BANK 22
+#endif
+#define PSGV_FADE sg_fade
+#define PSGV_ON_START() vs_start()
+#define PSGV_SUM_REGS snd_sum_regs_far
+#if !defined(__ASSEMBLER__)
+void vs_start(void);
 #endif

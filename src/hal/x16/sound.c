@@ -11,13 +11,16 @@
 #include "sound.h"
 
 #if defined(PSG_CHECKSUM)
-/* x16-kit/psg's snd_sum_regs (bank 11) from bank 22 (x16/voices.c),
+/* x16-kit/psg's snd_sum_regs (bank 11) from bank 22 (its voices,
+   psg_voices.c: PSGV_SUM_REGS in src/psg_config.h),
    which had no room for its own copy (2026-12-23); the checksum itself
    is the kit's (psg_res.c) */
 FARV_STUB(snd_sum_regs_far, (uint8_t voice, uint8_t first, uint8_t n), (voice, first, n), BANK_SOUND, snd_sum_regs)
 #endif
 
-/* the dispatcher from code bank 22 (voices.c), which can't call bank 11 */
+/* the dispatcher from code bank 22 (the kit's voices: PSGV_ON_START and
+   FMV_ON_START in src/psg_config.h, src/fm_config.h), which can't call
+   bank 11 */
 __attribute__((noinline)) void vs_start(void)
 {
     if (!vs_on)

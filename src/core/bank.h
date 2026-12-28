@@ -100,7 +100,10 @@
                            file positions were here, now in BANK_SOUND */
 #define BANK_VOICES 22  /* (2026-12-23) the sound engine's voices: NOTE,
                            SETENVELOPE ... (prims/voices.c), their state
-                           and the 60 Hz task (x16/voices.c, voiceirq.s) */
+                           and the 60 Hz tasks (x16-kit/psg's and fm's
+                           voices: src/psg_config.h, src/fm_config.h;
+                           Logo's songs' notes and drum kit, x16/voices.c,
+                           voiceirq.s) */
 #define BANK_SONG 23    /* (2026-12-23) songs: PATTERN PLAYSONG ... (prims/
                            song.c, through far.c song_op), the patterns and
                            the 60 Hz player (x16/songirq.s); the rest of

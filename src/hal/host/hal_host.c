@@ -719,143 +719,15 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 /* BGPLAY's queue is x16-kit/fm's fm_host.c too */
 volatile uint8_t fm_chosen;
 
-/* the sound engine's voices, as src/hal/x16/voiceirq.s steps them each
-   VSYNC (the same arithmetic, so the levels agree); the checksum has
-   the writes the X16's C side makes (voices.c), not the task's */
-static uint8_t v_phase[VOICES], v_peak[VOICES], v_sus[VOICES], v_last[VOICES];
-static uint8_t fv_state[FM_VOICES];   /* the FM voices (below) */
-static uint16_t fv_tk[FM_VOICES];
-/* the FM voices' attenuation: SETVOLUME's, and the carriers' now (as
-   x16/voices.c's fm_att, fm_cur: a song's note may have its own) */
-static uint8_t fm_att[FM_VOICES], fm_cur[FM_VOICES];
-/* FADE, as x16/voices.c: a voice's note is the song's; an FM note's own
-   attenuation; the fade fm_fade last saw */
-static uint8_t v_song[VOICES], fm_song[FM_VOICES], fm_na[FM_VOICES], f_last;
-static void wob_put(uint8_t ch);   /* SETVIBRATO's (below) */
-
-/* an FM note's attenuation a, with the fade if the song's (voiceirq.s
-   fm_set) */
-static void fm_set(uint8_t ch, uint8_t a)
-{
-    if (a != 0x7F && fm_song[ch]) {
-        a = (uint8_t)(a + sg_fade);
-        if (a > 0x7F)
-            a = 0x7F;
-    }
-    fm_cur[ch] = a;
-}
-static uint8_t v_pan[VOICES] = {
-    0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
-    0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0};
-static uint8_t v_wave[VOICES] = {
-    0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F,
-    0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F};
-static uint16_t v_lvl[VOICES], v_ar[VOICES], v_dr[VOICES], v_rr[VOICES], v_tk[VOICES];
-/* voice_shape's envelopes (as x16/voices.c's t_*) */
-#define V16(x) {x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x}
-static uint8_t t_peak[VOICES] = V16(63), t_sus[VOICES] = V16(63);
-static uint16_t t_ar[VOICES] = V16(VOICE_NOW), t_dr[VOICES] = V16(VOICE_NOW),
-    t_rr[VOICES] = V16(VOICE_NOW);
-
-static void put_wave(uint8_t v)
-{
-    snd_sum_byte(v);
-    snd_sum_byte(v_wave[v]);
-    if (trace_snd)
-        printf("[voice %u wave=%02X]\n", v + 1, v_wave[v]);
-}
-
-void voice_wave(uint8_t v, uint8_t wave, uint8_t width)
-{
-    v_wave[v] = (uint8_t)(wave | (width & 0x3F));
-    put_wave(v);
-}
-
-void voice_pan(uint8_t v, uint8_t pan)
-{
-    v_pan[v] = pan;
-    v_last[v] = V_REWRITE;
-}
-
-void voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack,
-                 uint16_t decay, uint16_t release)
-{
-    t_peak[v] = peak;
-    t_sus[v] = sustain;
-    t_ar[v] = attack;
-    t_dr[v] = decay;
-    t_rr[v] = release;
-}
-
-/* a note from voice v's envelope (NOTE's, and the song's: voice_event),
-   d quieter (a song's step with a volume) */
-static void v_go(uint8_t v, uint16_t freq, uint16_t ticks, uint8_t d)
-{
-    v_peak[v] = t_peak[v] > d ? (uint8_t)(t_peak[v] - d) : 0;
-    v_sus[v] = t_sus[v] > d ? (uint8_t)(t_sus[v] - d) : 0;
-    if (trace_snd)
-        printf("[voice %u note freq=%u ticks=%u peak=%u sus=%u rates=%u,%u,%u]\n",
-               v + 1, freq, ticks, v_peak[v], v_sus[v], t_ar[v], t_dr[v], t_rr[v]);
-    v_ar[v] = t_ar[v];
-    v_dr[v] = t_dr[v];
-    v_rr[v] = t_rr[v];
-    v_tk[v] = ticks;
-    v_lvl[v] = 0;
-    v_last[v] = V_REWRITE;
-    v_phase[v] = 1;
-}
-
-void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
-{
-    v_go(v, freq, ticks, 0);
-    v_song[v] = 0;
-    snd_sum_byte(v);
-    snd_sum_byte((uint8_t)freq);
-    snd_sum_byte((uint8_t)(freq >> 8));
-    put_wave(v);
-}
-
-void voice_release(uint8_t v)
-{
-    if (v_phase[v] && v_phase[v] < 4) {
-        v_tk[v] = 0;
-        v_phase[v] = 4;
-    }
-}
-
-bool voice_busy(uint8_t v) { return v_phase[v] != 0; }
-
-bool voices_busy(void)
-{
-    if (sg_on)
-        return true;
-    for (uint8_t v = 0; v < VOICES; ++v)
-        if (v_phase[v])
-            return true;
-    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
-        if (fv_state[ch])
-            return true;
-    return false;
-}
-
-uint8_t voice_level(uint8_t v)
-{
-    uint8_t l = v_phase[v] ? (uint8_t)(v_lvl[v] >> 8) : 0;
-    if (v_song[v])
-        l = l > sg_fade ? (uint8_t)(l - sg_fade) : 0;
-    return l;
-}
+/* the sound engine's voices are x16-kit's (psg_host.c, fm_host.c);
+   Logo's own here, as x16/voices.c and voiceirq.s: the calls over the
+   voices and the song, and the drum kit */
+bool voices_busy(void) { return sg_on || psgv_any() || fmv_any(); }
 
 void voices_quiet(void)
 {
-    for (uint8_t v = 0; v < VOICES; ++v) {
-        v_phase[v] = 0;
-        v_lvl[v] = 0;
-        v_tk[v] = 0;
-        v_last[v] = 0;
-    }
-    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
-        fv_state[ch] = 0;
+    psgv_quiet();
+    fmv_quiet();
     sg_on = 0;   /* no song (prims/song.c) */
     sg_fade = 0;
 }
@@ -870,8 +742,8 @@ void fmv_kit_copy(uint8_t s, uint8_t g)
         printf("[kit copies drum %u into slot %u]\n", g, s);
 }
 
-/* channel ch is Logo's again (x16/voices.c kit_back) */
-static void kit_back(uint8_t ch)
+/* channel ch is Logo's again (x16/voices.c logo_kit_back) */
+void logo_kit_back(uint8_t ch)
 {
     if (ch >= KIT_CHANNELS || !(kit_dirty & (1u << ch)))
         return;
@@ -880,6 +752,15 @@ static void kit_back(uint8_t ch)
     fm_cur[ch] = fm_att[ch];
     if (trace_snd)
         printf("[voice %u instrument back]\n", VOICES + ch + 1);
+}
+
+/* as x16/voices.c: a channel with a kit's drum that the new song gives
+   a track gets its instrument back */
+void fmv_levels(void)
+{
+    for (uint8_t ch = 0; ch < KIT_CHANNELS; ++ch)
+        if ((kit_dirty & (1u << ch)) && !(kit_pool & (1u << ch)))
+            logo_kit_back(ch);
 }
 
 /* voiceirq.s's k_*: the frames with notes counted, which frame hit each
@@ -927,7 +808,7 @@ static void kit_note(uint8_t g, uint8_t d)
     fv_state[c] = 2;
     fm_na[c] = d;
     fm_song[c] = 1;
-    fm_set((uint8_t)c, d);
+    fmv_host_set((uint8_t)c, d);
     if (trace_snd)
         printf("[voice %u drum %u atten=%u]\n", VOICES + c + 1, g, fm_cur[c]);
 }
@@ -965,214 +846,14 @@ void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d)
         else
             kit_note(lo, d);
     } else if (v >= VOICES) {
-        uint8_t ch = (uint8_t)(v - VOICES);
-        if (!r) {   /* as voiceirq.s: the voice's attenuation + d */
-            fm_na[ch] = fm_att[ch] == 0x7F ? 0x7F : (uint8_t)(fm_att[ch] + d);
-            fm_song[ch] = 1;
-            fm_set(ch, fm_na[ch]);
-        }
-        if (trace_snd && (!r || fv_state[ch]))
-            printf(r ? "[voice %u fm off]\n" : "[voice %u fm kc=%02X kf=%02X atten=%u]\n", v + 1, lo,
-                   hi & 0xFC, fm_cur[ch]);
-        fv_state[ch] = r ? 0 : 2;
-    } else if (r && d == 0xFF) {   /* cut: FADE's end */
-        v_phase[v] = 0;
-        v_lvl[v] = 0;
+        if (r)
+            fmv_host_off((uint8_t)(v - VOICES));
+        else
+            fmv_host_note((uint8_t)(v - VOICES), lo, hi, d);
     } else if (r) {
-        voice_release(v);
+        psgv_host_off(v, d);
     } else {
-        v_go(v, (uint16_t)(lo | hi << 8), 0, d);
-        v_song[v] = 1;
-    }
-}
-
-/* the FM voices: as x16/voices.c (state 0 free, 1 timed, 2 held), the
-   note's end counted down by voice_tick as voiceirq.s does */
-void fmv_instrument(uint8_t ch, uint8_t patch)
-{
-    kit_back(ch);
-    if (trace_snd)
-        printf("[voice %u instrument %u]\n", VOICES + ch + 1, patch);
-    fm_cur[ch] = fm_att[ch];
-    wob_put(ch);
-}
-
-uint8_t fmv_own[FM_PATCH_BYTES];
-
-void fmv_own_load(uint8_t ch)
-{
-    kit_back(ch);
-    if (trace_snd) {
-        printf("[voice %u instrument", VOICES + ch + 1);
-        for (uint8_t k = 0; k < FM_PATCH_BYTES; ++k)
-            printf(" %02X", fmv_own[k]);
-        printf("]\n");
-    }
-    fm_cur[ch] = fm_att[ch];
-    wob_put(ch);
-}
-
-void fmv_volume(uint8_t ch, uint8_t volume)
-{
-    kit_back(ch);
-    fm_att[ch] = fm_cur[ch] = volume ? (uint8_t)(63 - volume) : 0x7F;
-    if (trace_snd)
-        printf("[voice %u atten=%u]\n", VOICES + ch + 1, fm_att[ch]);
-}
-
-/* as x16/voices.c: a channel with a kit's drum that the new song gives
-   a track gets its instrument back */
-void fmv_levels(void)
-{
-    for (uint8_t ch = 0; ch < KIT_CHANNELS; ++ch)
-        if ((kit_dirty & (1u << ch)) && !(kit_pool & (1u << ch)))
-            kit_back(ch);
-}
-
-uint8_t fmv_level(uint8_t ch)
-{
-    return fv_state[ch] ? (uint8_t)(fm_cur[ch] >= 63 ? 0 : 63 - fm_cur[ch]) : 0;
-}
-
-/* the LFO, as x16/voices.c: the registers it writes, summed as its
-   test build reads them back */
-static uint8_t wob[FM_VOICES];
-static bool wob_on;
-
-static void fm_sum_reg(uint8_t reg, uint8_t val)
-{
-    snd_sum_byte(reg);
-    snd_sum_byte(val);
-}
-
-static void wob_put(uint8_t ch)
-{
-    if (trace_snd)
-        printf("[voice %u vibrato=%u tremolo=%u]\n", VOICES + ch + 1, wob[ch] >> 4, wob[ch] & 3);
-    fm_sum_reg((uint8_t)(0x38 + ch), wob[ch]);
-}
-
-static void wob_start(void)
-{
-    if (wob_on)
-        return;
-    wob_on = true;
-    for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
-        wob_put(ch);
-}
-
-void fmv_lfo(uint8_t op, uint8_t a, uint8_t b)
-{
-    static const uint8_t lfrq[53] = FM_WOBBLE_LFRQ;
-    if (op == FMV_PUT) {
-        wob_put(a);
-        return;
-    }
-    wob_start();
-    if (op == FMV_WOBBLE) {
-        if (trace_snd)
-            printf("[lfo lfrq=%u wave=%u]\n", lfrq[a], b);
-        fm_sum_reg(0x18, lfrq[a]);
-        fm_sum_reg(0x1B, b);
-        return;
-    }
-    wob[a] = op == FMV_TREMOLO ? (uint8_t)((wob[a] & 0x70) | b) : (uint8_t)((wob[a] & 3) | b << 4);
-    wob_put(a);
-}
-
-void fmv_pan(uint8_t ch, uint8_t pan)
-{
-    kit_back(ch);
-    if (trace_snd)
-        printf("[voice %u pan=%u]\n", VOICES + ch + 1, pan >> 6);
-}
-
-void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
-{
-    kit_back(ch);
-    if (trace_snd)
-        printf("[voice %u fm note=%u frac=%u ticks=%u]\n", VOICES + ch + 1, midi, frac, ticks);
-    fv_tk[ch] = ticks;
-    fv_state[ch] = ticks ? 1 : 2;
-    fm_cur[ch] = fm_att[ch];   /* as x16/voices.c puts it back */
-    fm_song[ch] = 0;
-    /* the YM2151's key code and fraction, as the X16's checksum reads
-       them back: octave (C# to the next C) and note code */
-    static const uint8_t code[12] = {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14};
-    snd_sum_byte((uint8_t)(VOICES + ch));
-    snd_sum_byte((uint8_t)(((midi - 13) / 12) << 4 | code[(midi - 13) % 12]));
-    snd_sum_byte((uint8_t)(frac << 2));
-}
-
-void fmv_release(uint8_t ch)
-{
-    if (trace_snd && fv_state[ch])
-        printf("[voice %u fm off]\n", VOICES + ch + 1);
-    fv_state[ch] = 0;
-}
-
-bool fmv_busy(uint8_t ch) { return fv_state[ch] != 0; }
-
-static void voice_tick(void)
-{
-    if (sg_fade != f_last) {   /* the song's FM notes sounding: faded */
-        f_last = sg_fade;
-        for (uint8_t ch = 0; ch < FM_VOICES; ++ch)
-            if (fm_song[ch] && fv_state[ch])
-                fm_set(ch, fm_na[ch]);
-    }
-    for (int8_t ch = FM_VOICES - 1; ch >= 0; --ch)
-        if (fv_state[ch] == 1 && --fv_tk[ch] == 0) {
-            fv_state[ch] = 0;
-            if (trace_snd)
-                printf("[voice %u fm off]\n", VOICES + ch + 1);
-        }
-    for (int8_t v = VOICES - 1; v >= 0; --v) {
-        uint8_t out;
-        if (!v_phase[v]) {
-            if (!v_last[v])
-                continue;
-            out = 0;
-        } else {
-            if (v_tk[v] && --v_tk[v] == 0)
-                v_phase[v] = 4;
-            uint32_t l = v_lvl[v];
-            switch (v_phase[v]) {
-            case 1:
-                l += v_ar[v];
-                if ((l >> 8) >= v_peak[v]) {
-                    l = (uint32_t)v_peak[v] << 8;
-                    v_phase[v] = 2;
-                }
-                break;
-            case 2:
-                if (l < v_dr[v] || ((l - v_dr[v]) >> 8) < v_sus[v]) {
-                    l = (uint32_t)v_sus[v] << 8;
-                    v_phase[v] = 3;
-                } else {
-                    l -= v_dr[v];
-                }
-                break;
-            case 4:
-                if (l <= v_rr[v]) {
-                    l = 0;
-                    v_phase[v] = 0;
-                } else {
-                    l -= v_rr[v];
-                }
-                break;
-            }
-            v_lvl[v] = (uint16_t)l;
-            uint8_t lv = (uint8_t)(l >> 8);
-            if (v_song[v])   /* less the fade */
-                lv = lv > sg_fade ? (uint8_t)(lv - sg_fade) : 0;
-            out = v_phase[v] ? (uint8_t)(v_pan[v] | lv) : 0;
-        }
-        if (out != v_last[v]) {
-            v_last[v] = out;
-            if (trace_snd)
-                printf("[voice %u vol=%u]\n", v + 1, out & 0x3F);
-        }
+        psgv_host_note(v, (uint16_t)(lo | hi << 8), d);
     }
 }
 
@@ -1187,7 +868,8 @@ static void snd_bg_tick(void)
 {
     ++host_frames;
     song_tick();   /* before the voices, as on the X16 */
-    voice_tick();
+    fmv_host_tick();    /* x16-kit/fm: the FM voices */
+    psgv_host_tick();   /* x16-kit/psg: the PSG voices */
     fm_host_tick();    /* x16-kit/fm: BGPLAY's queue */
     psg_host_tick();   /* x16-kit/psg: BGTONE's queue */
 }

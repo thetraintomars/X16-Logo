@@ -374,96 +374,30 @@ extern volatile uint8_t fm_chosen;
 
 /* ---- voices (the sound engine, stage 1: 2026-12-23) -----------------
  * Voices that play in the background, each with its own wave, volume,
- * speakers and envelope, stepped once a frame (60 Hz) by the platform:
- * on the X16 the PSG's 16 voices, by an interrupt task (x16/voices.c,
- * voiceirq.s; code bank 22); on the host by hal_wait_ticks, logged
- * with LOGO_TRACE_SND. Voices are numbered 0..VOICES-1 here (Logo's
- * 1..16). The portable part (prims/voices.c) works out pitches and the
- * envelope's rates; the platform only steps them. FM and MIDI voices
- * (FM since 2026-12-23: fmv_* below) sit beside them as Logo's 17-24.
+ * speakers and envelope, stepped once a frame (60 Hz): x16-kit/psg's
+ * voice_* (its psg.h has the calls and what they do), Logo's 1..16,
+ * numbered 0..VOICES-1 there; and x16-kit/fm's instrument voices,
+ * fmv_* (fm.h), Logo's 17..24, its channels 0..FM_VOICES-1. Logo's
+ * settings for them (code bank 22, the song's FADE, the drum kit's
+ * hook) are src/psg_config.h and src/fm_config.h. The portable part
+ * (prims/voices.c) works out pitches and the envelope's rates; the kit
+ * steps them. On the host, psg_host.c and fm_host.c step them in
+ * hal_wait_ticks, logged with LOGO_TRACE_SND. A port without FM sets
+ * FM_VOICES to 0. TONE and BGTONE have voices of their own:
+ * TONE_VOICE, SND_BG_VOICE; PLAY and BGPLAY channels of their own:
+ * FM_CHANNEL, FM_BG_CHANNEL.
  *
- * An envelope moves the voice's level (volume * 256, 0 .. 63 * 256):
- * up to peak at attack per tick, down to sustain at decay per tick,
- * held while the note lasts, then down to 0 at release per tick, when
- * the voice is free again. A rate of VOICE_NOW is a jump.
- *
- * voice_wave: wave (VOICE_PULSE, _SAW, _TRIANGLE, _NOISE) and pulse
- *   width (0-63, 63 an even square), for the next note and the one
- *   playing. voice_pan: VOICE_LEFT, VOICE_RIGHT or both (OR'ed).
- * voice_shape: the voice's envelope for its next notes: rising from 0
- *   to peak, then to sustain; the rates are levels per tick (at the
- *   start: peak and sustain 63, every rate VOICE_NOW).
- * voice_start: a note of PSG frequency word freq (SND_FREQ_WORD) for
- *   ticks 60ths then released (0: held until voice_release).
- * voice_release: let the note go (its release starts). voice_busy:
- *   true until the release has ended. voice_level: the level's top
- *   byte now, 0-63. voices_quiet: every voice silent and free now.
- * TONE and BGTONE have voices of their own: TONE_VOICE, SND_BG_VOICE. */
-#define VOICES         16
-#define VOICE_PULSE    0x00
-#define VOICE_SAW      0x40
-#define VOICE_TRIANGLE 0x80
-#define VOICE_NOISE    0xC0
-#define VOICE_LEFT     0x40
-#define VOICE_RIGHT    0x80
-#define VOICE_NOW      0x4000   /* a rate that covers 0..63 in one tick */
-#define V_REWRITE      0x01     /* (platforms) a volume register to write next frame */
-void voice_wave(uint8_t v, uint8_t wave, uint8_t width);
-void voice_pan(uint8_t v, uint8_t pan);
-void voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack,
-                 uint16_t decay, uint16_t release);
-void voice_start(uint8_t v, uint16_t freq, uint16_t ticks);
-void voice_release(uint8_t v);
-bool voice_busy(uint8_t v);
-uint8_t voice_level(uint8_t v);
-void voices_quiet(void);   /* the FM voices' notes too */
-/* voices_busy: true while any voice (PSG or FM) sounds, its release
-   included, or a song plays: SOUNDP (prims/sound.c). X16: bank 22,
-   reached from bank 11 through voices_busy_far (x16/sound.c). */
+ * Logo's own, over both and the song (x16/voices.c, bank 22; host:
+ * hal_host.c): voices_quiet, every voice silent and free now, and no
+ * song; voices_busy, true while any voice (PSG or FM) sounds, its
+ * release included, or a song plays: SOUNDP (prims/sound.c), reached
+ * from bank 11 through voices_busy_far (x16/sound.c). fmv_levels:
+ * before a song plays, each instrument's own levels noted again
+ * (fmv_read_levels), so the song's notes can have volumes of their own;
+ * a channel the drum kit has stays the kit's. */
+void voices_quiet(void);
 bool voices_busy(void);
-
-/* FM voices (2026-12-23): instrument voices, Logo's 17 .. 16+FM_VOICES,
- * numbered 0..FM_VOICES-1 here. Each plays its instrument (a ROM patch
- * on the X16, 0..FM_PATCHES-1), which has its own envelope; the platform
- * only times the note. A port without FM sets FM_VOICES to 0.
- * fmv_instrument: the instrument, for the next note. fmv_volume: 0-63.
- * fmv_pan: as voice_pan. fmv_start: MIDI note midi (FM_MIDI_LO ..
- * FM_MIDI_HI, 60 is middle C) plus frac 64ths of a semitone (0-63), let
- * go after ticks 60ths (0: held until fmv_release). fmv_busy: true
- * until the note is let go (its instrument's release may sound on). On
- * the X16: the YM2151's channels through the ROM's audio bank
- * (x16/voicefm.s), the note's end by voiceirq.s. PLAY and BGPLAY have
- * channels of their own: FM_CHANNEL, FM_BG_CHANNEL. fmv_levels: before
- * a song plays, note each instrument's own levels, so the song's notes
- * can have volumes of their own. fmv_level: the volume the note
- * sounding has (0-63; 0 when none), for tests. */
-#define FM_VOICES   8
-#define FM_MIDI_LO  13    /* C#0: the YM2151's lowest key code */
-#define FM_MIDI_HI  108   /* C8 */
-void fmv_instrument(uint8_t ch, uint8_t patch);
-/* an instrument of one's own (2026-12-25): fmv_own, in the ROM's patch
-   format (26 bytes: $20 RL/FB/CON, $38 PMS/AMS, then the four operators'
-   $40-$F8 registers in register order, M1 M2 C1 C2 each), loaded onto
-   channel ch by fmv_own_load as fmv_instrument loads a ROM one */
-#define FM_PATCH_BYTES 26
-extern uint8_t fmv_own[FM_PATCH_BYTES];
-void fmv_own_load(uint8_t ch);
-void fmv_volume(uint8_t ch, uint8_t volume);
-void fmv_pan(uint8_t ch, uint8_t pan);
-void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks);
-void fmv_release(uint8_t ch);
-bool fmv_busy(uint8_t ch);
 void fmv_levels(void);
-uint8_t fmv_level(uint8_t ch);
-/* the YM2151's LFO (2026-12-23), shared by every FM voice, through one
-   call (one resident entry on the X16): FMV_WOBBLE its speed a, in
-   wobbles a second (0-52), and wave b (0 saw, 1 square, 2 triangle, 3
-   random); FMV_VIBRATO channel a's pitch wobble b (0-7); FMV_TREMOLO
-   its volume wobble b (0-3); FMV_PUT channel a's wobble put back after
-   an instrument load. Only these make the voices wobble, not an
-   instrument's own settings. */
-enum { FMV_WOBBLE, FMV_VIBRATO, FMV_TREMOLO, FMV_PUT };
-void fmv_lfo(uint8_t op, uint8_t a, uint8_t b);
 
 /* The drum kit (2026-12-23; prims/song.h, prims/voices.c): the ROM's
    FM drums the patterns use are copied into KIT_SLOTS slots, so the
@@ -471,8 +405,8 @@ void fmv_lfo(uint8_t op, uint8_t a, uint8_t b);
    the ROM). fmv_kit_copy copies drum g (25-87) into slot s. kit_sg: each
    slot's drum (0: free); kit_ch: the slot loaded on each of FM channels
    0-5 ($FF: none); kit_dirty: bit c, channel c has a drum the ROM's copy
-   of the chip doesn't know about (x16/voices.c puts the ROM's back
-   before using the channel). kit_m*: SETDRUM's, up to KIT_MAPS drums
+   of the chip doesn't know about (logo_kit_back, x16/voices.c, puts
+   the ROM's back before Logo uses the channel: src/fm_config.h). kit_m*: SETDRUM's, up to KIT_MAPS drums
    (kit_mg, 0: free) played on voice kit_mv (0-23) as a song's note of
    kit_mlo, kit_mhi. */
 #define KIT_SLOTS 10
@@ -481,13 +415,6 @@ void fmv_lfo(uint8_t op, uint8_t a, uint8_t b);
 void fmv_kit_copy(uint8_t s, uint8_t g);
 extern volatile uint8_t kit_sg[KIT_SLOTS], kit_ch[KIT_CHANNELS], kit_dirty,
     kit_mg[KIT_MAPS], kit_mv[KIT_MAPS], kit_mlo[KIT_MAPS], kit_mhi[KIT_MAPS];
-/* the LFRQ register for each speed 0-52: the nearest of (16 + low 4
-   bits) << top 4 bits, 52.9 Hz at 255 (MAME's ym2151), worked out
-   once (x16/lfo.c and the host's sound log) */
-#define FM_WOBBLE_LFRQ {0, 163, 179, 188, 195, 199, 204, 208, 211, 213, 215, 218, 220, 222,\
-        224, 226, 227, 228, 229, 230, 231, 233, 234, 235, 236, 237, 238, 240,\
-        240, 241, 242, 242, 243, 243, 244, 245, 245, 246, 246, 247, 247, 248,\
-        249, 249, 250, 250, 251, 252, 252, 253, 253, 254, 254}
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

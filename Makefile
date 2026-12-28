@@ -45,10 +45,11 @@ COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src
 # x16-kit/: parts released on their own (docs/MODULES.md); the build uses
 # them from there, so the project and the kit never differ
 KIT_GFX    := $(wildcard x16-kit/gfx/*.c)
-KIT_PSG    := x16-kit/psg/psg.c x16-kit/psg/psg_res.c x16-kit/psg/psg_host.c
-KIT_FM     := x16-kit/fm/fm.c x16-kit/fm/fm_host.c
+KIT_PSG    := x16-kit/psg/psg.c x16-kit/psg/psg_res.c x16-kit/psg/psg_voices.c x16-kit/psg/psg_host.c
+KIT_FM     := x16-kit/fm/fm.c x16-kit/fm/fmv.c x16-kit/fm/fmv_lfo.c x16-kit/fm/fm_host.c
 KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX) x16-kit/vsync/vsync.S \
-              $(KIT_PSG) x16-kit/psg/psg_task.S $(KIT_FM) x16-kit/fm/fm_rom.S x16-kit/fm/fm_task.S
+              $(KIT_PSG) x16-kit/psg/psg_task.S x16-kit/psg/psg_vtask.S $(KIT_FM) x16-kit/fm/fm_rom.S \
+              x16-kit/fm/fm_task.S x16-kit/fm/fmv_rom.S x16-kit/fm/fmv_task.S
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX) $(KIT_PSG) $(KIT_FM)
 ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h x16-kit/psg/*.h x16-kit/fm/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \

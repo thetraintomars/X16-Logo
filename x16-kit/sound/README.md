@@ -1,19 +1,21 @@
 # sound — the X16's PSG and FM, and the 60 Hz task dispatcher (the plan)
 
 **Status (2026-12-28): the plan Tim chose** (three folders, psg before
-fm, songs and the drum kit stay in Logo). Done so far, and X16 Logo
-builds from them: x16-kit/vsync; step 1 of x16-kit/psg (tones and the
-queue) and of x16-kit/fm (the ROM bridge, the note string, the queue).
-Step 2 moves both kinds of voice at once (Tim, 2026-12-28), as one task
-(voiceirq.s) steps the PSG voices, times the FM ones and plays the
-song's events on both. This
+fm, songs and the drum kit stay in Logo for now). Done, and X16 Logo
+builds from them: x16-kit/vsync; x16-kit/psg (tones, the queue, the 16
+voices) and x16-kit/fm (the ROM bridge, the note string, the queue, the
+8 voices and the LFO). Both kinds of voice moved at once (step 2), as
+one Logo task (voiceirq.s) played the song's notes on both: it is now
+only Logo's songs and drum kit, calling the kits' `psgv_ev_note` and
+`fmv_ev_note`, then their `psgv_task` and `fmv_task`. Next: X16 Forth's
+sound words. This
 is docs/MODULES.md item 7, the second of phase 3's modules (after
 x16-kit/gfx): X16 Logo's sound, so that X16 Forth plays with the same
 code. It is bigger than gfx (about 3,000 lines, most of them 6502
 assembly running in an interrupt), so this proposes three folders and an
 order.
 
-## What X16 Logo has now
+## What X16 Logo had (before the move)
 
 | Part | Files | Banks | Golden RAM |
 |---|---|---|---|
@@ -44,8 +46,16 @@ order.
    ROM needs), PLAY's notation player, the FM queue, the 8 FM voices,
    own instruments and the LFO; its host model too.
 
-Songs and the drum kit stay in Logo for now (they are built on Logo's
-notation and lists); they would use psg and fm. Mouse sampling and
+Songs and the drum kit stay in Logo for now; Tim, 2026-12-28: to be
+revisited, as games will be faster in Forth and should have them. What
+would move: the song player (`songirq.s`: tempo, steps, patterns, FADE,
+the beat count, and its host twin `song_tick`), the drum kit engine
+(voiceirq.s's `ekit`, `ekrel`, and the kit's slots in x16/voices.c),
+and the storing of patterns with the play, stop and mute calls from
+prims/song.c; Logo's notation (reading its lists, SETDRUM's) would
+stay Logo's. A fourth folder, x16-kit/song, on psg's and fm's voices:
+its interface to them is already the kits' event entries and
+`FMV_CLAIM`. Mouse sampling and
 turtle motion stay Logo's tasks on the kit's dispatcher (the mouse may
 join the turtle module later).
 
@@ -73,3 +83,4 @@ exactly, as gfx's did; Forth's its own.
 - Three folders, or one `sound` with the dispatcher inside?
 - psg before fm (Forth gets PSG sound soonest), or both together?
 - Songs and drums: stay in Logo, or become a fourth module later?
+  (Tim: revisit after Forth's sound words; games want them.)

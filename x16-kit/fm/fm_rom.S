@@ -35,6 +35,8 @@ SAVE_AREA   = FM_ZP_SAVE        ; [10]
 SAVE_ROM    = FM_ZP_SAVE + 10   ; the ROM bank before the call
 #else
         .section .bss.fm_rom,"aw",@nobits
+        .globl fm_zp_save       ; fmv_rom.S uses it too
+fm_zp_save:
 SAVE_AREA:  .zero 10
 SAVE_ROM:   .zero 1
 #endif

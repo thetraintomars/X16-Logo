@@ -7,6 +7,26 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/psg and x16-kit/fm, step 2: the voices.** Both
+kinds at once (Tim). psg: psg_voices.c (voice_*, psgv_quiet, psgv_any,
+from x16/voices.c), psg_vtask.S (psgv_task: the envelopes, from
+voiceirq.s's vloop; psgv_ev_note, psgv_ev_off for a sequencer's task),
+the host model in psg_host.c. fm: fmv.c (fmv_*, from voices.c),
+fmv_lfo.c (lfo.c), fmv_rom.S (voicefm.s), fmv_task.S (fmv_task: the
+timed notes and the fade; fmv_ev_note, fmv_ev_off, fmv_set, fv_put),
+the host model in fm_host.c. New settings: PSGV_BANK/FMV_BANK (Logo:
+22), PSGV_FADE/FMV_FADE (Logo: sg_fade), PSGV_ON_START/FMV_ON_START
+(vs_start), FMV_CLAIM (Logo's logo_kit_back), FM_CHECKSUM. Logo keeps
+the song's mailbox and the drum kit (voiceirq.s, x16/voices.c,
+hal_host.c), voices_busy, voices_quiet and fmv_levels; voicefm.s and
+lfo.c are gone. Logo: host 103, emulator 95 (2 skipped), bank 22 +80
+bytes (7,639), every other section the same, C stack room 3,415. The
+kits' tests: notes on the voices give the same checksum and the same
+levels frame by frame on the PC and in x16emu (psg 98CD2618 / 10E21CBD,
+fm B27E075A / 6CCFABAA). Songs and drums: to be revisited (Tim: games
+in Forth want them; x16-kit/sound/README.md says what would move).
+Next: Forth's sound words.
+
 **2026-12-28: x16-kit/fm, step 1.** Tim: FM's basics now, then both
 kinds of voice in one step, then Forth's sound words. fm_rom.S (the ROM
 bridge, from fm.s), fm.c (BGPLAY's queue C side and PLAY's buffer; the

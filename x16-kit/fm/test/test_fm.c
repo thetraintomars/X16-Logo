@@ -5,8 +5,10 @@
 
 static void wait(uint16_t ticks)
 {
-    while (ticks--)
+    while (ticks--) {
         fm_host_tick();
+        fmv_host_tick();
+    }
 }
 
 int main(void)

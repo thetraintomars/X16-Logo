@@ -104,7 +104,8 @@ the drum kit stay in Logo for now. The plan: x16-kit/sound/README.md.
 x16-kit/vsync: done 2026-12-28; x16-kit/psg and x16-kit/fm, step 1 of
 each (tones and BGTONE's queue; the ROM bridge, PLAY's string and
 BGPLAY's queue): done 2026-12-28. Step 2, both kinds of voice together
-(Tim, 2026-12-28: one split of voiceirq.s, not two), next)
+(Tim, 2026-12-28: one split of voiceirq.s, not two): done 2026-12-28.
+Songs and drums: to be revisited (Tim: games in Forth want them))
 - The dispatcher (`vsync.s`, Step 9c): one handler chained in front of
   the KERNAL's, running background tasks on VSYNC from one code bank;
   each task in its own file with a reset and a tick routine, and the

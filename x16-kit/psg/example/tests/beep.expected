@@ -3,3 +3,5 @@ idle before: yes
 busy after adding: yes
 done after 30 ticks: yes
 quiet empties it: yes
+voices: 98CD2618 levels 10E21CBD
+all free after: yes

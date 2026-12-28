@@ -24,5 +24,17 @@ int main(void)
     snd_bg_add(330, 200);
     psg_bg_quiet();
     printf("quiet empties it: %s\n", snd_bg_busy() ? "no" : "yes");
+    {   /* the voices: the notes, then a frame of psgv_task at a time */
+        uint32_t sum = 0;
+        uint16_t f;
+        voice_frame(0);
+        for (f = 1; f <= VOICE_FRAMES; f++) {
+            psgv_host_tick();
+            sum = sum * 31 + voice_sample();
+            voice_frame(f);
+        }
+        printf("voices: %08lX levels %08lX\n", (unsigned long)snd_checksum(), (unsigned long)sum);
+        printf("all free after: %s\n", psgv_any() ? "no" : "yes");
+    }
     return 0;
 }

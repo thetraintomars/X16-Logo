@@ -7,27 +7,16 @@
 PSG_PLACE(PSG_BANK)
 #endif
 
-#include <cx16.h>
-
 #include "psg.h"
 #include "vsync.h"
 
-#define VRAM_PSG 0x1F9C0UL /* 4 bytes per voice */
-#define PSG_SEI() __asm__ volatile("sei" ::: "memory")
-#define PSG_CLI() __asm__ volatile("cli" ::: "memory")
+#include "psg_int.h"
 
 /* the queue (psg_task.S): 16 entries */
 #define BGQ_MASK 15
 extern volatile uint8_t bgq_lo[16], bgq_hi[16], bgq_vol[16], bgq_tl[16], bgq_th[16];
 extern volatile uint8_t bgq_head, bgq_tail, bg_busy;
 extern volatile uint16_t bg_ticks;
-
-static inline void psg_at(uint32_t a, uint8_t step)
-{
-    VERA.control = 0; /* ADDRSEL 0 */
-    VERA.address = (uint16_t)a;
-    VERA.address_hi = (uint8_t)((a >> 16) & 1) | step;
-}
 
 #if defined(PSG_CHECKSUM)
 /* the voice, then n register bytes read back from VRAM (so a write that
