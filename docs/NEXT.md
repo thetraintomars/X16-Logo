@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, POSTPONE, COMPILE, [IF] [ELSE] [THEN].** POSTPONE
+compiles a call (immediate words) or the header index + (postpone),
+which compiles the word as the interpreter would. sys_dispatch now
+clears the peephole itself (POSTPONE's code reaches THEN through
+f_sys); postpone.fs's vv-then test crashes without it. [IF] skipping
+is a state in interp_line. Bank 1 7,171 (1,017 free). All six Forth
+tests pass at 2 MB and 512 KB. Next: CATCH/THROW, pictured numbers,
+then the rest of Core Ext. Bank 1 is filling: the next compiling
+words may need a fourth system bank (FORTH.md).
+
 **2026-12-28: Forth, S" and EVALUATE.** S" (compiled: data space; at
 the prompt: two 80-byte resident buffers), EVALUATE (copies into tib,
 the calling line saved on the C stack, 159 characters at most). Fixed:
@@ -36,8 +46,7 @@ and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
 untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
-  and S"/EVALUATE (2026-12-28). Next: the rest of the Forth 2012
-  Core/Core Ext words (POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
+  S"/EVALUATE, POSTPONE and [IF] (2026-12-28). Next: CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
   then the Double, String and File word sets. New words that only use
   the stacks and memory go in bank 3 (about 6.4 KB free). Check the
   Forth 2012 test suite's licence before using it.

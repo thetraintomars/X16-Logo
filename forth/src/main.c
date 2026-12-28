@@ -157,6 +157,15 @@ FAR_WRAPPER uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t
     return nwords++;
 }
 
+/* word i's fields into hd */
+FAR_WRAPPER void hdr_get(uint16_t i)
+{
+    uint8_t old = RAM_BANK;
+    RAM_BANK = HDR_BANK;
+    fill_hd(i);
+    RAM_BANK = old;
+}
+
 /* word i's flags: set these, then clear those */
 FAR_WRAPPER void hdr_flags(uint16_t i, uint8_t set, uint8_t clear)
 {

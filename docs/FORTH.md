@@ -115,6 +115,26 @@ x16-kit/emutest's tools.
   characters, as `tib` is; longer ones, and an `S"` over 80 at the
   prompt, give "String too long". An error inside `EVALUATE` stops the
   whole line, as one in the line itself would.
+- **`POSTPONE`:** for an immediate word it compiles a call (the C
+  words' stubs are callable too, so `POSTPONE IF` works). For any other
+  word it compiles the word's header index and `(postpone)`, which then
+  compiles the word just as the interpreter would: copied inline, a
+  literal, or a call. Copying matters for `>R` and `R>`, which can't be
+  called. `COMPILE,` compiles a call to its xt, so it shouldn't be given
+  `>R`, `R>` or `R@`.
+- **The peephole and POSTPONE:** `sys_dispatch` itself clears the
+  peephole's record for every word but the few that read it, because
+  POSTPONE's code reaches words like `THEN` through `f_sys`, not
+  through the interpreter. `forth/tests/postpone.fs` has a word that
+  compiles a variable and `THEN` and is followed by `@`; without the
+  clearing, the two were fused across the branch target and the test
+  crashed.
+- **`[IF] [ELSE] [THEN]`:** a false `[IF]`, or `[ELSE]`, sets `skip` to
+  1, and the interpreter then only counts `[IF]`, `[ELSE]` and `[THEN]`
+  (as Forth 2012's reference version) until it is 0 again. Skipped
+  words are never looked up. As it is a state rather than a loop that
+  reads lines, it works across lines and inside `EVALUATE`. An error
+  sets it back to 0.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`, or
   for a word numbered from 128 maps bank 3 and calls `sys_dispatch3`.
@@ -136,7 +156,8 @@ x16-kit/emutest's tools.
 The prototype has about 100 words: the stack, arithmetic, comparison
 and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 ?DO LOOP +LOOP LEAVE UNLOOP EXIT RECURSE`, `VARIABLE CONSTANT CREATE
-DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL`, `UM*
+DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL POSTPONE
+COMPILE, [IF] [ELSE] [THEN]`, `UM*
 UM/MOD /MOD M+ D.`, `. U. .S CR EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -217,8 +238,23 @@ every figure was run twice.
   in C call them, never compiled code. Inside Logo, each nested
   `EVALUATE` costs 160 bytes of a C stack that has about 3.4 KB room:
   to keep in mind for phase 4.
+- **Phase 2, `POSTPONE`, `COMPILE,`, `[IF] [ELSE] [THEN]`
+  (2026-12-28):** above, with `forth/tests/postpone.fs`. Bank 1 grew 370
+  bytes, to 7,171 (1,017 free). headers.fs now fills the table from a
+  loop through `EVALUATE`, so it gives "Too many words" once however
+  many words there are.
+- **Bank 1's room** (1,017 bytes left) won't hold all the compiling
+  words still to come (`CASE`, `VALUE`/`TO`, `DEFER`/`IS`, `:NONAME`,
+  `ABORT"`, `C"`, ...). Two ways out, to choose between when it fills:
+  move the words that only parse (`CHAR`, `(`, `\`, `.(`, the `[IF]`
+  skipping) to bank 3, with `parse_name`/`parse_to` made resident (about
+  240 bytes); or a fourth system bank for more compiling words, reaching
+  bank 1's `c8`, `c_lit` and `c_call` through FAR stubs (compiling isn't
+  speed-critical). Resident room matters for Forth inside Logo, which
+  favours the second.
 - **Phase 2, FORTH.PRG on its own:**
-  - Forth 2012 Core and Core Extensions:
+  - Forth 2012 Core and Core Extensions (the rest: `CASE`, `VALUE`,
+    `DEFER`, `:NONAME`, `0>`, `C"`, `ABORT"`, ...):
     `POSTPONE`, `[IF]`, and the rest.
   - Exceptions (`CATCH`, `THROW`), and the Double, String and File
     Access word sets.

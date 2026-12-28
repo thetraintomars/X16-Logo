@@ -133,6 +133,11 @@ static const struct sysw sysws[] = {
     {".(", S_DOTPAREN, F_IMM},
     {"s\"", S_SQUOTE, F_IMM},
     {"evaluate", S_EVALUATE, 0},
+    {"postpone", S_POSTPONE, F_IMM | F_CONLY},
+    {"compile,", S_COMPILEC, 0},
+    {"[if]", S_BIF, F_IMM},
+    {"[else]", S_BELSE, F_IMM},
+    {"[then]", S_BTHEN, F_IMM},
 };
 
 /* ---- the kernel's words -------------------------------------------------- */
@@ -277,4 +282,5 @@ BANKED_ENTRY void on_error(void)
     f_dsp = DSP0;
     f_lsp = 0;
     f_err = 0;
+    skip = 0;
 }

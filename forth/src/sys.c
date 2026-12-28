@@ -75,6 +75,7 @@ uint8_t def_idx;
 uint16_t def_nnames;
 /* CREATE's newest word, for DOES> (fsys.h) */
 uint16_t cr_word = NO_WORD;
+uint8_t skip;
 uint8_t cr_idx;
 uint16_t cr_rts;
 
@@ -635,11 +636,61 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
     tin = save_in;
 }
 
+/* POSTPONE name: an immediate word's call is compiled, so it runs when
+   the definition being compiled does; for any other word, code that
+   compiles it then: its header index, and (postpone). */
+static void postpone(void)
+{
+    const char *s;
+    uint8_t len = need_name(&s);
+    int16_t i = find(s, len);
+    if (i < 0)
+        undefined(s, len);
+    if (hd.flags & F_IMM) {
+        c_call(hd.xt);
+    } else {
+        c_lit((uint16_t)i);
+        pk_clear();
+        c8(LDA_I);
+        c8(S_POSTPONE_RT);
+        c8(JSR);
+        c16((uint16_t)(uintptr_t)f_sys);
+    }
+}
+
+/* [IF] [ELSE] [THEN] while skipping: count the [IF]s inside, and stop
+   at the [ELSE] or [THEN] that matches (Forth 2012's reference
+   version). Nothing skipped is looked up. */
+static uint8_t is_name(const char *s, uint8_t len, const char *n)
+{
+    uint8_t k;
+    for (k = 0; k < len; k++)
+        if (!n[k] || lower((uint8_t)s[k]) != (uint8_t)n[k])
+            return 0;
+    return !n[k];
+}
+
+static void skip_word(const char *s, uint8_t len)
+{
+    if (is_name(s, len, "[if]"))
+        skip++;
+    else if (is_name(s, len, "[else]") && skip == 1)
+        skip = 0;
+    else if (is_name(s, len, "[then]"))
+        skip--;
+}
+
 BANKED_ENTRY void sys_dispatch(uint8_t id)
 {
     const char *s;
     uint8_t len;
     uint16_t v;
+    /* Only these read the peephole's record; anything else may mark a
+       branch target. Here rather than in interp_line, as POSTPONE's
+       code calls these words through f_sys. */
+    if (id != S_IF && id != S_WHILE && id != S_UNTIL && id != S_SEMI && id != S_EXIT &&
+        id != S_PAREN && id != S_BACKSLASH)
+        pk_clear();
     switch (id) {
     case S_COLON:
         if (state)
@@ -819,6 +870,25 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_SQUOTE:
         string_word(id);
         break;
+    case S_POSTPONE:
+        postpone();
+        break;
+    case S_POSTPONE_RT:
+        hdr_get(pop());
+        c_word();
+        break;
+    case S_COMPILEC:
+        c_call(pop());
+        break;
+    case S_BIF:
+        if (!pop())
+            skip = 1;
+        break;
+    case S_BELSE:
+        skip = 1;
+        break;
+    case S_BTHEN:
+        break;
     case S_EVALUATE: {
         uint16_t u = pop();
         evaluate(pop(), u);
@@ -859,6 +929,10 @@ BANKED_ENTRY void interp_line(void)
     uint32_t v;
     tin = 0;
     while ((len = parse_name(&s)) != 0) {
+        if (skip) {
+            skip_word(s, len);
+            continue;
+        }
         i = find(s, len);
         if (i >= 0) {
             f = hd.flags;
@@ -869,15 +943,12 @@ BANKED_ENTRY void interp_line(void)
                 f_abort(ERR_CONLY);
             } else if (f & F_SYS) {
                 uint8_t id = (uint8_t)hd.val;
-                /* only these read the peephole's record; anything else
-                   may mark a branch target */
-                if (id != S_IF && id != S_WHILE && id != S_UNTIL && id != S_SEMI &&
-                    id != S_EXIT && id != S_PAREN && id != S_BACKSLASH)
+                if (id >= S3_FIRST) {
                     pk_clear();
-                if (id >= S3_FIRST)
                     sys3_far(id);
-                else
-                    sys_dispatch(id);
+                } else {
+                    sys_dispatch(id); /* clears the peephole as needed */
+                }
             } else if (f & F_LIT) {
                 push(hd.val);
             } else {

@@ -11,6 +11,7 @@ extern uint16_t def_word, def_xt, def_cp, def_nnames;
    word isn't CREATE's), its code bank (an xt's index) and its rts */
 #define NO_WORD 0xFFFF
 extern uint16_t cr_word, cr_rts;
+extern uint8_t skip; /* [IF] [ELSE]: levels of [IF] being skipped */
 extern uint8_t cr_idx;
 
 /* The words written in C, by number: below S3_FIRST in bank 1
@@ -21,7 +22,9 @@ enum {
     S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL, S_AGAIN, S_WHILE,
     S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE, S_EXIT, S_RECURSE,
     S_PAREN, S_BACKSLASH, S_DOTQ, S_CHAR, S_BCHAR, S_LBRACKET,
-    S_RBRACKET, S_DOTPAREN, S_DOES, S_SQUOTE, S_EVALUATE,
+    S_RBRACKET, S_DOTPAREN, S_DOES, S_SQUOTE, S_EVALUATE, S_POSTPONE,
+    S_COMPILEC, S_BIF, S_BELSE, S_BTHEN,
+    S_POSTPONE_RT, /* (postpone): no name, compiled by POSTPONE */
     S1_END_
 };
 #define S3_FIRST 128
@@ -38,6 +41,7 @@ enum {
 int16_t find(const char *s, uint8_t len);   /* fills hd */
 uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t flags,
                     uint16_t val, uint8_t ilen);
+void hdr_get(uint16_t i);                   /* fills hd */
 void hdr_flags(uint16_t i, uint8_t set, uint8_t clear);
 uint8_t hdr_name(uint16_t i);               /* fills hname */
 void print_n_far(int32_t v);
