@@ -16,5 +16,6 @@ ERR_DIV0   = 2
 ERR_RSTACK = 3
 ERR_DSOVER = 4
 ERR_DSUNDER = 5
+ERR_THROW  = 18         ; a THROW of the number in f_throw
 
 S_DOES_RT = 148         ; (does): fsys.h's number for it, checked there

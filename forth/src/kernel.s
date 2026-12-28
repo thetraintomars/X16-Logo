@@ -807,6 +807,10 @@ w_mplus_end:
 w_execute:
         jmp r_execute
 
+        .globl w_catch                  ; CATCH ( xt -- 0 | n ), resident.s
+w_catch:
+        jmp r_catch
+
         .globl w_emit                   ; EMIT ( c -- )
 w_emit: lda 0,x
         inx

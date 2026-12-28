@@ -33,6 +33,7 @@ enum {
     S_TYPE, S_ALLOT, S_COMMA, S_CCOMMA, S_HERE, S_IMMEDIATE, S_DECIMAL,
     S_HEX, S_WORDS, S_BYE, S_DEPTH, S_ABORT, S_TOBODY,
     S_DOES_RT, /* (does): no name; resident.s's r_does runs it */
+    S_THROW,
     S3_END_
 };
 

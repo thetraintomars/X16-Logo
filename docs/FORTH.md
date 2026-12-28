@@ -146,6 +146,22 @@ x16-kit/emutest's tools.
   cut short never restores those registers itself, and the first version
   hung after an error without them. An error from C called by Forth
   called by C unwinds one frame at a time.
+- **`CATCH` and `THROW`:** `CATCH` is resident (`r_catch`, reached from
+  the kernel's `w_catch`, as an xt can't point at resident code). It
+  pops the xt, keeps the data stack pointer and the loop stack's depth
+  on the 6502 stack, and runs the xt under a frame like
+  `forth_execute`'s. Every error unwinds to the innermost frame, so a
+  `THROW` or any error inside lands there, with the 6502 stack, the C
+  stack, the registers and the bank put back. `CATCH` then restores the
+  data stack's depth (not its contents) and the loop stack, and pushes
+  the error's Forth 2012 code (`err_std`: -4 stack underflow, -13
+  undefined word, ...), or the number given to `THROW`. A word that
+  ends normally with the data stack over- or underflowed is caught as
+  -3 or -4, since compiled code only checks the stack at a loop's back
+  edge. `-1 THROW` is `ABORT`; an uncaught `THROW` says "THROW n not
+  caught". `EVALUATE` runs its line under a frame of its own (`f_guard`),
+  so the calling line is put back before an error goes on outwards, and
+  a `CATCH` can carry on with it. `STATE` isn't restored.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -157,7 +173,7 @@ The prototype has about 100 words: the stack, arithmetic, comparison
 and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 ?DO LOOP +LOOP LEAVE UNLOOP EXIT RECURSE`, `VARIABLE CONSTANT CREATE
 DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL POSTPONE
-COMPILE, [IF] [ELSE] [THEN]`, `UM*
+COMPILE, [IF] [ELSE] [THEN] CATCH THROW`, `UM*
 UM/MOD /MOD M+ D.`, `. U. .S CR EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -243,6 +259,9 @@ every figure was run twice.
   bytes, to 7,171 (1,017 free). headers.fs now fills the table from a
   loop through `EVALUATE`, so it gives "Too many words" once however
   many words there are.
+- **Phase 2, `CATCH` and `THROW` (2026-12-28):** above, with
+  `forth/tests/catch.fs`. Bank 1 grew 19 bytes (7,190), bank 2 77, bank
+  3 28; the resident part 195 (it ends at $2140).
 - **Bank 1's room** (1,017 bytes left) won't hold all the compiling
   words still to come (`CASE`, `VALUE`/`TO`, `DEFER`/`IS`, `:NONAME`,
   `ABORT"`, `C"`, ...). Two ways out, to choose between when it fills:
@@ -256,8 +275,9 @@ every figure was run twice.
   - Forth 2012 Core and Core Extensions (the rest: `CASE`, `VALUE`,
     `DEFER`, `:NONAME`, `0>`, `C"`, `ABORT"`, ...):
     `POSTPONE`, `[IF]`, and the rest.
-  - Exceptions (`CATCH`, `THROW`), and the Double, String and File
-    Access word sets.
+  - Pictured numbers (`<# # #S #> HOLD SIGN`), which also fix `.S`'s
+    `<2 >`; `ABORT"`.
+  - The Double, String and File Access word sets.
   - Tests against the Forth 2012 test suite, if its licence allows.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
   existing C services, the new hardware (MIDI), and the editor.

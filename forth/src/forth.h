@@ -37,6 +37,8 @@
 #define ERR_NAMELONG 15
 #define ERR_NOTCREATE 16 /* DOES> or >BODY on a word CREATE didn't make */
 #define ERR_STRLONG 17  /* S" at the prompt, EVALUATE */
+#define ERR_THROW 18    /* THROW of f_throw's number (forth.inc) */
+#define ERR_LAST 18     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -67,6 +69,7 @@ extern uint8_t data_low[8192];
 /* resident.s */
 extern uint8_t f_stack[72];
 extern uint8_t f_dsp, f_lsp, f_err;
+extern uint16_t f_throw;  /* THROW's number, with ERR_THROW */
 #define DSP0 ((uint8_t)(uintptr_t)f_stack + 64)  /* an empty stack */
 #define DS_LOW ((uint8_t)(uintptr_t)f_stack + 8) /* the most it may hold */
 uint8_t forth_execute(uint16_t xt);

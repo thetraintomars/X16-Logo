@@ -621,7 +621,7 @@ __attribute__((noinline)) static void string_word(uint8_t id)
 __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
 {
     char save[TIBMAX];
-    uint8_t save_len = tlen, save_in = tin, k;
+    uint8_t save_len = tlen, save_in = tin, k, r;
     if (u > TIBMAX - 1)
         f_abort(ERR_STRLONG);
     for (k = 0; k < tlen; k++)
@@ -629,11 +629,16 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
     for (k = 0; k < (uint8_t)u; k++)
         tib[k] = (char)d_peek(a + k);
     tlen = (uint8_t)u;
-    interp_line();
+    /* under a frame of its own, so the calling line is put back before
+       an error goes on to the next frame out (a CATCH may go on with
+       that line) */
+    r = f_guard(interp_line);
     for (k = 0; k < save_len; k++)
         tib[k] = save[k];
     tlen = save_len;
     tin = save_in;
+    if (r)
+        f_abort(r);
 }
 
 /* POSTPONE name: an immediate word's call is compiled, so it runs when

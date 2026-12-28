@@ -136,6 +136,15 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     case S_DOES_RT:
         do_does(pop());
         break;
+    case S_THROW: /* -1 is ABORT; anything else but 0 is caught as itself */
+        v = pop();
+        if (v == 0xFFFF)
+            f_abort(ERR_ABORT);
+        if (v) {
+            f_throw = v;
+            f_abort(ERR_THROW);
+        }
+        break;
     case S_TOBODY:
         push(to_body(pop()));
         break;

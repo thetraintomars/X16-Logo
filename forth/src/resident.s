@@ -29,6 +29,8 @@ lp_chi: .zero LOOP_MAX+1
 lp_flo: .zero LOOP_MAX+1
 lp_fhi: .zero LOOP_MAX+1
 f_err:  .zero 1         ; the error being unwound (0: none)
+        .globl f_throw
+f_throw: .zero 2        ; with ERR_THROW: the number THROW was given
 f_t:    .zero 1
 f_tmpx: .zero 1
 f_savb: .zero 1
@@ -185,6 +187,96 @@ f_sys:  stx mos8(f_dsp)
         sta RAM_BANK
         ldx mos8(f_dsp)
         rts
+
+; ---- CATCH ---------------------------------------------------------------
+; CATCH ( xt -- 0 | n ), from the kernel's w_catch: runs xt under a frame
+; like forth_execute's. If it ends normally, 0 goes on its data stack.
+; If an error or THROW stops it, f_abort unwinds to this frame (the 6502
+; stack, the C stack, the registers and the bank as they were), and
+; CATCH puts back the data stack (without xt) and the loop stack as it
+; found them, then pushes the error's Forth 2012 code (err_std), or for
+; THROW the number thrown. STATE and the input line aren't touched.
+; A word that ends normally with the data stack over- or underflowed is
+; caught as that error (-3, -4): compiled code only checks the stack at
+; a loop's back edge, so it would otherwise go unnoticed until later.
+        .globl r_catch
+r_catch:
+        jsr r_rs_chk            ; a frame takes 8 bytes of the 6502 stack
+        lda 0,x                 ; xt
+        sta f_w
+        lda 1,x
+        sta f_w+1
+        inx
+        inx
+        phx                     ; the data stack, for an error
+        lda mos8(f_lsp)
+        pha                     ; and the loop stack
+        stx mos8(f_dsp)
+        jsr catch_run           ; A = 0, or the error
+        tay                     ; (fr_pop's ldx #0 left Z set: test A)
+        bne 3f
+        ldx mos8(f_dsp)         ; ended normally: is the data stack sound?
+        ldy #ERR_DSUNDER
+        cpx #<(f_stack+65)      ; below empty (DSP0)
+        bcs 3f
+        ldy #ERR_DSOVER
+        cpx #<(f_stack+8)       ; past DS_LOW
+        bcs 2f
+3:      pla
+        sta mos8(f_lsp)
+        plx
+        dex
+        dex
+        stz f_err               ; caught: no error being unwound
+        cpy #ERR_THROW
+        bne 1f
+        lda f_throw
+        sta 0,x
+        lda f_throw+1
+        sta 1,x
+        rts
+1:      lda err_std-1,y         ; one byte: every code is -1 to -128
+        sta 0,x
+        lda #$ff
+        sta 1,x
+        rts
+2:      pla                     ; ended normally: X is where xt left it
+        pla
+        dex
+        dex
+        stz 0,x
+        stz 1,x
+        rts
+
+catch_run:
+        jsr fr_push
+        jsr r_xt_decode
+        ldx mos8(f_dsp)
+        jsr fr_jump
+        stx mos8(f_dsp)
+        lda #0
+        jmp fr_pop
+
+; The Forth 2012 THROW code (its table 9.1) for each error number, from 1
+err_std:
+        .byte -7                ; 1 ERR_LOOPS: DO loops nested too deeply
+        .byte -10               ; 2 ERR_DIV0: division by zero
+        .byte -5                ; 3 ERR_RSTACK: return stack overflow
+        .byte -3                ; 4 ERR_DSOVER: stack overflow
+        .byte -4                ; 5 ERR_DSUNDER: stack underflow
+        .byte -13               ; 6 ERR_UNDEF: undefined word
+        .byte -14               ; 7 ERR_CONLY: compile-only word interpreted
+        .byte -22               ; 8 ERR_STRUCT: control structure mismatch
+        .byte -8                ; 9 ERR_DEFLONG: dictionary overflow
+        .byte -8                ; 10 ERR_CODEFULL: dictionary overflow
+        .byte -16               ; 11 ERR_NONAME: zero-length name
+        .byte -8                ; 12 ERR_DATAFULL: dictionary overflow
+        .byte -8                ; 13 ERR_DICTFULL: dictionary overflow
+        .byte -1                ; 14 ERR_ABORT: ABORT
+        .byte -19               ; 15 ERR_NAMELONG: name too long
+        .byte -31               ; 16 ERR_NOTCREATE: >BODY on a non-CREATE word
+        .byte -18               ; 17 ERR_STRLONG: parsed string overflow
+        .byte 0                 ; 18 ERR_THROW: (f_throw instead)
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.

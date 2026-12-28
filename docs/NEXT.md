@@ -7,6 +7,14 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, CATCH and THROW.** CATCH is resident (r_catch,
+a frame like forth_execute's); errors give Forth 2012's codes
+(resident.s err_std), THROW's own number otherwise, -1 THROW is ABORT.
+A word that ends with the data stack over/underflowed is caught as -3/-4.
+EVALUATE now runs under f_guard, so the calling line is restored before
+an error goes on. New forth/tests/catch.fs; all seven pass at 2 MB and
+512 KB. Bank 1 7,190. Next: pictured numbers (fixes `.S`), ABORT".
+
 **2026-12-28: Forth, POSTPONE, COMPILE, [IF] [ELSE] [THEN].** POSTPONE
 compiles a call (immediate words) or the header index + (postpone),
 which compiles the word as the interpreter would. sys_dispatch now
@@ -46,8 +54,9 @@ and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
 untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
-  S"/EVALUATE, POSTPONE and [IF] (2026-12-28). Next: CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
-  then the Double, String and File word sets. New words that only use
+  S"/EVALUATE, POSTPONE, [IF], CATCH/THROW (2026-12-28). Next:
+  pictured numbers (fixes `.S` `<2 >`), ABORT", then the Double,
+  String and File word sets. New words that only use
   the stacks and memory go in bank 3 (about 6.4 KB free). Check the
   Forth 2012 test suite's licence before using it.
 - Logo: all suites pass; C stack room 3,405; bank 9 has 672 bytes free,

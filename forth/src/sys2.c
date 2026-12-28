@@ -21,7 +21,7 @@ K(ne); K(lt); K(gt); K(ult); K(0eq); K(0lt); K(0ne); K(fetch); K(store);
 K(cfetch); K(cstore); K(pstore); K(tor); K(rfrom); K(rfetch); K(i); K(j);
 K(unloop); K(mplus);
 extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
-    w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[];
+    w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[];
 
 
 static void emit(char c) { cbm_k_chrout((uint8_t)c); }
@@ -130,6 +130,7 @@ static const struct sysw sysws[] = {
     {"]", S_RBRACKET, 0},
     {"abort", S_ABORT, 0},
     {">body", S_TOBODY, 0},
+    {"throw", S_THROW, 0},
     {".(", S_DOTPAREN, F_IMM},
     {"s\"", S_SQUOTE, F_IMM},
     {"evaluate", S_EVALUATE, 0},
@@ -166,7 +167,7 @@ static const struct kw kws[] = {
     {"r@", w_rfetch, w_rfetch_end, F_INLINE | F_CONLY},
     KC(umstar, "um*"), KC(star, "*"), KC(ummod, "um/mod"),
     KC(slmod, "/mod"), KC(slash, "/"), KC(mod, "mod"),
-    KC(execute, "execute"), KC(emit, "emit"),
+    KC(execute, "execute"), KC(emit, "emit"), KC(catch, "catch"),
 };
 
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
@@ -267,6 +268,7 @@ BANKED_ENTRY void on_error(void)
     case ERR_NAMELONG: say("Name too long (31 characters at most)"); break;
     case ERR_NOTCREATE: say("Needs a word made by CREATE"); break;
     case ERR_STRLONG: say("String too long"); break;
+    case ERR_THROW: say("THROW "); print_n((int16_t)f_throw); say("not caught"); break;
     case ERR_ABORT: break;
     default: say("Error"); break;
     }
