@@ -67,8 +67,8 @@ FAR_STUB(uint8_t, shape_arg, (obj x), (x), BANK_TURTLES, shape_arg_impl)
 obj shape_obj_impl(uint8_t s);
 FAR_STUB(obj, shape_obj, (uint8_t s), (s), BANK_TURTLES, shape_obj_impl)
 
-void turtle_resize_impl(void);
-FARV_STUB(turtle_resize, (void), (), BANK_TURTLE, turtle_resize_impl)
+/* x16-kit/turtle's (its bank: src/turtle_config.h) */
+FARV_STUB(turtle_resize, (void), (), BANK_TURTLE, turtle_screen_size)
 
 /* turtles that move by themselves (services/motion.h) */
 void motion_set_impl(uint8_t i, fix16 vx, fix16 vy, bool follow);
@@ -97,15 +97,13 @@ __attribute__((noinline)) void motion_drain(void)
     if (!(mod_out & MOD_GAMES))
         FARV(BANK_MOTION, motion_drain_impl());
 }
-void turtle_aim_impl(fix16 s);
 /* a C wrapper, not a FAR_STUB: link-time optimisation passes its
    constant inputs on into the target, which a stub would stop */
 __attribute__((noinline)) void turtle_aim(fix16 s)
 {
-    FARV(BANK_TURTLE, turtle_aim_impl(s));
+    FARV(BANK_TURTLE, turtle_aim_xy(s));   /* x16-kit/turtle's */
 }
-void turtle_trail_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
-FARV_STUB(turtle_trail, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c), (x0, y0, x1, y1, c), BANK_LINES, turtle_trail_impl)
+FARV_STUB(turtle_trail, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c), (x0, y0, x1, y1, c), BANK_LINES, turtle_trail_line)
 void tiles_redraw_impl(void);
 __attribute__((noinline)) void tiles_redraw(void)
 {
@@ -120,9 +118,8 @@ obj when_take_impl(void);
 FAR_STUB(obj, when_take, (void), (), BANK_WHEN, when_take_impl)
 void turtle_motion_push_impl(bool force);
 FARV_STUB(turtle_motion_push, (bool force), (force), BANK_TURTLE, turtle_motion_push_impl)
-void turtle_line_impl(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
 FARV_STUB(turtle_line, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c,
-                                           uint8_t how), (x0, y0, x1, y1, c, how), BANK_LINES, turtle_line_impl)
+                                           uint8_t how), (x0, y0, x1, y1, c, how), BANK_LINES, turtle_edge_line)
 
 void turtle_select_impl(uint8_t n);
 FARV_STUB(turtle_select, (uint8_t n), (n), BANK_TURTLES, turtle_select_impl)

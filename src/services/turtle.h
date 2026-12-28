@@ -1,13 +1,9 @@
 /*
- * turtle.h — the turtle engine (a language-neutral service, see PLAN §4).
- *
- * Plain integers only: no Logo objects, no evaluator calls, no heap. The
- * Logo primitives in prims/graphics.c are thin wrappers; a future Forth
- * could drive the same engine.
- *
- * Coordinates are 16.16 fixed point ("fix16"), origin at the centre of the
- * screen, y up. Headings are fix16 degrees clockwise from north, kept in
- * [0, 360). Screen pixel = (width/2 + round(x), height/2 - round(y)).
+ * turtle.h — Logo's turtles over x16-kit/turtle (2026-12-28): the engine
+ * (its turtle.h: fix16, the moves, the edge and pen modes, the lines past
+ * the edges) is the kit's, with Logo's settings and hooks in
+ * src/turtle_config.h. Logo's own here: several turtles, their shapes,
+ * FILLED, SETSCRUNCH, and the hooks' side (services/turtle.c).
  */
 #ifndef SERVICES_TURTLE_H
 #define SERVICES_TURTLE_H
@@ -16,16 +12,8 @@
 #include "hal/hal.h"
 #include <stdbool.h>
 #include <stdint.h>
-
-typedef int32_t fix16;
-#define FIX16(n) ((fix16)(n) * 65536)
-/* Coordinates and distances are limited to +-TURTLE_LIMIT (25 screen
-   widths), so pixel coordinates and line terms fit in 16 bits. A move
-   that would end beyond it fails like a FENCE move. */
-#define TURTLE_LIMIT 8191
-
-/* what happens at the screen edge (one mode for all the turtles) */
-enum { TURTLE_WRAP, TURTLE_WINDOW, TURTLE_FENCE };
+/* x16-kit/turtle's (by <>: "turtle.h" here would be this file) */
+#include <turtle.h>
 
 /* ---- several turtles (Step 8c; services/turtles.c, bank 14) ----------
    Turtles 1..TURTLES; turtle n shows as sprite n (hal.h). The engine
@@ -37,24 +25,15 @@ enum { TURTLE_WRAP, TURTLE_WINDOW, TURTLE_FENCE };
    colour), shown and shape belong to each turtle; the edge mode,
    FILLED's recording and the screen are shared. */
 #define TURTLES SPR_TURTLES
-struct turtle_state {
-    fix16 x, y, h;          /* position, heading */
-    bool pen, shown;
-    uint8_t color;          /* pen colour */
-    uint8_t shape;          /* 0 the turtle, 1..SPR_SHAPES, SHAPE_TRIANGLE */
-    uint8_t pmode;          /* PM_*: PENPAINT, PENERASE, PENREVERSE */
-};
-enum { PM_PAINT, PM_ERASE, PM_REVERSE };
+/* struct turtle_state, PM_*: the kit's; its shape: 0 the turtle,
+   1..SPR_SHAPES, SHAPE_TRIANGLE */
 #define SHAPE_TRIANGLE (SPR_SHAPES + 1)   /* SETSH "triangle */
 /* SETSH's input as a shape number, and a shape number as SHAPE outputs
    it (prims/shapes.c, bank 14; from any bank through far.c) */
 uint8_t shape_arg(obj x);
 bool angle_big(obj a, fix16 *r);   /* RT LT SETH: an angle past the limit, within +-360 (prims/angle.c) */
 obj shape_obj(uint8_t s);
-extern struct turtle_state turtle_cur;   /* the current turtle (resident) */
-/* the colour the current turtle draws in: colour 0 (the background,
-   SETBACKGROUND) when erasing; gfx_xor says whether to XOR it */
-static inline uint8_t turtle_ink(void) { return turtle_cur.pmode == PM_ERASE ? 0 : turtle_cur.color; }
+/* turtle_cur (the current turtle) and turtle_ink: the kit's */
 extern uint8_t turtle_num;               /* its number, 1..TURTLES */
 extern uint8_t told[TURTLES], told_n;    /* TELL's turtles, in order */
 extern bool told_list;                   /* TELL was given a list (WHO) */
@@ -72,16 +51,6 @@ void turtles_init(void);                 /* turtles.c: after turtle_init */
 void turtle_resize(void);                /* the screen's size changed (far.c) */
 void turtles_home_all(void);             /* turtles.c: every turtle home, heading 0 */
 
-void  turtle_init(void);                /* clear screen, home, pen down, shown */
-void  turtle_clearscreen(void);         /* clean + home (no line drawn) */
-void  turtle_clean(void);               /* erase drawing, turtle stays */
-bool  turtle_home(void);                /* move to 0,0 and heading 0 */
-
-/* Movement draws a line when the pen is down. These return false, without
-   moving, if the move would leave the screen in FENCE mode. */
-bool  turtle_forward(fix16 dist);       /* negative = back */
-bool  turtle_setxy(fix16 x, fix16 y);
-
 /* SETSCRUNCH (prims/scrunch.c, bank 20, through far.c): scrunched is
    set when the factors aren't 1 1. scrunch_op converts the pair in
    sc_xy in place (resident cells: cheaper on the 6502 than pointers to
@@ -92,23 +61,10 @@ extern fix16 sc_xy[2];
 enum { SC_IN, SC_OUT, SC_PIX };
 void scrunch_op(uint8_t op);
 obj pixel_pos(int16_t px, int16_t py);   /* MOUSEPOS: a pixel as [x y] steps */
-void  turtle_right(fix16 deg);          /* negative = left */
-void  turtle_setheading(fix16 deg);
-
-fix16 turtle_x(void);
-fix16 turtle_y(void);
-fix16 turtle_heading(void);
-
-void  turtle_pen(bool down);
-bool  turtle_pendown(void);
-void  turtle_setcolor(uint8_t c);
-void  turtle_setpenmode(uint8_t m);     /* PM_*; puts the pen down */
-uint8_t turtle_color(void);
-void  turtle_show(bool shown);
+/* the engine's calls (turtle_init, turtle_forward ... turtle_mode): the
+   kit's; turtle_init also loads the sprites and clears the motion table
+   (logo_turtle_init, its TURTLE_ON_INIT) */
 void  turtle_setshape(uint8_t s);       /* 0..SPR_SHAPES, SHAPE_TRIANGLE */
-bool  turtle_shown(void);
-void  turtle_setmode(uint8_t mode);     /* TURTLE_WRAP / WINDOW / FENCE */
-bool  turtle_on_screen(void);           /* is the turtle's pixel on the screen? */
 /* the turtle's pixel and pen colour, false if the pixel is off the
    screen; from any bank (far.c) */
 bool  turtle_pixel(int16_t *x, int16_t *y, uint8_t *pen);
@@ -123,17 +79,9 @@ extern uint16_t poly_n;
 extern obj poly_pts;
 extern int16_t poly_ox, poly_oy;
 void  turtle_outline(uint16_t base, uint16_t n);
-uint8_t turtle_mode(void);
-extern uint8_t turtle_mode_now;         /* the edge mode (resident; motion.c reads it) */
-/* a line from pixel (x0, y0), on the screen, to (x1, y1) past an edge,
-   in colour c, wrapped or clipped (services/lines.c, bank 16; far.c) */
-enum { LINE_WRAPPED, LINE_CLIPPED };
+/* turtle_mode_now (the edge mode; motion.c reads it) and the trig: the
+   kit's. turtle_line: far.c's way into the kit's turtle_edge_line, in
+   bank 17 (src/turtle_config.h's TURTLE_LINE) */
 void turtle_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
-
-/* sin and cos of a fix16 angle in degrees, as fix16 in [-1, 1]; exact
-   at whole degrees */
-fix16 fix16_sin(fix16 deg);
-fix16 fix16_cos(fix16 deg);
-fix16 fix16_mul(fix16 a, fix16 b);      /* b must be in [-1, 1] */
 
 #endif

@@ -7,6 +7,23 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/turtle, step 1: the engine.** Tim's plan (the
+turtle README): the engine, then the sprite, then Forth's words (whole
+steps and degrees on the stack, one turtle to start), FILL after,
+motion later. turtle.c (from services/turtle.c) and turtle_lines.c
+(from lines.c: wrapped, clipped, trails) are the kit's; Logo's ties are
+hooks in src/turtle_config.h, all macros: motion (motion_pull, push,
+note, aim), the sprite (place_sprite, turtle_hide_sprite), FILLED
+(poly_note, poly_ox/oy as the wrap offsets), SETSCRUNCH (sc_xy as
+TURTLE_XY), graphics shown on the first move, CLEARSCREEN for the
+first told turtle, the start-up's sprites and motion table. Logo's
+services/turtle.c is now those hooks and turtle_pos_of/where; lines.c
+FILLED's outline. Bank 4 8,047 (-37), bank 17 7,775 (-27); host 103,
+emulator 95 (2 skipped); squares 1.20-1.21 s, circles 1.50-1.55,
+circle_st 1.10-1.14 (before: 1.20-1.21, 1.52-1.53, 1.12-1.13). The
+kit's test draws six pictures with the same checksums on a PC and in
+x16emu. Next: step 2, the sprite.
+
 **2026-12-28: x16-kit/input; Forth's mouse and joystick words.** Tim:
 in the plan after sound, before the turtle (MODULES item 7b, FORTH.md
 phase 3's order). The mouse task (input_task.S from mouseirq.s), the C

@@ -134,7 +134,9 @@ next after sound, before the turtle, as games want it; done 2026-12-28)
 - Coupling: medium; needs a screen interface (the `ed_*` routines) and
   loses its bank attributes.
 
-**9. Turtle engine** (`src/services/turtle.c`)
+**9. Turtle engine** (`x16-kit/turtle/`; Tim, 2026-12-28: the engine,
+then the sprite, then Forth's words, FILL after, motion later. Step 1,
+the engine and its lines: done 2026-12-28)
 - Fixed-point turtle maths, an exact sine table, WRAP/WINDOW/FENCE
   edges, line drawing that matches the host build.
 - Written to be language-neutral (a Forth or BASIC extension could use
