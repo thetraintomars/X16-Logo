@@ -19,7 +19,7 @@ ALLOWED = {
     "voices_busy_far", "module_missing", "turtle_outline", "edit_hide",
     "test_reports", "motion_set", "motion_screen", "motion_stop_all",
     "motion_drain", "tiles_redraw", "p_parse", "p_runparse",
-    "vs_irq",       # the 60 Hz dispatcher's entry (src/hal/x16/vsync.s)
+    "vs_tasks",     # Logo's 60 Hz tasks, from x16-kit/vsync's vs_irq (x16/vstasks.s)
     "motion_task",  # bank 5; vs_irq maps the bank first (x16/motion.s)
 }
 # functions whose address is taken into the primitive table are called

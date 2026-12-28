@@ -98,7 +98,10 @@ with item 6's fill helpers; Tim chose proper modules over copying)
 
 ## Useful, but more tied in
 
-**7. Sound helpers and the 60 Hz dispatcher**
+**7. Sound helpers and the 60 Hz dispatcher** (Tim, 2026-12-28: three
+folders, x16-kit/vsync, x16-kit/psg, x16-kit/fm, PSG first; songs and
+the drum kit stay in Logo for now. The plan: x16-kit/sound/README.md.
+x16-kit/vsync: done 2026-12-28)
 - The dispatcher (`vsync.s`, Step 9c): one handler chained in front of
   the KERNAL's, running background tasks on VSYNC from one code bank;
   each task in its own file with a reset and a tick routine, and the

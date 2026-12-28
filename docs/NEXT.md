@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/vsync (sound modules, step 1).** Tim's choices:
+three folders (vsync, psg, fm), PSG first, songs and drums stay in Logo
+(plan: x16-kit/sound/README.md). The dispatcher is now the kit's
+vsync.S (vs_irq, vera_save/restore resident; vs_install placed by
+src/vsync_config.h in bank 11; its variables at the same golden RAM);
+Logo's task list is src/hal/x16/vstasks.s (vs_tasks, vs_tasks_reset).
+Logo: emulator 95 passed with the sound checksums, bank 11 +3 bytes, C
+stack room 3,415 (-3). The kit's example counts frames against the
+KERNAL's clock; make kit-test runs it. Next: x16-kit/psg.
+
 **2026-12-28: Forth's graphics words over x16-kit/gfx.** New sys6.c in
 bank 6: LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL LINE SETPALETTE
 PALETTE SETHIRESCOLORS SETDITHER TEXTSCREEN SCREEN-CHECKSUM; gfx in

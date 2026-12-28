@@ -45,10 +45,10 @@ COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src
 # x16-kit/: parts released on their own (docs/MODULES.md); the build uses
 # them from there, so the project and the kit never differ
 KIT_GFX    := $(wildcard x16-kit/gfx/*.c)
-KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX)
+KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX) x16-kit/vsync/vsync.S
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
 HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX)
-ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
+ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
               x16-kit/emutest/emutest.h x16-kit/banks/pack_banks.py x16-kit/banks/check_banks.py \
               tools/banks_config.py Makefile \
               assets/sprites/TURTLES.BIN
@@ -60,7 +60,7 @@ LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
 WARN        := -Wall -Wextra
-X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -DHAL_X16 -Oz -flto $(X16_EXTRA)
+X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -DHAL_X16 -Oz -flto $(X16_EXTRA)
 X16_LDFLAGS :=
 # -ffp-contract=off: no fused multiply-add, so floats round as on the X16
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -DHAL_HOST -O1 -g -ffp-contract=off \
@@ -264,6 +264,7 @@ kit-test:
 		> $(BUILD)/kit/bad.txt 2>&1; then echo "check_banks.py missed the broken rule"; exit 1; fi
 	@grep -q 'resident code calling a bank' $(BUILD)/kit/bad.txt && echo "check_banks.py refuses the broken example: ok"
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/gfx/test.sh $(BUILD)/kit/gfx
+	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/vsync/test.sh $(BUILD)/kit/vsync
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

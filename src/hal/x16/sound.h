@@ -15,10 +15,10 @@
 extern volatile uint8_t bgq_lo[16], bgq_hi[16], bgq_vol[16], bgq_tl[16], bgq_th[16];
 extern volatile uint8_t bgq_head, bgq_tail, bg_busy;
 extern volatile uint16_t bg_ticks;
-/* the 60 Hz dispatcher (vsync.s): installed by the first task's user */
-extern volatile uint8_t vs_on;   /* 1 while installed (golden RAM) */
-void vs_install(void);           /* code bank 11; once, later calls return */
-void vs_remove(void);            /* resident; at exit */
+/* the 60 Hz dispatcher: x16-kit/vsync (vs_on, vs_install in bank 11 by
+   src/vsync_config.h, vs_remove), installed by the first task's user;
+   Logo's tasks are x16/vstasks.s */
+#include "vsync.h"
 
 void snd_all_off(void);          /* code bank 11 */
 void vs_start(void);             /* resident: vs_install from any bank */
