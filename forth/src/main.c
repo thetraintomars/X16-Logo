@@ -210,6 +210,10 @@ FAR_WRAPPER void init_far(void) { FARV(SYS2_BANK, sys_init()); }
 FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
 /* ---- into bank 4, and bank 1's helpers for it: FAR_STUB, 6 bytes each */
 FARV_STUB(sys4_far, (uint8_t id), (id), SYS4_BANK, sys_dispatch4)
+FARV_STUB(sys5_far, (uint8_t id), (id), SYS5_BANK, sys_dispatch5)
+FAR_STUB(uint8_t, b5_file_refill, (void), (), SYS5_BANK, file_refill)
+FAR_STUB(uint8_t, b5_file_restore, (uint32_t pos), (pos), SYS5_BANK, file_restore)
+FARV_STUB(sys2_far, (uint8_t id), (id), SYS2_BANK, sys_dispatch2)
 FARV_STUB(b1_c8, (uint8_t b), (b), SYS_BANK, c8)
 FARV_STUB(b1_c_lit, (uint16_t v), (v), SYS_BANK, c_lit)
 FARV_STUB(b1_c_call, (uint16_t xt), (xt), SYS_BANK, c_call)
@@ -301,8 +305,10 @@ uint16_t src_addr; /* EVALUATE's string, which SOURCE gives (tib holds a copy) *
 uint8_t refill(void)
 {
     uint8_t r;
-    if (src_id)
+    if (src_id == 0xFFFF)
         return 0;
+    if (src_id)
+        return b5_file_refill(); /* a file being included */
 #if defined(FORTH_TEST_FILE)
     cbm_k_chkin(2);
     r = read_line();

@@ -774,8 +774,12 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         c16((uint16_t)(uintptr_t)r_rs_chk);
         c_call(def_xt);
         break;
-    case S_PAREN:
-        parse_to(')', &s);
+    case S_PAREN: /* in a file, a comment may go on over lines (File set) */
+        for (;;) {
+            parse_to(')', &s);
+            if ((tin && tib[tin - 1] == ')') || !src_id || src_id == 0xFFFF || !refill())
+                break;
+        }
         break;
     case S_BACKSLASH:
         tin = tlen;
@@ -837,11 +841,17 @@ BANKED_ENTRY void interp_line(void)
                 f_abort(ERR_CONLY);
             } else if (f & F_SYS) {
                 uint8_t id = (uint8_t)hd.val;
-                if (id >= S3_FIRST) {
+                if (id >= S5_FIRST) {
+                    pk_clear();
+                    sys5_far(id);
+                } else if (id >= S3_FIRST) {
                     pk_clear();
                     sys3_far(id);
                 } else if (id >= S4_FIRST) {
                     sys4_far(id); /* clears the peephole itself */
+                } else if (id >= S2_FIRST) {
+                    pk_clear();
+                    sys2_far(id);
                 } else {
                     sys_dispatch(id); /* clears the peephole as needed */
                 }

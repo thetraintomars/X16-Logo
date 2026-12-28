@@ -7,6 +7,17 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, the File Access word set (fifth bank).** New
+sys5.c in bank 5 (Tim's choice); kernel and code banks now 6-13, data
+14, headers 15-16; bank 2 has word numbers 32-63 for INCLUDE-FILE
+INCLUDED INCLUDE REQUIRED REQUIRE. The suite loads its files with
+INCLUDED and runs filetest: all six word sets 0 errors, 6502 stack 187
+(limit 200; RS_LOW now $38). New forth/tests/files.fs; all 13 Forth
+tests pass at 2 MB and 512 KB. Room: bank 1 1.8 KB, 2 1.1, 3 0.9, 4
+0.9, 5 0.8. Next: phase 3 (graphics, turtle, sound words over Logo's C
+services), or the optional sets the suite also has (Tools, Search
+Order, Facility, Memory, Locals), to choose with Tim.
+
 **2026-12-28: Forth, the String word set.** /STRING (kernel), -TRAILING
 BLANK CMOVE CMOVE> COMPARE SEARCH SLITERAL REPLACES SUBSTITUTE UNESCAPE
 (bank 4). PAD is now fixed at the top of data space. The suite runs
@@ -132,7 +143,8 @@ untracked (never commit them). Where things stand:
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
   and a fourth system bank; all of Core and Core Ext, and the Forth
   2012 test suite passes for both, and the Double-Number word set
-  and the String word set (2026-12-28). Next: the File word set. New words that
+  the String and File Access word sets (2026-12-28). Next: phase 3
+  or the optional word sets, to choose with Tim. New words that
   only use the stacks and memory go in bank 3 (about 2.2 KB free;
   bank 2 has 1.8 KB, bank 4 4.5 KB), compiling
   words in bank 4. Check the

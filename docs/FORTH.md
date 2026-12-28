@@ -33,14 +33,15 @@ x16-kit/emutest's tools.
 |---|---|
 | Resident (`main.c`, `resident.s`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers |
 | Bank 1 (`sys.c`, C) | the outer interpreter, the code-making helpers and the peephole, control structures |
-| Bank 2 (`sys2.c`, C) | start-up, `WORDS`, error messages |
+| Bank 2 (`sys2.c`, C) | start-up, `WORDS`, error messages, `INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE` |
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
 | Bank 4 (`sys4.c`, C) | the compiling words that define words or parse strings: `CONSTANT` ... `CREATE DOES>`, `' CHAR`, `." S" ABORT" EVALUATE POSTPONE` |
-| Bank 5 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
-| Banks 6-12 | more code banks: each starts with a copy of the kernel |
-| Bank 13 | data space: variables, `ALLOT`, `,`, strings |
-| Bank 14 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 15 | the words' names: 8,188 bytes |
+| Bank 5 (`sys5.c`, C) | the File Access word set |
+| Bank 6 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 7-13 | more code banks: each starts with a copy of the kernel |
+| Bank 14 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 15 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 16 | the words' names: 8,188 bytes |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -80,9 +81,9 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
-- **The word headers** are in two banks: bank 14 has parallel arrays
+- **The word headers** are in two banks: bank 15 has parallel arrays
   (xt, value, flags, inline length, name offset: `struct htab`, main.c),
-  bank 15 the names, each a length byte then the characters. `find`
+  bank 16 the names, each a length byte then the characters. `find`
   maps the fields' bank and then the names' for each word it looks at. Only four resident
   routines map that bank: `find`, `add_header`, `hdr_flags` and
   `hdr_name`, and each puts the caller's bank back. `find` and
@@ -140,10 +141,11 @@ x16-kit/emutest's tools.
   sets it back to 0.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). By its number, `f_sys` maps bank 1 and calls
-  `sys_dispatch` (below 64), bank 4 and `sys_dispatch4` (64-127), or
-  bank 3 and `sys_dispatch3` (from 128). At the prompt the interpreter
-  runs bank 1's words directly, bank 4's through `sys4_far` and bank
-  3's through `sys3_far`. Bank 4's words use bank 1's helpers (`c8`,
+  `sys_dispatch` (below 32), bank 2 and `sys_dispatch2` (32-63), bank 4
+  and `sys_dispatch4` (64-127), bank 3 and `sys_dispatch3` (128-191),
+  or bank 5 and `sys_dispatch5` (192-255). At the prompt the
+  interpreter runs bank 1's words directly and the others through
+  `sys2_far` ... `sys5_far`. Bank 4's words use bank 1's helpers (`c8`,
   `c_lit`, `c_call`, `pk_clear`, `need_name`, `parse_to`, `code_room`,
   `undefined`) through `b1_*` FAR stubs in main.c: 6 resident bytes
   each, and x16-kit's 44-byte `far_tramp`, about 60 cycles a call, which
@@ -240,7 +242,7 @@ x16-kit/emutest's tools.
   licences). Until there is `INCLUDED`, the files are joined into one
   TEST.IN in `runtests.fth`'s order: prelimtest, tester, core,
   coreplustest, utilities, errorreport, coreexttest, doubletest,
-  exceptiontest, stringtest. The test build's
+  exceptiontest, filetest, stringtest, each loaded with INCLUDED. The test build's
   `ACCEPT` reads the input's next line, so the script puts a line after
   core.fr's ACCEPT test. It needs the network, so it isn't part of
   `make forth-test`.
@@ -261,6 +263,35 @@ x16-kit/emutest's tools.
   if the result doesn't fit and -2 if the two areas overlap (which the
   standard allows). `PAD` is fixed at the top of data space, 84 bytes
   that `ALLOT` never reaches; it used to move with `HERE`.
+- **Files** (bank 5, sys5.c): through the KERNAL and CMDR-DOS, with
+  the DOS details of Logo's src/hal/x16/file.c and filepos.c (to share
+  as one x16-kit module later, docs/MODULES.md). A fileid is the
+  logical file number, 4-9. R/O opens the name as it is; W/O and R/W
+  open `,S,M` after checking the file is there; CREATE-FILE opens
+  `@:name,S,W` (then `,S,M` for R/W). Bytes are written with CIOUT.
+  Lines end at LF, CR or CR LF; WRITE-LINE ends one with LF. Each
+  file's position is counted as it is read. A `,S,M` file doesn't
+  reliably say when its last byte has gone, so a read from one first
+  asks the drive ("T") how far its end is; a file read to its end is
+  opened again before its position is told or set (the drive closes its
+  channel there), as Logo does. RESIZE-FILE writes 0s at the end, or
+  copies the start to FORTH.TMP, which then takes the name. An ior is
+  -38 (no such file) or -37. INCLUDE-FILE, INCLUDED and the rest are in
+  bank 2, reached straight from `f_sys` (each bank crossing costs 6502
+  stack, and an included file's lines run inside them): each line goes
+  into `tib` and runs under a frame of its own, as `EVALUATE`'s, and an
+  error closes the file and puts the calling input back. SOURCE-ID is
+  the fileid meanwhile, REFILL reads the file's next line,
+  SAVE-INPUT/RESTORE-INPUT keep and go back to a line's place in it,
+  and `(` may go on over lines. REQUIRED keeps the names included in a
+  data-space list, trimmed by MARKER. THROW of a standard code that has
+  an error of ours gives its message (`-38 THROW`: "File not found").
+- **The return stack's limit** (RS_LOW, $38): the 6502 stack pointer
+  may not go below it, leaving 56 bytes for interrupts as Logo's tests
+  do (it was $30). The suite running inside INCLUDED reached 202 bytes
+  (exceptiontest's 10-deep recursion and THROW); dispatching the
+  INCLUDE words straight to bank 2, not through bank 5, brought it to
+  187.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -430,6 +461,18 @@ every figure was run twice.
   compared with their case. Bank 4 is now 7,219 bytes (969 free):
   keeping its string helpers out of line made it 450 bytes bigger, not
   smaller, so they stay inlined. Next in bank 4 needs room found first.
+- **Phase 2, the File Access word set (2026-12-28, Tim: a fifth system
+  bank):** above, with `forth/tests/files.fs` (on the emulated card;
+  every file it makes it deletes). The suite now loads its own files
+  with INCLUDED, as runtests.fth does, and runs filetest.fth (with its
+  two helper files): Core, Core Ext, Double, Exception, File Access and
+  String all 0 errors. On the way: bank 2's name tables were packed
+  (one string, not 16-byte arrays: 2.5 KB back), file writes use CIOUT
+  (CHROUT is echoed by x16emu's -echo), and the suite found READ-LINE
+  with no room, the end of `,S,M` files, RESIZE-FILE, multi-line `(`,
+  and SAVE-INPUT across lines. Bank 1 6,324, bank 2 7,021, bank 3
+  7,233, bank 4 7,248, bank 5 7,347, kernel 1,981; resident RAM ends at
+  $1FA1.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

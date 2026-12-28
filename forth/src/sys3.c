@@ -424,7 +424,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         break;
     }
     case S_SOURCE: /* in EVALUATE, the string itself (tib holds a copy) */
-        push(src_id ? src_addr : (uint16_t)(uintptr_t)tib);
+        push(src_id == 0xFFFF ? src_addr : (uint16_t)(uintptr_t)tib);
         push(tlen);
         break;
     case S_WORD:
@@ -485,7 +485,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
             n = scan((uint8_t)pop(), 0, &start);
         else
             n = scan(' ', 1, &start);
-        push((src_id ? src_addr : (uint16_t)(uintptr_t)tib) + start);
+        push((src_id == 0xFFFF ? src_addr : (uint16_t)(uintptr_t)tib) + start);
         push(n);
         break;
     }
@@ -495,13 +495,26 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     case S_REFILL:
         push(refill() ? 0xFFFF : 0);
         break;
-    case S_SAVEINPUT: /* ( -- >in source-id 2 ) */
+    case S_SAVEINPUT: /* ( -- >in source-id 2 ), in a file ( -- pos >in source-id 4 ) */
+        if (src_id && src_id != 0xFFFF)
+            push_ud(line_pos); /* where this line starts in the file */
         push(tin);
         push(src_id);
-        push(2);
+        push(src_id && src_id != 0xFFFF ? 4 : 2);
         break;
     case S_RESTOREINPUT: { /* ( >in source-id 2 -- flag ): 0 if done */
         uint16_t n = pop(), id2, t;
+        if (n == 4) { /* a line of a file: read it again */
+            id2 = pop();
+            t = pop();
+            if (id2 != src_id || b5_file_restore(pop_ud())) {
+                push(0xFFFF);
+                break;
+            }
+            tin = t;
+            push(0);
+            break;
+        }
         if (n != 2) { /* not ours: drop what was given */
             while (n--)
                 pop();
@@ -528,6 +541,8 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         cr_word = NO_WORD;
         while (sub_head >= dp) /* REPLACES's names made since (sys4.c) */
             sub_head = d_peek16(sub_head);
+        while (inc_head >= dp) /* and INCLUDED's (sys5.c) */
+            inc_head = d_peek16(inc_head);
         break;
     }
     case S_DDOTR: /* ( d n -- ) */
@@ -625,15 +640,23 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     case S_DOES_RT:
         do_does(pop());
         break;
-    case S_THROW: /* -1 is ABORT; anything else but 0 is caught as itself */
+    case S_THROW: { /* -1 is ABORT; anything else but 0 is caught as itself */
+        uint8_t e;
         v = pop();
         if (v == 0xFFFF)
             f_abort(ERR_ABORT);
-        if (v) {
-            f_throw = v;
-            f_abort(ERR_THROW);
-        }
-        break;
+        if (!v)
+            break;
+        /* one of Forth 2012's codes that has an error of ours: that
+           error, for its message (CATCH still gives the same code) */
+        for (e = 1; e <= ERR_LAST; e++)
+            if (e != ERR_THROW && e != ERR_NOINCLUDE && e != ERR_UNDEF && e != ERR_CONLY &&
+                e != ERR_NOTVALUE && e != ERR_NOTDEFER && e != ERR_ABORTQ &&
+                (int16_t)v == err_std[e - 1])
+                f_abort(e);
+        f_throw = v;
+        f_abort(ERR_THROW);
+    }
     case S_TOBODY:
         push(to_body(pop()));
         break;

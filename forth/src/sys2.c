@@ -78,187 +78,271 @@ BANKED_ENTRY void words(void)
     }
 }
 
-/* The names are arrays in the table, not pointers: a string literal
-   would be resident (the section pragma covers only named objects),
-   and these tables are in bank 2. NAME_MAX characters at most (the
-   longest is "restore-input"). */
-#define NAME_MAX 14
-struct sysw {
-    char name[NAME_MAX];
-    uint8_t id, flags;
-};
-
-static const struct sysw sysws[] = {
-    {".", S_DOT, 0},
-    {"u.", S_UDOT, 0},
-    {"d.", S_DDOT, 0},
-    {".s", S_DOTS, 0},
-    {"cr", S_CR, 0},
-    {"space", S_SPACE, 0},
-    {"spaces", S_SPACES, 0},
-    {"type", S_TYPE, 0},
-    {":", S_COLON, 0},
-    {";", S_SEMI, F_IMM | F_CONLY},
-    {"constant", S_CONSTANT, 0},
-    {"variable", S_VARIABLE, 0},
-    {"create", S_CREATE, 0},
-    {"does>", S_DOES, F_IMM | F_CONLY},
-    {"allot", S_ALLOT, 0},
-    {",", S_COMMA, 0},
-    {"c,", S_CCOMMA, 0},
-    {"here", S_HERE, 0},
-    {"'", S_TICK, 0},
-    {"[']", S_BTICK, F_IMM | F_CONLY},
-    {"immediate", S_IMMEDIATE, 0},
-    {"literal", S_LITERAL, F_IMM | F_CONLY},
-    {"if", S_IF, F_IMM | F_CONLY},
-    {"else", S_ELSE, F_IMM | F_CONLY},
-    {"then", S_THEN, F_IMM | F_CONLY},
-    {"begin", S_BEGIN, F_IMM | F_CONLY},
-    {"until", S_UNTIL, F_IMM | F_CONLY},
-    {"again", S_AGAIN, F_IMM | F_CONLY},
-    {"while", S_WHILE, F_IMM | F_CONLY},
-    {"repeat", S_REPEAT, F_IMM | F_CONLY},
-    {"do", S_DO, F_IMM | F_CONLY},
-    {"?do", S_QDO, F_IMM | F_CONLY},
-    {"loop", S_LOOP, F_IMM | F_CONLY},
-    {"+loop", S_PLOOP, F_IMM | F_CONLY},
-    {"leave", S_LEAVE, F_IMM | F_CONLY},
-    {"exit", S_EXIT, F_IMM | F_CONLY},
-    {"recurse", S_RECURSE, F_IMM | F_CONLY},
-    {"(", S_PAREN, F_IMM},
-    {"\\", S_BACKSLASH, F_IMM},
-    {".\"", S_DOTQ, F_IMM},
-    {"decimal", S_DECIMAL, 0},
-    {"hex", S_HEX, 0},
-    {"words", S_WORDS, 0},
-    {"bye", S_BYE, 0},
-    {"depth", S_DEPTH, 0},
-    {"char", S_CHAR, 0},
-    {"[char]", S_BCHAR, F_IMM | F_CONLY},
-    {"[", S_LBRACKET, F_IMM},
-    {"]", S_RBRACKET, 0},
-    {"abort", S_ABORT, 0},
-    {"quit", S_QUIT, 0},
-    {"2@", S_2FETCH, 0},
-    {"2!", S_2STORE, 0},
-    {"fill", S_FILL, 0},
-    {"erase", S_ERASE, 0},
-    {"move", S_MOVE, 0},
-    {"source", S_SOURCE, 0},
-    {"word", S_WORD, 0},
-    {"find", S_FIND, 0},
-    {">number", S_TONUMBER, 0},
-    {"key", S_KEY, 0},
-    {"accept", S_ACCEPT, 0},
-    {"environment?", S_ENVQ, 0},
-    {"pick", S_PICK, 0},
-    {"roll", S_ROLL, 0},
-    {"pad", S_PAD, 0},
-    {"unused", S_UNUSED, 0},
-    {"parse", S_PARSE, 0},
-    {"parse-name", S_PARSENAME, 0},
-    {"source-id", S_SOURCEID, 0},
-    {"refill", S_REFILL, 0},
-    {"save-input", S_SAVEINPUT, 0},
-    {"restore-input", S_RESTOREINPUT, 0},
-    {"s\\\"", S_SBQUOTE, F_IMM},
-    {"buffer:", S_BUFFER, 0},
-    {"marker", S_MARKER, 0},
-    {"[compile]", S_BCOMPILE, F_IMM | F_CONLY},
-    {"2value", S_2VALUE, 0},
-    {"2constant", S_2CONSTANT, 0},
-    {"2variable", S_2VARIABLE, 0},
-    {"2literal", S_2LITERAL, F_IMM | F_CONLY},
-    {"d.r", S_DDOTR, 0},
-    {"m*/", S_MSTARSLASH, 0},
-    {"-trailing", S_MTRAILING, 0},
-    {"blank", S_BLANK, 0},
-    {"cmove", S_CMOVE, 0},
-    {"cmove>", S_CMOVEUP, 0},
-    {"compare", S_COMPARE, 0},
-    {"search", S_SEARCH, 0},
-    {"sliteral", S_SLITERAL, F_IMM | F_CONLY},
-    {"replaces", S_REPLACES, 0},
-    {"substitute", S_SUBSTITUTE, 0},
-    {"unescape", S_UNESCAPE, 0},
-    {">body", S_TOBODY, 0},
-    {"<#", S_LTNUM, 0},
-    {"#", S_NUM, 0},
-    {"#s", S_NUMS, 0},
-    {"#>", S_NUMGT, 0},
-    {"hold", S_HOLD, 0},
-    {"holds", S_HOLDS, 0},
-    {"sign", S_SIGN, 0},
-    {".r", S_DOTR, 0},
-    {"u.r", S_UDOTR, 0},
-    {"throw", S_THROW, 0},
-    {".(", S_DOTPAREN, F_IMM},
-    {"s\"", S_SQUOTE, F_IMM},
-    {"abort\"", S_ABORTQ, F_IMM | F_CONLY},
-    {"evaluate", S_EVALUATE, 0},
-    {"case", S_CASE, F_IMM | F_CONLY},
-    {"of", S_OF, F_IMM | F_CONLY},
-    {"endof", S_ENDOF, F_IMM | F_CONLY},
-    {"endcase", S_ENDCASE, F_IMM | F_CONLY},
-    {":noname", S_NONAME, 0},
-    {"value", S_VALUE, 0},
-    {"to", S_TO, F_IMM},
-    {"defer", S_DEFER, 0},
-    {"is", S_IS, F_IMM},
-    {"action-of", S_ACTIONOF, F_IMM},
-    {"defer!", S_DEFERSTORE, 0},
-    {"defer@", S_DEFERFETCH, 0},
-    {"c\"", S_CQUOTE, F_IMM | F_CONLY},
-    {"count", S_COUNT, 0},
-    {"postpone", S_POSTPONE, F_IMM | F_CONLY},
-    {"compile,", S_COMPILEC, 0},
-    {"[if]", S_BIF, F_IMM},
-    {"[else]", S_BELSE, F_IMM},
-    {"[then]", S_BTHEN, F_IMM},
-};
+/* The words written in C: name, number, flags. The names are packed
+   in one string, each ended by a 0 (a string literal is resident even
+   in a banked file; a named array, as these, is in bank 2), so a long
+   name costs nothing in the others. */
+#define SYSWORDS(X) \
+    X(".", S_DOT, 0) \
+    X("u.", S_UDOT, 0) \
+    X("d.", S_DDOT, 0) \
+    X(".s", S_DOTS, 0) \
+    X("cr", S_CR, 0) \
+    X("space", S_SPACE, 0) \
+    X("spaces", S_SPACES, 0) \
+    X("type", S_TYPE, 0) \
+    X(":", S_COLON, 0) \
+    X(";", S_SEMI, F_IMM | F_CONLY) \
+    X("constant", S_CONSTANT, 0) \
+    X("variable", S_VARIABLE, 0) \
+    X("create", S_CREATE, 0) \
+    X("does>", S_DOES, F_IMM | F_CONLY) \
+    X("allot", S_ALLOT, 0) \
+    X(",", S_COMMA, 0) \
+    X("c,", S_CCOMMA, 0) \
+    X("here", S_HERE, 0) \
+    X("'", S_TICK, 0) \
+    X("[']", S_BTICK, F_IMM | F_CONLY) \
+    X("immediate", S_IMMEDIATE, 0) \
+    X("literal", S_LITERAL, F_IMM | F_CONLY) \
+    X("if", S_IF, F_IMM | F_CONLY) \
+    X("else", S_ELSE, F_IMM | F_CONLY) \
+    X("then", S_THEN, F_IMM | F_CONLY) \
+    X("begin", S_BEGIN, F_IMM | F_CONLY) \
+    X("until", S_UNTIL, F_IMM | F_CONLY) \
+    X("again", S_AGAIN, F_IMM | F_CONLY) \
+    X("while", S_WHILE, F_IMM | F_CONLY) \
+    X("repeat", S_REPEAT, F_IMM | F_CONLY) \
+    X("do", S_DO, F_IMM | F_CONLY) \
+    X("?do", S_QDO, F_IMM | F_CONLY) \
+    X("loop", S_LOOP, F_IMM | F_CONLY) \
+    X("+loop", S_PLOOP, F_IMM | F_CONLY) \
+    X("leave", S_LEAVE, F_IMM | F_CONLY) \
+    X("exit", S_EXIT, F_IMM | F_CONLY) \
+    X("recurse", S_RECURSE, F_IMM | F_CONLY) \
+    X("(", S_PAREN, F_IMM) \
+    X("\\", S_BACKSLASH, F_IMM) \
+    X(".\"", S_DOTQ, F_IMM) \
+    X("decimal", S_DECIMAL, 0) \
+    X("hex", S_HEX, 0) \
+    X("words", S_WORDS, 0) \
+    X("bye", S_BYE, 0) \
+    X("depth", S_DEPTH, 0) \
+    X("char", S_CHAR, 0) \
+    X("[char]", S_BCHAR, F_IMM | F_CONLY) \
+    X("[", S_LBRACKET, F_IMM) \
+    X("]", S_RBRACKET, 0) \
+    X("abort", S_ABORT, 0) \
+    X("quit", S_QUIT, 0) \
+    X("2@", S_2FETCH, 0) \
+    X("2!", S_2STORE, 0) \
+    X("fill", S_FILL, 0) \
+    X("erase", S_ERASE, 0) \
+    X("move", S_MOVE, 0) \
+    X("source", S_SOURCE, 0) \
+    X("word", S_WORD, 0) \
+    X("find", S_FIND, 0) \
+    X(">number", S_TONUMBER, 0) \
+    X("key", S_KEY, 0) \
+    X("accept", S_ACCEPT, 0) \
+    X("environment?", S_ENVQ, 0) \
+    X("pick", S_PICK, 0) \
+    X("roll", S_ROLL, 0) \
+    X("pad", S_PAD, 0) \
+    X("unused", S_UNUSED, 0) \
+    X("parse", S_PARSE, 0) \
+    X("parse-name", S_PARSENAME, 0) \
+    X("source-id", S_SOURCEID, 0) \
+    X("refill", S_REFILL, 0) \
+    X("save-input", S_SAVEINPUT, 0) \
+    X("restore-input", S_RESTOREINPUT, 0) \
+    X("s\\\"", S_SBQUOTE, F_IMM) \
+    X("buffer:", S_BUFFER, 0) \
+    X("marker", S_MARKER, 0) \
+    X("[compile]", S_BCOMPILE, F_IMM | F_CONLY) \
+    X("2value", S_2VALUE, 0) \
+    X("2constant", S_2CONSTANT, 0) \
+    X("2variable", S_2VARIABLE, 0) \
+    X("2literal", S_2LITERAL, F_IMM | F_CONLY) \
+    X("d.r", S_DDOTR, 0) \
+    X("m*/", S_MSTARSLASH, 0) \
+    X("open-file", S_OPENFILE, 0) \
+    X("create-file", S_CREATEFILE, 0) \
+    X("close-file", S_CLOSEFILE, 0) \
+    X("read-file", S_READFILE, 0) \
+    X("read-line", S_READLINE, 0) \
+    X("write-file", S_WRITEFILE, 0) \
+    X("write-line", S_WRITELINE, 0) \
+    X("file-position", S_FILEPOSITION, 0) \
+    X("file-size", S_FILESIZE, 0) \
+    X("reposition-file", S_REPOSITIONFILE, 0) \
+    X("resize-file", S_RESIZEFILE, 0) \
+    X("delete-file", S_DELETEFILE, 0) \
+    X("rename-file", S_RENAMEFILE, 0) \
+    X("file-status", S_FILESTATUS, 0) \
+    X("flush-file", S_FLUSHFILE, 0) \
+    X("include-file", S_INCLUDEFILE, 0) \
+    X("included", S_INCLUDED, 0) \
+    X("required", S_REQUIRED, 0) \
+    X("include", S_INCLUDE, 0) \
+    X("require", S_REQUIRE, 0) \
+    X("-trailing", S_MTRAILING, 0) \
+    X("blank", S_BLANK, 0) \
+    X("cmove", S_CMOVE, 0) \
+    X("cmove>", S_CMOVEUP, 0) \
+    X("compare", S_COMPARE, 0) \
+    X("search", S_SEARCH, 0) \
+    X("sliteral", S_SLITERAL, F_IMM | F_CONLY) \
+    X("replaces", S_REPLACES, 0) \
+    X("substitute", S_SUBSTITUTE, 0) \
+    X("unescape", S_UNESCAPE, 0) \
+    X(">body", S_TOBODY, 0) \
+    X("<#", S_LTNUM, 0) \
+    X("#", S_NUM, 0) \
+    X("#s", S_NUMS, 0) \
+    X("#>", S_NUMGT, 0) \
+    X("hold", S_HOLD, 0) \
+    X("holds", S_HOLDS, 0) \
+    X("sign", S_SIGN, 0) \
+    X(".r", S_DOTR, 0) \
+    X("u.r", S_UDOTR, 0) \
+    X("throw", S_THROW, 0) \
+    X(".(", S_DOTPAREN, F_IMM) \
+    X("s\"", S_SQUOTE, F_IMM) \
+    X("abort\"", S_ABORTQ, F_IMM | F_CONLY) \
+    X("evaluate", S_EVALUATE, 0) \
+    X("case", S_CASE, F_IMM | F_CONLY) \
+    X("of", S_OF, F_IMM | F_CONLY) \
+    X("endof", S_ENDOF, F_IMM | F_CONLY) \
+    X("endcase", S_ENDCASE, F_IMM | F_CONLY) \
+    X(":noname", S_NONAME, 0) \
+    X("value", S_VALUE, 0) \
+    X("to", S_TO, F_IMM) \
+    X("defer", S_DEFER, 0) \
+    X("is", S_IS, F_IMM) \
+    X("action-of", S_ACTIONOF, F_IMM) \
+    X("defer!", S_DEFERSTORE, 0) \
+    X("defer@", S_DEFERFETCH, 0) \
+    X("c\"", S_CQUOTE, F_IMM | F_CONLY) \
+    X("count", S_COUNT, 0) \
+    X("postpone", S_POSTPONE, F_IMM | F_CONLY) \
+    X("compile,", S_COMPILEC, 0) \
+    X("[if]", S_BIF, F_IMM) \
+    X("[else]", S_BELSE, F_IMM) \
+    X("[then]", S_BTHEN, F_IMM)
+#define SW_NAME(n, id, f) n "\0"
+#define SW_ID(n, id, f) id,
+#define SW_FLAGS(n, id, f) f,
+static const char sys_names[] = SYSWORDS(SW_NAME);
+static const uint8_t sys_ids[] = {SYSWORDS(SW_ID)};
+static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
 
 /* ---- the kernel's words -------------------------------------------------- */
 
-struct kw {
-    char name[NAME_MAX];
-    char *code, *end; /* end: 0 if it is only called */
-    uint8_t flags;
-};
-
-#define KI(n, s) {s, w_##n, w_##n##_end, F_INLINE}
-#define KC(n, s) {s, w_##n, 0, 0}
-static const struct kw kws[] = {
-    KI(dup, "dup"), KI(drop, "drop"), KI(swap, "swap"), KI(over, "over"),
-    KI(rot, "rot"), KI(nip, "nip"), KI(tuck, "tuck"), KI(2dup, "2dup"),
-    KI(2drop, "2drop"), KI(qdup, "?dup"), KI(plus, "+"), KI(minus, "-"),
-    KI(1plus, "1+"), KI(1minus, "1-"), KI(2star, "2*"), KI(2slash, "2/"),
-    KI(and, "and"), KI(or, "or"), KI(xor, "xor"), KI(invert, "invert"),
-    KI(negate, "negate"), KI(abs, "abs"), KI(eq, "="), KI(ne, "<>"),
-    KI(lt, "<"), KI(gt, ">"), KI(ult, "u<"), KI(0eq, "0="), KI(0lt, "0<"),
-    KI(0ne, "0<>"), KI(0gt, "0>"), KI(ugt, "u>"), KI(fetch, "@"), KI(store, "!"), KI(cfetch, "c@"),
-    KI(cstore, "c!"), KI(pstore, "+!"), KI(i, "i"), KI(j, "j"),
-    KI(unloop, "unloop"), KI(mplus, "m+"), KI(2star, "cells"),
-    {">r", w_tor, w_tor_end, F_INLINE | F_CONLY},
-    {"r>", w_rfrom, w_rfrom_end, F_INLINE | F_CONLY},
-    {"r@", w_rfetch, w_rfetch_end, F_INLINE | F_CONLY},
-    KC(umstar, "um*"), KC(star, "*"), KC(ummod, "um/mod"),
-    KC(slmod, "/mod"), KC(slash, "/"), KC(mod, "mod"),
-    KC(execute, "execute"), KC(emit, "emit"), KC(catch, "catch"),
-    KC(smrem, "sm/rem"), KC(fmmod, "fm/mod"), KC(mstar, "m*"),
-    KC(ssmod, "*/mod"), KC(starslash, "*/"),
-    KI(stod, "s>d"), KI(max, "max"), KI(min, "min"), KI(lshift, "lshift"),
-    KI(rshift, "rshift"), KI(2swap, "2swap"), KI(2over, "2over"),
-    KI(cellplus, "cell+"), KI(1plus, "char+"), KI(noop, "chars"),
-    KI(noop, "align"), KI(noop, "aligned"), KI(within, "within"),
-    KI(dplus, "d+"), KI(dminus, "d-"), KI(dnegate, "dnegate"), KI(dabs, "dabs"),
-    KI(d2star, "d2*"), KI(d2slash, "d2/"), KI(d0lt, "d0<"), KI(d0eq, "d0="),
-    KI(deq, "d="), KI(dlt, "d<"), KI(dult, "du<"), KI(dtos, "d>s"),
-    KI(dmax, "dmax"), KI(dmin, "dmin"), KI(2rot, "2rot"), KI(slstring, "/string"),
-    {"2>r", w_2tor, w_2tor_end, F_INLINE | F_CONLY},
-    {"2r>", w_2rfrom, w_2rfrom_end, F_INLINE | F_CONLY},
-    {"2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY},
-};
+/* The kernel's words: name, code, end (0 if it is only called, else
+   the code up to the end is copied inline, without its rts), flags;
+   the names packed as SYSWORDS's. */
+#define KWORDS(X) \
+    X("dup", w_dup, w_dup_end, F_INLINE) \
+    X("drop", w_drop, w_drop_end, F_INLINE) \
+    X("swap", w_swap, w_swap_end, F_INLINE) \
+    X("over", w_over, w_over_end, F_INLINE) \
+    X("rot", w_rot, w_rot_end, F_INLINE) \
+    X("nip", w_nip, w_nip_end, F_INLINE) \
+    X("tuck", w_tuck, w_tuck_end, F_INLINE) \
+    X("2dup", w_2dup, w_2dup_end, F_INLINE) \
+    X("2drop", w_2drop, w_2drop_end, F_INLINE) \
+    X("?dup", w_qdup, w_qdup_end, F_INLINE) \
+    X("+", w_plus, w_plus_end, F_INLINE) \
+    X("-", w_minus, w_minus_end, F_INLINE) \
+    X("1+", w_1plus, w_1plus_end, F_INLINE) \
+    X("1-", w_1minus, w_1minus_end, F_INLINE) \
+    X("2*", w_2star, w_2star_end, F_INLINE) \
+    X("2/", w_2slash, w_2slash_end, F_INLINE) \
+    X("and", w_and, w_and_end, F_INLINE) \
+    X("or", w_or, w_or_end, F_INLINE) \
+    X("xor", w_xor, w_xor_end, F_INLINE) \
+    X("invert", w_invert, w_invert_end, F_INLINE) \
+    X("negate", w_negate, w_negate_end, F_INLINE) \
+    X("abs", w_abs, w_abs_end, F_INLINE) \
+    X("=", w_eq, w_eq_end, F_INLINE) \
+    X("<>", w_ne, w_ne_end, F_INLINE) \
+    X("<", w_lt, w_lt_end, F_INLINE) \
+    X(">", w_gt, w_gt_end, F_INLINE) \
+    X("u<", w_ult, w_ult_end, F_INLINE) \
+    X("0=", w_0eq, w_0eq_end, F_INLINE) \
+    X("0<", w_0lt, w_0lt_end, F_INLINE) \
+    X("0<>", w_0ne, w_0ne_end, F_INLINE) \
+    X("0>", w_0gt, w_0gt_end, F_INLINE) \
+    X("u>", w_ugt, w_ugt_end, F_INLINE) \
+    X("@", w_fetch, w_fetch_end, F_INLINE) \
+    X("!", w_store, w_store_end, F_INLINE) \
+    X("c@", w_cfetch, w_cfetch_end, F_INLINE) \
+    X("c!", w_cstore, w_cstore_end, F_INLINE) \
+    X("+!", w_pstore, w_pstore_end, F_INLINE) \
+    X("i", w_i, w_i_end, F_INLINE) \
+    X("j", w_j, w_j_end, F_INLINE) \
+    X("unloop", w_unloop, w_unloop_end, F_INLINE) \
+    X("m+", w_mplus, w_mplus_end, F_INLINE) \
+    X("cells", w_2star, w_2star_end, F_INLINE) \
+    X(">r", w_tor, w_tor_end, F_INLINE | F_CONLY) \
+    X("r>", w_rfrom, w_rfrom_end, F_INLINE | F_CONLY) \
+    X("r@", w_rfetch, w_rfetch_end, F_INLINE | F_CONLY) \
+    X("um*", w_umstar, 0, 0) \
+    X("*", w_star, 0, 0) \
+    X("um/mod", w_ummod, 0, 0) \
+    X("/mod", w_slmod, 0, 0) \
+    X("/", w_slash, 0, 0) \
+    X("mod", w_mod, 0, 0) \
+    X("execute", w_execute, 0, 0) \
+    X("emit", w_emit, 0, 0) \
+    X("catch", w_catch, 0, 0) \
+    X("sm/rem", w_smrem, 0, 0) \
+    X("fm/mod", w_fmmod, 0, 0) \
+    X("m*", w_mstar, 0, 0) \
+    X("*/mod", w_ssmod, 0, 0) \
+    X("*/", w_starslash, 0, 0) \
+    X("s>d", w_stod, w_stod_end, F_INLINE) \
+    X("max", w_max, w_max_end, F_INLINE) \
+    X("min", w_min, w_min_end, F_INLINE) \
+    X("lshift", w_lshift, w_lshift_end, F_INLINE) \
+    X("rshift", w_rshift, w_rshift_end, F_INLINE) \
+    X("2swap", w_2swap, w_2swap_end, F_INLINE) \
+    X("2over", w_2over, w_2over_end, F_INLINE) \
+    X("cell+", w_cellplus, w_cellplus_end, F_INLINE) \
+    X("char+", w_1plus, w_1plus_end, F_INLINE) \
+    X("chars", w_noop, w_noop_end, F_INLINE) \
+    X("align", w_noop, w_noop_end, F_INLINE) \
+    X("aligned", w_noop, w_noop_end, F_INLINE) \
+    X("within", w_within, w_within_end, F_INLINE) \
+    X("bin", w_noop, w_noop_end, F_INLINE) \
+    X("d+", w_dplus, w_dplus_end, F_INLINE) \
+    X("d-", w_dminus, w_dminus_end, F_INLINE) \
+    X("dnegate", w_dnegate, w_dnegate_end, F_INLINE) \
+    X("dabs", w_dabs, w_dabs_end, F_INLINE) \
+    X("d2*", w_d2star, w_d2star_end, F_INLINE) \
+    X("d2/", w_d2slash, w_d2slash_end, F_INLINE) \
+    X("d0<", w_d0lt, w_d0lt_end, F_INLINE) \
+    X("d0=", w_d0eq, w_d0eq_end, F_INLINE) \
+    X("d=", w_deq, w_deq_end, F_INLINE) \
+    X("d<", w_dlt, w_dlt_end, F_INLINE) \
+    X("du<", w_dult, w_dult_end, F_INLINE) \
+    X("d>s", w_dtos, w_dtos_end, F_INLINE) \
+    X("dmax", w_dmax, w_dmax_end, F_INLINE) \
+    X("dmin", w_dmin, w_dmin_end, F_INLINE) \
+    X("2rot", w_2rot, w_2rot_end, F_INLINE) \
+    X("/string", w_slstring, w_slstring_end, F_INLINE) \
+    X("2>r", w_2tor, w_2tor_end, F_INLINE | F_CONLY) \
+    X("2r>", w_2rfrom, w_2rfrom_end, F_INLINE | F_CONLY) \
+    X("2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY)
+#define KW_NAME(n, c, e, f) n "\0"
+#define KW_CODE(n, c, e, f) c,
+#define KW_END(n, c, e, f) e,
+#define KW_FLAGS(n, c, e, f) f,
+static const char kw_names[] = KWORDS(KW_NAME);
+static char *const kw_code[] = {KWORDS(KW_CODE)};
+static char *const kw_end[] = {KWORDS(KW_END)};
+static const uint8_t kw_flags[] = {KWORDS(KW_FLAGS)};
 
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
 
@@ -271,19 +355,25 @@ static void k16(uint16_t w)
     k8((uint8_t)(w >> 8));
 }
 
-/* (Both walk their table with a pointer: indexing 19-byte entries
-   would link a multiply routine into resident RAM.) */
+/* the length of the packed name at n */
+static uint8_t name_len(const char *n)
+{
+    uint8_t len = 0;
+    while (n[len])
+        len++;
+    return len;
+}
+
 static void add_kernel(void)
 {
-    const struct kw *w;
-    for (w = kws; w < kws + sizeof kws / sizeof kws[0]; w++) {
-        uint8_t len = 0, ilen = 0;
-        while (len < NAME_MAX && w->name[len])
-            len++;
-        if (w->end)
-            ilen = (uint8_t)(w->end - w->code - 1); /* without the rts */
-        add_header(w->name, len, xt_of(0, (uint16_t)(uintptr_t)w->code),
-                   w->flags, 0, ilen);
+    const char *n = kw_names;
+    uint8_t k;
+    for (k = 0; k < sizeof kw_flags; k++) {
+        uint8_t len = name_len(n), ilen = 0;
+        if (kw_end[k])
+            ilen = (uint8_t)(kw_end[k] - kw_code[k] - 1); /* without the rts */
+        add_header(n, len, xt_of(0, (uint16_t)(uintptr_t)kw_code[k]), kw_flags[k], 0, ilen);
+        n += len + 1;
     }
 }
 
@@ -291,21 +381,18 @@ static void add_kernel(void)
    A definition copies its first 5 bytes inline. */
 static void add_sys(void)
 {
-    const struct sysw *w;
-    uint8_t id;
-    for (w = sysws; w < sysws + sizeof sysws / sizeof sysws[0]; w++) {
-        const char *n = w->name;
-        uint8_t len = 0;
+    const char *n = sys_names;
+    uint8_t k;
+    for (k = 0; k < sizeof sys_ids; k++) {
+        uint8_t len = name_len(n), id = sys_ids[k];
         uint16_t xt = xt_of(0, cp);
-        id = w->id;
-        while (len < NAME_MAX && n[len])
-            len++;
         k8(0xA9); /* lda #id */
         k8(id);
         k8(0x20); /* jsr f_sys */
         k16((uint16_t)(uintptr_t)f_sys);
         k8(0x60); /* rts */
-        add_header(n, len, xt, w->flags | F_SYS | F_INLINE, id, 5);
+        add_header(n, len, xt, sys_flags[k] | F_SYS | F_INLINE, id, 5);
+        n += len + 1;
     }
 }
 
@@ -314,10 +401,7 @@ static void add_sys(void)
    In the first code bank only, after the kernel. */
 static void add_const(const char *name, uint16_t v)
 {
-    uint8_t len = 0;
-    while (name[len])
-        len++;
-    add_header(name, len, xt_of(0, cp), F_LIT, v, 0);
+    add_header(name, name_len(name), xt_of(0, cp), F_LIT, v, 0);
     k8(0xCA);
     k8(0xCA);
     k8(0xA9);
@@ -352,6 +436,139 @@ BANKED_ENTRY void sys_init(void)
     add_const(BSTR("bl"), ' ');
     add_const(BSTR("true"), 0xFFFF);
     add_const(BSTR("false"), 0);
+    add_const(BSTR("r/o"), 1); /* sys5.c's file access methods */
+    add_const(BSTR("w/o"), 2);
+    add_const(BSTR("r/w"), 3);
+}
+
+/* ---- INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE ------------------
+   Here for room: bank 5 (sys5.c) has the files themselves. These open a
+   file through sys5_far(S_OPENFILE), read its lines into tib through
+   b5_file_refill, and interpret each under a frame of its own (f_guard),
+   as EVALUATE does: on an error the file is closed and the calling input
+   put back before the error goes on. SOURCE-ID is the fileid meanwhile,
+   so REFILL reads the file's next line. */
+
+static void d_poke16(uint16_t a, uint16_t v)
+{
+    d_poke(a, (uint8_t)v);
+    d_poke(a + 1, (uint8_t)(v >> 8));
+}
+
+/* interpret file h to its end, then close it */
+static void include_h(int8_t h)
+{
+    char save[TIBMAX];
+    uint8_t save_len = tlen, k, r = 0;
+    uint16_t save_in = tin, save_id = src_id, save_addr = src_addr;
+    uint32_t save_pos = line_pos;
+    for (k = 0; k < tlen; k++)
+        save[k] = tib[k];
+    src_id = FIRST_LFN + h;
+    while (b5_file_refill()) {
+        r = f_guard(interp_line);
+        if (r)
+            break;
+    }
+    cbm_k_close(FIRST_LFN + h);
+    f_open[h] = 0;
+    for (k = 0; k < save_len; k++)
+        tib[k] = save[k];
+    tlen = save_len;
+    tin = save_in;
+    src_id = save_id;
+    src_addr = save_addr;
+    line_pos = save_pos;
+    if (r)
+        f_abort(r);
+}
+
+/* INCLUDED's names, for REQUIRED: a list in data space like REPLACES's
+   ([link][length][name]), trimmed by MARKER (sys3.c) */
+uint16_t inc_head;
+
+static uint8_t lower(uint8_t c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+
+static uint8_t included_before(uint16_t a, uint16_t u)
+{
+    uint16_t e, k;
+    for (e = inc_head; e; e = d_peek16(e)) {
+        if (d_peek(e + 2) != u)
+            continue;
+        for (k = 0; k < u && lower(d_peek(e + 3 + k)) == lower(d_peek(a + k)); k++)
+            ;
+        if (k == u)
+            return 1;
+    }
+    return 0;
+}
+
+/* INCLUDED ( a u -- ): open, note the name, include; can't open: an
+   error naming the file */
+static void included(uint16_t a, uint16_t u)
+{
+    uint16_t fid, ior, e, k;
+    push(a);
+    push(u);
+    push(1); /* R/O */
+    sys5_far(S_OPENFILE);
+    ior = pop();
+    fid = pop();
+    if (ior) {
+        if (u > sizeof err_name - 1)
+            u = sizeof err_name - 1;
+        for (k = 0; k < u; k++)
+            err_name[k] = (char)d_peek(a + k);
+        err_name[u] = 0;
+        f_abort(ERR_NOINCLUDE);
+    }
+    if (!included_before(a, u)) {
+        e = data_take(3 + u);
+        d_poke16(e, inc_head);
+        d_poke(e + 2, (uint8_t)u);
+        for (k = 0; k < u; k++)
+            d_poke(e + 3 + k, d_peek(a + k));
+        inc_head = e;
+    }
+    include_h((int8_t)(fid - FIRST_LFN));
+}
+
+/* INCLUDE REQUIRE: the next name in the input */
+static uint16_t next_name(uint16_t *a)
+{
+    uint8_t start, n;
+    while (tin < tlen && (uint8_t)tib[tin] <= ' ')
+        tin++;
+    start = (uint8_t)tin;
+    while (tin < tlen && (uint8_t)tib[tin] > ' ')
+        tin++;
+    n = (uint8_t)tin - start;
+    if (!n)
+        f_abort(ERR_NONAME);
+    if (tin < tlen)
+        tin++; /* the blank after it */
+    *a = (src_id == 0xFFFF ? src_addr : (uint16_t)(uintptr_t)tib) + start;
+    return n;
+}
+
+BANKED_ENTRY void sys_dispatch2(uint8_t id)
+{
+    uint16_t a, u;
+    if (id == S_INCLUDEFILE) { /* ( fileid -- ) */
+        u = pop() - FIRST_LFN;
+        if (u >= NFILES || !f_open[u])
+            f_abort(ERR_FILEIO);
+        include_h((int8_t)u);
+        return;
+    }
+    if (id == S_INCLUDE || id == S_REQUIRE) {
+        u = next_name(&a);
+    } else {
+        u = pop();
+        a = pop();
+    }
+    if (id == S_INCLUDED || id == S_INCLUDE || !included_before(a, u))
+        included(a, u);
 }
 
 /* After an error: say what it was, and start again: empty stacks, and
@@ -391,6 +608,9 @@ BANKED_ENTRY void on_error(void)
     case ERR_QUIT: break;
     case ERR_DATAUNDER: say(BSTR("ALLOT gave back more than was taken")); break;
     case ERR_RANGE: say(BSTR("Result out of range")); break;
+    case ERR_NOFILE: say(BSTR("File not found")); break;
+    case ERR_FILEIO: say(BSTR("File error")); break;
+    case ERR_NOINCLUDE: say(err_name); say(BSTR(" can't be opened")); break;
     default: say(BSTR("Error")); break;
     }
     if (e != ERR_ABORT && e != ERR_QUIT)

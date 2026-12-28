@@ -1,0 +1,21 @@
+0 0 0 0 0 
+0 -38 
+0 first line|second|third, no end|
+0 31 0 
+0 5 first 0 5 0 line
+0 21 0 first
+0 0 -1 4 firs0 -1 6 t line0 
+0 0 0 0 0 -1 10 FIRST line0 
+0 -1 0 0 31 0 0 0 0 0 0 31 0 31 
+0 0 0 40 0 5 0 0 8 0 5 0 8 FIRST li0 
+0 -38 0 0 -38 -38 
+.( this line was read by REFILL)this line was read by REFILL-1 after the comment3 42 
+.( this line was read by REFILL)this line was read by REFILL-1 after the comment3 
+(not again)(nor this)
+againagaindone
+NOSUCH.FS can't be opened
+nosuchword isn't defined
+0 0 
+File not found
+-4 
+0 

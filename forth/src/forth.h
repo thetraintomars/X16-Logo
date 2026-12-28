@@ -9,12 +9,13 @@
 #define SYS2_BANK 2     /* start-up, number printing, error messages */
 #define SYS3_BANK 3     /* the words written in C that don't compile */
 #define SYS4_BANK 4     /* the compiling words that define or parse */
-#define DICT0 5         /* the first code bank: xt bank index 0 */
+#define SYS5_BANK 5     /* the File Access word set */
+#define DICT0 6         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 13    /* data space, $A000-$BFFF */
-#define HDR_BANK 14     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 15    /* and their names */
-#define NBANKS 5        /* banks 1-5 come from FORTH.BNK */
+#define DATA_BANK 14    /* data space, $A000-$BFFF */
+#define HDR_BANK 15     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 16    /* and their names */
+#define NBANKS 6        /* banks 1-6 come from FORTH.BNK */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -48,7 +49,10 @@
 #define ERR_QUIT 24     /* QUIT: back to the prompt, the data stack kept */
 #define ERR_DATAUNDER 25 /* a negative ALLOT past the start of data space */
 #define ERR_RANGE 26    // a result too big for its cells (M*/)
-#define ERR_LAST 26     /* resident.s's err_std has one code for each */
+#define ERR_NOFILE 27   /* no such file */
+#define ERR_FILEIO 28   /* any other file error */
+#define ERR_NOINCLUDE 29 /* INCLUDED couldn't open err_name */
+#define ERR_LAST 29     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -87,6 +91,7 @@ extern uint8_t data_low[8192];
 extern uint8_t f_stack[72];
 extern uint8_t f_dsp, f_lsp, f_err;
 extern uint16_t f_throw;  /* THROW's number, with ERR_THROW */
+extern const int8_t err_std[ERR_LAST]; /* resident.s: each error's Forth 2012 code */
 #define DSP0 ((uint8_t)(uintptr_t)f_stack + 64)  /* an empty stack */
 #define DS_LOW ((uint8_t)(uintptr_t)f_stack + 8) /* the most it may hold */
 uint8_t forth_execute(uint16_t xt);
@@ -123,6 +128,10 @@ void sys_init(void);
 void on_error(void);
 /* sys4.c (bank SYS4_BANK): the words numbered from S4_FIRST */
 void sys_dispatch4(uint8_t id);
+/* sys2.c (bank SYS2_BANK): the words numbered from S2_FIRST */
+void sys_dispatch2(uint8_t id);
+/* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
+void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */
 void sys_dispatch3(uint8_t id);
 

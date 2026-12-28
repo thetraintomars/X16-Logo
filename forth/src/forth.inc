@@ -6,12 +6,17 @@ CHROUT    = $FFD2
 SYS_BANK  = 1           ; the interpreter and compiler (C)
 SYS3_BANK = 3           ; the words written in C that don't compile
 SYS4_BANK = 4           ; the compiling words that define or parse
-DICT0     = 5           ; the first code bank; xt bank index 0
-DATA_BANK = 13          ; Forth's data space at $A000-$BFFF
+SYS5_BANK = 5           ; the File Access word set
+DICT0     = 6           ; the first code bank; xt bank index 0
+DATA_BANK = 14          ; Forth's data space at $A000-$BFFF
+S2_FIRST  = 32          ; fsys.h: words from here to 63 are bank 2's
+SYS2_BANK = 2
 S4_FIRST  = 64          ; fsys.h: words from here to 127 are bank 4's
+S5_FIRST  = 192         ; and from here to 255 bank 5's (128-191: bank 3)
 
 LOOP_MAX  = 15          ; DO loops nested at most
-RS_LOW    = $30         ; the 6502 stack pointer may not go below this
+RS_LOW    = $38         ; the 6502 stack pointer may not go below this:
+                        ; 56 bytes are kept for interrupts, as Logo keeps
 
 ERR_LOOPS  = 1
 ERR_DIV0   = 2

@@ -10,9 +10,9 @@
 # tmp/ (not committed), each time it is missing.
 #
 # BUILD_DIR holds FORTH.PRG and FORTH.BNK built with -DFORTH_TEST_FILE
-# (make forth-test builds them). Until the File word set has INCLUDED,
-# the files are joined, in runtests.fth's order, into one TEST.IN.
-# The whole output is left in BUILD_DIR/suite.out.
+# (make forth-test builds them). The files go on the card, and TEST.IN
+# INCLUDEs them in runtests.fth's order, as runtests.fth does. The whole
+# output is left in BUILD_DIR/suite.out.
 #
 # Settings: X16EMU=path, EMU_RAM=KB (default 2048).
 set -eu
@@ -23,11 +23,13 @@ COMMIT=4c87e5659c5b79bd7a6664daa56603df080c6f9b
 URL="https://raw.githubusercontent.com/gerryjackson/forth2012-test-suite/$COMMIT/src"
 # runtests.fth's order, up to the word sets the prototype has
 FILES="prelimtest.fth tester.fr core.fr coreplustest.fth utilities.fth errorreport.fth coreexttest.fth
-doubletest.fth exceptiontest.fth stringtest.fth"
+doubletest.fth exceptiontest.fth filetest.fth stringtest.fth"
+# on the card too, for filetest's REQUIRED tests
+HELPERS="required-helper1.fth required-helper2.fth"
 
 dl="$root/tmp/forth-suite/$COMMIT"
 mkdir -p "$dl"
-for f in $FILES; do
+for f in $FILES $HELPERS; do
     if [ ! -s "$dl/$f" ]; then
         echo "downloading $f"
         curl -sfL -o "$dl/$f.part" "$URL/$f"
@@ -39,16 +41,19 @@ work="$BUILD/suite"
 rm -rf "$work"
 mkdir -p "$work/card"
 cp "$BUILD/FORTH.PRG" "$BUILD/FORTH.BNK" "$work/card/"
+for f in $HELPERS; do
+    cp "$dl/$f" "$work/card/"
+done
 for f in $FILES; do
-    cat "$dl/$f"
-    echo
+    cp "$dl/$f" "$work/card/"
+    echo "S\" $f\" INCLUDED"
+    # core.fr's ACCEPT test waits for a line typed in: the test build's
+    # ACCEPT reads TEST.IN's next line, so give it one there
+    if [ "$f" = core.fr ]; then
+        echo "This line was typed for ACCEPT"
+    fi
 done > "$work/suite.fs"
 echo "REPORT-ERRORS" >> "$work/suite.fs"
-# core.fr's ACCEPT test waits for a line typed in: the test build's
-# ACCEPT reads the input's next line, so give it one there
-awk '{ print } /^T\{ ACCEPT-TEST -> \}T/ { print "This line was typed for ACCEPT" }' \
-    "$work/suite.fs" > "$work/suite.tmp" && mv "$work/suite.tmp" "$work/suite.fs"
-grep -q '^This line was typed for ACCEPT' "$work/suite.fs" || { echo "ACCEPT-TEST not found"; exit 1; }
 : > "$work/suite.expected" # empty: every line printed shows as a difference
 
 # emutest.sh fails (the output differs from the empty file); its diff is

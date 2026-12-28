@@ -167,8 +167,10 @@ f_abort_again:
 
 ; ---- calling C from Forth ----------------------------------------------
 ; Compiled code: lda #id / jsr f_sys. Runs sys_dispatch(id) in bank
-; SYS_BANK, for an id from S4_FIRST sys_dispatch4(id) in SYS4_BANK, or
-; for one from 128 sys_dispatch3(id) in SYS3_BANK, with X saved in f_dsp.
+; SYS_BANK, for an id from S4_FIRST sys_dispatch4(id) in SYS4_BANK, for
+; one from 128 sys_dispatch3(id) in SYS3_BANK, for one from S5_FIRST
+; sys_dispatch5(id) in SYS5_BANK, or for one from S2_FIRST to 63
+; sys_dispatch2(id) in SYS2_BANK, with X saved in f_dsp.
         .globl f_sys
 f_sys:  stx mos8(f_dsp)
         tay
@@ -178,6 +180,8 @@ f_sys:  stx mos8(f_dsp)
         bmi 1f
         cmp #S4_FIRST
         bcs 3f
+        cmp #S2_FIRST
+        bcs 5f
         ldx #SYS_BANK
         stx RAM_BANK
         jsr sys_dispatch
@@ -186,9 +190,19 @@ f_sys:  stx mos8(f_dsp)
         stx RAM_BANK
         jsr sys_dispatch4
         bra 2f
-1:      ldx #SYS3_BANK
+1:      cmp #S5_FIRST
+        bcs 4f
+        ldx #SYS3_BANK
         stx RAM_BANK
         jsr sys_dispatch3
+        bra 2f
+4:      ldx #SYS5_BANK
+        stx RAM_BANK
+        jsr sys_dispatch5
+        bra 2f
+5:      ldx #SYS2_BANK
+        stx RAM_BANK
+        jsr sys_dispatch2
 2:      pla
         sta RAM_BANK
         ldx mos8(f_dsp)
@@ -205,7 +219,7 @@ f_sys:  stx mos8(f_dsp)
 ; A word that ends normally with the data stack over- or underflowed is
 ; caught as that error (-3, -4): compiled code only checks the stack at
 ; a loop's back edge, so it would otherwise go unnoticed until later.
-        .globl r_catch
+        .globl r_catch, err_std
 r_catch:
         jsr r_rs_chk            ; a frame takes 8 bytes of the 6502 stack
         lda 0,x                 ; xt
@@ -292,6 +306,9 @@ err_std:
         .byte -56               ; 24 ERR_QUIT: QUIT
         .byte -9                ; 25 ERR_DATAUNDER: invalid memory address
         .byte -11               ; 26 ERR_RANGE: result out of range
+        .byte -38               ; 27 ERR_NOFILE: non-existent file
+        .byte -37               ; 28 ERR_FILEIO: file I/O exception
+        .byte -38               ; 29 ERR_NOINCLUDE: non-existent file
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.

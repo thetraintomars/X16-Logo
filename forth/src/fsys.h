@@ -16,11 +16,13 @@ extern uint8_t skip; /* [IF] [ELSE]: levels of [IF] being skipped */
 extern uint16_t abortq_a, abortq_n; /* ABORT"'s message, for on_error */
 extern uint8_t cr_idx;
 
-/* The words written in C, by number: below S4_FIRST in bank 1
+/* The words written in C, by number: below S2_FIRST in bank 1
    (sys_dispatch: the interpreter's own words, control structures),
+   S2_FIRST to 63 in bank 2 (sys_dispatch2: INCLUDED and the like),
    S4_FIRST to 127 in bank 4 (sys_dispatch4: words that define words or
-   parse strings), from S3_FIRST in bank 3 (sys_dispatch3: the rest).
-   f_sys picks the bank from the number. */
+   parse strings, and the String words), S3_FIRST to 191 in bank 3
+   (sys_dispatch3: the rest), from S5_FIRST in bank 5 (sys_dispatch5:
+   the File Access words). f_sys picks the bank from the number. */
 enum {
     S_COLON, S_SEMI, S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL,
     S_AGAIN, S_WHILE, S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE,
@@ -40,7 +42,16 @@ enum {
     S_COMPARE, S_SEARCH, S_SLITERAL, S_REPLACES, S_SUBSTITUTE, S_UNESCAPE,
     S4_END_
 };
-_Static_assert(S1_END_ <= S4_FIRST, "bank 1's words overlap bank 4's");
+/* bank 2's: INCLUDE-FILE and the rest (sys2.c), reached straight from
+   f_sys, without going through bank 5: each bank crossing costs 6502
+   stack, and an included file's lines run inside them */
+#define S2_FIRST 32
+enum {
+    S_INCLUDEFILE = S2_FIRST, S_INCLUDED, S_REQUIRED, S_INCLUDE, S_REQUIRE,
+    S2_END_
+};
+_Static_assert(S1_END_ <= S2_FIRST, "bank 1's words overlap bank 2's");
+_Static_assert(S2_END_ <= S4_FIRST, "bank 2's words overlap bank 4's");
 _Static_assert(S4_END_ <= 128, "bank 4's words overlap bank 3's");
 #define S3_FIRST 128
 enum {
@@ -71,12 +82,23 @@ void b1_code_room(uint16_t room);
 void b1_undefined(const char *s, uint8_t len); /* never returns */
 void b1_c_word(void);                          /* compile the word in hd */
 void sys4_far(uint8_t id);                     /* into bank 4 */
+void sys5_far(uint8_t id);                     /* into bank 5 */
+void sys2_far(uint8_t id);                     /* into bank 2's words */
 extern uint8_t cs_n; /* control structures open while compiling */
 
 /* main.c: REFILL and SOURCE-ID */
 uint8_t refill(void);
 extern uint16_t src_id, src_addr;
 extern uint16_t sub_head; /* REPLACES's newest name, in data space (sys4.c) */
+extern uint16_t inc_head; /* INCLUDED's newest name, likewise (sys5.c) */
+uint8_t b5_file_refill(void); /* REFILL from the file being included */
+/* files (sys5.c): fileids FIRST_LFN to FIRST_LFN + NFILES - 1 */
+#define FIRST_LFN 4
+#define NFILES 6
+extern uint8_t f_open[NFILES];
+
+extern uint32_t line_pos;         /* where the line being included starts */
+uint8_t b5_file_restore(uint32_t pos); /* RESTORE-INPUT in a file */
 uint16_t d_peek16(uint16_t a);
 
 /* main.c: the headers (in bank HDR_BANK), and the way into bank 2 */
@@ -100,5 +122,13 @@ void print_u32(uint32_t u, uint8_t neg);
 void words(void);
 
 _Static_assert(S_DOES_RT == 148, "forth.inc's S_DOES_RT is out of step");
+_Static_assert(S3_END_ <= 192, "bank 3's words overlap bank 5's");
+#define S5_FIRST 192
+enum {
+    S_OPENFILE = S5_FIRST, S_CREATEFILE, S_CLOSEFILE, S_READFILE, S_READLINE,
+    S_WRITEFILE, S_WRITELINE, S_FILEPOSITION, S_FILESIZE, S_REPOSITIONFILE,
+    S_RESIZEFILE, S_DELETEFILE, S_RENAMEFILE, S_FILESTATUS, S_FLUSHFILE,
+    S5_END_
+};
 
 #endif
