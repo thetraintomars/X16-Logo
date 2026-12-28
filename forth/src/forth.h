@@ -47,7 +47,8 @@
 #define ERR_DEFERUNSET 23 /* a DEFER word run before IS gave it an action */
 #define ERR_QUIT 24     /* QUIT: back to the prompt, the data stack kept */
 #define ERR_DATAUNDER 25 /* a negative ALLOT past the start of data space */
-#define ERR_LAST 25     /* resident.s's err_std has one code for each */
+#define ERR_RANGE 26    // a result too big for its cells (M*/)
+#define ERR_LAST 26     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */

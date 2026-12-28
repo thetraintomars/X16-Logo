@@ -22,6 +22,7 @@ K(cfetch); K(cstore); K(pstore); K(tor); K(rfrom); K(rfetch); K(i); K(j);
 K(unloop); K(mplus); K(0gt); K(ugt); K(stod); K(max); K(min); K(lshift);
 K(rshift); K(2swap); K(2over); K(cellplus); K(noop); K(2tor); K(2rfrom);
 K(2rfetch); K(within);
+K(dplus); K(dminus); K(dnegate); K(dabs); K(d2star); K(d2slash); K(d0lt); K(d0eq); K(deq); K(dlt); K(dult); K(dtos); K(dmax); K(dmin); K(2rot);
 extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
     w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[], w_smrem[],
     w_fmmod[], w_mstar[], w_ssmod[], w_starslash[];
@@ -165,6 +166,12 @@ static const struct sysw sysws[] = {
     {"buffer:", S_BUFFER, 0},
     {"marker", S_MARKER, 0},
     {"[compile]", S_BCOMPILE, F_IMM | F_CONLY},
+    {"2value", S_2VALUE, 0},
+    {"2constant", S_2CONSTANT, 0},
+    {"2variable", S_2VARIABLE, 0},
+    {"2literal", S_2LITERAL, F_IMM | F_CONLY},
+    {"d.r", S_DDOTR, 0},
+    {"m*/", S_MSTARSLASH, 0},
     {">body", S_TOBODY, 0},
     {"<#", S_LTNUM, 0},
     {"#", S_NUM, 0},
@@ -234,6 +241,10 @@ static const struct kw kws[] = {
     KI(rshift, "rshift"), KI(2swap, "2swap"), KI(2over, "2over"),
     KI(cellplus, "cell+"), KI(1plus, "char+"), KI(noop, "chars"),
     KI(noop, "align"), KI(noop, "aligned"), KI(within, "within"),
+    KI(dplus, "d+"), KI(dminus, "d-"), KI(dnegate, "dnegate"), KI(dabs, "dabs"),
+    KI(d2star, "d2*"), KI(d2slash, "d2/"), KI(d0lt, "d0<"), KI(d0eq, "d0="),
+    KI(deq, "d="), KI(dlt, "d<"), KI(dult, "du<"), KI(dtos, "d>s"),
+    KI(dmax, "dmax"), KI(dmin, "dmin"), KI(2rot, "2rot"),
     {"2>r", w_2tor, w_2tor_end, F_INLINE | F_CONLY},
     {"2r>", w_2rfrom, w_2rfrom_end, F_INLINE | F_CONLY},
     {"2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY},
@@ -369,6 +380,7 @@ BANKED_ENTRY void on_error(void)
     case ERR_ABORT: break;
     case ERR_QUIT: break;
     case ERR_DATAUNDER: say(BSTR("ALLOT gave back more than was taken")); break;
+    case ERR_RANGE: say(BSTR("Result out of range")); break;
     default: say(BSTR("Error")); break;
     }
     if (e != ERR_ABORT && e != ERR_QUIT)

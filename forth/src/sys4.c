@@ -48,6 +48,12 @@ static void c16(uint16_t w)
 
 static void emit(char c) { cbm_k_chrout((uint8_t)c); }
 
+static void d_poke16(uint16_t a, uint16_t v)
+{
+    d_poke(a, (uint8_t)v);
+    d_poke(a + 1, (uint8_t)(v >> 8));
+}
+
 /* code that calls a word written in C: lda #id / jsr f_sys */
 static void c_sys(uint8_t id)
 {
@@ -353,30 +359,66 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
         break;
     /* VALUE: its code is the fused fetch of its cell (as "variable @"),
        copied inline where it is used; TO stores into that cell. */
-    case S_VALUE: {
-        uint16_t a = data_take(2), xt;
-        v = pop();
-        d_poke(a, (uint8_t)v);
-        d_poke(a + 1, (uint8_t)(v >> 8));
+    /* 2VALUE ( x1 x2 ): x2 at its cell, x1 after it (as 2!), and two
+       fetches. The header flags are all in use, so TO tells the two
+       kinds apart by the inline length: 7 bytes, or 14. */
+    case S_VALUE:
+    case S_2VALUE: {
+        uint8_t two = id == S_2VALUE;
+        uint16_t a = data_take(two ? 4 : 2), xt;
+        d_poke16(a, pop());
+        if (two)
+            d_poke16(a + 2, pop());
         len = need_name(&s);
         cr_word = NO_WORD;
-        code_room(8);
+        code_room(16);
         xt = xt_of(cp_idx, cp);
+        if (two)
+            c_ya(a + 2, r_fetch_ya);
         c_ya(a, r_fetch_ya);
         c8(RTS);
-        add_header(s, len, xt, F_INLINE | F_VALUE, a, 7);
+        add_header(s, len, xt, F_INLINE | F_VALUE, a, two ? 14 : 7);
         break;
     }
     case S_TO:
         need_word(F_VALUE, ERR_NOTVALUE);
         if (state) {
             c_ya(hd.val, r_store_ya);
+            if (hd.ilen == 14)
+                c_ya(hd.val + 2, r_store_ya);
         } else {
-            v = pop();
-            d_poke(hd.val, (uint8_t)v);
-            d_poke(hd.val + 1, (uint8_t)(v >> 8));
+            d_poke16(hd.val, pop());
+            if (hd.ilen == 14)
+                d_poke16(hd.val + 2, pop());
         }
         break;
+    case S_2CONSTANT: { /* ( x1 x2 "name" ): two literals, copied inline */
+        uint16_t x2 = pop(), x1 = pop(), xt, at;
+        len = need_name(&s);
+        cr_word = NO_WORD;
+        code_room(24);
+        xt = xt_of(cp_idx, cp);
+        at = cp;
+        c_lit(x1);
+        c_lit(x2);
+        pk_clear(); /* that code isn't the definition being compiled */
+        v = cp - at;
+        c8(RTS);
+        add_header(s, len, xt, F_INLINE, 0, (uint8_t)v);
+        break;
+    }
+    case S_2VARIABLE:
+        v = data_take(4);
+        d_poke16(v, 0);
+        d_poke16(v + 2, 0);
+        def_lit_word(v);
+        break;
+    case S_2LITERAL: { /* ( x1 x2 ) */
+        uint16_t x2 = pop();
+        c_lit(pop());
+        c_lit(x2);
+        break;
+    }
     /* DEFER: 7 bytes of code that IS changes (sys3.c's defer_store), then
        the xt it runs (for DEFER@). Until IS, it stops with an error. */
     case S_DEFER: {

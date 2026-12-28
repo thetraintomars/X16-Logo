@@ -285,6 +285,59 @@ static uint16_t accept(uint16_t a, uint16_t max)
     return n;
 }
 
+// M*/ ( d1 n1 +n2 -- d2 ): d1 * n1 / n2, with a 48-bit product so it
+// doesn't overflow. By hand, a 16-bit word at a time: C's 32-bit
+// division would link a library routine of about 340 resident bytes.
+// The quotient rounds toward zero (symmetric, like SM/REM). (// as the
+// word's name would end a /* comment.)
+static uint16_t div32_16(uint32_t n, uint16_t d, uint16_t *r) /* n < d << 16 */
+{
+    uint16_t q = 0;
+    uint8_t k;
+    for (k = 16; k; k--) {
+        uint8_t top = (uint8_t)(n >> 31);
+        n <<= 1;
+        q <<= 1;
+        if (top || (uint16_t)(n >> 16) >= d) {
+            n -= (uint32_t)d << 16;
+            q |= 1;
+        }
+    }
+    *r = (uint16_t)(n >> 16);
+    return q;
+}
+
+static void mstarslash(void)
+{
+    uint16_t n2 = pop(), n1 = pop(), w[3], r = 0;
+    uint32_t u = pop_ud(), p; /* d1's magnitude, unsigned: -MIN-2INT fits */
+    uint8_t neg = 0, k;
+    if (!n2)
+        f_abort(ERR_DIV0);
+    if (u & 0x80000000) {
+        neg = 1;
+        u = -u;
+    }
+    if ((int16_t)n1 < 0) {
+        neg ^= 1;
+        n1 = (uint16_t)-(int16_t)n1;
+    }
+    if ((int16_t)n2 < 0) /* +n2 should be positive; take it as it comes */
+        f_abort(ERR_RANGE);
+    p = (u & 0xFFFF) * n1; /* the 48-bit product, as three 16-bit words */
+    w[2] = (uint16_t)p;
+    p = (p >> 16) + (u >> 16) * n1;
+    w[1] = (uint16_t)p;
+    w[0] = (uint16_t)(p >> 16);
+    for (k = 0; k < 3; k++) /* divided, the high word first */
+        w[k] = div32_16((uint32_t)r << 16 | w[k], n2, &r);
+    u = (uint32_t)w[1] << 16 | w[2];
+    /* a signed double holds up to 2^31 - 1, or 2^31 when negative */
+    if (w[0] || u > (neg ? 0x80000000u : 0x7FFFFFFFu))
+        f_abort(ERR_RANGE);
+    push_ud(neg ? -u : u);
+}
+
 BANKED_ENTRY void sys_dispatch3(uint8_t id)
 {
     uint16_t v;
@@ -478,6 +531,13 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         cr_word = NO_WORD;
         break;
     }
+    case S_DDOTR: /* ( d n -- ) */
+        v = pop();
+        show_n((int32_t)pop_ud(), (uint8_t)v, 0);
+        break;
+    case S_MSTARSLASH:
+        mstarslash();
+        break;
     case S_LTNUM:
         hld = HOLD_MAX;
         break;

@@ -1138,6 +1138,311 @@ w_cellplus_end:
 w_noop: rts
 w_noop_end:
 
+; ---- the Double-Number word set ---------------------------------------
+; A double is two cells, the high one on top: ( lo hi ), so the high
+; cell is at 0,x and the low at 2,x; a second double under it is at
+; 4,x (high) and 6,x (low).
+
+        .globl w_dplus, w_dplus_end     ; D+ ( d1 d2 -- d3 ) INLINE
+w_dplus:
+        clc
+        lda 6,x
+        adc 2,x
+        sta 6,x
+        lda 7,x
+        adc 3,x
+        sta 7,x
+        lda 4,x
+        adc 0,x
+        sta 4,x
+        lda 5,x
+        adc 1,x
+        sta 5,x
+        inx
+        inx
+        inx
+        inx
+        rts
+w_dplus_end:
+
+        .globl w_dminus, w_dminus_end   ; D- ( d1 d2 -- d3 ) INLINE
+w_dminus:
+        sec
+        lda 6,x
+        sbc 2,x
+        sta 6,x
+        lda 7,x
+        sbc 3,x
+        sta 7,x
+        lda 4,x
+        sbc 0,x
+        sta 4,x
+        lda 5,x
+        sbc 1,x
+        sta 5,x
+        inx
+        inx
+        inx
+        inx
+        rts
+w_dminus_end:
+
+        .globl w_dnegate, w_dnegate_end ; DNEGATE INLINE
+w_dnegate:
+        sec
+        lda #0
+        sbc 2,x
+        sta 2,x
+        lda #0
+        sbc 3,x
+        sta 3,x
+        lda #0
+        sbc 0,x
+        sta 0,x
+        lda #0
+        sbc 1,x
+        sta 1,x
+        rts
+w_dnegate_end:
+
+        .globl w_dabs, w_dabs_end       ; DABS INLINE
+w_dabs: lda 1,x
+        bpl 1f
+        sec
+        lda #0
+        sbc 2,x
+        sta 2,x
+        lda #0
+        sbc 3,x
+        sta 3,x
+        lda #0
+        sbc 0,x
+        sta 0,x
+        lda #0
+        sbc 1,x
+        sta 1,x
+1:      rts
+w_dabs_end:
+
+        .globl w_d2star, w_d2star_end   ; D2* INLINE
+w_d2star:
+        asl 2,x
+        rol 3,x
+        rol 0,x
+        rol 1,x
+        rts
+w_d2star_end:
+
+        .globl w_d2slash, w_d2slash_end ; D2/ INLINE (arithmetic: keeps the sign)
+w_d2slash:
+        lda 1,x
+        cmp #$80                        ; carry = the sign bit
+        ror 1,x
+        ror 0,x
+        ror 3,x
+        ror 2,x
+        rts
+w_d2slash_end:
+
+        .globl w_d0lt, w_d0lt_end       ; D0< ( d -- flag ) INLINE
+w_d0lt: ldy #0
+        lda 1,x
+        bpl 1f
+        dey
+1:      inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_d0lt_end:
+
+        .globl w_d0eq, w_d0eq_end       ; D0= ( d -- flag ) INLINE
+w_d0eq: ldy #0
+        lda 0,x
+        ora 1,x
+        ora 2,x
+        ora 3,x
+        bne 1f
+        dey
+1:      inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_d0eq_end:
+
+        .globl w_deq, w_deq_end         ; D= ( d1 d2 -- flag ) INLINE
+w_deq:  ldy #0
+        lda 0,x
+        cmp 4,x
+        bne 1f
+        lda 1,x
+        cmp 5,x
+        bne 1f
+        lda 2,x
+        cmp 6,x
+        bne 1f
+        lda 3,x
+        cmp 7,x
+        bne 1f
+        dey
+1:      inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_deq_end:
+
+        .globl w_dlt, w_dlt_end         ; D< ( d1 d2 -- flag ) INLINE, signed
+w_dlt:  ldy #0                          ; first: LDY would set N
+        sec                             ; d1 - d2, for the flags
+        lda 6,x
+        sbc 2,x
+        lda 7,x
+        sbc 3,x
+        lda 4,x
+        sbc 0,x
+        lda 5,x
+        sbc 1,x
+        bvc 1f
+        eor #$80
+1:      bpl 2f
+        dey
+2:      inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_dlt_end:
+
+        .globl w_dult, w_dult_end       ; DU< ( ud1 ud2 -- flag ) INLINE
+w_dult:
+        sec                             ; d1 - d2, for the flags
+        lda 6,x
+        sbc 2,x
+        lda 7,x
+        sbc 3,x
+        lda 4,x
+        sbc 0,x
+        lda 5,x
+        sbc 1,x
+        ldy #0
+        bcs 1f                          ; no borrow: not less
+        dey
+1:      inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_dult_end:
+
+        .globl w_dtos, w_dtos_end       ; D>S ( d -- n ) INLINE
+w_dtos: inx
+        inx
+        rts
+w_dtos_end:
+
+; DMAX DMIN ( d1 d2 -- d ): d1 < d2 (signed) decides whether d2 is
+; copied over d1
+        .globl w_dmax, w_dmax_end       ; DMAX INLINE
+w_dmax:
+        sec                             ; d1 - d2, for the flags
+        lda 6,x
+        sbc 2,x
+        lda 7,x
+        sbc 3,x
+        lda 4,x
+        sbc 0,x
+        lda 5,x
+        sbc 1,x
+        bvc 1f
+        eor #$80
+1:      bpl 2f                          ; d1 >= d2: keep d1
+        lda 0,x
+        sta 4,x
+        lda 1,x
+        sta 5,x
+        lda 2,x
+        sta 6,x
+        lda 3,x
+        sta 7,x
+2:      inx
+        inx
+        inx
+        inx
+        rts
+w_dmax_end:
+
+        .globl w_dmin, w_dmin_end       ; DMIN INLINE
+w_dmin:
+        sec                             ; d1 - d2, for the flags
+        lda 6,x
+        sbc 2,x
+        lda 7,x
+        sbc 3,x
+        lda 4,x
+        sbc 0,x
+        lda 5,x
+        sbc 1,x
+        bvc 1f
+        eor #$80
+1:      bmi 2f                          ; d1 < d2: keep d1
+        lda 0,x
+        sta 4,x
+        lda 1,x
+        sta 5,x
+        lda 2,x
+        sta 6,x
+        lda 3,x
+        sta 7,x
+2:      inx
+        inx
+        inx
+        inx
+        rts
+w_dmin_end:
+
+        .globl w_2rot, w_2rot_end       ; 2ROT ( d1 d2 d3 -- d2 d3 d1 ) INLINE
+w_2rot:
+        lda 8,x
+        ldy 4,x
+        sty 8,x
+        ldy 0,x
+        sty 4,x
+        sta 0,x
+        lda 9,x
+        ldy 5,x
+        sty 9,x
+        ldy 1,x
+        sty 5,x
+        sta 1,x
+        lda 10,x
+        ldy 6,x
+        sty 10,x
+        ldy 2,x
+        sty 6,x
+        sta 2,x
+        lda 11,x
+        ldy 7,x
+        sty 11,x
+        ldy 3,x
+        sty 7,x
+        sta 3,x
+        rts
+w_2rot_end:
+
         .globl w_mplus, w_mplus_end     ; M+ ( d n -- d ) INLINE
 w_mplus:
         clc

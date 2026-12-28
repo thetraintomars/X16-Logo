@@ -291,6 +291,7 @@ err_std:
                                 ;    (Forth 2012 leaves it ambiguous)
         .byte -56               ; 24 ERR_QUIT: QUIT
         .byte -9                ; 25 ERR_DATAUNDER: invalid memory address
+        .byte -11               ; 26 ERR_RANGE: result out of range
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.

@@ -239,10 +239,18 @@ x16-kit/emutest's tools.
   from a fixed commit and never committed (docs/THIRD_PARTY.md has the
   licences). Until there is `INCLUDED`, the files are joined into one
   TEST.IN in `runtests.fth`'s order: prelimtest, tester, core,
-  coreplustest, utilities, errorreport, coreexttest. The test build's
+  coreplustest, utilities, errorreport, coreexttest, doubletest,
+  exceptiontest. The test build's
   `ACCEPT` reads the input's next line, so the script puts a line after
   core.fr's ACCEPT test. It needs the network, so it isn't part of
   `make forth-test`.
+- **Doubles:** the Double-Number words that only work on the stack are
+  inline assembly in the kernel. `M*/` (bank 3) keeps a 48-bit product
+  and divides it 16 bits at a time by hand; a quotient too big for a
+  signed double is "Result out of range" (-11), and -2^31, which has no
+  positive twin, is allowed. `2VALUE` keeps x2 then x1, as `2!`, and
+  `TO` tells it from a `VALUE` by its inline length (14 bytes, not 7):
+  the header's eight flags are all in use.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -261,7 +269,8 @@ S>D MAX MIN LSHIFT RSHIFT 2SWAP 2OVER 2@ 2! CELL+ CHAR+ CHARS ALIGN
 ALIGNED BL TRUE FALSE FILL ERASE MOVE STATE >IN SOURCE WORD FIND >NUMBER
 KEY ACCEPT QUIT ENVIRONMENT?`, `2>R 2R> 2R@ WITHIN PICK ROLL PAD UNUSED
 PARSE PARSE-NAME SOURCE-ID REFILL SAVE-INPUT RESTORE-INPUT S\" BUFFER:
-MARKER [COMPILE]`, `CR
+MARKER [COMPILE]`, `D+ D- DNEGATE DABS D2* D2/ D0< D0= D= D< DU< D>S DMAX
+DMIN 2ROT D.R M*/ 2CONSTANT 2VARIABLE 2LITERAL 2VALUE`, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -397,6 +406,12 @@ every figure was run twice.
   `EVALUATE` give addresses in the string itself; the headers split
   over two banks for 1,000 words (the suite defines about 370 on top of
   our 240). core.fs has a test for each.
+- **Phase 2, the Double-Number word set (2026-12-28):** above, with
+  `forth/tests/double.fs`; the suite's doubletest.fth and
+  exceptiontest.fth now run too, with no errors (Core, Core Ext,
+  Double, Exception all 0). doubletest found `M*/` refusing a result of
+  -2^31. Bank 2 6,879, bank 3 6,909 (1.3 KB free in each), bank 4
+  4,202, kernel 1,952; resident RAM ends at $1E5A.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

@@ -7,6 +7,14 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, the Double-Number word set.** D+ D- DNEGATE DABS
+D2* D2/ D0< D0= D= D< DU< D>S DMAX DMIN 2ROT (kernel), D.R M*/ (bank
+3), 2CONSTANT 2VARIABLE 2LITERAL 2VALUE (bank 4). New
+forth/tests/double.fs; the suite now runs doubletest and exceptiontest
+too: Core, Core Ext, Double, Exception all 0 errors. Banks 2 and 3 have
+1.3 KB free each. Next: the String word set, then File Access (with
+INCLUDED, so the suite can load its own files).
+
 **2026-12-28: Forth, the Forth 2012 test suite passes.** Tim chose to
 download it at test time (licences in docs/THIRD_PARTY.md): `make
 forth-suite` (forth/suite.sh, commit 4c87e566, into tmp/). Core 0
@@ -114,8 +122,8 @@ untracked (never commit them). Where things stand:
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
   and a fourth system bank; all of Core and Core Ext, and the Forth
-  2012 test suite passes for both (2026-12-28). Next: the Double,
-  String and File word sets. New words that
+  2012 test suite passes for both, and the Double-Number word set
+  (2026-12-28). Next: the String and File word sets. New words that
   only use the stacks and memory go in bank 3 (about 2.2 KB free;
   bank 2 has 1.8 KB, bank 4 4.5 KB), compiling
   words in bank 4. Check the
