@@ -7,6 +7,25 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/input; Forth's mouse and joystick words.** Tim:
+in the plan after sound, before the turtle (MODULES item 7b, FORTH.md
+phase 3's order). The mouse task (input_task.S from mouseirq.s), the C
+side (input.c: mouse_on, mouse_off, mouse_read, joy_read, from
+x16/input.c and sndbank.c's mouse_start_x16) and a PC stand-in the
+program sets (input_host.c; Logo's hal_host.c sets it from LOGO_MOUSE
+and LOGO_JOY). Logo keeps mouse_get and joy_get over it, mouse_on in
+bank 11 as before (INPUT_ON_BANK) through a FAR stub, the reads in
+bank 15: banks 11 +2 bytes, 15 +7; mouseirq.s is gone. Forth: MOUSEPOS
+CLICKPOS BUTTON? BUTTON JOYSTICK JOYSTICK? (bank 6), the pointer's
+range following the screen mode, hidden at the end; JOY-RIGHT ...
+JOY-A, Forth-style constants for the bits (Tim), their names in bank 6
+(bank 2 +43 bytes). The kit's test and
+input.fs check what x16emu can with nobody at the mouse (the pointer
+at the middle, nothing pressed, no joystick); a press is for trying by
+hand (make forth-run: click, then BUTTON .). Logo: host 103, emulator
+95 (2 skipped); kits' tests pass; Forth 18 tests (2 MB, 512 KB), the
+2012 suite no errors.
+
 **2026-12-28: X16 Forth's song words.** Tim chose parsing words in
 Logo's notation: PATTERN name / voice TRACK: steps (the rest of the
 line) / END-PATTERN, KIT, DRUM name, SETDRUM, PLAYSONG LOOPSONG (names

@@ -199,6 +199,8 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("setpalette", X_SETPALETTE) X("palette", X_PALETTE) \
     X("sethirescolors", X_SETHIRESCOLORS) X("setdither", X_SETDITHER) \
     X("textscreen", X_TEXTSCREEN) X("screen-checksum", X_SCREENSUM) \
+    X("mousepos", X_MOUSEPOS) X("clickpos", X_CLICKPOS) X("button?", X_BUTTONQ) \
+    X("button", X_BUTTON) X("joystick", X_JOYSTICK) X("joystick?", X_JOYSTICKQ) \
     X("tone", X_TONE) X("bgtone", X_BGTONE) X("quiet", X_QUIET) X("sound?", X_SOUNDQ) \
     X("note", X_NOTE) X("noteon", X_NOTEON) X("noteoff", X_NOTEOFF) X("voice?", X_VOICEQ) \
     X("voice-level", X_VOICELEVEL) X("midi", X_MIDI) X("setwave", X_SETWAVE) \
@@ -219,10 +221,19 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
 #define XW_COUNT(n, id) +1
 extern const char x16_names[];
 extern const uint8_t x16_ids[];
+/* the X16's constants, their names in bank 6 after the words' (sys6.c
+   x16_names), made at start-up with them: JOYSTICK's bits (x16-kit/input's JOY_*), Forth-style
+   names, in bit order: each is 1 << its place in the list (sys2.c) */
+#define X16CONSTS(X) \
+    X("joy-right") X("joy-left") X("joy-down") X("joy-up") X("joy-start") X("joy-select") \
+    X("joy-y") X("joy-b") X("joy-r") X("joy-l") X("joy-x") X("joy-a")
+#define XC_NAME(n) n "\0"
+#define XC_COUNT(n) +1
 enum {
     X_LORES, X_HIRES, X_SETRES, X_RES, X_CLEAN, X_SETPIXEL, X_PIXEL,
     X_LINE, X_SETPALETTE, X_PALETTE, X_SETHIRESCOLORS, X_SETDITHER,
-    X_TEXTSCREEN, X_SCREENSUM,
+    X_TEXTSCREEN, X_SCREENSUM, X_MOUSEPOS, X_CLICKPOS, X_BUTTONQ, X_BUTTON,
+    X_JOYSTICK, X_JOYSTICKQ,
     X6_END_
 };
 #define X8_FIRST 64

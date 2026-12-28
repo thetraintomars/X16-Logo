@@ -275,32 +275,18 @@ extern uint8_t *hal_host_window;
  * from there. */
 #include "gfx.h"
 
-/* The mouse (MOUSEPOS BUTTONP BUTTON CLICKPOS: prims/input.c). The first
-   call turns it on; until then nothing is shown. x, y: the pointer's
-   pixel on the graphics screen (0..width-1, 0..height-1); buttons: held
-   now (bit 0 left, 1 right, 2 middle); click: the button of the last
-   press (1 left, 2 right, 3 middle; 0 none), taken (set back to 0) if
-   take_click; cx, cy: where that press was (where the pointer started,
-   before any). Presses are noticed between calls, however far apart.
-   X16: the KERNAL's pointer (sprite 0, image at VRAM $13000), sampled
-   60 times a second by our interrupt (x16/vsync.s, mouseirq.s); code bank 15.
-   Host: a mouse that doesn't move, from LOGO_MOUSE="x y buttons"
-   (default the centre, as the X16's pointer starts; buttons also make
-   one click there). */
-struct hal_mouse {
-    int16_t x, y;
-    uint8_t buttons, click;
-    int16_t cx, cy;
-};
-void mouse_get(struct hal_mouse *m, bool take_click);
-
-/* Joystick n (JOYSTICK: prims/input.c): 0 is the keyboard (the X16
-   KERNAL's mapping), 1-4 SNES-style controllers. False if none is
-   connected; else *held has a bit set for each button held:
-   bit 0 right, 1 left, 2 down, 3 up, 4 start, 5 select, 6 Y, 7 B,
-   8 R, 9 L, 10 X, 11 A (the KERNAL's order, made active-high).
-   X16: the KERNAL's JOYSTICK_GET (its interrupt reads the controllers);
-   code bank 15. Host: LOGO_JOY="n held" for one connected joystick. */
+/* The mouse and joysticks: x16-kit/input (its input.h has the calls and
+   what they do; Logo's settings src/input_config.h). Logo's own here
+   (MOUSEPOS BUTTONP BUTTON CLICKPOS JOYSTICK: prims/input.c):
+   mouse_get, the mouse as the kit's mouse_read has it, its pointer and
+   sampling turned on by the first call (over the text screen's cells,
+   so x, y are the graphics screen's pixels); joy_get, the kit's
+   joy_read. X16: code bank 15. Host: a mouse that doesn't move, from
+   LOGO_MOUSE="x y buttons" (default the centre, as the X16's pointer
+   starts; buttons also make one press there), and LOGO_JOY="n held"
+   for one connected joystick (host/hal_host.c). */
+#include "input.h"
+void mouse_get(struct mouse_state *m, bool take_click);
 bool joy_get(uint8_t n, uint16_t *held);
 
 

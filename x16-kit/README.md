@@ -17,6 +17,7 @@ always the same code.
 | [vsync](vsync/README.md) | A 60 Hz interrupt dispatcher: a program's background tasks, once a frame, with the rules for writing them |
 | [psg](psg/README.md) | VERA's PSG: tones, a background queue of notes played by a 60 Hz task, and 16 voices with waves and envelopes; a PC stand-in with the same checksum |
 | [fm](fm/README.md) | The YM2151 through the ROM: FMPLAY note strings, the ROM's instruments, a background queue of notes, and 8 voices with instruments of their own and the LFO |
+| [input](input/README.md) | The mouse, sampled by a 60 Hz task so no press is lost, and the joysticks |
 | [song](song/README.md) | Songs: patterns of steps played in the background on psg's and fm's voices, and a drum kit (the ROM's FM drums, or any voice) |
 
 More are planned: the cartridge kit, once it has been tried on a real

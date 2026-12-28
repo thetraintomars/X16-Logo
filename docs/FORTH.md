@@ -359,6 +359,19 @@ x16-kit/emutest's tools.
   sound word that needs them, and at the end every sound is stopped and
   the KERNAL's interrupt handler put back. Not yet: Logo's own-instrument
   `INSTRUMENT [list]` (`24 c-addr SETPATCH` does it for PLAY's voice).
+- **The mouse and joysticks** (bank 6, sys6.c) over x16-kit/input, the
+  code X16 Logo reads them with: `MOUSEPOS CLICKPOS ( -- x y )` in the
+  screen's pixels (Logo's are turtle coordinates), `BUTTON? ( -- flag
+  )`, `BUTTON ( -- n )` (the last press: 1 left, 2 right, 3 middle, 0 if
+  none since the last BUTTON), `JOYSTICK ( n -- buttons )` (bit 0
+  right, 1 left, 2 down, 3 up, 4 start, 5 select, 6 Y, 7 B, 8 R, 9 L, 10
+  X, 11 A; 0 if none), `JOYSTICK? ( n -- flag )`. The first mouse word
+  turns the pointer on; its range follows LORES, HIRES and TEXTSCREEN;
+  at the end it is hidden. The bits have Forth-style names (Tim, 2026-12-28):
+  `JOY-RIGHT JOY-LEFT JOY-DOWN JOY-UP JOY-START JOY-SELECT JOY-Y JOY-B
+  JOY-R JOY-L JOY-X JOY-A` (1 to 2048), constants made at start-up from
+  names kept in bank 6 after the X16 words' (each 1 << its place), so
+  bank 2 pays only for the loop (43 bytes).
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 
@@ -603,11 +616,18 @@ every figure was run twice.
   data 19, headers 20-21; FORTH.BNK holds 1-11. Logo's drum names moved
   into the kit (song_drum). Bank 6 5,408, 7 4,878, 8 6,500, 9 5,568,
   10 4,133; 56 FAR stubs; resident RAM ends at $264D.
+- **Phase 3: the mouse and joysticks over x16-kit/input (2026-12-28,
+  Tim: before the turtle).** The words above, with
+  `forth/tests/input.fs`. Bank 2 7,962, bank 6 6,259; resident RAM ends
+  at $270E.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
-  existing C services, the new hardware (MIDI), and the editor.
+  existing C services, the new hardware (MIDI), and the editor. Order
+  (Tim, 2026-12-28): graphics (done), sound and songs (done), the
+  mouse and joysticks (done), then the turtle with PENREVERSE and FILL,
+  then sprites.
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
   `FORTHDEFINE`).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo

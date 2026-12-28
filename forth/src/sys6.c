@@ -3,7 +3,9 @@
    code X16 Logo draws with; its banks: gfx_config.h), with Logo's names
    where they fit a stack: LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL
    LINE SETPALETTE PALETTE SETHIRESCOLORS SETDITHER, and TEXTSCREEN
-   (back to the 80x60 text screen) and SCREEN-CHECKSUM (for tests).
+   (back to the 80x60 text screen) and SCREEN-CHECKSUM (for tests); and
+   the mouse and joysticks over x16-kit/input (input_config.h): MOUSEPOS
+   CLICKPOS BUTTON? BUTTON JOYSTICK JOYSTICK?.
    Compiled code reaches them through f_x16, the interpreter through
    main.c's sys6_far. Sound is sys7.c's, in bank 7. */
 #pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
@@ -17,6 +19,7 @@
 #include "fsys.h"
 #include "gfx.h"
 #include "gfx_io.h"
+#include "input.h"
 
 /* The screen. gfx's 320x240 is the KERNAL's screen mode $80, which gfx
    keeps as it finds it the first time: so the first graphics word sets
@@ -38,6 +41,17 @@ static void text_colours(uint8_t bg)
     cbm_k_chrout(0x93); /* clear the text */
 }
 
+/* the mouse's range: the screen's 8-pixel cells (x16-kit/input), so
+   MOUSEPOS is in its pixels: 320x240, or 640x480 in HIRES and the text
+   screen (mode 0, 80x60) */
+static void mouse_range(void)
+{
+    if (in_gfx && gfx_m == GFX_LORES)
+        mouse_on(40, 30);
+    else
+        mouse_on(80, 60);
+}
+
 static void graphics(uint8_t m)
 {
     if (!in_gfx) {
@@ -55,6 +69,8 @@ static void graphics(uint8_t m)
             cx16_k_screen_mode_set(0x80);
         gfx_set_mode(GFX_LORES);
     }
+    if (ms_on)
+        mouse_range(); /* the pointer's range follows */
 }
 
 /* a percent (0-100) as a palette level 0-15, and back (as Logo) */
@@ -75,7 +91,7 @@ static uint8_t colour(uint16_t c)
 }
 
 /* the X16's words' names and numbers, for sys2.c's start-up (fsys.h) */
-const char x16_names[] = X16WORDS(XW_NAME);
+const char x16_names[] = X16WORDS(XW_NAME) X16CONSTS(XC_NAME); /* the constants' after */
 const uint8_t x16_ids[] = {X16WORDS(XW_ID)};
 
 BANKED_ENTRY void sys_dispatch6(uint8_t id)
@@ -155,8 +171,37 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
             cx16_k_screen_mode_set(0x00);
             text_colours(0x1F); /* blue, as at the start */
             in_gfx = 0;
+            if (ms_on)
+                mouse_range();
         }
         break;
+    case X_MOUSEPOS:   /* ( -- x y ): the pointer, in the screen's pixels */
+    case X_CLICKPOS:   /* ( -- x y ): where the last press was */
+    case X_BUTTONQ:    /* ( -- flag ): a button held now */
+    case X_BUTTON: {   /* ( -- n ): the last press's button (1 left, 2
+                          right, 3 middle), 0 if none since the last BUTTON */
+        struct mouse_state ms;
+        if (!ms_on)
+            mouse_range(); /* the first time: the pointer on, sampled */
+        mouse_read(&ms, id == X_BUTTON);
+        if (id == X_MOUSEPOS || id == X_CLICKPOS) {
+            push((uint16_t)(id == X_MOUSEPOS ? ms.x : ms.cx));
+            push((uint16_t)(id == X_MOUSEPOS ? ms.y : ms.cy));
+        } else {
+            push(id == X_BUTTON ? ms.click : ms.buttons ? 0xFFFF : 0);
+        }
+        break;
+    }
+    case X_JOYSTICK:    /* ( n -- buttons ): held now (input.h JOY_*), 0 if none */
+    case X_JOYSTICKQ: { /* ( n -- flag ): connected */
+        uint16_t held = 0, n = pop();
+        bool c;
+        if (n > 4)
+            f_abort(ERR_RANGE);
+        c = joy_read((uint8_t)n, &held);
+        push(id == X_JOYSTICKQ ? (c ? 0xFFFF : 0) : c ? held : 0);
+        break;
+    }
     case X_SCREENSUM: { /* ( -- ud ) */
         uint32_t s = gfx_checksum();
         push((uint16_t)s);

@@ -21,9 +21,10 @@ bool mt_ready;   /* set by turtle_init once the images are in VRAM */
 #else
 #define IRQ_SAVE()    ((void)0)
 #define IRQ_RESTORE() ((void)0)
-/* the X16 keeps these in golden RAM (x16/motion.s, mouseirq.s) */
+/* the X16 keeps these in golden RAM (x16/motion.s; ms_clicks is
+   x16-kit/input's, its input_host.c's here) */
 volatile uint8_t mt_on, mt_any, mt_waitonly, mt_inwait;
-volatile uint8_t ev_on, ev_logo, ev_any, ms_clicks;
+volatile uint8_t ev_on, ev_logo, ev_any;
 #endif
 
 #define MT ((volatile uint8_t *)MEM_WINDOW)

@@ -6,8 +6,8 @@
 ;
 ; The tasks, in the order they run. In code bank 11 (BANK_VSYNC in
 ; src/core/bank.h), called by vs_tick:
-;   mouse_task  mouseirq.s  position, buttons and the last click, when
-;                           ms_on is set (the first mouse primitive)
+;   mouse_task  x16-kit/input position, buttons and the last click,
+;                           when ms_on is set (the first mouse primitive)
 ;   snd_task    x16-kit/psg the BGTONE queue on PSG voice 14 (always run:
 ;                           it returns at once when nothing is queued)
 ;   fm_task     x16-kit/fm  BGPLAY's FM notes
@@ -23,7 +23,8 @@
 ;                           table (see motion.s)
 ;
 ; It is installed (vs_install, bank 11) by the first user - the first
-; BGTONE (sndbank.c snd_bg_add) or mouse primitive (mouse_start_x16) -
+; BGTONE (x16-kit/psg snd_bg_add) or mouse primitive (x16-kit/input
+; mouse_on) -
 ; and removed at exit (sound.c snd_shutdown_x16). It stays installed
 ; once installed: with no task on, a frame costs ~50 cycles.
 
@@ -72,7 +73,7 @@ vs_tasks:
 
 ; The tasks' state made ready (vs_install, interrupts off): snd_task's
 ; and fm_task's queues empty, nothing playing; mouse_task with no press
-; remembered (it stays off until mouse_start_x16).
+; remembered (it stays off until mouse_on).
         .globl vs_tasks_reset
 vs_tasks_reset:
         jsr snd_task_reset      ; x16-kit/psg

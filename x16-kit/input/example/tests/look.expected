@@ -1,0 +1,6 @@
+on before: 0
+mouse 159 119 buttons 0 click 0 at 159 119, on 1
+still on: 1, presses 0
+joystick 0: none, held 0
+joystick 1: none, held 0
+off: 0

@@ -31,7 +31,7 @@
 /* MOUSEPOS: where the pointer is */
 obj p_mousepos(void)
 {
-    struct hal_mouse m;
+    struct mouse_state m;
     mouse_get(&m, false);
     return turtle_xy(m.x, m.y);
 }
@@ -39,7 +39,7 @@ obj p_mousepos(void)
 /* CLICKPOS: where the pointer was at the last press */
 obj p_clickpos(void)
 {
-    struct hal_mouse m;
+    struct mouse_state m;
     mouse_get(&m, false);
     return turtle_xy(m.cx, m.cy);
 }
@@ -47,7 +47,7 @@ obj p_clickpos(void)
 /* BUTTONP, BUTTON?: is a button held down now? */
 obj p_buttonp(void)
 {
-    struct hal_mouse m;
+    struct mouse_state m;
     mouse_get(&m, false);
     return truth_obj(m.buttons != 0);
 }
@@ -56,7 +56,7 @@ obj p_buttonp(void)
    2 right, 3 middle), or 0 */
 obj p_button(void)
 {
-    struct hal_mouse m;
+    struct mouse_state m;
     mouse_get(&m, true);
     return mkfix(m.click);
 }

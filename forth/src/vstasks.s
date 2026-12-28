@@ -1,10 +1,10 @@
 ; vstasks.s — X16 Forth's 60 Hz tasks, on x16-kit/vsync's dispatcher
-; (its vsync.S has the rules for a task). All of them are the sound
-; words': x16-kit/psg's queue (resident) and x16-kit/fm's (bank 8), the
+; (its vsync.S has the rules for a task): the mouse (x16-kit/input,
+; resident), then the sound words': x16-kit/psg's queue (resident) and x16-kit/fm's (bank 8), the
 ; song (x16-kit/song, bank 10), then its notes and the voices (bank 7):
 ; psg_config.h, fm_config.h, song_config.h. The dispatcher is installed
-; by the first sound word that needs it (BGTONE, BGPLAY, a NOTE, a
-; song ...) and removed at the end (main.c stop_sound).
+; by the first word that needs it (a mouse word, BGTONE, BGPLAY, a
+; NOTE, a song ...) and removed at the end (main.c stop_tasks).
 
 RAM_BANK    = $00
 VOICE_BANK  = 7                 ; forth.h
@@ -17,6 +17,7 @@ SONG_BANK   = 10                ; SONG_PLAYER_BANK
 ; One frame (on VSYNC only; the dispatcher puts the interrupted
 ; program's bank back after).
 vs_tasks:
+        jsr mouse_task          ; x16-kit/input: the mouse (resident)
         jsr snd_task            ; BGTONE's queue (resident)
         lda #SND_BANK
         sta RAM_BANK
@@ -35,7 +36,8 @@ vs_tasks:
 vs_tasks_reset:
         lda RAM_BANK
         pha
-        jsr snd_task_reset      ; (resident)
+        jsr mouse_task_reset    ; (resident)
+        jsr snd_task_reset
         lda #SND_BANK
         sta RAM_BANK
         jsr fm_task_reset

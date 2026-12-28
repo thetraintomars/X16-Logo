@@ -13,15 +13,17 @@ psg="$here/../x16-kit/psg"
 fm="$here/../x16-kit/fm"
 vs="$here/../x16-kit/vsync"
 song="$here/../x16-kit/song"
+input="$here/../x16-kit/input"
 L="${LLVM_MOS:-$HOME/opt/llvm-mos}/bin"
 mkdir -p "$OUT"
-"$L/mos-cx16-clang" -Os -flto -mreserve-zp=82 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" "$@" -T "$here/src/forth.ld" \
+"$L/mos-cx16-clang" -Os -flto -mreserve-zp=82 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" -I "$input" "$@" -T "$here/src/forth.ld" \
     -o "$OUT/FORTH.PRG" "$here/src/main.c" "$here/src/sys.c" "$here/src/sys2.c" "$here/src/sys3.c" "$here/src/sys4.c" "$here/src/sys5.c" "$here/src/sys6.c" "$here/src/sys8.c" "$here/src/sys9.c" \
     "$gfx/gfx.c" "$gfx/gfx_lores.c" "$gfx/gfx_xor.c" "$gfx/gfx_fill.c" "$gfx/gfx_hires.c" \
     "$psg/psg.c" "$psg/psg_res.c" "$psg/psg_voices.c" "$psg/psg_task.S" "$psg/psg_vtask.S" \
     "$fm/fm.c" "$fm/fm_bgtext.c" "$fm/fmv.c" "$fm/fmv_lfo.c" "$fm/fm_rom.S" "$fm/fm_task.S" \
     "$fm/fmv_rom.S" "$fm/fmv_task.S" "$vs/vsync.S" "$here/src/vstasks.s" \
     "$song/song.c" "$song/song_kit.c" "$song/song_drums.c" "$song/song_task.S" "$song/song_events.S" \
+    "$input/input.c" "$input/input_task.S" \
     "$here/src/resident.s" "$here/src/kernel.s" "$here/../x16-kit/banks/far_tramp.s"
 for b in 1 2 3 4 5 6 7 8 9 10 11; do
     "$L/llvm-objcopy" -O binary --only-section=.bank$b "$OUT/FORTH.PRG.elf" "$OUT/bank$b.bin"

@@ -118,6 +118,17 @@ in Forth want them), done 2026-12-28; Logo's notation stays Logo's)
 - Coupling: tied to code bank 11 and fixed golden-RAM addresses
   (memmap.h); the task list is a few `jsr`s in `vs_tick`.
 
+**7b. The mouse and joysticks** (`x16-kit/input/`; Tim, 2026-12-28:
+next after sound, before the turtle, as games want it; done 2026-12-28)
+- The mouse sampled once a frame by a 60 Hz task (Logo's `mouseirq.s`),
+  so a quick press between two looks isn't lost: its position, the
+  buttons held, the last press and where; and the joysticks (the
+  KERNAL's JOYSTICK_GET, made active-high). A PC stand-in the program
+  sets, for its tests.
+- X16 Logo builds from it (MOUSEPOS CLICKPOS BUTTONP BUTTON JOYSTICK, as
+  now); X16 Forth gets the same words. WHEN [click]'s count stays
+  readable for the turtle module's events later.
+
 **8. Full-screen text editor** (`edbuf.c`, `editor.c`, `edscreen.c`)
 - An 80×60 nano-style editor on a gap buffer, about 600 lines.
 - Coupling: medium; needs a screen interface (the `ed_*` routines) and

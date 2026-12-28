@@ -8,7 +8,8 @@
                 saved for tasks (vsync.s)
    $045B        mod_out: the modules left out (core/module.h)
    $0460-$046A  registers saved around ROM audio calls (fm.s)
-   $0470-$047B  the mouse as the dispatcher last saw it (mouseirq.s)
+   $0470-$047B  the mouse as the dispatcher last saw it (x16-kit/input:
+                INPUT_STATE in src/input_config.h)
    $047C        vs_on: the dispatcher is installed (vsync.s)
    $047D-$0490  turtle motion and WHEN: flags, the task's temporaries,
                 the mouse's press count (x16/motion.s; services/motion.h)

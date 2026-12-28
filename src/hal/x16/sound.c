@@ -42,12 +42,16 @@ __attribute__((noinline)) bool voices_busy_far(void)
     return !(mod_out & MOD_SOUND) && FAR(BANK_VOICES, voices_busy());
 }
 
-FARV_STUB(mouse_start, (void), (), BANK_SOUND, mouse_start_x16)
+
+/* x16-kit/input's mouse_on in bank 11, from x16/input.c's mouse_get
+   (bank 15) */
+FARV_STUB(mouse_on_far, (uint8_t c, uint8_t r), (c, r), BANK_SOUND, mouse_on)
 
 /* noinline: a FAR wrapper (bank.h rule 2), so it stays out of main */
 __attribute__((noinline)) void snd_shutdown_x16(void)
 {
-    if (ms_on) {   /* hide the pointer, before the interrupt goes */
+    if (ms_on) {   /* hide the pointer, before the interrupt goes (as
+                      x16-kit/input's mouse_off, which is in bank 15) */
         ms_on = 0;
         cx16_k_mouse_config(0, 0, 0);
     }

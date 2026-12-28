@@ -54,7 +54,7 @@ PY          = $048B             ; [2] its pixel row
 ev_on       = $048D             ; 1: a handler the interrupt checks exists
 ev_logo     = $048E             ; 1: one the Logo side checks (KEY, OVER)
 ev_any      = $048F             ; 1: a handler fired, or Logo should look
-ms_clicks   = $0490             ; mouse presses so far (mouseirq.s)
+ms_clicks   = $0490             ; mouse presses so far (x16-kit/input)
 ET          = NX                ; [4] the events' temporaries (after moving)
 
 ; the motion table (services/motion.h): field f of turtle i (X register)

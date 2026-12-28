@@ -580,36 +580,32 @@ void logo_gfx_mode(uint8_t m)
     text_resize();
 }
 
-void mouse_get(struct hal_mouse *m, bool take_click)
+/* x16-kit/input's stand-in (input_host.c), set from LOGO_MOUSE and
+   LOGO_JOY (hal.h) */
+void mouse_get(struct mouse_state *m, bool take_click)
 {
     static bool started;
-    static struct hal_mouse ms = {GFX_WIDTH / 2 - 1, GFX_HEIGHT / 2 - 1, 0, 0, 0, 0};
     if (!started) {   /* where the X16's pointer starts, unless LOGO_MOUSE */
         started = true;
         const char *e = getenv("LOGO_MOUSE");
-        int x, y, b = 0;
-        if (e && sscanf(e, "%d %d %d", &x, &y, &b) >= 2) {
-            ms.x = (int16_t)x;
-            ms.y = (int16_t)y;
-            ms.buttons = (uint8_t)(b & 7);
+        int x = GFX_WIDTH / 2 - 1, y = GFX_HEIGHT / 2 - 1, b = 0;
+        if (e && sscanf(e, "%d %d %d", &x, &y, &b) < 2) {
+            x = GFX_WIDTH / 2 - 1;
+            y = GFX_HEIGHT / 2 - 1;
+            b = 0;
         }
-        ms.cx = ms.x;
-        ms.cy = ms.y;
-        ms.click = ms.buttons & 1 ? 1 : ms.buttons & 2 ? 2 : ms.buttons & 4 ? 3 : 0;
+        input_host_mouse((int16_t)x, (int16_t)y, (uint8_t)b);
     }
-    *m = ms;
-    if (take_click)
-        ms.click = 0;
+    mouse_read(m, take_click);
 }
 
 bool joy_get(uint8_t n, uint16_t *held)
 {
     const char *e = getenv("LOGO_JOY");   /* "n held": one joystick */
     int jn, h;
-    if (!e || sscanf(e, "%d %d", &jn, &h) != 2 || jn != n)
-        return false;
-    *held = (uint16_t)(h & 0xFFF);
-    return true;
+    input_host_joy(n, e && sscanf(e, "%d %d", &jn, &h) == 2 && jn == n ? (uint16_t)(h & 0xFFF)
+                                                                       : 0xFFFF);
+    return joy_read(n, held);
 }
 
 

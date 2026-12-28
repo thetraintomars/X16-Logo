@@ -17,6 +17,8 @@
 #include "fm.h"    /* x16-kit/fm, psg and song: the engines main.c's stubs reach */
 #include "psg.h"
 #include "song.h"
+#include "input.h"   /* x16-kit/input: ms_on, for stop_tasks */
+#include <cx16.h>
 #include "fsys.h"
 
 char tib[TIBMAX];
@@ -220,12 +222,17 @@ FARV_STUB(sys6_far, (uint8_t id), (id), SYS6_BANK, sys_dispatch6)
 FARV_STUB(sys8_far, (uint8_t id), (id), SYS8_BANK, sys_dispatch8)
 FARV_STUB(sys9_far, (uint8_t id), (id), SYS9_BANK, sys_dispatch9)
 
-/* at the end: if a sound word put the 60 Hz tasks in (x16-kit/vsync),
-   every sound stopped (QUIET) and the KERNAL's interrupt handler put
-   back, so nothing drones on after Forth */
-static void stop_sound(void)
+/* at the end: if a word put the 60 Hz tasks in (x16-kit/vsync), the
+   mouse's pointer hidden (as x16-kit/input's mouse_off, which is in
+   bank 6), every sound stopped (QUIET) and the KERNAL's interrupt
+   handler put back, so nothing drones on after Forth */
+static void stop_tasks(void)
 {
     if (vs_on) {
+        if (ms_on) {
+            ms_on = 0;
+            cx16_k_mouse_config(0, 0, 0);
+        }
         sys8_far(X_QUIET);
         vs_remove();
     }
@@ -421,7 +428,7 @@ int main(void)
     }
     cbm_k_clrch();
     cbm_k_close(2);
-    stop_sound();
+    stop_tasks();
     emutest_ran();
     emutest_report();
     emutest_end();
@@ -436,7 +443,7 @@ int main(void)
         else if (!bye_flag)
             say("ok\r");
     }
-    stop_sound();
+    stop_tasks();
 #endif
     return 0;
 }

@@ -406,7 +406,8 @@ static void add_stub(const char *n, uint8_t len, uint8_t id, uint8_t flags, char
 
 /* the X16's words' names and numbers are bank 6's (sys6.c: bank 2 has
    no room), copied out a name at a time */
-enum { X16_N = 0 X16WORDS(XW_COUNT) };
+enum { X16_N = 0 X16WORDS(XW_COUNT), X16_NC = 0 X16CONSTS(XC_COUNT) };
+static void add_const(const char *name, uint16_t v); /* below */
 
 static void add_sys(void)
 {
@@ -419,11 +420,18 @@ static void add_sys(void)
         add_stub(n, len, sys_ids[k], sys_flags[k], f_sys, 0);
         n += len + 1;
     }
-    for (k = 0; k < X16_N; k++) {
+    /* then the X16's constants (fsys.h X16CONSTS), whose names follow
+       the words' in bank 6: JOYSTICK's bits, in bit order, so each is
+       1 << its place */
+    for (k = 0; k < X16_N + X16_NC; k++) {
         uint8_t len = 0;
         while ((buf[len] = (char)cb_peek(SYS6_BANK, a++)) != 0)
             len++;
-        add_stub(buf, len, cb_peek(SYS6_BANK, (uint16_t)(uintptr_t)&x16_ids[k]), 0, f_x16, X16_ID);
+        if (k < X16_N)
+            add_stub(buf, len, cb_peek(SYS6_BANK, (uint16_t)(uintptr_t)&x16_ids[k]), 0, f_x16,
+                     X16_ID);
+        else
+            add_const(buf, (uint16_t)(1u << (k - X16_N)));
     }
 }
 
