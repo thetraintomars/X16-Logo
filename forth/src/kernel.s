@@ -731,16 +731,34 @@ w_ummod:
         sta 1,x
         rts
 
-; /MOD ( n1 n2 -- rem quot ), symmetric: the quotient rounds toward
-; zero and the remainder has n1's sign (Forth 2012's SM/REM).
+; /MOD ( n1 n2 -- rem quot ), symmetric: n1 made a double, then SM/REM.
         .globl w_slmod
 w_slmod:
-        lda 1,x                         ; quotient sign: n1 xor n2
+        lda 0,x                         ; ( n1 n2 ) -> ( n1 hi n2 )
+        ldy 1,x
+        dex
+        dex
+        sta 0,x
+        sty 1,x
+        lda #0                          ; hi: n1's sign
+        ldy 5,x
+        bpl 1f
+        lda #$ff
+1:      sta 2,x
+        sta 3,x
+        ; on into SM/REM
+
+; SM/REM ( d n -- rem quot ), symmetric: the quotient rounds toward
+; zero and the remainder has d's sign. |d| / |n| by UM/MOD, then the
+; signs. ( d n ): n at 0,x, d's high cell at 2,x, its low cell at 4,x.
+        .globl w_smrem
+w_smrem:
+        lda 1,x                         ; quotient sign: d xor n
         eor 3,x
         sta mos8(f_tmp+4)
-        lda 3,x                         ; remainder sign: n1
+        lda 3,x                         ; remainder sign: d
         sta mos8(f_tmp+5)
-        lda 1,x                         ; |n2|
+        lda 1,x                         ; |n|
         bpl 1f
         sec
         lda #0
@@ -749,24 +767,22 @@ w_slmod:
         lda #0
         sbc 1,x
         sta 1,x
-1:      lda 3,x                         ; |n1|, as ud = |n1| 0
+1:      lda 3,x                         ; |d|
         bpl 2f
         sec
+        lda #0
+        sbc 4,x
+        sta 4,x
+        lda #0
+        sbc 5,x
+        sta 5,x
         lda #0
         sbc 2,x
         sta 2,x
         lda #0
         sbc 3,x
         sta 3,x
-2:      lda 0,x                         ; ( u1 u2 ) -> ( u1 0 u2 )
-        ldy 1,x
-        dex
-        dex
-        sta 0,x
-        sty 1,x
-        stz 2,x
-        stz 3,x
-        jsr w_ummod
+2:      jsr w_ummod
         lda mos8(f_tmp+4)
         bpl 3f
         sec
@@ -787,6 +803,111 @@ w_slmod:
         sta 3,x
 4:      rts
 
+; FM/MOD ( d n -- rem quot ), floored: the quotient rounds down and the
+; remainder has n's sign. SM/REM, then if the remainder isn't 0 and its
+; sign isn't n's: quotient - 1, remainder + n.
+        .globl w_fmmod
+w_fmmod:
+        lda 1,x                         ; n, kept on the 6502 stack
+        pha
+        lda 0,x
+        pha
+        jsr w_smrem
+        pla
+        sta mos8(f_tmp)
+        pla
+        sta mos8(f_tmp+1)
+        lda 2,x                         ; remainder 0: done
+        ora 3,x
+        beq 1f
+        lda 3,x                         ; signs equal: done
+        eor mos8(f_tmp+1)
+        bpl 1f
+        lda 0,x                         ; quotient - 1
+        bne 2f
+        dec 1,x
+2:      dec 0,x
+        clc                             ; remainder + n
+        lda 2,x
+        adc mos8(f_tmp)
+        sta 2,x
+        lda 3,x
+        adc mos8(f_tmp+1)
+        sta 3,x
+1:      rts
+
+; M* ( n1 n2 -- d ): UM* on |n1| |n2|, then the sign of n1 xor n2.
+        .globl w_mstar
+w_mstar:
+        lda 1,x
+        eor 3,x
+        pha                             ; the sign (UM* uses f_tmp..+3)
+        lda 1,x
+        bpl 1f
+        sec
+        lda #0
+        sbc 0,x
+        sta 0,x
+        lda #0
+        sbc 1,x
+        sta 1,x
+1:      lda 3,x
+        bpl 2f
+        sec
+        lda #0
+        sbc 2,x
+        sta 2,x
+        lda #0
+        sbc 3,x
+        sta 3,x
+2:      jsr w_umstar                    ; ( lo hi ): hi at 0,x
+        pla
+        bpl 3f
+        sec                             ; negate the double
+        lda #0
+        sbc 2,x
+        sta 2,x
+        lda #0
+        sbc 3,x
+        sta 3,x
+        lda #0
+        sbc 0,x
+        sta 0,x
+        lda #0
+        sbc 1,x
+        sta 1,x
+3:      rts
+
+; */MOD ( n1 n2 n3 -- rem quot ): n1 * n2 as a double (M*), then SM/REM
+; by n3, so the product doesn't overflow. */ ( n1 n2 n3 -- quot ).
+        .globl w_ssmod
+w_ssmod:
+        lda 1,x                         ; n3, kept on the 6502 stack
+        pha
+        lda 0,x
+        pha
+        inx
+        inx
+        jsr w_mstar
+        dex
+        dex
+        pla
+        sta 0,x
+        pla
+        sta 1,x
+        jmp w_smrem
+
+        .globl w_starslash
+w_starslash:
+        jsr w_ssmod
+        lda 0,x                         ; NIP the remainder
+        sta 2,x
+        lda 1,x
+        sta 3,x
+        inx
+        inx
+        rts
+
         .globl w_slash                  ; /
 w_slash:
         jsr w_slmod
@@ -803,6 +924,133 @@ w_mod:  jsr w_slmod
         inx
         inx
         rts
+
+        .globl w_stod, w_stod_end       ; S>D ( n -- d ) INLINE
+w_stod: ldy #0
+        lda 1,x
+        bpl 1f
+        dey
+1:      dex
+        dex
+        sty 0,x
+        sty 1,x
+        rts
+w_stod_end:
+
+        .globl w_max, w_max_end         ; MAX ( n1 n2 -- n ) INLINE
+w_max:  lda 2,x                         ; n1 - n2, signed: N if n1 < n2
+        cmp 0,x
+        lda 3,x
+        sbc 1,x
+        bvc 1f
+        eor #$80
+1:      bpl 2f                          ; n1 >= n2: keep n1
+        lda 0,x
+        sta 2,x
+        lda 1,x
+        sta 3,x
+2:      inx
+        inx
+        rts
+w_max_end:
+
+        .globl w_min, w_min_end         ; MIN ( n1 n2 -- n ) INLINE
+w_min:  lda 2,x
+        cmp 0,x
+        lda 3,x
+        sbc 1,x
+        bvc 1f
+        eor #$80
+1:      bmi 2f                          ; n1 < n2: keep n1
+        lda 0,x
+        sta 2,x
+        lda 1,x
+        sta 3,x
+2:      inx
+        inx
+        rts
+w_min_end:
+
+        .globl w_lshift, w_lshift_end   ; LSHIFT ( x u -- x ) INLINE
+w_lshift:
+        ldy 0,x                         ; u (16 or more gives 0)
+        inx
+        inx
+        tya
+        beq 2f
+1:      asl 0,x
+        rol 1,x
+        dey
+        bne 1b
+2:      rts
+w_lshift_end:
+
+        .globl w_rshift, w_rshift_end   ; RSHIFT ( x u -- x ) INLINE
+w_rshift:
+        ldy 0,x
+        inx
+        inx
+        tya
+        beq 2f
+1:      lsr 1,x
+        ror 0,x
+        dey
+        bne 1b
+2:      rts
+w_rshift_end:
+
+        .globl w_2swap, w_2swap_end     ; 2SWAP ( a b c d -- c d a b ) INLINE
+w_2swap:
+        lda 0,x
+        ldy 4,x
+        sta 4,x
+        sty 0,x
+        lda 1,x
+        ldy 5,x
+        sta 5,x
+        sty 1,x
+        lda 2,x
+        ldy 6,x
+        sta 6,x
+        sty 2,x
+        lda 3,x
+        ldy 7,x
+        sta 7,x
+        sty 3,x
+        rts
+w_2swap_end:
+
+        .globl w_2over, w_2over_end     ; 2OVER ( a b c d -- a b c d a b ) INLINE
+w_2over:
+        dex
+        dex
+        dex
+        dex
+        lda 8,x
+        sta 0,x
+        lda 9,x
+        sta 1,x
+        lda 10,x
+        sta 2,x
+        lda 11,x
+        sta 3,x
+        rts
+w_2over_end:
+
+        .globl w_cellplus, w_cellplus_end ; CELL+ INLINE
+w_cellplus:
+        clc
+        lda 0,x
+        adc #2
+        sta 0,x
+        bcc 1f
+        inc 1,x
+1:      rts
+w_cellplus_end:
+
+        .globl w_noop, w_noop_end       ; CHARS ALIGN ALIGNED: nothing INLINE
+w_noop: rts
+w_noop_end:
 
         .globl w_mplus, w_mplus_end     ; M+ ( d n -- d ) INLINE
 w_mplus:

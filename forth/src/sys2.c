@@ -19,9 +19,11 @@ K(2drop); K(qdup); K(plus); K(minus); K(1plus); K(1minus); K(2star);
 K(2slash); K(and); K(or); K(xor); K(invert); K(negate); K(abs); K(eq);
 K(ne); K(lt); K(gt); K(ult); K(0eq); K(0lt); K(0ne); K(fetch); K(store);
 K(cfetch); K(cstore); K(pstore); K(tor); K(rfrom); K(rfetch); K(i); K(j);
-K(unloop); K(mplus); K(0gt); K(ugt);
+K(unloop); K(mplus); K(0gt); K(ugt); K(stod); K(max); K(min); K(lshift);
+K(rshift); K(2swap); K(2over); K(cellplus); K(noop);
 extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
-    w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[];
+    w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[], w_smrem[],
+    w_fmmod[], w_mstar[], w_ssmod[], w_starslash[];
 
 
 static void emit(char c) { cbm_k_chrout((uint8_t)c); }
@@ -76,8 +78,9 @@ BANKED_ENTRY void words(void)
 
 /* The names are arrays in the table, not pointers: a string literal
    would be resident (the section pragma covers only named objects),
-   and these tables are in bank 2. NAME_MAX characters at most. */
-#define NAME_MAX 10
+   and these tables are in bank 2. NAME_MAX characters at most (the
+   longest is "environment?"). */
+#define NAME_MAX 12
 struct sysw {
     char name[NAME_MAX];
     uint8_t id, flags;
@@ -134,6 +137,19 @@ static const struct sysw sysws[] = {
     {"[", S_LBRACKET, F_IMM},
     {"]", S_RBRACKET, 0},
     {"abort", S_ABORT, 0},
+    {"quit", S_QUIT, 0},
+    {"2@", S_2FETCH, 0},
+    {"2!", S_2STORE, 0},
+    {"fill", S_FILL, 0},
+    {"erase", S_ERASE, 0},
+    {"move", S_MOVE, 0},
+    {"source", S_SOURCE, 0},
+    {"word", S_WORD, 0},
+    {"find", S_FIND, 0},
+    {">number", S_TONUMBER, 0},
+    {"key", S_KEY, 0},
+    {"accept", S_ACCEPT, 0},
+    {"environment?", S_ENVQ, 0},
     {">body", S_TOBODY, 0},
     {"<#", S_LTNUM, 0},
     {"#", S_NUM, 0},
@@ -197,6 +213,12 @@ static const struct kw kws[] = {
     KC(umstar, "um*"), KC(star, "*"), KC(ummod, "um/mod"),
     KC(slmod, "/mod"), KC(slash, "/"), KC(mod, "mod"),
     KC(execute, "execute"), KC(emit, "emit"), KC(catch, "catch"),
+    KC(smrem, "sm/rem"), KC(fmmod, "fm/mod"), KC(mstar, "m*"),
+    KC(ssmod, "*/mod"), KC(starslash, "*/"),
+    KI(stod, "s>d"), KI(max, "max"), KI(min, "min"), KI(lshift, "lshift"),
+    KI(rshift, "rshift"), KI(2swap, "2swap"), KI(2over, "2over"),
+    KI(cellplus, "cell+"), KI(1plus, "char+"), KI(noop, "chars"),
+    KI(noop, "align"), KI(noop, "aligned"),
 };
 
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
@@ -246,6 +268,28 @@ static void add_sys(void)
     }
 }
 
+/* A constant made at start-up: compiled as its literal, and code that
+   pushes it (dex dex lda #lo sta 0,x lda #hi sta 1,x rts) for EXECUTE.
+   In the first code bank only, after the kernel. */
+static void add_const(const char *name, uint16_t v)
+{
+    uint8_t len = 0;
+    while (name[len])
+        len++;
+    add_header(name, len, xt_of(0, cp), F_LIT, v, 0);
+    k8(0xCA);
+    k8(0xCA);
+    k8(0xA9);
+    k8((uint8_t)v);
+    k8(0x95);
+    k8(0);
+    k8(0xA9);
+    k8((uint8_t)(v >> 8));
+    k8(0x95);
+    k8(1);
+    k8(0x60);
+}
+
 BANKED_ENTRY void sys_init(void)
 {
     uint8_t b;
@@ -261,18 +305,12 @@ BANKED_ENTRY void sys_init(void)
     dp += 2;
     d_poke(base_addr, 10);
     d_poke(base_addr + 1, 0);
-    add_header(BSTR("base"), 4, xt_of(0, cp), F_LIT, base_addr, 0);
-    k8(0xCA); /* dex dex lda #lo sta 0,x lda #hi sta 1,x rts */
-    k8(0xCA);
-    k8(0xA9);
-    k8((uint8_t)base_addr);
-    k8(0x95);
-    k8(0);
-    k8(0xA9);
-    k8((uint8_t)(base_addr >> 8));
-    k8(0x95);
-    k8(1);
-    k8(0x60);
+    add_const(BSTR("base"), base_addr);
+    add_const(BSTR("state"), (uint16_t)(uintptr_t)&state);
+    add_const(BSTR(">in"), (uint16_t)(uintptr_t)&tin);
+    add_const(BSTR("bl"), ' ');
+    add_const(BSTR("true"), 0xFFFF);
+    add_const(BSTR("false"), 0);
 }
 
 /* After an error: say what it was, and start again: empty stacks, and
@@ -309,9 +347,10 @@ BANKED_ENTRY void on_error(void)
         break;
     }
     case ERR_ABORT: break;
+    case ERR_QUIT: break;
     default: say(BSTR("Error")); break;
     }
-    if (e != ERR_ABORT)
+    if (e != ERR_ABORT && e != ERR_QUIT)
         emit('\r');
     if (state) {
         if (def_word != NO_WORD) { /* :NONAME made no header */
@@ -322,7 +361,8 @@ BANKED_ENTRY void on_error(void)
         cp_idx = def_idx;
         state = 0;
     }
-    f_dsp = DSP0;
+    if (e != ERR_QUIT) /* QUIT keeps the data stack */
+        f_dsp = DSP0;
     f_lsp = 0;
     f_err = 0;
     skip = 0;

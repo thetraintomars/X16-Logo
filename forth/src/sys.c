@@ -63,8 +63,9 @@ extern char r_fetch_ya[], r_store_ya[], r_cfetch_ya[], r_cstore_ya[], r_pstore_y
 
 /* ---- state ------------------------------------------------------------- */
 
-uint8_t state;           /* 0 interpreting, 1 compiling */
-uint8_t tin;             /* the parse position in tib */
+/* STATE and >IN: Forth reads them as cells, through their addresses */
+uint16_t state;          /* 0 interpreting, -1 (true) compiling */
+uint16_t tin;            /* the parse position in tib */
 uint16_t nwords, nnames;
 uint8_t cp_idx;          /* the code bank being compiled into */
 uint16_t cp;             /* the next byte there */
@@ -134,26 +135,30 @@ static uint8_t lower(uint8_t c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 
 /* ---- parsing ----------------------------------------------------------- */
 
+/* The next blank-delimited name. As Forth 2012 has it, the one blank
+   that ends it is consumed too, so >IN is past it, and ." S" .( ( and
+   WORD start just after it. */
 static uint8_t parse_name(const char **s)
 {
-    uint8_t start;
+    uint8_t start, len;
     while (tin < tlen && (uint8_t)tib[tin] <= ' ')
         tin++;
-    start = tin;
+    start = (uint8_t)tin;
     while (tin < tlen && (uint8_t)tib[tin] > ' ')
         tin++;
+    len = (uint8_t)tin - start;
+    if (tin < tlen)
+        tin++; /* the blank after it */
     *s = &tib[start];
-    return tin - start;
+    return len;
 }
 
-/* The text up to delim, after the blank that ended the word before it
-   (." S" .( and ( skip exactly that one blank). */
+/* The text up to delim, from >IN (just past the blank that ended the
+   word before: parse_name consumed it) */
 uint8_t parse_to(char delim, const char **s)
 {
     uint8_t start, len;
-    if (tin < tlen)
-        tin++; /* the blank after the word */
-    start = tin;
+    start = (uint8_t)tin;
     while (tin < tlen && tib[tin] != delim)
         tin++;
     len = tin - start;
@@ -608,7 +613,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
             push(def_xt);
         }
         cs_n = 0;
-        state = 1;
+        state = 0xFFFF;
         break;
     case S_SEMI:
         if (cs_n) {
@@ -784,7 +789,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         state = 0;
         break;
     case S_RBRACKET:
-        state = 1;
+        state = 0xFFFF;
         break;
     }
 }

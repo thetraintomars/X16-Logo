@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, the rest of Core.** Every Forth 2012 Core word is
+in: SM/REM FM/MOD M* */ */MOD S>D MAX MIN LSHIFT RSHIFT 2SWAP 2OVER
+CELL+ CHAR+ CHARS ALIGN ALIGNED in the kernel (asm, no C 32-bit
+division); BL TRUE FALSE STATE >IN as constants (state and tin are
+cells now); 2@ 2! FILL ERASE MOVE SOURCE WORD FIND >NUMBER KEY ACCEPT
+QUIT ENVIRONMENT? in bank 3. parse_name now consumes the blank after a
+name (>IN was one short). KEY/ACCEPT checked by typing into x16emu.
+New forth/tests/core.fs; all ten pass at 2 MB and 512 KB. Next: the
+rest of Core Ext, then the Forth 2012 test suite (check its licence).
+
 **2026-12-28: Forth, Core Ext words.** CASE OF ENDOF ENDCASE (bank 1),
 :NONAME, 0> U> (kernel), VALUE TO, DEFER IS ACTION-OF, C" (bank 4),
 DEFER! DEFER@ COUNT (bank 3). VALUE is an inline fused fetch; c_word

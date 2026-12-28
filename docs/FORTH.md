@@ -203,6 +203,24 @@ x16-kit/emutest's tools.
   each name as an array in the table, and the messages and the few
   other literals in banked files use banks.h's `BSTR`. That moved 1,136
   bytes out of resident RAM.
+- **Core arithmetic in the kernel:** `SM/REM` (symmetric) divides a
+  full double by UM/MOD on the magnitudes, then sets the signs; `/MOD`,
+  `/` and `MOD` are `S>D` plus `SM/REM`. `FM/MOD` (floored) corrects
+  SM/REM's result when the remainder's sign isn't the divisor's. `M*`
+  is UM* on the magnitudes; `*/MOD` and `*/` are `M*` then `SM/REM`, so
+  the product never overflows. All assembly: C's 32-bit division would
+  link about 340 resident bytes a routine.
+- **`STATE` and `>IN`** are constants: the addresses of the interpreter's
+  `state` and `tin`, now 16-bit cells. `STATE` holds -1 while compiling.
+  Parsing a name consumes the one blank after it, as Forth 2012 has it,
+  so `>IN` is past it and `."`, `S"`, `WORD` start just after (before,
+  `parse_to` skipped that blank itself, and `>IN` read one short).
+- **`WORD`** leaves its counted string at `HERE` without moving it;
+  `FIND` takes one and gives the xt and 1 (immediate) or -1. `KEY` and
+  `ACCEPT` read the keyboard (`ACCEPT` through the screen editor's
+  line); they were tested by typing into x16emu, as the file-driven
+  tests can't. `QUIT` returns to the prompt keeping the data stack
+  (code -56 to `CATCH`). `ENVIRONMENT?` answers no query.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -216,7 +234,10 @@ and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL POSTPONE
 COMPILE, [IF] [ELSE] [THEN] CATCH THROW ABORT" CASE OF ENDOF ENDCASE
 :NONAME VALUE TO DEFER IS ACTION-OF DEFER! DEFER@ C" COUNT 0> U>`, `UM*
-UM/MOD /MOD M+ D.`, `<# # #S #> HOLD HOLDS SIGN . U. .R U.R .S`, `CR
+UM/MOD /MOD M+ D.`, `<# # #S #> HOLD HOLDS SIGN . U. .R U.R .S`, `SM/REM FM/MOD M* */ */MOD
+S>D MAX MIN LSHIFT RSHIFT 2SWAP 2OVER 2@ 2! CELL+ CHAR+ CHARS ALIGN
+ALIGNED BL TRUE FALSE FILL ERASE MOVE STATE >IN SOURCE WORD FIND >NUMBER
+KEY ACCEPT QUIT ENVIRONMENT?`, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -328,10 +349,15 @@ every figure was run twice.
   code bank, and a DEFER set to a word there). Bank 1 5,992, bank 2
   4,838 (the name arrays), bank 3 3,021, bank 4 2,519; resident RAM
   ends at $1E52.
+- **Phase 2, the rest of Core (2026-12-28):** every Forth 2012 Core
+  word is now in, with `forth/tests/core.fs` (SM/REM and FM/MOD at
+  every sign, overlapping MOVE both ways, STATE, >IN, WORD, FIND,
+  >NUMBER, QUIT). Bank 1 6,183, bank 2 5,754, bank 3 4,582, kernel
+  1,419; resident RAM ends at $1E71.
 - **Phase 2, FORTH.PRG on its own:**
-  - The rest of Core and Core Ext (`2>R 2R> 2R@`, `WITHIN`, `PICK`,
-    `ROLL`, `S\"`, `PARSE`, `PARSE-NAME`, `REFILL`, `SOURCE`, `>IN`,
-    `MARKER`, `BUFFER:`, ...):
+  - The rest of Core Ext (`2>R 2R> 2R@`, `WITHIN`, `PICK`, `ROLL`,
+    `S\"`, `PARSE`, `PARSE-NAME`, `REFILL`, `SOURCE-ID`, `MARKER`,
+    `BUFFER:`, `PAD`, `UNUSED`, `[COMPILE]`, `SAVE-INPUT`, ...):
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
   - Tests against the Forth 2012 test suite, if its licence allows.

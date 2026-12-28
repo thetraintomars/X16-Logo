@@ -44,7 +44,8 @@
 #define ERR_NOTVALUE 21 /* TO on a word VALUE didn't make (err_name) */
 #define ERR_NOTDEFER 22 /* IS or ACTION-OF on a word DEFER didn't make */
 #define ERR_DEFERUNSET 23 /* a DEFER word run before IS gave it an action */
-#define ERR_LAST 23     /* resident.s's err_std has one code for each */
+#define ERR_QUIT 24     /* QUIT: back to the prompt, the data stack kept */
+#define ERR_LAST 24     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */

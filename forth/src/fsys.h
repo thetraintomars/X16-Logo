@@ -4,7 +4,8 @@
 
 #include <stdint.h>
 
-extern uint8_t state, tin, cp_idx, def_idx;
+extern uint16_t state, tin; /* cells: STATE and >IN give their addresses */
+extern uint8_t cp_idx, def_idx;
 extern uint16_t nwords, nnames, cp, kernel_top, dp, base_addr;
 extern uint16_t def_word, def_xt, def_cp, def_nnames;
 /* CREATE's newest word, for DOES>: its index (NO_WORD if the newest
@@ -47,7 +48,9 @@ enum {
     S_THROW, S_LTNUM, S_NUM, S_NUMS, S_NUMGT, S_HOLD, S_HOLDS, S_SIGN,
     S_DOTR, S_UDOTR,
     S_ABORTQ_RT, /* (abort"): no name, compiled by ABORT" */
-    S_DEFERSTORE, S_DEFERFETCH, S_COUNT,
+    S_DEFERSTORE, S_DEFERFETCH, S_COUNT, S_QUIT, S_2FETCH, S_2STORE, S_FILL,
+    S_ERASE, S_MOVE, S_SOURCE, S_WORD, S_FIND, S_TONUMBER, S_KEY, S_ACCEPT,
+    S_ENVQ,
     S3_END_
 };
 

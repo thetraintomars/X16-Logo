@@ -160,6 +160,106 @@ static void defer_store(uint16_t d, uint16_t t)
     cb_poke(b, at + 8, (uint8_t)(t >> 8));
 }
 
+/* ---- memory: d_peek / d_poke reach both ordinary RAM and the data bank */
+static uint16_t d_peek16(uint16_t a) { return d_peek(a) | (uint16_t)d_peek(a + 1) << 8; }
+
+static void d_poke16(uint16_t a, uint16_t v)
+{
+    d_poke(a, (uint8_t)v);
+    d_poke(a + 1, (uint8_t)(v >> 8));
+}
+
+/* MOVE: n bytes from a to b, copying from the end when b is above a, so
+   overlapping areas come out right */
+static void move(uint16_t a, uint16_t b, uint16_t n)
+{
+    if (b > a)
+        while (n--)
+            d_poke(b + n, d_peek(a + n));
+    else
+        for (; n; n--)
+            d_poke(b++, d_peek(a++));
+}
+
+/* WORD ( char -- c-addr ): skip leading delimiters, then parse up to the
+   next one, as a counted string at HERE (transient: HERE doesn't move).
+   With BL as the delimiter, any control character counts as a blank. */
+static uint8_t is_delim(uint8_t c, uint8_t d) { return d == ' ' ? c <= ' ' : c == d; }
+
+static uint16_t word(uint8_t d)
+{
+    uint8_t start, n, k;
+    while (tin < tlen && is_delim((uint8_t)tib[tin], d))
+        tin++;
+    start = (uint8_t)tin;
+    while (tin < tlen && !is_delim((uint8_t)tib[tin], d))
+        tin++;
+    n = (uint8_t)tin - start;
+    if (tin < tlen)
+        tin++; /* past the delimiter */
+    if ((uint32_t)dp + n + 1 > DATA_END)
+        f_abort(ERR_DATAFULL);
+    d_poke(dp, n);
+    for (k = 0; k < n; k++)
+        d_poke(dp + 1 + k, (uint8_t)tib[start + k]);
+    return dp;
+}
+
+/* FIND ( c-addr -- c-addr 0 | xt 1 | xt -1 ): 1 for an immediate word */
+static void find_counted(uint16_t a)
+{
+    char name[NAMEMAX];
+    uint8_t n = d_peek(a), k;
+    if (n <= NAMEMAX) {
+        for (k = 0; k < n; k++)
+            name[k] = (char)d_peek(a + 1 + k);
+        if (find(name, n) >= 0) {
+            push(hd.xt);
+            push(hd.flags & F_IMM ? 1 : 0xFFFF);
+            return;
+        }
+    }
+    push(a);
+    push(0);
+}
+
+/* >NUMBER ( ud addr u -- ud addr u ): digits in BASE added to ud, up to
+   the first character that isn't one */
+static void to_number(void)
+{
+    uint16_t u = pop(), a = pop();
+    uint32_t ud = pop_ud();
+    uint8_t b = (uint8_t)d_peek(base_addr);
+    for (; u; u--, a++) {
+        uint8_t c = d_peek(a), v;
+        if (c >= '0' && c <= '9')
+            v = c - '0';
+        else if ((c | 0x20) >= 'a' && (c | 0x20) <= 'z')
+            v = (c | 0x20) - 'a' + 10;
+        else
+            break;
+        if (v >= b)
+            break;
+        ud = ud * b + v;
+    }
+    push_ud(ud);
+    push(a);
+    push(u);
+}
+
+/* ACCEPT ( addr n -- n ): a line from the keyboard (the screen editor's),
+   at most n characters kept */
+static uint16_t accept(uint16_t a, uint16_t max)
+{
+    uint16_t n = 0;
+    uint8_t c;
+    while ((c = cbm_k_chrin()) != 13)
+        if (n < max)
+            d_poke(a + n++, c);
+    emit(' ');
+    return n;
+}
+
 BANKED_ENTRY void sys_dispatch3(uint8_t id)
 {
     uint16_t v;
@@ -216,6 +316,65 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         v = pop();
         push(v + 1);
         push(d_peek(v));
+        break;
+    case S_QUIT: /* back to the prompt; the data stack stays */
+        f_abort(ERR_QUIT);
+    case S_2FETCH: /* ( addr -- x1 x2 ): x2 at addr, x1 after it */
+        v = pop();
+        push(d_peek16(v + 2));
+        push(d_peek16(v));
+        break;
+    case S_2STORE: { /* ( x1 x2 addr -- ) */
+        uint16_t x2;
+        v = pop();
+        x2 = pop();
+        d_poke16(v, x2);
+        d_poke16(v + 2, pop());
+        break;
+    }
+    case S_FILL:  /* ( addr u c -- ) */
+    case S_ERASE: { /* ( addr u -- ) */
+        uint8_t c = id == S_FILL ? (uint8_t)pop() : 0;
+        uint16_t u = pop();
+        v = pop();
+        while (u--)
+            d_poke(v++, c);
+        break;
+    }
+    case S_MOVE: { /* ( a b u -- ) */
+        uint16_t u = pop(), b = pop();
+        move(pop(), b, u);
+        break;
+    }
+    case S_SOURCE:
+        push((uint16_t)(uintptr_t)tib);
+        push(tlen);
+        break;
+    case S_WORD:
+        push(word((uint8_t)pop()));
+        break;
+    case S_FIND:
+        find_counted(pop());
+        break;
+    case S_TONUMBER:
+        to_number();
+        break;
+    case S_KEY: { /* wait for a key */
+        uint8_t c;
+        while (!(c = cbm_k_getin()))
+            ;
+        push(c);
+        break;
+    }
+    case S_ACCEPT: {
+        uint16_t n = pop();
+        push(accept(pop(), n));
+        break;
+    }
+    case S_ENVQ: /* ( addr u -- false ): no environment queries answered */
+        pop();
+        pop();
+        push(0);
         break;
     case S_LTNUM:
         hld = HOLD_MAX;
