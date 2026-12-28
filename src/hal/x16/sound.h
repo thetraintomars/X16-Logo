@@ -1,6 +1,6 @@
 /* sound.h — shared by the X16 sound files: sound.c (resident), sndbank.c
-   (code bank 11), and the 60 Hz tasks (vstasks.s) sndirq.s (BGPLAY's
-   queue) and mouseirq.s (the mouse). */
+   (code bank 11), and the 60 Hz tasks (vstasks.s) with mouseirq.s (the
+   mouse). The PSG and FM themselves are x16-kit/psg and x16-kit/fm. */
 #ifndef X16_SOUND_H
 #define X16_SOUND_H
 

@@ -1,18 +1,33 @@
-; sndirq.s — BGPLAY's queue: a 60 Hz task (x16-kit/vsync; Logo's tasks
-; are vstasks.s) playing queued YM2151 notes on FM channel FM_BG_CHANNEL.
-; BGTONE's queue on the PSG is x16-kit/psg's psg_task.S.
-;
-; Why in the interrupt: BGPLAY returns at once, so something outside the
-; Logo program has to start each queued note when the previous one ends.
-; vstasks.s calls fm_task once a frame (on VSYNC), from code bank 11, with
-; interrupts disabled; the rules for tasks are in x16-kit/vsync/vsync.S.
-;
-; Uses A and X (as tasks may).
+/* fm_task.S — the FM queue, a 60 Hz task (x16-kit/vsync, whose rules it
+   keeps): plays the queued YM2151 key codes on FM_BG_CHANNEL. Part of
+   x16-kit (MIT licence; see README.md). From X16 Logo's x16/sndirq.s.
+   The queue (fm.c's fmq_*: a ring of FM_BG_QUEUE) is in FM_BANK, which
+   the program maps before calling fm_task. The same pattern as psg's
+   queue; a note is let go on its last tick, so the next one, even the
+   same pitch, starts afresh. Writes go straight to the chip: the ROM's
+   own ym_write turns interrupts off around each write, so this cannot
+   land between its register and data bytes. Uses A and X. */
+#include "fm_place.h"
+#define FM_TSECT_(b) .bank##b.text.fm_task
+#define FM_TSECT(b) FM_TSECT_(b)
+#if !defined(FM_TASK_SECTION)
+#if defined(FM_BANK)
+#define FM_TASK_SECTION FM_TSECT(FM_BANK)
+#else
+#define FM_TASK_SECTION .text.fm_task
+#endif
+#endif
 
-        .section .bank11.text.sndirq,"ax",@progbits
+YM_REG      = $9F40
+YM_DATA     = $9F41             ; status when read: bit 7 busy
+FM_CH       = FM_BG_CHANNEL
+FMQMASK     = FM_BG_QUEUE - 1
+        .globl fm_task, fm_keyoff
 
-; fm_task_reset: an empty queue, nothing playing (vs_tasks_reset, with
-; interrupts off). Uses nothing but memory.
+        .section FM_TASK_SECTION,"ax",@progbits
+
+/* fm_task_reset: an empty queue, nothing playing (vs_tasks_reset, with
+   interrupts off). Uses nothing but memory. */
         .globl fm_task_reset
 fm_task_reset:
         stz fmq_head
@@ -21,20 +36,6 @@ fm_task_reset:
         stz fm_ticks+1
         stz fm_busy
         rts
-
-; ---- BGPLAY: FM channel 6 (FM_BG_CHANNEL, Logo voice 23) -------------
-; The same pattern as snd_task, for the queue of YM2151 key codes in
-; sndbank.c (fmq_kc/tl/th, a ring of 128 in this bank). A note is let go
-; on its last tick, so the next one, even the same pitch, starts afresh.
-; Writes go straight to the chip: the ROM's own ym_write turns
-; interrupts off around each write, so this can't land between its
-; register and data bytes.
-
-YM_REG      = $9F40
-YM_DATA     = $9F41             ; status when read: bit 7 busy
-FM_CH       = 6                 ; hal.h FM_BG_CHANNEL
-FMQMASK     = 127               ; hal.h FM_BG_QUEUE - 1
-        .globl fm_task, fm_keyoff
 
 fm_task:
         lda fm_ticks
@@ -84,14 +85,14 @@ fidle:  lda fm_busy
         stz fm_busy
         ; fall through: let go
 
-; fm_keyoff: let go of BGPLAY's note (also from C, interrupts off).
-; Uses A and X.
+/* fm_keyoff: let go of the queue note (also from C, interrupts off).
+   Uses A and X. */
 fm_keyoff:
         lda #FM_CH
         ldx #$08
         ; fall through
 
-; ym_put: write A to YM2151 register X, once the chip isn't busy.
+/* ym_put: write A to YM2151 register X, once the chip is not busy. */
 ym_put:
 1:      bit YM_DATA
         bmi 1b

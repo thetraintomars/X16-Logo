@@ -349,42 +349,28 @@ void snd_quiet(void);
 void sound_stop_all(void);   /* snd_quiet from any bank (far.c): the STOP key */
 
 /* ---- sound (YM2151 FM) ----------------------------------------------
- * X16: through the ROM's audio bank (src/hal/x16/fm.s). fm_text is the
- * buffer for PLAY's notes (X16 BASIC FMPLAY notation): FM_TEXT_MAX
- * characters, with room for 256 more bytes past any length up to that
- * (a word's text and its NUL, see obj_text). fm_play plays len of them
- * on FM_CHANNEL and returns when they have played or the STOP key was
- * pressed; fm_patch_load loads ROM instrument 0..FM_PATCHES-1 into it;
- * fm_stop releases its note. A port without FM can make these do
- * nothing. Host: logged (LOGO_TRACE_SND). */
+ * x16-kit/fm (its fm.h has the routines and what they do): the ROM's
+ * audio bank (PLAY's note string in X16 BASIC FMPLAY notation, its
+ * instruments), and BGPLAY's queue of key codes played by a 60 Hz task
+ * on FM_BG_CHANNEL (6: Logo voice 23). Logo's settings for it (bank 11,
+ * golden RAM) are src/fm_config.h. Logo's own here: PLAY's channel, and
+ * fm_play, fm_patch_load, fm_stop on it (x16/sndbank.c; the host logs
+ * them with LOGO_TRACE_SND). A port without FM can make these do
+ * nothing. */
+#include "fm.h"
 #define FM_CHANNEL   7   /* Logo voice 24 (the voices below take 17-22) */
-#define FM_TEXT_MAX  255
-#define FM_PATCHES   163
-char *fm_text(void);
 void fm_play(uint8_t len);
 void fm_patch_load(uint8_t patch);
 void fm_stop(void);
-
-/* BGPLAY's queue: YM2151 key codes (octave in bits 6-4, note code in
-   3-0, as register $28) played one after another on FM_BG_CHANNEL by
-   the 60 Hz interrupt while the program runs on, each let go one tick
-   before its end so repeated notes are heard. fm_bg_add queues kc
-   (FM_REST: a rest) for ticks (>= 1) 60ths, false if the queue is
-   full; fm_bg_busy is true until the last note has ended; fm_bg_patch
-   loads a ROM instrument into the channel. snd_quiet empties this queue
-   too. X16: code bank 11. Host: played while hal_wait_ticks waits,
-   logged with LOGO_TRACE_SND. */
-#define FM_BG_CHANNEL 6   /* Logo voice 23 */
-#define FM_BG_QUEUE   128   /* entries (one is always left free) */
-#define FM_REST       0xFF
-bool fm_bg_add(uint8_t kc, uint16_t ticks);
-bool fm_bg_busy(void);
-void fm_bg_patch(uint8_t patch);
 /* fm_chosen: 1 once INSTRUMENT has chosen PLAY's and BGPLAY's
    instrument (prims/voices.c), else the first PLAY or BGPLAY loads the
    piano (prims/sound.c). Golden RAM on the X16 ($04F0), cleared by
    hal_init: INSTRUMENT is in BANK_VOICES, PLAY in BANK_SOUND. */
+#if defined(HAL_X16)
+#define fm_chosen (*(volatile uint8_t *)0x04F0)
+#else
 extern volatile uint8_t fm_chosen;
+#endif
 
 /* ---- voices (the sound engine, stage 1: 2026-12-23) -----------------
  * Voices that play in the background, each with its own wave, volume,

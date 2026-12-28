@@ -10,7 +10,7 @@
 ;                           ms_on is set (the first mouse primitive)
 ;   snd_task    x16-kit/psg the BGTONE queue on PSG voice 14 (always run:
 ;                           it returns at once when nothing is queued)
-;   fm_task     sndirq.s    BGPLAY's FM notes
+;   fm_task     x16-kit/fm  BGPLAY's FM notes
 ; then each in its own bank, which vs_tasks maps first:
 ;   song_task   songirq.s   the song playing (PLAYSONG ...), in bank 23
 ;                           with its patterns: hands its notes to
@@ -70,7 +70,7 @@ vs_tasks:
         .globl vs_tasks_reset
 vs_tasks_reset:
         jsr snd_task_reset      ; x16-kit/psg
-        jsr fm_task_reset
+        jsr fm_task_reset       ; x16-kit/fm
         jmp mouse_task_reset
 
 ; bank 11's tasks
@@ -78,4 +78,4 @@ vs_tick:
         jsr mouse_task          ; first, so a click's position is this
                                 ; frame's (it returns at once if off)
         jsr snd_task
-        jmp fm_task             ; BGPLAY (sndirq.s); its rts returns
+        jmp fm_task             ; BGPLAY (x16-kit/fm); its rts returns

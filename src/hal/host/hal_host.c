@@ -109,6 +109,7 @@ void hal_init(void)
     mem_bank_set(0);
     trace_snd = getenv("LOGO_TRACE_SND") != NULL;
     psg_host_trace = trace_snd;
+    fm_host_trace = trace_snd;
     gfx_clear(0);
 }
 
@@ -527,26 +528,10 @@ uint8_t hal_fclose(int8_t h)
 /* ---- timing ---------------------------------------------------------- */
 /* tests run at full speed: no real waiting, but the background sound
    queue advances by the ticks waited (snd_bg_tick) */
-static char fm_buf[FM_TEXT_MAX + 256];
-char *fm_text(void) { return fm_buf; }
-
-void fm_play(uint8_t len)
-{
-    if (trace_snd)
-        printf("[fm play \"%.*s\"]\n", len, fm_buf);
-}
-
-void fm_patch_load(uint8_t patch)
-{
-    if (trace_snd)
-        printf("[fm patch %u]\n", patch);
-}
-
-void fm_stop(void)
-{
-    if (trace_snd)
-        printf("[fm release]\n");
-}
+/* PLAY on its channel: x16-kit/fm's fm_host.c logs it (LOGO_TRACE_SND) */
+void fm_play(uint8_t len) { fm_play_text(FM_CHANNEL, len); }
+void fm_patch_load(uint8_t patch) { fm_patch(FM_CHANNEL, patch); }
+void fm_stop(void) { fm_release(FM_CHANNEL); }
 
 static void snd_bg_tick(void);
 static uint32_t host_ticks;   /* the ticks WAIT has waited */
@@ -731,54 +716,8 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
    writes to the PSG registers); the voices and FM below add to it with
    snd_sum_byte. */
 
-/* BGPLAY's queue, the same way */
-static uint8_t fmq_kc[FM_BG_QUEUE];
-static uint16_t fmq_ticks[FM_BG_QUEUE];
-static uint8_t fmq_head, fmq_tail;
-static uint16_t fm_ticks;
-static bool fm_busy;
-
-bool fm_bg_add(uint8_t kc, uint16_t ticks)
-{
-    uint8_t next = (uint8_t)((fmq_tail + 1) % FM_BG_QUEUE);
-    if (next == fmq_head)
-        return false;
-    fmq_kc[fmq_tail] = kc;
-    fmq_ticks[fmq_tail] = ticks;
-    fmq_tail = next;
-    return true;
-}
-
-bool fm_bg_busy(void) { return fmq_head != fmq_tail || fm_busy; }
-
+/* BGPLAY's queue is x16-kit/fm's fm_host.c too */
 volatile uint8_t fm_chosen;
-
-void fm_bg_patch(uint8_t patch)
-{
-    if (trace_snd)
-        printf("[fmbg patch %u]\n", patch);
-}
-
-static void fm_bg_tick(void)
-{
-    if (fm_ticks && --fm_ticks)
-        return;
-    if (fmq_head != fmq_tail) {
-        if (trace_snd) {
-            if (fmq_kc[fmq_head] == FM_REST)
-                printf("[fmbg rest ticks=%u]\n", fmq_ticks[fmq_head]);
-            else
-                printf("[fmbg kc=%02X ticks=%u]\n", fmq_kc[fmq_head], fmq_ticks[fmq_head]);
-        }
-        fm_ticks = fmq_ticks[fmq_head];
-        fm_busy = true;
-        fmq_head = (uint8_t)((fmq_head + 1) % FM_BG_QUEUE);
-    } else if (fm_busy) {
-        if (trace_snd)
-            printf("[fmbg off]\n");
-        fm_busy = false;
-    }
-}
 
 /* the sound engine's voices, as src/hal/x16/voiceirq.s steps them each
    VSYNC (the same arithmetic, so the levels agree); the checksum has
@@ -1240,9 +1179,7 @@ static void voice_tick(void)
 void snd_quiet(void)
 {
     voices_quiet();
-    fmq_head = fmq_tail;
-    fm_ticks = 0;
-    fm_busy = false;
+    fm_bg_quiet();    /* x16-kit/fm: BGPLAY's queue */
     psg_bg_quiet();   /* x16-kit/psg: BGTONE's queue, and its voice off */
 }
 
@@ -1251,7 +1188,7 @@ static void snd_bg_tick(void)
     ++host_frames;
     song_tick();   /* before the voices, as on the X16 */
     voice_tick();
-    fm_bg_tick();
+    fm_host_tick();    /* x16-kit/fm: BGPLAY's queue */
     psg_host_tick();   /* x16-kit/psg: BGTONE's queue */
 }
 

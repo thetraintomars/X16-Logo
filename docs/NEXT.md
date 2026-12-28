@@ -7,6 +7,17 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/fm, step 1.** Tim: FM's basics now, then both
+kinds of voice in one step, then Forth's sound words. fm_rom.S (the ROM
+bridge, from fm.s), fm.c (BGPLAY's queue C side and PLAY's buffer; the
+queue's data in FM_BANK), fm_task.S (from sndirq.s), fm_host.c; Logo's
+src/fm_config.h (bank 11, $0460, $0500, channel 6). fm.s and sndirq.s
+are gone; fm_chosen is a golden-RAM macro on the X16. Logo: host 103,
+emulator 95, bank 11 +4 bytes (7,766), C stack room 3,415. The kit's
+test plays notes through the ROM and watches the queue on the PC and
+in x16emu. Next: both voice engines (voices.c, voiceirq.s, voicefm.s,
+lfo.c), the song's events staying Logo's.
+
 **2026-12-28: x16-kit/psg, step 1: tones and BGTONE's queue.** psg.c
 (bank 11 by src/psg_config.h), psg_res.c (the resident checksum, which
 Logo's FM and voices still add to), psg_task.S (from sndirq.s), and

@@ -101,8 +101,10 @@ with item 6's fill helpers; Tim chose proper modules over copying)
 **7. Sound helpers and the 60 Hz dispatcher** (Tim, 2026-12-28: three
 folders, x16-kit/vsync, x16-kit/psg, x16-kit/fm, PSG first; songs and
 the drum kit stay in Logo for now. The plan: x16-kit/sound/README.md.
-x16-kit/vsync: done 2026-12-28; x16-kit/psg: step 1, tones and the
-BGTONE queue, done 2026-12-28; step 2, the voices, next)
+x16-kit/vsync: done 2026-12-28; x16-kit/psg and x16-kit/fm, step 1 of
+each (tones and BGTONE's queue; the ROM bridge, PLAY's string and
+BGPLAY's queue): done 2026-12-28. Step 2, both kinds of voice together
+(Tim, 2026-12-28: one split of voiceirq.s, not two), next)
 - The dispatcher (`vsync.s`, Step 9c): one handler chained in front of
   the KERNAL's, running background tasks on VSYNC from one code bank;
   each task in its own file with a reset and a tick routine, and the
