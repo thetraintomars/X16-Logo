@@ -135,6 +135,31 @@ static void show_n(int32_t v, uint8_t w, uint8_t sp)
         show((uint32_t)v, 0, w, sp);
 }
 
+/* DEFER! ( xt2 xt1 -- ): DEFER word xt1 now runs xt2: its first 7 bytes
+   become jmp xt2 (the same code bank, or the kernel, in every bank) or
+   jsr r_farcall / bank / address / rts, and bytes 7-8 keep xt2 for
+   DEFER@. */
+static void defer_store(uint16_t d, uint16_t t)
+{
+    uint8_t b = DICT0 + (uint8_t)(d >> 13), tb = DICT0 + (uint8_t)(t >> 13);
+    uint16_t at = (d & 0x1FFF) | 0xA000, ta = (t & 0x1FFF) | 0xA000;
+    if (tb == b || ta < kernel_top) {
+        cb_poke(b, at, 0x4C); /* jmp */
+    } else {
+        cb_poke(b, at, 0x20); /* jsr r_farcall */
+        cb_poke(b, at + 1, (uint8_t)(uintptr_t)r_farcall);
+        cb_poke(b, at + 2, (uint8_t)((uintptr_t)r_farcall >> 8));
+        cb_poke(b, at + 3, tb);
+        at += 3;
+    }
+    cb_poke(b, at + 1, (uint8_t)ta);
+    cb_poke(b, at + 2, (uint8_t)(ta >> 8));
+    cb_poke(b, at + 3, 0x60); /* rts (after the far call) */
+    at = (d & 0x1FFF) | 0xA000;
+    cb_poke(b, at + 7, (uint8_t)t);
+    cb_poke(b, at + 8, (uint8_t)(t >> 8));
+}
+
 BANKED_ENTRY void sys_dispatch3(uint8_t id)
 {
     uint16_t v;
@@ -175,6 +200,23 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         }
         break;
     }
+    case S_DEFERSTORE:
+        v = pop();
+        defer_store(v, pop());
+        break;
+    case S_DEFERFETCH: { /* ( xt1 -- xt2 ) */
+        uint8_t b;
+        v = pop();
+        b = DICT0 + (uint8_t)(v >> 13);
+        v = (v & 0x1FFF) | 0xA000;
+        push(cb_peek(b, v + 7) | (uint16_t)cb_peek(b, v + 8) << 8);
+        break;
+    }
+    case S_COUNT: /* ( c-addr -- addr u ) */
+        v = pop();
+        push(v + 1);
+        push(d_peek(v));
+        break;
     case S_LTNUM:
         hld = HOLD_MAX;
         break;

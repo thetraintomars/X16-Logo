@@ -179,6 +179,30 @@ x16-kit/emutest's tools.
 - **`ABORT"`** compiles like `S"`, then `(abort")` (bank 3): a true flag
   keeps the message's address and length and stops with code -2;
   uncaught, `on_error` prints the message, and a `CATCH` gets -2.
+- **`CASE`** (bank 1): `OF` compiles as `OVER = IF DROP`, using the
+  kernel's own words (`c_kword`), so the peephole fuses the test and
+  branch; each `ENDOF` jumps to just after `ENDCASE`'s `DROP`, the jumps
+  linked through their operands.
+- **`VALUE`**'s code is the fused data-bank fetch of its cell (`ldy #lo
+  lda #hi jsr r_fetch_ya rts`), copied inline where it is used, so a
+  VALUE costs what `variable @` does; `TO` compiles the fused store.
+  Copying inline now reads the word's own code bank, not always the
+  kernel's (a VALUE may be in any code bank).
+- **`DEFER`**'s code is 7 bytes that `IS` and `DEFER!` rewrite (sys3.c's
+  `defer_store`): `jmp xt` when xt is in the same code bank or the
+  kernel, else `jsr r_farcall` / bank / address / `rts`; bytes 7-8 keep
+  the xt, for `DEFER@` and `ACTION-OF`. Until then it stops with "A
+  DEFER word has no action yet". `TO`, `IS` and `ACTION-OF` check the
+  header's `F_VALUE` / `F_DEFER` flag; `DEFER!` and `DEFER@`, given only
+  an xt, can't.
+- **`:NONAME`** compiles like `:` with no header (`def_word` is
+  `NO_WORD`) and pushes its xt.
+- **Names and messages in banks:** a string literal in C is resident
+  even in a file whose code and named data are in a bank (the section
+  pragma doesn't cover literals). Bank 2's start-up tables now hold
+  each name as an array in the table, and the messages and the few
+  other literals in banked files use banks.h's `BSTR`. That moved 1,136
+  bytes out of resident RAM.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -190,7 +214,8 @@ The prototype has about 100 words: the stack, arithmetic, comparison
 and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 ?DO LOOP +LOOP LEAVE UNLOOP EXIT RECURSE`, `VARIABLE CONSTANT CREATE
 DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL POSTPONE
-COMPILE, [IF] [ELSE] [THEN] CATCH THROW ABORT"`, `UM*
+COMPILE, [IF] [ELSE] [THEN] CATCH THROW ABORT" CASE OF ENDOF ENDCASE
+:NONAME VALUE TO DEFER IS ACTION-OF DEFER! DEFER@ C" COUNT 0> U>`, `UM*
 UM/MOD /MOD M+ D.`, `<# # #S #> HOLD HOLDS SIGN . U. .R U.R .S`, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
@@ -298,9 +323,15 @@ every figure was run twice.
   `LOAD"FORTH.PRG"`), every line came back empty, as `read_line` read
   READST, which still held LOAD's end-of-file; it now reads it only for
   the test file. Found by typing into x16emu with `-bas`.
+- **Phase 2, Core Ext words (2026-12-28):** above, with
+  `forth/tests/coreext.fs` (with a DEFER and a VALUE used from the next
+  code bank, and a DEFER set to a word there). Bank 1 5,992, bank 2
+  4,838 (the name arrays), bank 3 3,021, bank 4 2,519; resident RAM
+  ends at $1E52.
 - **Phase 2, FORTH.PRG on its own:**
-  - Forth 2012 Core and Core Extensions (the rest: `CASE`, `VALUE`,
-    `DEFER`, `:NONAME`, `0>`, `C"`, `ABORT"`, ...):
+  - The rest of Core and Core Ext (`2>R 2R> 2R@`, `WITHIN`, `PICK`,
+    `ROLL`, `S\"`, `PARSE`, `PARSE-NAME`, `REFILL`, `SOURCE`, `>IN`,
+    `MARKER`, `BUFFER:`, ...):
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
   - Tests against the Forth 2012 test suite, if its licence allows.

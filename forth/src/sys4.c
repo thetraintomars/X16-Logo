@@ -28,9 +28,14 @@
 /* opcodes */
 #define DEX 0xCA
 #define LDA_I 0xA9
+#define LDY_I 0xA0
 #define STA_ZX 0x95
 #define JSR 0x20
+#define JMP 0x4C
 #define RTS 0x60
+
+/* resident.s: @ and ! on a data-bank address in Y (low) and A */
+extern char r_fetch_ya[], r_store_ya[];
 
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
 
@@ -41,6 +46,44 @@ static void c16(uint16_t w)
 }
 
 static void emit(char c) { cbm_k_chrout((uint8_t)c); }
+
+/* code that calls a word written in C: lda #id / jsr f_sys */
+static void c_sys(uint8_t id)
+{
+    c8(LDA_I);
+    c8(id);
+    c8(JSR);
+    c16((uint16_t)(uintptr_t)f_sys);
+}
+
+/* ldy #lo / lda #hi / jsr helper: @ or ! on the data-bank address a */
+static void c_ya(uint16_t a, char *helper)
+{
+    c8(LDY_I);
+    c8((uint8_t)a);
+    c8(LDA_I);
+    c8((uint8_t)(a >> 8));
+    c8(JSR);
+    c16((uint16_t)(uintptr_t)helper);
+}
+
+/* the next name, which must be a word with flag f (VALUE's, DEFER's);
+   else error e, with the name */
+static void need_word(uint8_t f, uint8_t e)
+{
+    const char *s;
+    uint8_t len = need_name(&s), k;
+    if (find(s, len) < 0)
+        undefined(s, len);
+    if (!(hd.flags & f)) {
+        if (len > sizeof err_name - 1)
+            len = sizeof err_name - 1;
+        for (k = 0; k < len; k++)
+            err_name[k] = s[k];
+        err_name[len] = 0;
+        f_abort(e);
+    }
+}
 
 /* A word whose code pushes `v`: CONSTANT, VARIABLE, CREATE. Its code
    is the literal (at most 10 bytes) and rts; returns where the rts is.
@@ -73,9 +116,11 @@ static void c_does(void)
     c16((uint16_t)(uintptr_t)r_does);
 }
 
-/* ." .( S" and ABORT" : the string up to the next ". Compiling, it goes
-   into data space, with code that pushes its address and length, then
-   for ." TYPE, for ABORT" (abort"), which tests the flag under them. ." and .( typed at the prompt print it; S" puts it in one
+/* ." .( S" C" and ABORT" : the string up to the next ". Compiling, it
+   goes into data space, with code that pushes its address and length,
+   then for ." TYPE, for ABORT" (abort"), which tests the flag under
+   them; C" keeps the length in the string's first byte and pushes only
+   its address. ." and .( typed at the prompt print it; S" puts it in one
    of two resident buffers (Forth 2012's File word set: at least two),
    and pushes that. */
 #define SBUF 80
@@ -93,17 +138,18 @@ __attribute__((noinline)) static void string_word(uint8_t id)
         return;
     }
     if (state) {
-        a = data_take(len);
+        uint8_t c = id == S_CQUOTE; /* C": a counted string, its length first */
+        a = data_take(len + c);
+        if (c)
+            d_poke(a, len);
         for (k = 0; k < len; k++)
-            d_poke(a + k, (uint8_t)s[k]);
+            d_poke(a + c + k, (uint8_t)s[k]);
         c_lit(a);
+        if (c)
+            return;
         c_lit(len);
-        if (id == S_DOTQ || id == S_ABORTQ) {
-            c8(LDA_I);
-            c8(id == S_DOTQ ? S_TYPE : S_ABORTQ_RT);
-            c8(JSR);
-            c16((uint16_t)(uintptr_t)f_sys);
-        }
+        if (id == S_DOTQ || id == S_ABORTQ)
+            c_sys(id == S_DOTQ ? S_TYPE : S_ABORTQ_RT);
         return;
     }
     if (len > SBUF)
@@ -209,7 +255,65 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
     case S_DOTPAREN:
     case S_SQUOTE:
     case S_ABORTQ:
+    case S_CQUOTE:
         string_word(id);
+        break;
+    /* VALUE: its code is the fused fetch of its cell (as "variable @"),
+       copied inline where it is used; TO stores into that cell. */
+    case S_VALUE: {
+        uint16_t a = data_take(2), xt;
+        v = pop();
+        d_poke(a, (uint8_t)v);
+        d_poke(a + 1, (uint8_t)(v >> 8));
+        len = need_name(&s);
+        cr_word = NO_WORD;
+        code_room(8);
+        xt = xt_of(cp_idx, cp);
+        c_ya(a, r_fetch_ya);
+        c8(RTS);
+        add_header(s, len, xt, F_INLINE | F_VALUE, a, 7);
+        break;
+    }
+    case S_TO:
+        need_word(F_VALUE, ERR_NOTVALUE);
+        if (state) {
+            c_ya(hd.val, r_store_ya);
+        } else {
+            v = pop();
+            d_poke(hd.val, (uint8_t)v);
+            d_poke(hd.val + 1, (uint8_t)(v >> 8));
+        }
+        break;
+    /* DEFER: 7 bytes of code that IS changes (sys3.c's defer_store), then
+       the xt it runs (for DEFER@). Until IS, it stops with an error. */
+    case S_DEFER: {
+        uint16_t xt;
+        len = need_name(&s);
+        cr_word = NO_WORD;
+        code_room(9);
+        xt = xt_of(cp_idx, cp);
+        c8(LDA_I);
+        c8(ERR_DEFERUNSET);
+        c8(JMP);
+        c16((uint16_t)(uintptr_t)f_abort);
+        c8(RTS);
+        c8(RTS);
+        c8(0); /* the xt */
+        c8(0);
+        add_header(s, len, xt, F_DEFER, 0, 0);
+        break;
+    }
+    case S_IS:        /* ( xt -- ) IS name */
+    case S_ACTIONOF:  /* ( -- xt ) ACTION-OF name */
+        need_word(F_DEFER, ERR_NOTDEFER);
+        v = id == S_IS ? S_DEFERSTORE : S_DEFERFETCH;
+        if (state) {
+            c_lit(hd.xt);
+            c_sys((uint8_t)v);
+        } else {
+            push(hd.xt);
+            sys3_far((uint8_t)v);
+        }
         break;
     case S_POSTPONE:
         postpone();

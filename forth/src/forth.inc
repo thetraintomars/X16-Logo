@@ -19,5 +19,6 @@ ERR_RSTACK = 3
 ERR_DSOVER = 4
 ERR_DSUNDER = 5
 ERR_THROW  = 18         ; a THROW of the number in f_throw
+ERR_DEFERUNSET = 23     ; a DEFER word run before IS
 
 S_DOES_RT = 148         ; (does): fsys.h's number for it, checked there

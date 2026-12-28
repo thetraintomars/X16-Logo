@@ -41,7 +41,10 @@
 #define ERR_THROW 18    /* THROW of f_throw's number (forth.inc) */
 #define ERR_PICTURE 19  /* the pictured number's buffer is full */
 #define ERR_ABORTQ 20   /* ABORT": its message is at abortq_a, abortq_n */
-#define ERR_LAST 20     /* resident.s's err_std has one code for each */
+#define ERR_NOTVALUE 21 /* TO on a word VALUE didn't make (err_name) */
+#define ERR_NOTDEFER 22 /* IS or ACTION-OF on a word DEFER didn't make */
+#define ERR_DEFERUNSET 23 /* a DEFER word run before IS gave it an action */
+#define ERR_LAST 23     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -50,6 +53,8 @@
 #define F_LIT 8         /* compiles as the literal h_val */
 #define F_HIDDEN 16     /* being defined */
 #define F_SYS 32        /* in C: h_val is its sys_dispatch number */
+#define F_VALUE 64      /* VALUE: h_val is its cell's address, for TO */
+#define F_DEFER 128     /* DEFER: its code can be changed by IS */
 
 /* Data space: the data bank, or with FORTH_DATA_LOW (to measure what
    the bank costs) 8 KB of ordinary RAM */

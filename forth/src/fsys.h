@@ -24,7 +24,8 @@ enum {
     S_COLON, S_SEMI, S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL,
     S_AGAIN, S_WHILE, S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE,
     S_EXIT, S_RECURSE, S_PAREN, S_BACKSLASH, S_LBRACKET, S_RBRACKET,
-    S_COMPILEC, S_BIF, S_BELSE, S_BTHEN,
+    S_COMPILEC, S_BIF, S_BELSE, S_BTHEN, S_CASE, S_OF, S_ENDOF, S_ENDCASE,
+    S_NONAME,
     S_POSTPONE_RT, /* (postpone): no name, compiled by POSTPONE */
     S1_END_
 };
@@ -32,7 +33,7 @@ enum {
 enum {
     S_CONSTANT = S4_FIRST, S_VARIABLE, S_CREATE, S_DOES, S_TICK, S_BTICK,
     S_CHAR, S_BCHAR, S_DOTQ, S_DOTPAREN, S_SQUOTE, S_ABORTQ, S_EVALUATE,
-    S_POSTPONE,
+    S_POSTPONE, S_VALUE, S_TO, S_DEFER, S_IS, S_ACTIONOF, S_CQUOTE,
     S4_END_
 };
 _Static_assert(S1_END_ <= S4_FIRST, "bank 1's words overlap bank 4's");
@@ -46,6 +47,7 @@ enum {
     S_THROW, S_LTNUM, S_NUM, S_NUMS, S_NUMGT, S_HOLD, S_HOLDS, S_SIGN,
     S_DOTR, S_UDOTR,
     S_ABORTQ_RT, /* (abort"): no name, compiled by ABORT" */
+    S_DEFERSTORE, S_DEFERFETCH, S_COUNT,
     S3_END_
 };
 

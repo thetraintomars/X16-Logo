@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, Core Ext words.** CASE OF ENDOF ENDCASE (bank 1),
+:NONAME, 0> U> (kernel), VALUE TO, DEFER IS ACTION-OF, C" (bank 4),
+DEFER! DEFER@ COUNT (bank 3). VALUE is an inline fused fetch; c_word
+now copies inline code from the word's own bank. Also: word names and
+messages were resident string literals; now arrays in bank 2's tables
+and BSTR, resident -1,136 bytes (ends $1E52). New forth/tests/
+coreext.fs; all nine pass at 2 MB and 512 KB. Next: the rest of
+Core/Core Ext (2>R, WITHIN, PICK, ROLL, S\", PARSE, >IN, MARKER, ...),
+then the Double, String and File word sets.
+
 **2026-12-28: Forth, fourth system bank (Tim: option 1).** New
 forth/src/sys4.c in bank 4: CONSTANT VARIABLE CREATE DOES> ' ['] CHAR
 [CHAR] ." .( S" ABORT" EVALUATE POSTPONE, using bank 1's helpers

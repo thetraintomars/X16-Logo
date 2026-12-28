@@ -386,6 +386,33 @@ w_0lt:  ldy #0
         rts
 w_0lt_end:
 
+        .globl w_0gt, w_0gt_end         ; 0> INLINE
+w_0gt:  ldy #0
+        lda 1,x
+        bmi 1f                  ; negative: false
+        ora 0,x
+        beq 1f                  ; zero: false
+        dey
+1:      sty 0,x
+        sty 1,x
+        rts
+w_0gt_end:
+
+        .globl w_ugt, w_ugt_end         ; U> INLINE ( u1 u2 -- flag )
+w_ugt:  ldy #0
+        lda 0,x                 ; u2 - u1: borrows if u1 > u2
+        cmp 2,x
+        lda 1,x
+        sbc 3,x
+        bcs 1f
+        dey
+1:      inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_ugt_end:
+
         .globl w_0ne, w_0ne_end         ; 0<> INLINE
 w_0ne:  ldy #0
         lda 0,x

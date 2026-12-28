@@ -19,7 +19,7 @@ K(2drop); K(qdup); K(plus); K(minus); K(1plus); K(1minus); K(2star);
 K(2slash); K(and); K(or); K(xor); K(invert); K(negate); K(abs); K(eq);
 K(ne); K(lt); K(gt); K(ult); K(0eq); K(0lt); K(0ne); K(fetch); K(store);
 K(cfetch); K(cstore); K(pstore); K(tor); K(rfrom); K(rfetch); K(i); K(j);
-K(unloop); K(mplus);
+K(unloop); K(mplus); K(0gt); K(ugt);
 extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
     w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[];
 
@@ -74,8 +74,12 @@ BANKED_ENTRY void words(void)
     }
 }
 
+/* The names are arrays in the table, not pointers: a string literal
+   would be resident (the section pragma covers only named objects),
+   and these tables are in bank 2. NAME_MAX characters at most. */
+#define NAME_MAX 10
 struct sysw {
-    const char *name;
+    char name[NAME_MAX];
     uint8_t id, flags;
 };
 
@@ -145,6 +149,20 @@ static const struct sysw sysws[] = {
     {"s\"", S_SQUOTE, F_IMM},
     {"abort\"", S_ABORTQ, F_IMM | F_CONLY},
     {"evaluate", S_EVALUATE, 0},
+    {"case", S_CASE, F_IMM | F_CONLY},
+    {"of", S_OF, F_IMM | F_CONLY},
+    {"endof", S_ENDOF, F_IMM | F_CONLY},
+    {"endcase", S_ENDCASE, F_IMM | F_CONLY},
+    {":noname", S_NONAME, 0},
+    {"value", S_VALUE, 0},
+    {"to", S_TO, F_IMM},
+    {"defer", S_DEFER, 0},
+    {"is", S_IS, F_IMM},
+    {"action-of", S_ACTIONOF, F_IMM},
+    {"defer!", S_DEFERSTORE, 0},
+    {"defer@", S_DEFERFETCH, 0},
+    {"c\"", S_CQUOTE, F_IMM | F_CONLY},
+    {"count", S_COUNT, 0},
     {"postpone", S_POSTPONE, F_IMM | F_CONLY},
     {"compile,", S_COMPILEC, 0},
     {"[if]", S_BIF, F_IMM},
@@ -155,7 +173,7 @@ static const struct sysw sysws[] = {
 /* ---- the kernel's words -------------------------------------------------- */
 
 struct kw {
-    const char *name;
+    char name[NAME_MAX];
     char *code, *end; /* end: 0 if it is only called */
     uint8_t flags;
 };
@@ -170,7 +188,7 @@ static const struct kw kws[] = {
     KI(and, "and"), KI(or, "or"), KI(xor, "xor"), KI(invert, "invert"),
     KI(negate, "negate"), KI(abs, "abs"), KI(eq, "="), KI(ne, "<>"),
     KI(lt, "<"), KI(gt, ">"), KI(ult, "u<"), KI(0eq, "0="), KI(0lt, "0<"),
-    KI(0ne, "0<>"), KI(fetch, "@"), KI(store, "!"), KI(cfetch, "c@"),
+    KI(0ne, "0<>"), KI(0gt, "0>"), KI(ugt, "u>"), KI(fetch, "@"), KI(store, "!"), KI(cfetch, "c@"),
     KI(cstore, "c!"), KI(pstore, "+!"), KI(i, "i"), KI(j, "j"),
     KI(unloop, "unloop"), KI(mplus, "m+"), KI(2star, "cells"),
     {">r", w_tor, w_tor_end, F_INLINE | F_CONLY},
@@ -198,7 +216,7 @@ static void add_kernel(void)
     for (k = 0; k < sizeof kws / sizeof kws[0]; k++) {
         const struct kw *w = &kws[k];
         uint8_t len = 0, ilen = 0;
-        while (w->name[len])
+        while (len < NAME_MAX && w->name[len])
             len++;
         if (w->end)
             ilen = (uint8_t)(w->end - w->code - 1); /* without the rts */
@@ -217,7 +235,7 @@ static void add_sys(void)
         uint8_t len = 0;
         uint16_t xt = xt_of(0, cp);
         id = sysws[k].id;
-        while (n[len])
+        while (len < NAME_MAX && n[len])
             len++;
         k8(0xA9); /* lda #id */
         k8(id);
@@ -243,7 +261,7 @@ BANKED_ENTRY void sys_init(void)
     dp += 2;
     d_poke(base_addr, 10);
     d_poke(base_addr + 1, 0);
-    add_header("base", 4, xt_of(0, cp), F_LIT, base_addr, 0);
+    add_header(BSTR("base"), 4, xt_of(0, cp), F_LIT, base_addr, 0);
     k8(0xCA); /* dex dex lda #lo sta 0,x lda #hi sta 1,x rts */
     k8(0xCA);
     k8(0xA9);
@@ -263,24 +281,27 @@ BANKED_ENTRY void on_error(void)
 {
     uint8_t e = f_err;
     switch (e) {
-    case ERR_LOOPS: say("Too many loops inside each other"); break;
-    case ERR_DIV0: say("Division by zero"); break;
-    case ERR_RSTACK: say("Return stack full (calls nested too deep)"); break;
-    case ERR_DSOVER: say("Stack full"); break;
-    case ERR_DSUNDER: say("Stack empty"); break;
-    case ERR_UNDEF: say(err_name); say(" isn't defined"); break;
-    case ERR_CONLY: say(err_name); say(" only works inside a definition"); break;
-    case ERR_STRUCT: say("Unmatched control structure"); break;
-    case ERR_DEFLONG: say("Definition too long for a code bank"); break;
-    case ERR_CODEFULL: say("Code space full"); break;
-    case ERR_NONAME: say("A name is missing"); break;
-    case ERR_DATAFULL: say("Data space full"); break;
-    case ERR_DICTFULL: say("Too many words"); break;
-    case ERR_NAMELONG: say("Name too long (31 characters at most)"); break;
-    case ERR_NOTCREATE: say("Needs a word made by CREATE"); break;
-    case ERR_STRLONG: say("String too long"); break;
-    case ERR_THROW: say("THROW "); print_n((int16_t)f_throw); say("not caught"); break;
-    case ERR_PICTURE: say("Number too long for <# #>"); break;
+    case ERR_LOOPS: say(BSTR("Too many loops inside each other")); break;
+    case ERR_DIV0: say(BSTR("Division by zero")); break;
+    case ERR_RSTACK: say(BSTR("Return stack full (calls nested too deep)")); break;
+    case ERR_DSOVER: say(BSTR("Stack full")); break;
+    case ERR_DSUNDER: say(BSTR("Stack empty")); break;
+    case ERR_UNDEF: say(err_name); say(BSTR(" isn't defined")); break;
+    case ERR_CONLY: say(err_name); say(BSTR(" only works inside a definition")); break;
+    case ERR_STRUCT: say(BSTR("Unmatched control structure")); break;
+    case ERR_DEFLONG: say(BSTR("Definition too long for a code bank")); break;
+    case ERR_CODEFULL: say(BSTR("Code space full")); break;
+    case ERR_NONAME: say(BSTR("A name is missing")); break;
+    case ERR_DATAFULL: say(BSTR("Data space full")); break;
+    case ERR_DICTFULL: say(BSTR("Too many words")); break;
+    case ERR_NAMELONG: say(BSTR("Name too long (31 characters at most)")); break;
+    case ERR_NOTCREATE: say(BSTR("Needs a word made by CREATE")); break;
+    case ERR_STRLONG: say(BSTR("String too long")); break;
+    case ERR_THROW: say(BSTR("THROW ")); print_n((int16_t)f_throw); say(BSTR("not caught")); break;
+    case ERR_PICTURE: say(BSTR("Number too long for <# #>")); break;
+    case ERR_NOTVALUE: say(err_name); say(BSTR(" isn't a VALUE")); break;
+    case ERR_NOTDEFER: say(err_name); say(BSTR(" isn't a DEFER word")); break;
+    case ERR_DEFERUNSET: say(BSTR("A DEFER word has no action yet (IS)")); break;
     case ERR_ABORTQ: {
         uint16_t k;
         for (k = 0; k < abortq_n; k++)
@@ -288,13 +309,15 @@ BANKED_ENTRY void on_error(void)
         break;
     }
     case ERR_ABORT: break;
-    default: say("Error"); break;
+    default: say(BSTR("Error")); break;
     }
     if (e != ERR_ABORT)
         emit('\r');
     if (state) {
-        nwords = def_word;
-        nnames = def_nnames;
+        if (def_word != NO_WORD) { /* :NONAME made no header */
+            nwords = def_word;
+            nnames = def_nnames;
+        }
         cp = def_cp;
         cp_idx = def_idx;
         state = 0;

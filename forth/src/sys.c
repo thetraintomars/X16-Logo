@@ -21,6 +21,7 @@
 extern char w_do[], w_qdo[], w_ploop[];
 extern char w_fetch[], w_store[], w_cfetch[], w_cstore[], w_eq[], w_ne[],
     w_lt[], w_gt[], w_ult[], w_0eq[], w_0lt[], w_0ne[], w_pstore[];
+extern char w_over_end[], w_eq_end[], w_drop_end[], w_over[], w_drop[];
 /* resident.s: @ ! C@ C! on a fixed data-bank address in Y (low) and A */
 extern char r_fetch_ya[], r_store_ya[], r_cfetch_ya[], r_cstore_ya[], r_pstore_ya[];
 
@@ -85,7 +86,7 @@ uint16_t cr_rts;
 
 /* the control-flow stack, while compiling */
 #define CS_MAX 16
-enum { CS_IF, CS_BEGIN, CS_WHILE, CS_DO };
+enum { CS_IF, CS_BEGIN, CS_WHILE, CS_DO, CS_CASE, CS_OF };
 uint8_t cs_n;
 static uint8_t cs_kind[CS_MAX];
 static uint16_t cs_a[CS_MAX];   /* a jmp operand to patch, or a target */
@@ -385,11 +386,11 @@ static void c_word(void)
         c_lit(hd.val);
     } else if (f & F_INLINE) {
         uint16_t a = xt_addr(hd.xt), at = cp;
-        uint8_t n = hd.ilen;
+        uint8_t n = hd.ilen, b = DICT0 + (uint8_t)(hd.xt >> 13);
         if (c_mem_fused(a))
             return;
         for (; n; n--, a++)
-            c8(cb_peek(DICT0, a));
+            c8(cb_peek(b, a)); /* the word's own code bank (a VALUE's) */
         pk_note(PK_CMP, at, find_k(cmp_words, 8, xt_addr(hd.xt)));
         if (!pk_val)
             pk_kind = PK_NONE;
@@ -497,6 +498,16 @@ static uint8_t c_tail(void)
     return 1;
 }
 
+/* a kernel word, compiled as c_word would (inline; = notes the
+   comparison for the peephole) */
+static void c_kword(char *w, char *end)
+{
+    hd.flags = F_INLINE;
+    hd.xt = xt_of(0, (uint16_t)(uintptr_t)w);
+    hd.ilen = (uint8_t)(end - w - 1); /* without the rts */
+    c_word();
+}
+
 static void cs_push(uint8_t kind, uint16_t a)
 {
     if (cs_n >= CS_MAX)
@@ -558,11 +569,11 @@ static uint8_t is_name(const char *s, uint8_t len, const char *n)
 
 static void skip_word(const char *s, uint8_t len)
 {
-    if (is_name(s, len, "[if]"))
+    if (is_name(s, len, BSTR("[if]"))) /* BSTR: in bank 1, not resident */
         skip++;
-    else if (is_name(s, len, "[else]") && skip == 1)
+    else if (is_name(s, len, BSTR("[else]")) && skip == 1)
         skip = 0;
-    else if (is_name(s, len, "[then]"))
+    else if (is_name(s, len, BSTR("[then]")))
         skip--;
 }
 
@@ -579,28 +590,36 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         pk_clear();
     switch (id) {
     case S_COLON:
+    case S_NONAME: /* :NONAME: no name and no header; its xt goes on the stack */
         if (state)
             f_abort(ERR_STRUCT);
-        len = need_name(&s);
+        if (id == S_COLON)
+            len = need_name(&s);
         code_room(1024);
         def_cp = cp;
         def_idx = cp_idx;
         def_nnames = nnames;
         cr_word = NO_WORD;
         def_xt = xt_of(cp_idx, cp);
-        def_word = add_header(s, len, def_xt, F_HIDDEN, 0, 0);
+        if (id == S_COLON) {
+            def_word = add_header(s, len, def_xt, F_HIDDEN, 0, 0);
+        } else {
+            def_word = NO_WORD;
+            push(def_xt);
+        }
         cs_n = 0;
         state = 1;
         break;
     case S_SEMI:
         if (cs_n) {
-            name_to_err(";", 1);
+            name_to_err(BSTR(";"), 1);
             f_abort(ERR_STRUCT);
         }
         if (!c_tail())
             c8(RTS);
         pk_clear();
-        hdr_flags(def_word, 0, F_HIDDEN);
+        if (def_word != NO_WORD)
+            hdr_flags(def_word, 0, F_HIDDEN);
         state = 0;
         break;
     case S_LITERAL:
@@ -618,6 +637,34 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         break;
     case S_THEN:
         patch16(cs_pop(CS_IF), cp);
+        break;
+    /* CASE ... x OF ... ENDOF ... ENDCASE. OF is OVER = IF DROP (fused
+       by the peephole); each ENDOF jumps to after ENDCASE's DROP, the
+       jumps linked through their operands in the CASE's cs_a. */
+    case S_CASE:
+        cs_push(CS_CASE, 0);
+        break;
+    case S_OF:
+        c_kword(w_over, w_over_end);
+        c_kword(w_eq, w_eq_end);
+        c_test(3);
+        cs_push(CS_OF, c_jmp_fwd(0));
+        c_kword(w_drop, w_drop_end);
+        break;
+    case S_ENDOF:
+        v = cs_pop(CS_OF);
+        if (!cs_n || cs_kind[cs_n - 1] != CS_CASE)
+            f_abort(ERR_STRUCT);
+        cs_a[cs_n - 1] = c_jmp_fwd(cs_a[cs_n - 1]);
+        patch16(v, cp);
+        break;
+    case S_ENDCASE:
+        c_kword(w_drop, w_drop_end);
+        for (v = cs_pop(CS_CASE); v;) {
+            uint16_t next = peek16(v);
+            patch16(v, cp);
+            v = next;
+        }
         break;
     case S_BEGIN:
         cs_push(CS_BEGIN, cp);

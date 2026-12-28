@@ -285,6 +285,10 @@ err_std:
         .byte 0                 ; 18 ERR_THROW: (f_throw instead)
         .byte -17               ; 19 ERR_PICTURE: pictured output overflow
         .byte -2                ; 20 ERR_ABORTQ: ABORT"
+        .byte -32               ; 21 ERR_NOTVALUE: invalid name argument
+        .byte -32               ; 22 ERR_NOTDEFER: invalid name argument
+        .byte -9                ; 23 ERR_DEFERUNSET: invalid memory address
+                                ;    (Forth 2012 leaves it ambiguous)
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.
