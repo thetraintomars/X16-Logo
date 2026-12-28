@@ -186,17 +186,26 @@ static void move(uint16_t a, uint16_t b, uint16_t n)
    With BL as the delimiter, any control character counts as a blank. */
 static uint8_t is_delim(uint8_t c, uint8_t d) { return d == ' ' ? c <= ' ' : c == d; }
 
-static uint16_t word(uint8_t d)
+/* WORD PARSE PARSE-NAME: from >IN (skipping leading delimiters if
+   `skip`) up to the next delimiter, which is consumed; returns the
+   length, the start in *start */
+static uint8_t scan(uint8_t d, uint8_t skip, uint8_t *start)
 {
-    uint8_t start, n, k;
-    while (tin < tlen && is_delim((uint8_t)tib[tin], d))
+    uint8_t n;
+    while (skip && tin < tlen && is_delim((uint8_t)tib[tin], d))
         tin++;
-    start = (uint8_t)tin;
+    *start = (uint8_t)tin;
     while (tin < tlen && !is_delim((uint8_t)tib[tin], d))
         tin++;
-    n = (uint8_t)tin - start;
+    n = (uint8_t)tin - *start;
     if (tin < tlen)
         tin++; /* past the delimiter */
+    return n;
+}
+
+static uint16_t word(uint8_t d)
+{
+    uint8_t start, n = scan(d, 1, &start), k;
     if ((uint32_t)dp + n + 1 > DATA_END)
         f_abort(ERR_DATAFULL);
     d_poke(dp, n);
@@ -376,6 +385,83 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         pop();
         push(0);
         break;
+    case S_PICK:   /* ( xu .. x0 u -- xu .. x0 xu ) */
+    case S_ROLL: { /* ( xu xu-1 .. x0 u -- xu-1 .. x0 xu ) */
+        uint8_t u = (uint8_t)pop(), at;
+        /* c[0] is x0. volatile: the compiler would make ROLL's loop a
+           call to memmove, 149 resident bytes */
+        volatile uint16_t *c = (volatile uint16_t *)(uintptr_t)f_dsp;
+        at = f_dsp + 2 * u;
+        if (at >= DSP0 || at < f_dsp) /* not that deep */
+            f_abort(ERR_DSUNDER);
+        v = c[u];
+        if (id == S_PICK) {
+            push(v);
+        } else {
+            for (; u; u--)
+                c[u] = c[u - 1];
+            c[0] = v;
+        }
+        break;
+    }
+    case S_PAD: /* 84 bytes, 64 past HERE: moves with it */
+        if ((uint32_t)dp + 64 + 84 > DATA_END)
+            f_abort(ERR_DATAFULL);
+        push(dp + 64);
+        break;
+    case S_UNUSED:
+        push(DATA_END - dp);
+        break;
+    case S_PARSE:      /* ( char -- addr u ) */
+    case S_PARSENAME: { /* ( -- addr u ) */
+        uint8_t start, n;
+        if (id == S_PARSE)
+            n = scan((uint8_t)pop(), 0, &start);
+        else
+            n = scan(' ', 1, &start);
+        push((uint16_t)(uintptr_t)&tib[start]);
+        push(n);
+        break;
+    }
+    case S_SOURCEID:
+        push(src_id);
+        break;
+    case S_REFILL:
+        push(refill() ? 0xFFFF : 0);
+        break;
+    case S_SAVEINPUT: /* ( -- >in source-id 2 ) */
+        push(tin);
+        push(src_id);
+        push(2);
+        break;
+    case S_RESTOREINPUT: { /* ( >in source-id 2 -- flag ): 0 if done */
+        uint16_t n = pop(), id2, t;
+        if (n != 2) { /* not ours: drop what was given */
+            while (n--)
+                pop();
+            push(0xFFFF);
+            break;
+        }
+        id2 = pop();
+        t = pop();
+        if (id2 == src_id) {
+            tin = t;
+            push(0);
+        } else {
+            push(0xFFFF);
+        }
+        break;
+    }
+    case S_MARKER_RT: { /* ( a ): what MARKER kept at a, put back */
+        v = pop();
+        nwords = d_peek16(v);
+        nnames = d_peek16(v + 2);
+        cp = d_peek16(v + 4);
+        cp_idx = d_peek(v + 6);
+        dp = v; /* the kept cells go too */
+        cr_word = NO_WORD;
+        break;
+    }
     case S_LTNUM:
         hld = HOLD_MAX;
         break;

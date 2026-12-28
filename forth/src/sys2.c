@@ -20,7 +20,8 @@ K(2slash); K(and); K(or); K(xor); K(invert); K(negate); K(abs); K(eq);
 K(ne); K(lt); K(gt); K(ult); K(0eq); K(0lt); K(0ne); K(fetch); K(store);
 K(cfetch); K(cstore); K(pstore); K(tor); K(rfrom); K(rfetch); K(i); K(j);
 K(unloop); K(mplus); K(0gt); K(ugt); K(stod); K(max); K(min); K(lshift);
-K(rshift); K(2swap); K(2over); K(cellplus); K(noop);
+K(rshift); K(2swap); K(2over); K(cellplus); K(noop); K(2tor); K(2rfrom);
+K(2rfetch); K(within);
 extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
     w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[], w_smrem[],
     w_fmmod[], w_mstar[], w_ssmod[], w_starslash[];
@@ -79,8 +80,8 @@ BANKED_ENTRY void words(void)
 /* The names are arrays in the table, not pointers: a string literal
    would be resident (the section pragma covers only named objects),
    and these tables are in bank 2. NAME_MAX characters at most (the
-   longest is "environment?"). */
-#define NAME_MAX 12
+   longest is "restore-input"). */
+#define NAME_MAX 14
 struct sysw {
     char name[NAME_MAX];
     uint8_t id, flags;
@@ -150,6 +151,20 @@ static const struct sysw sysws[] = {
     {"key", S_KEY, 0},
     {"accept", S_ACCEPT, 0},
     {"environment?", S_ENVQ, 0},
+    {"pick", S_PICK, 0},
+    {"roll", S_ROLL, 0},
+    {"pad", S_PAD, 0},
+    {"unused", S_UNUSED, 0},
+    {"parse", S_PARSE, 0},
+    {"parse-name", S_PARSENAME, 0},
+    {"source-id", S_SOURCEID, 0},
+    {"refill", S_REFILL, 0},
+    {"save-input", S_SAVEINPUT, 0},
+    {"restore-input", S_RESTOREINPUT, 0},
+    {"s\\\"", S_SBQUOTE, F_IMM},
+    {"buffer:", S_BUFFER, 0},
+    {"marker", S_MARKER, 0},
+    {"[compile]", S_BCOMPILE, F_IMM | F_CONLY},
     {">body", S_TOBODY, 0},
     {"<#", S_LTNUM, 0},
     {"#", S_NUM, 0},
@@ -218,7 +233,10 @@ static const struct kw kws[] = {
     KI(stod, "s>d"), KI(max, "max"), KI(min, "min"), KI(lshift, "lshift"),
     KI(rshift, "rshift"), KI(2swap, "2swap"), KI(2over, "2over"),
     KI(cellplus, "cell+"), KI(1plus, "char+"), KI(noop, "chars"),
-    KI(noop, "align"), KI(noop, "aligned"),
+    KI(noop, "align"), KI(noop, "aligned"), KI(within, "within"),
+    {"2>r", w_2tor, w_2tor_end, F_INLINE | F_CONLY},
+    {"2r>", w_2rfrom, w_2rfrom_end, F_INLINE | F_CONLY},
+    {"2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY},
 };
 
 static uint16_t xt_of(uint8_t idx, uint16_t a) { return ((uint16_t)idx << 13) | (a & 0x1FFF); }
@@ -232,11 +250,12 @@ static void k16(uint16_t w)
     k8((uint8_t)(w >> 8));
 }
 
+/* (Both walk their table with a pointer: indexing 19-byte entries
+   would link a multiply routine into resident RAM.) */
 static void add_kernel(void)
 {
-    uint8_t k;
-    for (k = 0; k < sizeof kws / sizeof kws[0]; k++) {
-        const struct kw *w = &kws[k];
+    const struct kw *w;
+    for (w = kws; w < kws + sizeof kws / sizeof kws[0]; w++) {
         uint8_t len = 0, ilen = 0;
         while (len < NAME_MAX && w->name[len])
             len++;
@@ -251,12 +270,13 @@ static void add_kernel(void)
    A definition copies its first 5 bytes inline. */
 static void add_sys(void)
 {
-    uint8_t k, id;
-    for (k = 0; k < sizeof sysws / sizeof sysws[0]; k++) {
-        const char *n = sysws[k].name;
+    const struct sysw *w;
+    uint8_t id;
+    for (w = sysws; w < sysws + sizeof sysws / sizeof sysws[0]; w++) {
+        const char *n = w->name;
         uint8_t len = 0;
         uint16_t xt = xt_of(0, cp);
-        id = sysws[k].id;
+        id = w->id;
         while (len < NAME_MAX && n[len])
             len++;
         k8(0xA9); /* lda #id */
@@ -264,7 +284,7 @@ static void add_sys(void)
         k8(0x20); /* jsr f_sys */
         k16((uint16_t)(uintptr_t)f_sys);
         k8(0x60); /* rts */
-        add_header(n, len, xt, sysws[k].flags | F_SYS | F_INLINE, id, 5);
+        add_header(n, len, xt, w->flags | F_SYS | F_INLINE, id, 5);
     }
 }
 

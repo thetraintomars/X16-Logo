@@ -35,6 +35,7 @@ enum {
     S_CONSTANT = S4_FIRST, S_VARIABLE, S_CREATE, S_DOES, S_TICK, S_BTICK,
     S_CHAR, S_BCHAR, S_DOTQ, S_DOTPAREN, S_SQUOTE, S_ABORTQ, S_EVALUATE,
     S_POSTPONE, S_VALUE, S_TO, S_DEFER, S_IS, S_ACTIONOF, S_CQUOTE,
+    S_SBQUOTE, S_BUFFER, S_MARKER, S_BCOMPILE,
     S4_END_
 };
 _Static_assert(S1_END_ <= S4_FIRST, "bank 1's words overlap bank 4's");
@@ -50,7 +51,8 @@ enum {
     S_ABORTQ_RT, /* (abort"): no name, compiled by ABORT" */
     S_DEFERSTORE, S_DEFERFETCH, S_COUNT, S_QUIT, S_2FETCH, S_2STORE, S_FILL,
     S_ERASE, S_MOVE, S_SOURCE, S_WORD, S_FIND, S_TONUMBER, S_KEY, S_ACCEPT,
-    S_ENVQ,
+    S_ENVQ, S_PICK, S_ROLL, S_PAD, S_UNUSED, S_PARSE, S_PARSENAME,
+    S_SOURCEID, S_REFILL, S_SAVEINPUT, S_RESTOREINPUT, S_MARKER_RT,
     S3_END_
 };
 
@@ -64,8 +66,13 @@ uint8_t b1_need_name(const char **s);
 uint8_t b1_parse_to(char delim, const char **s);
 void b1_code_room(uint16_t room);
 void b1_undefined(const char *s, uint8_t len); /* never returns */
+void b1_c_word(void);                          /* compile the word in hd */
 void sys4_far(uint8_t id);                     /* into bank 4 */
 extern uint8_t cs_n; /* control structures open while compiling */
+
+/* main.c: REFILL and SOURCE-ID */
+uint8_t refill(void);
+extern uint16_t src_id;
 
 /* main.c: the headers (in bank HDR_BANK), and the way into bank 2 */
 int16_t find(const char *s, uint8_t len);   /* fills hd */

@@ -384,7 +384,7 @@ __attribute__((noinline)) static uint8_t c_mem_fused(uint16_t a)
 }
 
 /* compile the word in hd */
-static void c_word(void)
+void c_word(void)
 {
     uint8_t f = hd.flags;
     if (f & F_LIT) {

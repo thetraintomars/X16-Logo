@@ -24,6 +24,7 @@
 #define parse_to b1_parse_to
 #define code_room b1_code_room
 #define undefined b1_undefined
+#define c_word b1_c_word
 
 /* opcodes */
 #define DEX 0xCA
@@ -127,10 +128,59 @@ static void c_does(void)
 static char sbuf[2][SBUF];
 static uint8_t sbuf_n;
 
+/* S\" : the string up to the next unescaped ", its escapes (Forth
+   2012's \a \b \e \f \l \m \n \q \r \t \v \z \" \\ \xhh) decoded in
+   place in tib, which is safe as each one is at least as long as what it
+   stands for. \n is a carriage return, the X16's new line. */
+static uint8_t hexval(uint8_t c)
+{
+    c |= 0x20;
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 0;
+}
+
+static uint8_t parse_escaped(const char **s)
+{
+    static const char from[] = "abefnqrtvz\"\\";
+    static const char to[] = {7, 8, 27, 12, 13, 34, 13, 9, 11, 0, 34, 92};
+    uint8_t start = (uint8_t)tin, n = 0, k;
+    char c;
+    while (tin < tlen && (c = tib[tin]) != '"') {
+        tin++;
+        if (c == '\\' && tin < tlen) {
+            c = tib[tin++];
+            if (c == 'x' || c == 'X') {
+                uint8_t h = tin < tlen ? hexval((uint8_t)tib[tin++]) : 0;
+                c = (char)(h << 4 | (tin < tlen ? hexval((uint8_t)tib[tin++]) : 0));
+            } else if (c == 'm' || c == 'M') {
+                tib[start + n++] = 13; /* CR, then LF */
+                c = 10;
+            } else if (c == 'l' || c == 'L') {
+                c = 10;
+            } else {
+                for (k = 0; from[k] && from[k] != (char)(c | (c >= 'A' && c <= 'Z' ? 0x20 : 0)); k++)
+                    ;
+                if (from[k])
+                    c = to[k];
+            }
+        }
+        tib[start + n++] = c;
+    }
+    if (tin < tlen)
+        tin++; /* past the closing " */
+    *s = &tib[start];
+    return n;
+}
+
 __attribute__((noinline)) static void string_word(uint8_t id)
 {
     const char *s;
-    uint8_t len = parse_to(id == S_DOTPAREN ? ')' : '"', &s), k;
+    uint8_t len, k;
+    if (id == S_SBQUOTE) {
+        len = parse_escaped(&s);
+        id = S_SQUOTE; /* then just as S" */
+    } else {
+        len = parse_to(id == S_DOTPAREN ? ')' : '"', &s);
+    }
     uint16_t a;
     if (id != S_SQUOTE && (!state || id == S_DOTPAREN)) {
         for (k = 0; k < len; k++)
@@ -168,7 +218,8 @@ __attribute__((noinline)) static void string_word(uint8_t id)
 __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
 {
     char save[TIBMAX];
-    uint8_t save_len = tlen, save_in = tin, k, r;
+    uint8_t save_len = tlen, save_in = (uint8_t)tin, k, r;
+    uint16_t save_id;
     if (u > TIBMAX - 1)
         f_abort(ERR_STRLONG);
     for (k = 0; k < tlen; k++)
@@ -176,6 +227,8 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
     for (k = 0; k < (uint8_t)u; k++)
         tib[k] = (char)d_peek(a + k);
     tlen = (uint8_t)u;
+    save_id = src_id;
+    src_id = 0xFFFF; /* SOURCE-ID: a string */
     /* under a frame of its own, so the calling line is put back before
        an error goes on to the next frame out (a CATCH may go on with
        that line) */
@@ -184,6 +237,7 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
         tib[k] = save[k];
     tlen = save_len;
     tin = save_in;
+    src_id = save_id;
     if (r)
         f_abort(r);
 }
@@ -256,7 +310,43 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
     case S_SQUOTE:
     case S_ABORTQ:
     case S_CQUOTE:
+    case S_SBQUOTE:
         string_word(id);
+        break;
+    case S_BUFFER: /* ( u "name" -- ): a named, uninitialised area */
+        v = data_take(pop());
+        def_lit_word(v);
+        break;
+    /* MARKER name: name puts back the headers, code and data space as
+       they were before it (sys3.c's (marker), from 7 bytes kept here) */
+    case S_MARKER: {
+        uint16_t a, xt, nw = nwords, nn = nnames;
+        len = need_name(&s);
+        cr_word = NO_WORD;
+        code_room(16);
+        a = data_take(7);
+        d_poke(a, (uint8_t)nw);
+        d_poke(a + 1, (uint8_t)(nw >> 8));
+        d_poke(a + 2, (uint8_t)nn);
+        d_poke(a + 3, (uint8_t)(nn >> 8));
+        d_poke(a + 4, (uint8_t)cp);
+        d_poke(a + 5, (uint8_t)(cp >> 8));
+        d_poke(a + 6, cp_idx);
+        xt = xt_of(cp_idx, cp);
+        c_lit(a);
+        c_sys(S_MARKER_RT);
+        c8(RTS);
+        add_header(s, len, xt, 0, 0, 0);
+        break;
+    }
+    case S_BCOMPILE: /* [COMPILE] name: compile it as if it weren't immediate */
+        len = need_name(&s);
+        if (find(s, len) < 0)
+            undefined(s, len);
+        if (hd.flags & F_IMM)
+            c_call(hd.xt);
+        else
+            c_word();
         break;
     /* VALUE: its code is the fused fetch of its cell (as "variable @"),
        copied inline where it is used; TO stores into that cell. */

@@ -544,6 +544,92 @@ w_rfetch:
         rts
 w_rfetch_end:
 
+        .globl w_2tor, w_2tor_end       ; 2>R ( x1 x2 -- ) R: ( -- x1 x2 ) ALWAYS
+w_2tor: lda 3,x
+        pha
+        lda 2,x
+        pha
+        lda 1,x
+        pha
+        lda 0,x
+        pha
+        inx
+        inx
+        inx
+        inx
+        rts
+w_2tor_end:
+
+        .globl w_2rfrom, w_2rfrom_end   ; 2R> ( -- x1 x2 ) ALWAYS
+w_2rfrom:
+        dex
+        dex
+        dex
+        dex
+        pla
+        sta 0,x
+        pla
+        sta 1,x
+        pla
+        sta 2,x
+        pla
+        sta 3,x
+        rts
+w_2rfrom_end:
+
+        .globl w_2rfetch, w_2rfetch_end ; 2R@ ( -- x1 x2 ) ALWAYS
+w_2rfetch:
+        stx mos8(f_tmp)
+        tsx
+        lda $0101,x                     ; x2, on top
+        sta mos8(f_tmp+1)
+        lda $0102,x
+        sta mos8(f_tmp+2)
+        lda $0103,x                     ; x1
+        ldy $0104,x
+        ldx mos8(f_tmp)
+        dex
+        dex
+        dex
+        dex
+        sta 2,x
+        sty 3,x
+        lda mos8(f_tmp+1)
+        sta 0,x
+        lda mos8(f_tmp+2)
+        sta 1,x
+        rts
+w_2rfetch_end:
+
+        .globl w_within, w_within_end   ; WITHIN ( n lo hi -- flag ) INLINE
+w_within:                               ; (n - lo) u< (hi - lo)
+        sec
+        lda 0,x
+        sbc 2,x
+        sta mos8(f_tmp)
+        lda 1,x
+        sbc 3,x
+        sta mos8(f_tmp+1)
+        sec
+        lda 4,x
+        sbc 2,x
+        tay
+        lda 5,x
+        sbc 3,x
+        cpy mos8(f_tmp)                 ; A:Y - (hi - lo): carry clear if less
+        sbc mos8(f_tmp+1)
+        ldy #0
+        bcs 1f
+        dey
+1:      inx
+        inx
+        inx
+        inx
+        sty 0,x
+        sty 1,x
+        rts
+w_within_end:
+
 ; ---- counted loops ---------------------------------------------------
 ; The loop stack is four resident arrays indexed by f_lsp (1 up). Each
 ; level keeps counter = index - fudge, with fudge = limit xor $8000, so

@@ -7,6 +7,15 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, the rest of Core Ext.** 2>R 2R> 2R@ WITHIN
+(kernel), PICK ROLL PAD UNUSED PARSE PARSE-NAME SOURCE-ID REFILL
+SAVE-INPUT RESTORE-INPUT and MARKER's run-time (bank 3), S\" BUFFER:
+MARKER [COMPILE] (bank 4); REFILL in main.c, SOURCE-ID -1 in EVALUATE.
+All of Core and Core Ext are in. Undid memmove (ROLL) and __mulhi3
+(bank 2's tables) the compiler had linked. New forth/tests/coreext2.fs;
+all eleven pass at 2 MB and 512 KB. Next: the Forth 2012 test suite
+(check its licence), then the Double, String and File word sets.
+
 **2026-12-28: Forth, the rest of Core.** Every Forth 2012 Core word is
 in: SM/REM FM/MOD M* */ */MOD S>D MAX MIN LSHIFT RSHIFT 2SWAP 2OVER
 CELL+ CHAR+ CHARS ALIGN ALIGNED in the kernel (asm, no C 32-bit
@@ -94,9 +103,10 @@ untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
-  and a fourth system bank (2026-12-28). Next: the rest of Core Ext,
-  then the Double, String and File word sets. New words that only use
-  the stacks and memory go in bank 3 (about 5.6 KB free), compiling
+  and a fourth system bank (2026-12-28). Next: the Forth 2012 test
+  suite, then the Double, String and File word sets. New words that
+  only use the stacks and memory go in bank 3 (about 2.2 KB free;
+  bank 2 has 1.8 KB, bank 4 4.5 KB), compiling
   words in bank 4. Check the
   Forth 2012 test suite's licence before using it.
 - Logo: all suites pass; C stack room 3,405; bank 9 has 672 bytes free,

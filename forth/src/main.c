@@ -207,6 +207,7 @@ FAR_STUB(uint8_t, b1_need_name, (const char **s), (s), SYS_BANK, need_name)
 FAR_STUB(uint8_t, b1_parse_to, (char delim, const char **s), (delim, s), SYS_BANK, parse_to)
 FARV_STUB(b1_code_room, (uint16_t room), (room), SYS_BANK, code_room)
 FARV_STUB(b1_undefined, (const char *s, uint8_t len), (s, len), SYS_BANK, undefined)
+FARV_STUB(b1_c_word, (void), (), SYS_BANK, c_word)
 
 /* ---- into bank 3: a word written in C, run from the interpreter */
 FAR_WRAPPER void sys3_far(uint8_t id) { FARV(SYS3_BANK, sys_dispatch3(id)); }
@@ -275,6 +276,28 @@ static uint8_t read_line(void)
         if (at_eof)
             return 1;
     }
+}
+
+/* REFILL: the next line of the input into tib, from where main reads
+   them (the test file, or the keyboard). 0 at the end of the input, and
+   always for a string being EVALUATEd (src_id -1). */
+uint16_t src_id; /* SOURCE-ID: 0 the user's input, -1 a string */
+
+uint8_t refill(void)
+{
+    uint8_t r;
+    if (src_id)
+        return 0;
+#if defined(FORTH_TEST_FILE)
+    cbm_k_chkin(2);
+    r = read_line();
+    cbm_k_clrch(); /* print to the screen again */
+#else
+    r = read_line();
+    cbm_k_chrout(' ');
+#endif
+    tin = 0;
+    return r;
 }
 
 int main(void)

@@ -221,6 +221,17 @@ x16-kit/emutest's tools.
   line); they were tested by typing into x16emu, as the file-driven
   tests can't. `QUIT` returns to the prompt keeping the data stack
   (code -56 to `CATCH`). `ENVIRONMENT?` answers no query.
+- **Input:** `REFILL` (main.c) reads the next line from where the
+  prompt does, the test file or the keyboard, into `tib` with `>IN` 0;
+  for a string being `EVALUATE`d (`SOURCE-ID` -1) it gives false.
+  `SAVE-INPUT` keeps `>IN` and `SOURCE-ID`, and `RESTORE-INPUT` puts
+  `>IN` back if the source is the same. `PARSE`, `PARSE-NAME` and `WORD`
+  share one scanner (sys3.c). `S\"` decodes its escapes in place in
+  `tib`, which is safe as no escape is shorter than what it stands for;
+  `\n` is a carriage return.
+- **`MARKER name`** keeps the header count, the names' length, the
+  code pointer and its bank in 7 bytes of data space; running `name`
+  puts them back, and data space back to before those 7 bytes.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -237,7 +248,9 @@ COMPILE, [IF] [ELSE] [THEN] CATCH THROW ABORT" CASE OF ENDOF ENDCASE
 UM/MOD /MOD M+ D.`, `<# # #S #> HOLD HOLDS SIGN . U. .R U.R .S`, `SM/REM FM/MOD M* */ */MOD
 S>D MAX MIN LSHIFT RSHIFT 2SWAP 2OVER 2@ 2! CELL+ CHAR+ CHARS ALIGN
 ALIGNED BL TRUE FALSE FILL ERASE MOVE STATE >IN SOURCE WORD FIND >NUMBER
-KEY ACCEPT QUIT ENVIRONMENT?`, `CR
+KEY ACCEPT QUIT ENVIRONMENT?`, `2>R 2R> 2R@ WITHIN PICK ROLL PAD UNUSED
+PARSE PARSE-NAME SOURCE-ID REFILL SAVE-INPUT RESTORE-INPUT S\" BUFFER:
+MARKER [COMPILE]`, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -354,13 +367,20 @@ every figure was run twice.
   every sign, overlapping MOVE both ways, STATE, >IN, WORD, FIND,
   >NUMBER, QUIT). Bank 1 6,183, bank 2 5,754, bank 3 4,582, kernel
   1,419; resident RAM ends at $1E71.
+- **Phase 2, the rest of Core Ext (2026-12-28):** with Core, every
+  Forth 2012 Core and Core Extensions word is in, with
+  `forth/tests/coreext2.fs`; REFILL was also checked by typing into
+  x16emu. Two things the compiler did on its own cost resident bytes and
+  were undone: ROLL's loop became a call to `memmove` (149 bytes; the
+  cells are `volatile` now), and indexing bank 2's 19-byte table entries
+  linked `__mulhi3` (50; walked with a pointer now). Bank 1 6,183, bank 2
+  6,318, bank 3 5,950, bank 4 3,608, kernel 1,532; resident RAM ends at
+  $1EC4.
 - **Phase 2, FORTH.PRG on its own:**
-  - The rest of Core Ext (`2>R 2R> 2R@`, `WITHIN`, `PICK`, `ROLL`,
-    `S\"`, `PARSE`, `PARSE-NAME`, `REFILL`, `SOURCE-ID`, `MARKER`,
-    `BUFFER:`, `PAD`, `UNUSED`, `[COMPILE]`, `SAVE-INPUT`, ...):
+  - Tests against the Forth 2012 test suite (core.fr, coreexttest.fth),
+    if its licence allows.
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
-  - Tests against the Forth 2012 test suite, if its licence allows.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
   existing C services, the new hardware (MIDI), and the editor.
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
