@@ -6,6 +6,7 @@
 #pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
 
 #include <cbm.h>
+#include <cx16.h>
 #include <stdint.h>
 
 #include "../../x16-kit/banks/banks.h"
@@ -552,6 +553,20 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     case S_MSTARSLASH:
         mstarslash();
         break;
+    case S_KEYQ: /* a key waiting? (KEY then takes it) */
+        push(cx16_k_kbdbuf_peek(0) >= 0 ? 0xFFFF : 0);
+        break;
+    case S_TIMEDATE: { /* ( -- sec min hour day month year ): the clock */
+        cx16_date_time_t t;
+        cx16_k_clock_get_date_time(&t);
+        push(t.sec);
+        push(t.min);
+        push(t.hour);
+        push(t.day);
+        push(t.mon);
+        push(1900 + t.year);
+        break;
+    }
     case S_LTNUM:
         hld = HOLD_MAX;
         break;

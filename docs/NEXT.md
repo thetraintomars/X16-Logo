@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, Facility and the cheap Tools words.** A Forth
+prelude in bank 2 (compiled at start-up): structures, PAGE EMIT? EKEY
+EKEY? EKEY>CHAR, ? DUMP [DEFINED] [UNDEFINED]. AT-XY MS N>R NR>
+(kernel), KEY? TIME&DATE (bank 3), AHEAD CS-PICK CS-ROLL (bank 1),
+SYNONYM (bank 4). The suite adds facilitytest and toolstest: eight word
+sets, all 0 errors. New forth/tests/facility.fs; 14 tests pass at 2 MB
+and 512 KB. Not yet: K-* key constants and EKEY>FKEY (check the X16's
+key codes, maybe with Tim at the keyboard), SEE, the NAME> words
+(Search-Order). Room: bank 1 1.4 KB, 2 0.5, 3 0.8, 4 0.8, 5 0.9.
+
 **2026-12-28: Forth, the File Access word set (fifth bank).** New
 sys5.c in bank 5 (Tim's choice); kernel and code banks now 6-13, data
 14, headers 15-16; bank 2 has word numbers 32-63 for INCLUDE-FILE
@@ -143,8 +153,9 @@ untracked (never commit them). Where things stand:
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
   and a fourth system bank; all of Core and Core Ext, and the Forth
   2012 test suite passes for both, and the Double-Number word set
-  the String and File Access word sets (2026-12-28). Next: phase 3
-  or the optional word sets, to choose with Tim. New words that
+  the String and File Access word sets, Facility and the cheap Tools
+  words (2026-12-28). Next: to choose with Tim (phase 3, Search-Order,
+  Locals, ...). New words that
   only use the stacks and memory go in bank 3 (about 2.2 KB free;
   bank 2 has 1.8 KB, bank 4 4.5 KB), compiling
   words in bank 4. Check the

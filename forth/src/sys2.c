@@ -26,6 +26,7 @@ K(dplus); K(dminus); K(dnegate); K(dabs); K(d2star); K(d2slash); K(d0lt); K(d0eq
 extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
     w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[], w_smrem[],
     w_fmmod[], w_mstar[], w_ssmod[], w_starslash[];
+extern char w_atxy[], w_ms[], w_ntor[], w_ntor_end[], w_nrfrom[], w_nrfrom_end[];
 
 
 static void emit(char c) { cbm_k_chrout((uint8_t)c); }
@@ -166,6 +167,12 @@ BANKED_ENTRY void words(void)
     X("2literal", S_2LITERAL, F_IMM | F_CONLY) \
     X("d.r", S_DDOTR, 0) \
     X("m*/", S_MSTARSLASH, 0) \
+    X("key?", S_KEYQ, 0) \
+    X("time&date", S_TIMEDATE, 0) \
+    X("ahead", S_AHEAD, F_IMM | F_CONLY) \
+    X("cs-pick", S_CSPICK, 0) \
+    X("cs-roll", S_CSROLL, 0) \
+    X("synonym", S_SYNONYM, 0) \
     X("open-file", S_OPENFILE, 0) \
     X("create-file", S_CREATEFILE, 0) \
     X("close-file", S_CLOSEFILE, 0) \
@@ -334,7 +341,11 @@ static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
     X("/string", w_slstring, w_slstring_end, F_INLINE) \
     X("2>r", w_2tor, w_2tor_end, F_INLINE | F_CONLY) \
     X("2r>", w_2rfrom, w_2rfrom_end, F_INLINE | F_CONLY) \
-    X("2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY)
+    X("2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY) \
+    X("at-xy", w_atxy, 0, 0) \
+    X("ms", w_ms, 0, 0) \
+    X("n>r", w_ntor, w_ntor_end, F_INLINE | F_CONLY) \
+    X("nr>", w_nrfrom, w_nrfrom_end, F_INLINE | F_CONLY)
 #define KW_NAME(n, c, e, f) n "\0"
 #define KW_CODE(n, c, e, f) c,
 #define KW_END(n, c, e, f) e,
@@ -415,6 +426,44 @@ static void add_const(const char *name, uint16_t v)
     k8(0x60);
 }
 
+/* ---- the prelude ------------------------------------------------------
+   Words written in Forth, compiled at start-up as if typed in: where a
+   word is simplest in Forth, its source costs bank 2 about a byte a
+   character, and its code goes in a code bank, where there is room.
+   One definition a line, each under TIBMAX characters. */
+static const char prelude[] =
+    /* Facility: structures */
+    ": begin-structure create here 0 0 , does> @ ;\n"
+    ": end-structure swap ! ;\n"
+    ": +field create over , + does> @ + ;\n"
+    ": field: aligned 1 cells +field ;\n"
+    ": cfield: 1 chars +field ;\n"
+    /* Facility: the screen and keys ($93 clears the screen) */
+    ": page 147 emit ;\n"
+    ": emit? true ;\n"
+    ": ekey key ;\n"
+    ": ekey? key? ;\n"
+    ": ekey>char dup 32 127 within over 160 256 within or ;\n"
+    /* Programming-Tools */
+    ": ? @ . ;\n"
+    ": [defined] bl word find nip 0<> ; immediate\n"
+    ": [undefined] bl word find nip 0= ; immediate\n"
+    ": dump base @ >r hex 0 ?do i 8 mod 0= if cr dup i + 4 u.r [char] : emit then"
+    " dup i + c@ 3 u.r loop drop cr r> base ! ;\n";
+
+static void run_prelude(void)
+{
+    const char *p = prelude;
+    while (*p) {
+        tlen = 0;
+        while (*p != '\n')
+            tib[tlen++] = *p++;
+        p++;
+        if (f_guard(interp_line))
+            on_error(); /* a mistake in the prelude: say so */
+    }
+}
+
 BANKED_ENTRY void sys_init(void)
 {
     uint8_t b;
@@ -439,6 +488,7 @@ BANKED_ENTRY void sys_init(void)
     add_const(BSTR("r/o"), 1); /* sys5.c's file access methods */
     add_const(BSTR("w/o"), 2);
     add_const(BSTR("r/w"), 3);
+    run_prelude();
 }
 
 /* ---- INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE ------------------

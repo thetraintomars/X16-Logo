@@ -1464,6 +1464,108 @@ w_slstring:
         rts
 w_slstring_end:
 
+; ---- Facility, Programming-Tools ---------------------------------------
+
+PLOT = $FFF0                            ; KERNAL: carry clear sets the cursor
+
+        .globl w_atxy                   ; AT-XY ( col row -- )
+w_atxy: ldy 2,x                         ; the column
+        lda 0,x                         ; the row
+        stx mos8(f_tmp)
+        tax
+        clc
+        jsr PLOT
+        ldx mos8(f_tmp)
+        inx
+        inx
+        inx
+        inx
+        rts
+
+; MS ( u -- ): u milliseconds, by counting cycles at 8 MHz (the X16's
+; speed): 250 rounds of 32 cycles a millisecond. Interrupts make it a
+; little longer.
+        .globl w_ms
+w_ms:   lda 0,x
+        sta mos8(f_tmp)
+        lda 1,x
+        sta mos8(f_tmp+1)
+        inx
+        inx
+1:      lda mos8(f_tmp)
+        ora mos8(f_tmp+1)
+        beq 4f
+        ldy #250
+2:      nop                             ; 13 nops, dey, bne: 32 cycles
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        dey
+        bne 2b
+        lda mos8(f_tmp)                 ; one millisecond less
+        bne 3f
+        dec mos8(f_tmp+1)
+3:      dec mos8(f_tmp)
+        bra 1b
+4:      rts
+
+; N>R ( x1 .. xn n -- ) R: ( -- x1 .. xn n ) and NR>: inline, as they
+; work on the 6502 stack under the caller's return address. n < 128.
+        .globl w_ntor, w_ntor_end       ; N>R ALWAYS INLINE
+w_ntor: ldy 0,x
+        sty mos8(f_tmp)
+        inx
+        inx
+1:      cpy #0
+        beq 2f
+        lda 1,x
+        pha
+        lda 0,x
+        pha
+        inx
+        inx
+        dey
+        bra 1b
+2:      lda #0
+        pha
+        lda mos8(f_tmp)
+        pha
+        rts
+w_ntor_end:
+
+        .globl w_nrfrom, w_nrfrom_end   ; NR> ALWAYS INLINE
+w_nrfrom:
+        pla                             ; n
+        sta mos8(f_tmp)
+        pla
+        ldy mos8(f_tmp)
+1:      cpy #0
+        beq 2f
+        dex
+        dex
+        pla
+        sta 0,x
+        pla
+        sta 1,x
+        dey
+        bra 1b
+2:      dex
+        dex
+        lda mos8(f_tmp)
+        sta 0,x
+        stz 1,x
+        rts
+w_nrfrom_end:
+
         .globl w_mplus, w_mplus_end     ; M+ ( d n -- d ) INLINE
 w_mplus:
         clc

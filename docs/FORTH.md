@@ -141,7 +141,7 @@ x16-kit/emutest's tools.
   sets it back to 0.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). By its number, `f_sys` maps bank 1 and calls
-  `sys_dispatch` (below 32), bank 2 and `sys_dispatch2` (32-63), bank 4
+  `sys_dispatch` (below 48), bank 2 and `sys_dispatch2` (48-63), bank 4
   and `sys_dispatch4` (64-127), bank 3 and `sys_dispatch3` (128-191),
   or bank 5 and `sys_dispatch5` (192-255). At the prompt the
   interpreter runs bank 1's words directly and the others through
@@ -242,7 +242,8 @@ x16-kit/emutest's tools.
   licences). Until there is `INCLUDED`, the files are joined into one
   TEST.IN in `runtests.fth`'s order: prelimtest, tester, core,
   coreplustest, utilities, errorreport, coreexttest, doubletest,
-  exceptiontest, filetest, stringtest, each loaded with INCLUDED. The test build's
+  exceptiontest, facilitytest, filetest, toolstest, stringtest, each
+  loaded with INCLUDED. The test build's
   `ACCEPT` reads the input's next line, so the script puts a line after
   core.fr's ACCEPT test. It needs the network, so it isn't part of
   `make forth-test`.
@@ -292,6 +293,25 @@ x16-kit/emutest's tools.
   (exceptiontest's 10-deep recursion and THROW); dispatching the
   INCLUDE words straight to bank 2, not through bank 5, brought it to
   187.
+- **The prelude** (sys2.c): words written in Forth, compiled at start-up
+  as if typed in, one definition a line. A word that is simplest in
+  Forth costs bank 2 about a byte a character of source, and its code
+  goes in a code bank, where there is room: the structure words,
+  `PAGE EMIT? EKEY EKEY? EKEY>CHAR`, `? DUMP [DEFINED] [UNDEFINED]`. A
+  mistake in it is reported at every start, which the tests would see.
+- **Facility on the X16:** `AT-XY` is the KERNAL's PLOT, `PAGE` prints
+  $93, `KEY?` looks in the keyboard buffer without taking the key (as
+  Logo's KEYP), `MS` counts cycles at 8 MHz (250 rounds of 32 a
+  millisecond; interrupts make it a little longer), `TIME&DATE` reads the
+  real-time clock. `EKEY` is `KEY`. Not yet: the `K-UP` ... `K-F12`
+  constants and `EKEY>FKEY`, until the X16's key codes are checked.
+- **Tools:** `AHEAD`, `CS-PICK` and `CS-ROLL` work on bank 1's
+  control-flow stack (each entry a kind, an address and the LEAVE
+  chain); `SYNONYM` copies a header under a new name; `N>R` and `NR>` are
+  inline, as they use the 6502 stack. Not yet: `SEE` (it would be a
+  disassembler: the code is native, with words inlined),
+  `TRAVERSE-WORDLIST` and the `NAME>` words (they need Search-Order;
+  the suite skips them without it), `FORGET`, `CODE`/`;CODE`.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -313,7 +333,10 @@ PARSE PARSE-NAME SOURCE-ID REFILL SAVE-INPUT RESTORE-INPUT S\" BUFFER:
 MARKER [COMPILE]`, `D+ D- DNEGATE DABS D2* D2/ D0< D0= D= D< DU< D>S DMAX
 DMIN 2ROT D.R M*/ 2CONSTANT 2VARIABLE 2LITERAL 2VALUE`, `/STRING -TRAILING
 BLANK CMOVE CMOVE> COMPARE SEARCH SLITERAL REPLACES SUBSTITUTE
-UNESCAPE`, `CR
+UNESCAPE`, `BEGIN-STRUCTURE END-STRUCTURE +FIELD FIELD: CFIELD: AT-XY PAGE
+KEY? EKEY EKEY? EKEY>CHAR EMIT? MS TIME&DATE`, `? DUMP [DEFINED]
+[UNDEFINED] AHEAD CS-PICK CS-ROLL SYNONYM N>R NR>`, the File Access
+words, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
 DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
 sound or the editor yet.
@@ -473,6 +496,12 @@ every figure was run twice.
   and SAVE-INPUT across lines. Bank 1 6,324, bank 2 7,021, bank 3
   7,233, bank 4 7,248, bank 5 7,347, kernel 1,981; resident RAM ends at
   $1FA1.
+- **Phase 2, Facility and the cheap Tools words (2026-12-28, Tim's
+  choice):** above, with `forth/tests/facility.fs`; the suite runs
+  facilitytest.fth and toolstest.fth too, and all eight word sets it
+  checks have no errors. Bank 2's word numbers moved to 48-63, as bank
+  1 needed more than 32. Bank 1 6,726, bank 2 7,638, bank 3 7,339, bank
+  4 7,376, bank 5 7,309, kernel 2,102; resident RAM ends at $202F.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

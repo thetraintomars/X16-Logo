@@ -28,7 +28,7 @@ enum {
     S_AGAIN, S_WHILE, S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE,
     S_EXIT, S_RECURSE, S_PAREN, S_BACKSLASH, S_LBRACKET, S_RBRACKET,
     S_COMPILEC, S_BIF, S_BELSE, S_BTHEN, S_CASE, S_OF, S_ENDOF, S_ENDCASE,
-    S_NONAME,
+    S_NONAME, S_AHEAD, S_CSPICK, S_CSROLL,
     S_POSTPONE_RT, /* (postpone): no name, compiled by POSTPONE */
     S1_END_
 };
@@ -40,12 +40,13 @@ enum {
     S_SBQUOTE, S_BUFFER, S_MARKER, S_BCOMPILE, S_2VALUE, S_2CONSTANT,
     S_2VARIABLE, S_2LITERAL, S_MTRAILING, S_BLANK, S_CMOVE, S_CMOVEUP,
     S_COMPARE, S_SEARCH, S_SLITERAL, S_REPLACES, S_SUBSTITUTE, S_UNESCAPE,
+    S_SYNONYM,
     S4_END_
 };
 /* bank 2's: INCLUDE-FILE and the rest (sys2.c), reached straight from
    f_sys, without going through bank 5: each bank crossing costs 6502
    stack, and an included file's lines run inside them */
-#define S2_FIRST 32
+#define S2_FIRST 48
 enum {
     S_INCLUDEFILE = S2_FIRST, S_INCLUDED, S_REQUIRED, S_INCLUDE, S_REQUIRE,
     S2_END_
@@ -66,7 +67,7 @@ enum {
     S_ERASE, S_MOVE, S_SOURCE, S_WORD, S_FIND, S_TONUMBER, S_KEY, S_ACCEPT,
     S_ENVQ, S_PICK, S_ROLL, S_PAD, S_UNUSED, S_PARSE, S_PARSENAME,
     S_SOURCEID, S_REFILL, S_SAVEINPUT, S_RESTOREINPUT, S_MARKER_RT,
-    S_DDOTR, S_MSTARSLASH,
+    S_DDOTR, S_MSTARSLASH, S_KEYQ, S_TIMEDATE,
     S3_END_
 };
 

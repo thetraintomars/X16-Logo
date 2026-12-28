@@ -515,6 +515,17 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
     case S_UNESCAPE:
         unescape();
         break;
+    case S_SYNONYM: { /* SYNONYM new old: new is old under another name */
+        const char *o;
+        uint8_t olen;
+        len = need_name(&s);
+        olen = need_name(&o);
+        if (find(o, olen) < 0)
+            undefined(o, olen);
+        cr_word = NO_WORD;
+        add_header(s, len, hd.xt, hd.flags, hd.val, hd.ilen);
+        break;
+    }
     case S_BUFFER: /* ( u "name" -- ): a named, uninitialised area */
         v = data_take(pop());
         def_lit_word(v);

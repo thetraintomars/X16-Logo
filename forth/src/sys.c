@@ -687,6 +687,31 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_BEGIN:
         cs_push(CS_BEGIN, cp);
         break;
+    case S_AHEAD: /* a forward jump, resolved by THEN */
+        cs_push(CS_IF, c_jmp_fwd(0));
+        break;
+    case S_CSPICK:   /* ( u -- ): the control-flow entry u down, copied on top */
+    case S_CSROLL: { /* ( u -- ): it moves to the top */
+        uint8_t u = (uint8_t)pop(), k, kind;
+        uint16_t a, lv;
+        if (u >= cs_n)
+            f_abort(ERR_STRUCT);
+        k = cs_n - 1 - u;
+        kind = cs_kind[k];
+        a = cs_a[k];
+        lv = cs_leave[k];
+        if (id == S_CSROLL) {
+            for (; k + 1 < cs_n; k++) {
+                cs_kind[k] = cs_kind[k + 1];
+                cs_a[k] = cs_a[k + 1];
+                cs_leave[k] = cs_leave[k + 1];
+            }
+            cs_n--;
+        }
+        cs_push(kind, a);
+        cs_leave[cs_n - 1] = lv;
+        break;
+    }
     case S_UNTIL:
         v = cs_pop(CS_BEGIN);
         c_test(CHECK_LEN + 3);
