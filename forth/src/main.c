@@ -193,8 +193,10 @@ FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
 /* ---- into bank 3: a word written in C, run from the interpreter */
 FAR_WRAPPER void sys3_far(uint8_t id) { FARV(SYS3_BANK, sys_dispatch3(id)); }
 
-/* the data stack, from C (X is in f_dsp while C runs) */
-void push(uint16_t v)
+/* the data stack, from C (X is in f_dsp while C runs). push, pop and
+   data_take are kept out of line: link-time optimisation would copy
+   them into every caller in banks 1-3, where room is short. */
+__attribute__((noinline)) void push(uint16_t v)
 {
     uint8_t x = f_dsp - 2;
     if (x < DS_LOW)
@@ -203,7 +205,7 @@ void push(uint16_t v)
     f_dsp = x;
 }
 
-uint16_t pop(void)
+__attribute__((noinline)) uint16_t pop(void)
 {
     uint8_t x = f_dsp;
     if (x > DSP0 - 2)
@@ -213,7 +215,7 @@ uint16_t pop(void)
 }
 
 /* n bytes of data space */
-uint16_t data_take(uint16_t n)
+__attribute__((noinline)) uint16_t data_take(uint16_t n)
 {
     uint16_t a = dp;
     if ((uint32_t)dp + n > DATA_END)

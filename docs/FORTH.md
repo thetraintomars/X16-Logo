@@ -104,6 +104,17 @@ x16-kit/emutest's tools.
   data address back out of the literal; it refuses a word whose code
   doesn't start with one, but can't tell a CREATE word from a colon
   definition that starts with a number.
+- **Strings:** `."`, `.(`, `S"` and `(` skip the one blank after the
+  word, and keep any more. A compiled `S"` puts the string in data
+  space and compiles its address and length; typed at the prompt, it
+  goes into one of two 80-byte resident buffers in turn (Forth 2012's
+  File word set asks for at least two), so two strings can be in use at
+  once. `EVALUATE` copies its string into `tib`, interprets it, then
+  puts back the line that called it, which waits on the C stack (160
+  bytes for each level of `EVALUATE`). Its string is at most 159
+  characters, as `tib` is; longer ones, and an `S"` over 80 at the
+  prompt, give "String too long". An error inside `EVALUATE` stops the
+  whole line, as one in the line itself would.
 - **Words written in C** have a 6-byte stub after the kernel (`lda #id`,
   `jsr f_sys`, `rts`). `f_sys` maps bank 1 and calls `sys_dispatch`, or
   for a word numbered from 128 maps bank 3 and calls `sys_dispatch3`.
@@ -126,9 +137,9 @@ The prototype has about 100 words: the stack, arithmetic, comparison
 and memory words, `: ; IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO
 ?DO LOOP +LOOP LEAVE UNLOOP EXIT RECURSE`, `VARIABLE CONSTANT CREATE
 DOES> >BODY ALLOT , C, HERE ' ['] EXECUTE IMMEDIATE LITERAL`, `UM*
-UM/MOD /MOD M+ D.`, `. U. .S CR EMIT TYPE ." .(`, `BASE DECIMAL HEX`,
-and `$ # % 'c'` numbers. It doesn't have strings beyond `."`, files,
-graphics, sound or the editor yet.
+UM/MOD /MOD M+ D.`, `. U. .S CR EMIT TYPE ." .( S" EVALUATE`, `BASE
+DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
+sound or the editor yet.
 
 ## Measured (x16emu at real speed, 512 KB, 2026-12-27)
 
@@ -197,8 +208,17 @@ every figure was run twice.
   next (the far call). A first version in C (a patched literal, then
   `(does)` in bank 1) took 750 bytes of bank 1; with `r_does` bank 1
   grew 25 bytes (6,850) and bank 3 885 (2,599: `do_does`, `>BODY`).
+- **Phase 2, `S"` and `EVALUATE` (2026-12-28):** above, with
+  `forth/tests/strings.fs`. Also fixed: `."` and `.(` printed the blank
+  after the word. And `push`, `pop` and `data_take` (main.c) are now
+  kept out of line: link-time optimisation had copied them into every
+  caller in banks 1-3. That took bank 1 from 7,555 to 6,801 bytes and
+  bank 3 from 2,599 to 1,458, for 218 resident bytes; only words written
+  in C call them, never compiled code. Inside Logo, each nested
+  `EVALUATE` costs 160 bytes of a C stack that has about 3.4 KB room:
+  to keep in mind for phase 4.
 - **Phase 2, FORTH.PRG on its own:**
-  - Forth 2012 Core and Core Extensions: `S"`, `EVALUATE`,
+  - Forth 2012 Core and Core Extensions:
     `POSTPONE`, `[IF]`, and the rest.
   - Exceptions (`CATCH`, `THROW`), and the Double, String and File
     Access word sets.

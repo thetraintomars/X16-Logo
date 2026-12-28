@@ -141,9 +141,14 @@ static uint8_t parse_name(const char **s)
     return tin - start;
 }
 
+/* The text up to delim, after the blank that ended the word before it
+   (." S" .( and ( skip exactly that one blank). */
 static uint8_t parse_to(char delim, const char **s)
 {
-    uint8_t start = tin, len;
+    uint8_t start, len;
+    if (tin < tlen)
+        tin++; /* the blank after the word */
+    start = tin;
     while (tin < tlen && tib[tin] != delim)
         tin++;
     len = tin - start;
@@ -566,28 +571,68 @@ static void c_does(void)
     c16((uint16_t)(uintptr_t)r_does);
 }
 
-/* ." and .( : print now, or compile the string into data space and
-   code that types it */
-static void dot_string(char delim)
+/* ." .( and S" : the string up to the next ". Compiling, it goes into
+   data space, with code that pushes its address and length, and for ."
+   types it. ." and .( typed at the prompt print it; S" puts it in one
+   of two resident buffers (Forth 2012's File word set: at least two),
+   and pushes that. */
+#define SBUF 80
+static char sbuf[2][SBUF];
+static uint8_t sbuf_n;
+
+__attribute__((noinline)) static void string_word(uint8_t id)
 {
     const char *s;
-    uint8_t len = parse_to(delim, &s), k;
-    if (!state || delim == ')') {
+    uint8_t len = parse_to(id == S_DOTPAREN ? ')' : '"', &s), k;
+    uint16_t a;
+    if (id != S_SQUOTE && (!state || id == S_DOTPAREN)) {
         for (k = 0; k < len; k++)
             emit(s[k]);
         return;
     }
-    {
-        uint16_t a = data_take(len);
+    if (state) {
+        a = data_take(len);
         for (k = 0; k < len; k++)
             d_poke(a + k, (uint8_t)s[k]);
         c_lit(a);
         c_lit(len);
-        c8(LDA_I);
-        c8(S_TYPE);
-        c8(JSR);
-        c16((uint16_t)(uintptr_t)f_sys);
+        if (id == S_DOTQ) {
+            c8(LDA_I);
+            c8(S_TYPE);
+            c8(JSR);
+            c16((uint16_t)(uintptr_t)f_sys);
+        }
+        return;
     }
+    if (len > SBUF)
+        f_abort(ERR_STRLONG);
+    sbuf_n ^= 1;
+    for (k = 0; k < len; k++)
+        sbuf[sbuf_n][k] = s[k];
+    push((uint16_t)(uintptr_t)sbuf[sbuf_n]);
+    push(len);
+}
+
+/* EVALUATE: interpret the string at a (u bytes, in data space or
+   ordinary RAM) as if it were a line typed in; then go on with the line
+   that called it, kept meanwhile on the C stack. At most TIBMAX - 1
+   characters, as it is copied into tib. */
+__attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
+{
+    char save[TIBMAX];
+    uint8_t save_len = tlen, save_in = tin, k;
+    if (u > TIBMAX - 1)
+        f_abort(ERR_STRLONG);
+    for (k = 0; k < tlen; k++)
+        save[k] = tib[k];
+    for (k = 0; k < (uint8_t)u; k++)
+        tib[k] = (char)d_peek(a + k);
+    tlen = (uint8_t)u;
+    interp_line();
+    for (k = 0; k < save_len; k++)
+        tib[k] = save[k];
+    tlen = save_len;
+    tin = save_in;
 }
 
 BANKED_ENTRY void sys_dispatch(uint8_t id)
@@ -770,11 +815,15 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         tin = tlen;
         break;
     case S_DOTQ:
-        dot_string('"');
-        break;
     case S_DOTPAREN:
-        dot_string(')');
+    case S_SQUOTE:
+        string_word(id);
         break;
+    case S_EVALUATE: {
+        uint16_t u = pop();
+        evaluate(pop(), u);
+        break;
+    }
     case S_CHAR:
     case S_BCHAR:
         len = need_name(&s);

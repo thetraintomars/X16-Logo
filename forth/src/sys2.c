@@ -131,6 +131,8 @@ static const struct sysw sysws[] = {
     {"abort", S_ABORT, 0},
     {">body", S_TOBODY, 0},
     {".(", S_DOTPAREN, F_IMM},
+    {"s\"", S_SQUOTE, F_IMM},
+    {"evaluate", S_EVALUATE, 0},
 };
 
 /* ---- the kernel's words -------------------------------------------------- */
@@ -259,6 +261,7 @@ BANKED_ENTRY void on_error(void)
     case ERR_DICTFULL: say("Too many words"); break;
     case ERR_NAMELONG: say("Name too long (31 characters at most)"); break;
     case ERR_NOTCREATE: say("Needs a word made by CREATE"); break;
+    case ERR_STRLONG: say("String too long"); break;
     case ERR_ABORT: break;
     default: say("Error"); break;
     }

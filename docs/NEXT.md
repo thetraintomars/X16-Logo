@@ -7,6 +7,14 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, S" and EVALUATE.** S" (compiled: data space; at
+the prompt: two 80-byte resident buffers), EVALUATE (copies into tib,
+the calling line saved on the C stack, 159 characters at most). Fixed:
+." and .( printed the blank after the word. push/pop/data_take kept out
+of line: bank 1 6,801 (1,387 free), bank 3 1,458. New
+forth/tests/strings.fs; all five pass at 2 MB and 512 KB. Next:
+POSTPONE, [IF] [ELSE] [THEN].
+
 **2026-12-28: Forth, DOES> and >BODY.** DOES> compiles `jsr r_does`
 (resident.s), which takes the DOES> part's address off the 6502 stack;
 sys3.c's do_does patches CREATE's word (FORTH.md). New
@@ -28,8 +36,8 @@ and pushed; only Tim's docs/guide-notes.txt and docs/my-notes.txt are
 untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
-  (2026-12-28). Next: the rest of the Forth 2012 Core/Core Ext words
-  (S", EVALUATE, POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
+  and S"/EVALUATE (2026-12-28). Next: the rest of the Forth 2012
+  Core/Core Ext words (POSTPONE, [IF]), CATCH/THROW, pictured numbers (fixes `.S` `<2 >`),
   then the Double, String and File word sets. New words that only use
   the stacks and memory go in bank 3 (about 6.4 KB free). Check the
   Forth 2012 test suite's licence before using it.

@@ -36,6 +36,7 @@
 #define ERR_ABORT 14
 #define ERR_NAMELONG 15
 #define ERR_NOTCREATE 16 /* DOES> or >BODY on a word CREATE didn't make */
+#define ERR_STRLONG 17  /* S" at the prompt, EVALUATE */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */

@@ -7,8 +7,8 @@
 0 1 2 3 4 
 5050 
 10 8 6 4 2 0 
-4  done
- skipped
+4 done
+skipped
 42 50 
 101 
 610 
@@ -16,7 +16,7 @@
 50 
 FF 10 255 255 5 
 1000000 900000000 4 
- interpreting
+interpreting
 0 3 
 49 
 0 1 10 11 20 21 
