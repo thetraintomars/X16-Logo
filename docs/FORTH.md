@@ -39,7 +39,8 @@ x16-kit/emutest's tools.
 | Bank 5 (`kernel.s`) | the kernel (about 1 KB of primitives), then the first user words |
 | Banks 6-12 | more code banks: each starts with a copy of the kernel |
 | Bank 13 | data space: variables, `ALLOT`, `,`, strings |
-| Bank 14 | the word headers: up to 512 words, 4,092 bytes of names |
+| Bank 14 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 15 | the words' names: 8,188 bytes |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -79,9 +80,10 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
-- **The word headers** are in bank 14, as parallel arrays (xt, value,
-  flags, inline length, name offset) and the names, each a length byte
-  then the characters (`struct hbank`, main.c). Only four resident
+- **The word headers** are in two banks: bank 14 has parallel arrays
+  (xt, value, flags, inline length, name offset: `struct htab`, main.c),
+  bank 15 the names, each a length byte then the characters. `find`
+  maps the fields' bank and then the names' for each word it looks at. Only four resident
   routines map that bank: `find`, `add_header`, `hdr_flags` and
   `hdr_name`, and each puts the caller's bank back. `find` and
   `add_header` copy the name they are given into the resident `hname`
@@ -232,6 +234,15 @@ x16-kit/emutest's tools.
 - **`MARKER name`** keeps the header count, the names' length, the
   code pointer and its bank in 7 bytes of data space; running `name`
   puts them back, and data space back to before those 7 bytes.
+- **The Forth 2012 test suite** (`make forth-suite`, forth/suite.sh):
+  Gerry Jackson's suite with John Hayes's tester, downloaded into `tmp/`
+  from a fixed commit and never committed (docs/THIRD_PARTY.md has the
+  licences). Until there is `INCLUDED`, the files are joined into one
+  TEST.IN in `runtests.fth`'s order: prelimtest, tester, core,
+  coreplustest, utilities, errorreport, coreexttest. The test build's
+  `ACCEPT` reads the input's next line, so the script puts a line after
+  core.fr's ACCEPT test. It needs the network, so it isn't part of
+  `make forth-test`.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -376,9 +387,17 @@ every figure was run twice.
   linked `__mulhi3` (50; walked with a pointer now). Bank 1 6,183, bank 2
   6,318, bank 3 5,950, bank 4 3,608, kernel 1,532; resident RAM ends at
   $1EC4.
+- **Phase 2, the Forth 2012 test suite (2026-12-28):** passes with no
+  errors: Core 0, Core Ext 0, prelimtest's 57 all passed, coreplustest
+  and the checks read by eye right. Fixed on the way: a negative
+  `ALLOT` gives space back (it said "Data space full"); WHILE and
+  REPEAT as Forth 2012 has them (`BEGIN ... WHILE ... WHILE ... REPEAT
+  ... ELSE ... THEN`, and a REPEAT closing an IF from outside the loop:
+  before, REPEAT had to pair with a WHILE); `SOURCE` and `PARSE` inside
+  `EVALUATE` give addresses in the string itself; the headers split
+  over two banks for 1,000 words (the suite defines about 370 on top of
+  our 240). core.fs has a test for each.
 - **Phase 2, FORTH.PRG on its own:**
-  - Tests against the Forth 2012 test suite (core.fr, coreexttest.fth),
-    if its licence allows.
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
 - **Phase 3:** graphics, turtle, sound and sprite words over the

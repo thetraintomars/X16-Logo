@@ -290,6 +290,7 @@ err_std:
         .byte -9                ; 23 ERR_DEFERUNSET: invalid memory address
                                 ;    (Forth 2012 leaves it ambiguous)
         .byte -56               ; 24 ERR_QUIT: QUIT
+        .byte -9                ; 25 ERR_DATAUNDER: invalid memory address
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.

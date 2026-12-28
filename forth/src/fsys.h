@@ -72,7 +72,7 @@ extern uint8_t cs_n; /* control structures open while compiling */
 
 /* main.c: REFILL and SOURCE-ID */
 uint8_t refill(void);
-extern uint16_t src_id;
+extern uint16_t src_id, src_addr;
 
 /* main.c: the headers (in bank HDR_BANK), and the way into bank 2 */
 int16_t find(const char *s, uint8_t len);   /* fills hd */

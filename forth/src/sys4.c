@@ -219,7 +219,7 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
 {
     char save[TIBMAX];
     uint8_t save_len = tlen, save_in = (uint8_t)tin, k, r;
-    uint16_t save_id;
+    uint16_t save_id, save_addr;
     if (u > TIBMAX - 1)
         f_abort(ERR_STRLONG);
     for (k = 0; k < tlen; k++)
@@ -228,7 +228,9 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
         tib[k] = (char)d_peek(a + k);
     tlen = (uint8_t)u;
     save_id = src_id;
+    save_addr = src_addr;
     src_id = 0xFFFF; /* SOURCE-ID: a string */
+    src_addr = a;
     /* under a frame of its own, so the calling line is put back before
        an error goes on to the next frame out (a CATCH may go on with
        that line) */
@@ -238,6 +240,7 @@ __attribute__((noinline)) static void evaluate(uint16_t a, uint16_t u)
     tlen = save_len;
     tin = save_in;
     src_id = save_id;
+    src_addr = save_addr;
     if (r)
         f_abort(r);
 }

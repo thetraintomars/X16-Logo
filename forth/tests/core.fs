@@ -43,3 +43,14 @@ hex 0. s" ff" >number 2drop d. decimal cr
 s" /COUNTED-STRING" environment? . cr
 7 8 quit 9 .
 .s cr drop drop
+\ found by the Forth 2012 test suite (forth/suite.sh):
+\ a negative ALLOT gives space back; past the start of data space is an error
+here 16 allot -16 allot here = . -30000 allot
+\ WHILE puts its branch under the BEGIN, so two WHILEs work, and REPEAT
+\ can close an IF from outside the loop
+: two-whiles begin dup 2 > while dup 5 < while dup 1+ repeat 123 else 345 then ;
+1 two-whiles . . 3 two-whiles . . . . cr
+: outer-if dup 0 > if 9 swap begin 1+ dup 3 > if exit then repeat ;
+-6 outer-if . 1 outer-if . . cr
+\ SOURCE in EVALUATE is the string itself
+: src s" source" 2dup evaluate >r swap >r = r> r> = ; src . . cr

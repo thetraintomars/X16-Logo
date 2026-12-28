@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth, the Forth 2012 test suite passes.** Tim chose to
+download it at test time (licences in docs/THIRD_PARTY.md): `make
+forth-suite` (forth/suite.sh, commit 4c87e566, into tmp/). Core 0
+errors, Core Ext 0, prelimtest 0 of 57. Fixed: negative ALLOT,
+standard WHILE/REPEAT (WHILE under BEGIN), SOURCE/PARSE addresses in
+EVALUATE, headers over two banks (14 fields, 15 names: 1,000 words),
+the test build's ACCEPT reads the test file. All eleven Forth tests
+pass at 2 MB and 512 KB. Next: the Double, String and File word sets
+(then the suite's doubletest, stringtest, filetest, exceptiontest).
+
 **2026-12-28: Forth, the rest of Core Ext.** 2>R 2R> 2R@ WITHIN
 (kernel), PICK ROLL PAD UNUSED PARSE PARSE-NAME SOURCE-ID REFILL
 SAVE-INPUT RESTORE-INPUT and MARKER's run-time (bank 3), S\" BUFFER:
@@ -103,8 +113,9 @@ untracked (never commit them). Where things stand:
 - Forth: phase 1 done (prototype + peephole), phase 2 steps 1 (bank
   split) and 2 (headers to bank 13, 2026-12-28) done, and DOES>/>BODY
   S"/EVALUATE, POSTPONE, [IF], CATCH/THROW, pictured numbers, ABORT"
-  and a fourth system bank (2026-12-28). Next: the Forth 2012 test
-  suite, then the Double, String and File word sets. New words that
+  and a fourth system bank; all of Core and Core Ext, and the Forth
+  2012 test suite passes for both (2026-12-28). Next: the Double,
+  String and File word sets. New words that
   only use the stacks and memory go in bank 3 (about 2.2 KB free;
   bank 2 has 1.8 KB, bank 4 4.5 KB), compiling
   words in bank 4. Check the

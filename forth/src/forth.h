@@ -12,7 +12,8 @@
 #define DICT0 5         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
 #define DATA_BANK 13    /* data space, $A000-$BFFF */
-#define HDR_BANK 14     /* the word headers (main.c's struct hbank) */
+#define HDR_BANK 14     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 15    /* and their names */
 #define NBANKS 5        /* banks 1-5 come from FORTH.BNK */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
@@ -45,7 +46,8 @@
 #define ERR_NOTDEFER 22 /* IS or ACTION-OF on a word DEFER didn't make */
 #define ERR_DEFERUNSET 23 /* a DEFER word run before IS gave it an action */
 #define ERR_QUIT 24     /* QUIT: back to the prompt, the data stack kept */
-#define ERR_LAST 24     /* resident.s's err_std has one code for each */
+#define ERR_DATAUNDER 25 /* a negative ALLOT past the start of data space */
+#define ERR_LAST 25     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -68,10 +70,11 @@ extern uint8_t data_low[8192];
 #define DATA_END 0xC000u
 #endif
 
-/* the header bank: MAXW words, and their names in the rest of it, up
-   to CODE_END like every bank (bankload.h's signature is past it) */
-#define MAXW 512
-#define NAMES (CODE_END - 0xA000 - 8 * MAXW)
+/* the header banks: MAXW words' fields in HDR_BANK, NAMES bytes of
+   names in NAME_BANK, each up to CODE_END like every bank (bankload.h's
+   signature is past it) */
+#define MAXW 1000
+#define NAMES (CODE_END - 0xA000)
 #define NAMEMAX 31      /* the longest name (Forth 2012: at least 31) */
 #define TIBMAX 160
 

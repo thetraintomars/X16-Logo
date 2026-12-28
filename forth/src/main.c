@@ -65,10 +65,10 @@ FAR_WRAPPER void d_poke(uint16_t a, uint8_t v)
         *(volatile uint8_t *)a = v;
 }
 
-/* ---- the headers: in their own bank, HDR_BANK ------------------------------
+/* ---- the headers: in their own banks, HDR_BANK and NAME_BANK ---------------
 
-   The table lives in bank HDR_BANK (struct hbank, at $A000), so it takes
-   no resident RAM. Only these routines map that bank; they are resident
+   The table lives in banks HDR_BANK and NAME_BANK, so it takes no
+   resident RAM. Only these routines map that bank; they are resident
    because the callers run in banks 1-4, and each puts the caller's bank
    back before returning. A name passed in may be in the caller's bank
    (bank 2's start-up table), so it is copied to hname first, while that
@@ -76,13 +76,17 @@ FAR_WRAPPER void d_poke(uint16_t a, uint8_t v)
    a word's fields, hname for its name. They call no bank, so they
    aren't in banks_config.py's ALLOWED. */
 
-struct hbank {
-    uint16_t xt[MAXW], val[MAXW], name[MAXW]; /* name: offset in names */
+/* Two banks: the fields in HDR_BANK (struct htab), the names in
+   NAME_BANK (each its length, then its characters). find switches
+   between them for each word it looks at: a few cycles, and only while
+   compiling. */
+struct htab {
+    uint16_t xt[MAXW], val[MAXW], name[MAXW]; /* name: offset in the names */
     uint8_t flags[MAXW], ilen[MAXW];
-    char names[NAMES]; /* each name: its length, then its characters */
 };
-#define HB ((struct hbank *)0xA000)
-_Static_assert(sizeof(struct hbank) <= CODE_END - 0xA000, "the headers don't fit a bank");
+#define HT ((struct htab *)0xA000)
+#define HN ((char *)0xA000)
+_Static_assert(sizeof(struct htab) <= CODE_END - 0xA000, "the header fields don't fit a bank");
 
 struct hdr hd;
 char hname[NAMEMAX + 1];
@@ -97,13 +101,13 @@ static void take_name(const char *s, uint8_t len)
         hname[k] = (char)lower((uint8_t)s[k]);
 }
 
-/* HB's fields of word i into hd (the header bank is mapped) */
+/* word i's fields into hd (HDR_BANK is mapped) */
 static void fill_hd(uint16_t i)
 {
-    hd.xt = HB->xt[i];
-    hd.val = HB->val[i];
-    hd.flags = HB->flags[i];
-    hd.ilen = HB->ilen[i];
+    hd.xt = HT->xt[i];
+    hd.val = HT->val[i];
+    hd.flags = HT->flags[i];
+    hd.ilen = HT->ilen[i];
 }
 
 /* The newest visible word called s (any case), into hd; -1 if none */
@@ -114,16 +118,21 @@ FAR_WRAPPER int16_t find(const char *s, uint8_t len)
     if (len > NAMEMAX)
         return -1;
     take_name(s, len);
-    RAM_BANK = HDR_BANK;
     for (i = (int16_t)nwords - 1; i >= 0; i--) {
-        const char *n = &HB->names[HB->name[i]];
+        const char *n;
         uint8_t k;
-        if ((HB->flags[i] & F_HIDDEN) || (uint8_t)n[0] != len)
+        RAM_BANK = HDR_BANK;
+        if (HT->flags[i] & F_HIDDEN)
+            continue;
+        n = &HN[HT->name[i]];
+        RAM_BANK = NAME_BANK;
+        if ((uint8_t)n[0] != len)
             continue;
         for (k = 0; k < len; k++)
             if (lower((uint8_t)n[k + 1]) != (uint8_t)hname[k])
                 break;
         if (k == len) {
+            RAM_BANK = HDR_BANK;
             fill_hd((uint16_t)i);
             break;
         }
@@ -145,14 +154,15 @@ FAR_WRAPPER uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t
     for (k = 0; k < len; k++)
         hname[k] = s[k];
     RAM_BANK = HDR_BANK;
-    HB->name[nwords] = nnames;
-    HB->names[nnames++] = (char)len;
+    HT->name[nwords] = nnames;
+    HT->xt[nwords] = xt;
+    HT->flags[nwords] = flags;
+    HT->val[nwords] = val;
+    HT->ilen[nwords] = ilen;
+    RAM_BANK = NAME_BANK;
+    HN[nnames++] = (char)len;
     for (k = 0; k < len; k++)
-        HB->names[nnames++] = hname[k];
-    HB->xt[nwords] = xt;
-    HB->flags[nwords] = flags;
-    HB->val[nwords] = val;
-    HB->ilen[nwords] = ilen;
+        HN[nnames++] = hname[k];
     RAM_BANK = old;
     return nwords++;
 }
@@ -171,7 +181,7 @@ FAR_WRAPPER void hdr_flags(uint16_t i, uint8_t set, uint8_t clear)
 {
     uint8_t old = RAM_BANK;
     RAM_BANK = HDR_BANK;
-    HB->flags[i] = (HB->flags[i] | set) & (uint8_t)~clear;
+    HT->flags[i] = (HT->flags[i] | set) & (uint8_t)~clear;
     RAM_BANK = old;
 }
 
@@ -182,8 +192,9 @@ FAR_WRAPPER uint8_t hdr_name(uint16_t i)
     uint8_t old = RAM_BANK, len = 0, k;
     const char *n;
     RAM_BANK = HDR_BANK;
-    if (!(HB->flags[i] & F_HIDDEN)) {
-        n = &HB->names[HB->name[i]];
+    if (!(HT->flags[i] & F_HIDDEN)) {
+        n = &HN[HT->name[i]];
+        RAM_BANK = NAME_BANK;
         len = (uint8_t)n[0];
         for (k = 0; k < len; k++)
             hname[k] = n[k + 1];
@@ -282,6 +293,7 @@ static uint8_t read_line(void)
    them (the test file, or the keyboard). 0 at the end of the input, and
    always for a string being EVALUATEd (src_id -1). */
 uint16_t src_id; /* SOURCE-ID: 0 the user's input, -1 a string */
+uint16_t src_addr; /* EVALUATE's string, which SOURCE gives (tib holds a copy) */
 
 uint8_t refill(void)
 {

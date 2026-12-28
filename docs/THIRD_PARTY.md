@@ -13,6 +13,20 @@ data, and record it in this file).
 | The ROM's FM patch format (26 bytes: $20, $38, then $40-$F8 for M1 M2 C1 C2) and `ym_loadpatch` loading one from RAM, used by SETINSTRUMENT's lists; no code copied | `src/hal/x16/voicefm.s`, `tools/fmpatches.py` | Commander X16 ROM, [X16Community/x16-rom](https://github.com/X16Community/x16-rom) `audio/fm.s`, `audio/fmpatches.s` | 2-clause BSD, per the ROM's `LICENSE.md` (checked 2026-12-25); the ROM's flute (patch 73) is quoted as an example in docs/reference/13-sound.md and tests/fmpatch.lg |
 | LABEL's 8x8 font: the X16's ISO-8859-15 character set ("ISO charset (PXLfont)") | `src/prims/font_iso.inc`, made by `tools/make_label_font.py` from the emulator's `rom.bin` | Commander X16 ROM, [X16Community/x16-rom](https://github.com/X16Community/x16-rom) `charset/` | Public domain, per the ROM's `LICENSE.md` (checked 2026-12-11) |
 
+The Forth 2012 test suite is used but not included: `forth/suite.sh`
+(`make forth-suite`) downloads it from a fixed commit
+(`4c87e5659c5b79bd7a6664daa56603df080c6f9b` of
+[gerryjackson/forth2012-test-suite](https://github.com/gerryjackson/forth2012-test-suite),
+now kept by Forth-Standard) into `tmp/`, which isn't committed. Its
+licences, checked 2026-12-28: `tester.fr` and `core.fr` (John Hayes,
+(C) 1995 Johns Hopkins University / Applied Physics Laboratory) "may be
+distributed freely as long as this copyright notice remains", which
+says nothing of changes; `coreexttest.fth` and `errorreport.fth` (Gerry
+Jackson) are public domain, keeping the notice; `utilities.fth`,
+`prelimtest.fth` and `coreplustest.fth` have no licence statement, and
+the repository has no licence file. Tim's choice (2026-12-28): download
+it at test time rather than keep copies.
+
 No FM instrument banks are included. `tools/fmpatches.py` converts
 banks people get themselves; each keeps its own licence, which the
 script copies into the patch file with `--notice`. Banks checked

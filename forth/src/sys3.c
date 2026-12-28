@@ -257,15 +257,31 @@ static void to_number(void)
 }
 
 /* ACCEPT ( addr n -- n ): a line from the keyboard (the screen editor's),
-   at most n characters kept */
+   at most n characters kept. The test build reads the test file's next
+   line instead, as the file stands in for the keyboard (the suite's
+   ACCEPT test). */
 static uint16_t accept(uint16_t a, uint16_t max)
 {
     uint16_t n = 0;
     uint8_t c;
+#if defined(FORTH_TEST_FILE)
+    cbm_k_chkin(2);
+    for (;;) {
+        c = cbm_k_chrin();
+        if (cbm_k_readst() & 0x40) /* the end of the file */
+            break;
+        if (c == 13 || c == 10)
+            break;
+        if (n < max)
+            d_poke(a + n++, c);
+    }
+    cbm_k_clrch();
+#else
     while ((c = cbm_k_chrin()) != 13)
         if (n < max)
             d_poke(a + n++, c);
     emit(' ');
+#endif
     return n;
 }
 
@@ -355,8 +371,8 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         move(pop(), b, u);
         break;
     }
-    case S_SOURCE:
-        push((uint16_t)(uintptr_t)tib);
+    case S_SOURCE: /* in EVALUATE, the string itself (tib holds a copy) */
+        push(src_id ? src_addr : (uint16_t)(uintptr_t)tib);
         push(tlen);
         break;
     case S_WORD:
@@ -419,7 +435,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
             n = scan((uint8_t)pop(), 0, &start);
         else
             n = scan(' ', 1, &start);
-        push((uint16_t)(uintptr_t)&tib[start]);
+        push((src_id ? src_addr : (uint16_t)(uintptr_t)tib) + start);
         push(n);
         break;
     }
@@ -508,8 +524,14 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         v = pop();
         type(pop(), v);
         break;
-    case S_ALLOT:
-        data_take(pop());
+    case S_ALLOT: /* a negative n gives space back */
+        v = pop();
+        if ((int16_t)v >= 0)
+            data_take(v);
+        else if (dp - DATA_START < (uint16_t)-(int16_t)v)
+            f_abort(ERR_DATAUNDER); /* more than was ever taken */
+        else
+            dp += v;
         break;
     case S_COMMA:
         v = pop();

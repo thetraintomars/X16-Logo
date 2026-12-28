@@ -69,7 +69,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -DHAL_HOST -O1 -g -ffp-contract=off \
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test kit-test forth-test forth-run size bank-inventory clean ucb-compare vscode screenshots check-format
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test kit-test forth-test forth-suite forth-run size bank-inventory clean ucb-compare vscode screenshots check-format
 
 all: x16 host
 
@@ -240,6 +240,11 @@ forth-test:
 
 # Forth from the keyboard in the emulator: builds the ordinary version
 # (FORTH.PRG and the FORTH.BNK it loads at start-up) and starts it
+# The Forth 2012 test suite on the test build (forth/suite.sh downloads
+# it into tmp/; not part of forth-test, as it needs the network)
+forth-suite: forth-test
+	@X16EMU="$(X16EMU)" forth/suite.sh $(BUILD)/forth
+
 forth-run:
 	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth-run
 	"$(X16EMU)" -fsroot $(BUILD)/forth-run -prg $(BUILD)/forth-run/FORTH.PRG -run -scale 2 $(RUN_FLAGS)

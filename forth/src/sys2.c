@@ -368,6 +368,7 @@ BANKED_ENTRY void on_error(void)
     }
     case ERR_ABORT: break;
     case ERR_QUIT: break;
+    case ERR_DATAUNDER: say(BSTR("ALLOT gave back more than was taken")); break;
     default: say(BSTR("Error")); break;
     }
     if (e != ERR_ABORT && e != ERR_QUIT)

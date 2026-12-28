@@ -87,7 +87,12 @@ uint16_t cr_rts;
 
 /* the control-flow stack, while compiling */
 #define CS_MAX 16
-enum { CS_IF, CS_BEGIN, CS_WHILE, CS_DO, CS_CASE, CS_OF };
+/* CS_IF: a forward branch to resolve (IF, ELSE, WHILE); CS_BEGIN: a
+   place to branch back to. As in Forth 2012, WHILE puts its branch under
+   the BEGIN, and REPEAT is AGAIN then THEN, so BEGIN ... WHILE ...
+   WHILE ... REPEAT ... ELSE ... THEN works, and so does a REPEAT that
+   resolves an IF from outside the loop. */
+enum { CS_IF, CS_BEGIN, CS_DO, CS_CASE, CS_OF };
 uint8_t cs_n;
 static uint8_t cs_kind[CS_MAX];
 static uint16_t cs_a[CS_MAX];   /* a jmp operand to patch, or a target */
@@ -631,10 +636,18 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         c_lit(pop());
         break;
     case S_IF:
-    case S_WHILE:
         c_test(3);
-        cs_push(id == S_IF ? CS_IF : CS_WHILE, c_jmp_fwd(0));
+        cs_push(CS_IF, c_jmp_fwd(0));
         break;
+    case S_WHILE: { /* ( dest -- orig dest ) */
+        uint16_t j;
+        c_test(3);
+        j = c_jmp_fwd(0);
+        v = cs_pop(CS_BEGIN);
+        cs_push(CS_IF, j);
+        cs_push(CS_BEGIN, v);
+        break;
+    }
     case S_ELSE:
         v = cs_pop(CS_IF);
         cs_push(CS_IF, c_jmp_fwd(0));
@@ -687,15 +700,13 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         c8(JMP);
         c16(v);
         break;
-    case S_REPEAT: {
-        uint16_t w = cs_pop(CS_WHILE);
+    case S_REPEAT: /* AGAIN, then THEN */
         v = cs_pop(CS_BEGIN);
         c_check();
         c8(JMP);
         c16(v);
-        patch16(w, cp);
+        patch16(cs_pop(CS_IF), cp);
         break;
-    }
     case S_DO:
         c8(JSR);
         c16((uint16_t)(uintptr_t)w_do);
