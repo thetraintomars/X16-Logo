@@ -1,40 +1,41 @@
-/* hires.c — the 640x480 4-colour mode, GFX_HIRES (Step 8d; hal.h).
- *
- * Shared by both platforms: it draws through hires_io.h (VRAM as a byte
- * stream, the palette), so the host and the X16 make the same bytes and
- * the tests' screen checksums compare them. X16: code bank BANK_HIRES
- * (25, the 640x480 module), reached through the resident stubs in x16/gfx.c (each gfx_*
- * routine there looks at the mode and calls these in GFX_HIRES).
- *
- * Pixels are 2 bits, four to a byte, the leftmost in bits 7-6; a row is
- * 160 bytes. The four colours are palette entries 240-243 (the layer's
- * palette offset 15): pixel value v shows entry 240 + v.
- *
- * Colour: a pen colour c becomes a 4x4 pattern, one byte per row (four
- * pixels: the pattern repeats every 4 pixels, so a row of it is exactly
- * one VRAM byte, and spans write whole bytes). 240-243 are solid. Any
- * other colour is matched against every mix of two of the four, in
- * sixteenths (t of colour j, 16 - t of colour i), and drawn as the best
- * mix with an ordered (Bayer) pattern: pixel (x, y) is j where
- * BAYER[y][x] < t. With dithering off only the plain four are tried.
- * The pattern is worked out when the pen colour changes (cached).
- */
-#if defined(HAL_X16)
-#pragma clang section text = ".bank25.text" rodata = ".bank25.rodata"
+/* gfx_hires.c — 640x480 in 4 colours (GFX_HIRES), and the mode
+   set-up: GFX_HIRES_BANK if defined (gfx_place.h), reached through
+   gfx.c. Part of x16-kit (MIT licence; see README.md). From X16 Logo's
+   hal/hires.c and x16/screen.c.
+
+   It draws through gfx_io.h (VRAM as a byte stream, the palette), so the
+   X16 and a PC make the same bytes and screen checksums compare them.
+
+   Pixels are 2 bits, four to a byte, the leftmost in bits 7-6; a row is
+   160 bytes. The four colours are palette entries 240-243 (the layer's
+   palette offset 15): pixel value v shows entry 240 + v.
+
+   Colour: a pen colour c becomes a 4x4 pattern, one byte per row (four
+   pixels: the pattern repeats every 4 pixels, so a row of it is exactly
+   one VRAM byte, and spans write whole bytes). 240-243 are solid. Any
+   other colour is matched against every mix of two of the four, in
+   sixteenths (t of colour j, 16 - t of colour i), and drawn as the best
+   mix with an ordered (Bayer) pattern: pixel (x, y) is j where
+   BAYER[y][x] < t. With dithering off only the plain four are tried.
+   The pattern is worked out when the pen colour changes (cached). */
+#include "gfx_place.h"
+#if !defined(GFX_NO_HIRES)
+#if defined(__mos__) && defined(GFX_HIRES_BANK)
+GFX_PLACE(GFX_HIRES_BANK)
 #endif
 
-#include "hal/hal.h"
-#include "hal/hires.h"
-#include "hal/hires_io.h"
+#include "gfx.h"
+#include "gfx_int.h"
+#include "gfx_io.h"
 
 #define ROW_BYTES 160u   /* 640 pixels / 4 */
 
 /* the chosen four (palette entries), dithering, and what 240-243 held
    before GFX_HIRES took them */
-uint8_t hires_chosen[4] = {0, 1, 2, 3};   /* extern: SETBACKGROUND re-copies them (colors.c) */
+uint8_t hires_chosen[4] = {0, 1, 2, 3};   /* gfx.h */
 static bool dither_on = true;
-bool hires_on;             /* extern (hires.h): SETPALETTE and PALETTE ... */
-uint16_t hires_saved[4];   /* ... use these for 240-243 meanwhile */
+bool hires_on;             /* gfx.h: a program's palette commands use ... */
+uint16_t hires_saved[4];   /* ... these for 240-243 meanwhile */
 
 /* the pattern for pen colour `cached` (-1: none yet) */
 static int16_t cached = -1;
@@ -56,7 +57,7 @@ static uint16_t rgb_of(uint8_t c)
 
 /* how far a mix (in sixteenths) is from the target (in sixteenths):
    squared, weighted for the eye (green most, blue least) */
-__attribute__((noinline))   /* once, not inlined three times: bank 15's room */
+__attribute__((noinline))   /* once, not inlined three times: room */
 static uint32_t dist(int16_t dr, int16_t dg, int16_t db)
 {
     /* squares in 32 bits: up to 240 * 240, past a 16-bit int (the
@@ -135,9 +136,9 @@ static bool on_screen(int16_t x, int16_t y)
     return (uint16_t)x < GFX_HIRES_WIDTH && (uint16_t)y < GFX_HIRES_HEIGHT;
 }
 
-/* ---- the drawing routines (hal.h gfx_*, in GFX_HIRES) ------------------ */
+/* ---- the drawing routines (gfx.h's, in GFX_HIRES) ---------------------- */
 
-HIRES_ENTRY void hires_clear(uint8_t c)
+GFX_ENTRY void hires_clear(uint8_t c)
 {
     pattern(c);
     vr_seek(0, VR_NEXT);
@@ -148,7 +149,7 @@ HIRES_ENTRY void hires_clear(uint8_t c)
     }
 }
 
-HIRES_ENTRY void hires_plot(int16_t x, int16_t y, uint8_t c)
+GFX_ENTRY void hires_plot(int16_t x, int16_t y, uint8_t c)
 {
     if (!on_screen(x, y))
         return;
@@ -157,7 +158,7 @@ HIRES_ENTRY void hires_plot(int16_t x, int16_t y, uint8_t c)
 }
 
 /* the same Bresenham walk as lo-res (gfx.c m0_line) */
-HIRES_ENTRY void hires_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c)
+GFX_ENTRY void hires_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c)
 {
     int16_t dx = x1 > x0 ? x1 - x0 : x0 - x1;
     int16_t dy = y1 > y0 ? y0 - y1 : y1 - y0;   /* negative */
@@ -179,7 +180,7 @@ HIRES_ENTRY void hires_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint
 }
 
 /* the pixel's colour: 240-243 (one of the four); 0 off the screen */
-HIRES_ENTRY uint8_t hires_read(int16_t x, int16_t y)
+GFX_ENTRY uint8_t hires_read(int16_t x, int16_t y)
 {
     if (!on_screen(x, y))
         return 0;
@@ -187,9 +188,9 @@ HIRES_ENTRY uint8_t hires_read(int16_t x, int16_t y)
     return (uint8_t)(240 + ((vr_get() >> shift_of(x)) & 3));
 }
 
-/* FILL's and LABEL's runs, never XORed (gfx_xor is 0 here: only lines
-   and trails set it), so the whole bytes are written plainly */
-HIRES_ENTRY void hires_span(int16_t x0, int16_t x1, int16_t y, uint8_t c)
+/* a fill's runs, never XORed (gfx_xor is only set around lines), so
+   whole bytes are written plainly */
+GFX_ENTRY void hires_span(int16_t x0, int16_t x1, int16_t y, uint8_t c)
 {
     if ((uint16_t)y >= GFX_HIRES_HEIGHT || x1 < 0 || x0 >= GFX_HIRES_WIDTH)
         return;
@@ -213,7 +214,7 @@ HIRES_ENTRY void hires_span(int16_t x0, int16_t x1, int16_t y, uint8_t c)
 }
 
 /* as gfx_scan: c is a colour as hires_read gives it (240-243) */
-HIRES_ENTRY uint16_t hires_scan(int16_t x, int16_t end, int16_t y, uint8_t c, bool want)
+GFX_ENTRY uint16_t hires_scan(int16_t x, int16_t end, int16_t y, uint8_t c, bool want)
 {
     int8_t step = end >= x ? 1 : -1;
     uint8_t v = (uint8_t)(c - 240);   /* anything else matches nothing */
@@ -236,13 +237,13 @@ HIRES_ENTRY uint16_t hires_scan(int16_t x, int16_t end, int16_t y, uint8_t c, bo
     }
 }
 
-HIRES_ENTRY bool hires_leaves(uint8_t c, uint8_t old)
+GFX_ENTRY bool hires_leaves(uint8_t c, uint8_t old)
 {
     pattern(c);
     return old >= 240 && old < 244 && (pat_used >> (old - 240)) & 1;
 }
 
-HIRES_ENTRY bool hires_solid(uint8_t c)
+GFX_ENTRY bool hires_solid(uint8_t c)
 {
     pattern(c);
     return !(pat_used & (pat_used - 1));   /* one bit: one colour */
@@ -259,7 +260,7 @@ static void load_four(void)
 }
 
 /* GFX_HIRES starts (hires_on) or ends: take 240-243 / put them back */
-HIRES_ENTRY void hires_begin(bool on)
+static void hires_begin(bool on)
 {
     if (on == hires_on)
         return;
@@ -276,7 +277,7 @@ HIRES_ENTRY void hires_begin(bool on)
     }
 }
 
-HIRES_ENTRY void hires_colors(const uint8_t c[4])
+GFX_ENTRY void hires_colors(const uint8_t c[4])
 {
     for (uint8_t i = 0; i < 4; ++i)
         hires_chosen[i] = c[i];
@@ -284,8 +285,55 @@ HIRES_ENTRY void hires_colors(const uint8_t c[4])
         load_four();
 }
 
-HIRES_ENTRY void hires_dither(bool on)
+GFX_ENTRY void hires_dither(bool on)
 {
     dither_on = on;
     cached = -1;
 }
+
+/* ---- the mode ---------------------------------------------------------
+   X16: 320x240 is the KERNAL's screen mode $80: layer 0 a 320-wide 8 bpp
+   bitmap at VRAM 0, layer 1 its text, both shown at twice their size
+   (scale 64). 640x480 changes only layer 0 (a 640-wide 2 bpp bitmap, the
+   same VRAM, palette offset 15: entries 240-243) and the scale (128: no
+   doubling), so the text layer becomes 80x60 in the same map (the
+   KERNAL's is 128 cells wide) and sprites show at their real size.
+   320x240's layer 0 registers are kept the first time and put back
+   exactly. */
+#if defined(__mos__)
+static bool lo_kept;
+static uint8_t lo_config, lo_tilebase;
+static uint16_t lo_hscroll;
+#endif
+
+GFX_ENTRY void gfx_mode_setup(uint8_t m)
+{
+    bool hi = m == GFX_HIRES;
+#if defined(__mos__)
+    VERA.control = 0; /* DCSEL 0: the scales */
+    if (!lo_kept) {
+        lo_config = VERA.layer0.config;
+        lo_tilebase = VERA.layer0.tilebase;
+        lo_hscroll = VERA.layer0.hscroll;
+        lo_kept = true;
+    }
+    if (hi) {
+        VERA.layer0.config = 0x05;      /* bitmap (bit 2), 2 bpp (1) */
+        VERA.layer0.tilebase = 0x01;    /* bitmap at VRAM 0, 640 wide */
+        VERA.layer0.hscroll = 15u << 8; /* palette offset 15: 240-243 */
+        VERA.display.hscale = 128;
+        VERA.display.vscale = 128;
+    } else {
+        VERA.layer0.config = lo_config;
+        VERA.layer0.tilebase = lo_tilebase;
+        VERA.layer0.hscroll = lo_hscroll;
+        VERA.display.hscale = 64;
+        VERA.display.vscale = 64;
+    }
+#endif
+    hires_begin(hi);
+    gfx_m = m;
+    gfx_clear(0); /* resident; in 640x480 it comes back here */
+    GFX_ON_MODE(m);
+}
+#endif

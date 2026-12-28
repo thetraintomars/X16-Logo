@@ -27,6 +27,7 @@
 #include "hal/hal.h"
 #include "services/motion.h"
 #include "services/tiles.h"
+#include "sound.h"   /* ms_on */
 #include "vera.h"
 
 uint16_t con_resume;   /* hal.h: CON_EVENT */
@@ -216,11 +217,10 @@ void screen_split_rows(uint8_t n)
         screen_set(SCREEN_FULL);
 }
 
-/* the 640x480 mode starts or ends (screen.c): the text screen's size
-   changes; its text is cleared, MORE's page follows, the layout (TEXT,
-   SPLIT, FULL) stays. In code bank 25 (BANK_HIRES) with its only caller
-   (screen.c gfx_set_mode): it runs rarely, and resident RAM is the C
-   stack's. */
+/* the 640x480 mode starts or ends: the text screen's size changes; its
+   text is cleared, MORE's page follows, the layout (TEXT, SPLIT, FULL)
+   stays. In code bank 25 (BANK_HIRES) with its only caller, logo_gfx_mode
+   below: it runs rarely, and resident RAM is the C stack's. */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 __attribute__((section(".bank25.text")))
 #endif
@@ -242,6 +242,18 @@ void con_resize(bool hires)
     else
         tiles_redraw();   /* FULLSCREEN: its tiles (none in 640x480) */
 }
+
+#if !defined(LOGO_SELFTEST)
+/* x16-kit/gfx's GFX_ON_MODE (src/gfx_config.h): after a mode change, in
+   bank 25 with the kit's mode set-up, the console and the mouse's range
+   (the text screen's cells) follow */
+__attribute__((section(".bank25.text"), noinline)) void logo_gfx_mode(uint8_t m)
+{
+    con_resize(m == GFX_HIRES);
+    if (ms_on)
+        cx16_k_mouse_config(1, con_more_cols, (uint8_t)(con_more_rows + 1));
+}
+#endif
 
 /* ---- the text window: rows top..ROWS-1 (hal.h) ------------------------ */
 

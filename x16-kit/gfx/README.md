@@ -1,0 +1,104 @@
+# gfx — bitmap graphics for the Commander X16 (design draft)
+
+**Status (2026-12-28): extracted; X16 Logo builds from it** (its
+settings: `../../src/gfx_config.h`), with every test passing as before,
+the same bank sizes and the same speed. To come: this folder's own test
+and example. It was X16 Logo's `src/hal/x16/gfx.c`, `src/hal/hires.c`,
+`src/hal/x16/screen.c` and the lo-res half of `src/hal/host/hal_host.c`,
+so that X16 Logo and X16 Forth draw with the same code, and anyone else
+can too. It is the first of
+three planned modules (docs/MODULES.md items 5, 7 and 9): graphics, then
+sound, then the turtle.
+
+## What it does
+
+Two bitmap modes on VERA's layer 0:
+
+| Mode | Size | Colours | Notes |
+|---|---|---|---|
+| `GFX_LORES` | 320×240 | 256, one byte a pixel | a colour is a palette entry |
+| `GFX_HIRES` | 640×480 | 4, two bits a pixel | the four are palette entries 240-243; any other colour is drawn as a 4×4 ordered dither of the two nearest, or the nearest one with dithering off |
+
+Both use the same 76,800 bytes of VRAM. Every routine clips to the
+screen. Lines are Bresenham's walk, the same on every platform, so a
+picture's checksum is the same on the X16 and on a PC.
+
+## The API (gfx.h)
+
+The same names X16 Logo uses now, so Logo's callers don't change:
+
+```c
+enum { GFX_LORES, GFX_HIRES };
+extern uint8_t gfx_m;                    /* the mode */
+uint16_t gfx_width(void), gfx_height(void);
+void gfx_set_mode(uint8_t m);            /* sets VERA up, clears to colour 0 */
+void gfx_clear(uint8_t color);
+void gfx_plot(int16_t x, int16_t y, uint8_t color);
+void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
+extern uint8_t gfx_xor;                  /* GFX_XOR, GFX_XOR_TAIL: XOR drawing */
+uint8_t gfx_read(int16_t x, int16_t y);  /* 0 off the screen */
+void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
+uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want);
+bool gfx_leaves(uint8_t color, uint8_t old), gfx_solid(uint8_t color);
+void gfx_hires_colors(const uint8_t c[4]);
+void gfx_dither(bool on);
+uint32_t gfx_checksum(void);             /* of every pixel; 0 for a blank screen */
+```
+
+`gfx_span`, `gfx_scan`, `gfx_leaves` and `gfx_solid` are what a flood
+fill needs (Logo's FILL); a program that doesn't fill leaves them out.
+
+## Files
+
+| File | What |
+|---|---|
+| `gfx.h` | the API above |
+| `gfx_io.h` | the five routines all drawing goes through: `vr_seek(a, step)`, `vr_get()`, `vr_put(v)` (video memory as a byte stream, with VERA's auto-step), `pal_get(i)`, `pal_set(i, rgb)`. X16: inline, straight to VERA's data port (no cost over writing VERA directly). Elsewhere: `gfx_host.c`'s arrays. |
+| `gfx.c` | mode dispatch, clear, checksum; the resident entry points |
+| `gfx_lores.c` | 320×240 drawing, through `gfx_io.h` |
+| `gfx_hires.c` | 640×480 drawing and dithering, through `gfx_io.h` (Logo's hires.c as it is) |
+| `gfx_x16.c` | VERA's display set-up for each mode (Logo's x16/screen.c) |
+| `gfx_host.c` | VRAM and palette as arrays, for testing on a PC; can write a picture as a PPM file |
+| `test/`, `example/` | a host test against known checksums; an X16 example that draws in both modes |
+
+Today Logo has two lo-res implementations, VERA's in gfx.c and a host
+copy in hal_host.c that must stay in step. With `gfx_io.h`, there is one.
+
+## Where the code goes: `gfx_config.h`
+
+A program that keeps code in banked RAM (with x16-kit/banks) says where
+each part goes in its own `gfx_config.h`; without one, everything is
+resident.
+
+```c
+/* X16 Logo's, as now */
+#define GFX_LORES_BANK 15   /* plot, line */
+#define GFX_XOR_BANK   20   /* XOR lines in lo-res */
+#define GFX_FILL_BANK  13   /* read, span, scan, leaves, solid */
+#define GFX_HIRES_BANK 25   /* all of 640x480, and the mode set-up */
+#define GFX_FILL 1          /* build the fill helpers */
+#define GFX_ON_MODE(m) logo_gfx_mode(m)  /* after a mode change */
+```
+
+`gfx_plot`, `gfx_line`, `gfx_clear` and `gfx_set_mode` stay resident
+and map the right bank, so anyone may call them. The fill helpers run
+in `GFX_FILL_BANK` and are called from there, as Logo's FILL is.
+`GFX_ON_MODE` is the program's own hook: Logo moves its console, MORE's
+page size and the mouse's range there, and its module guard (when the
+640×480 module is left out) stays in Logo, outside the kit.
+
+## Not in this module
+
+- Sprites (Logo's turtles): with the turtle module.
+- Text over the bitmap (Logo's console): docs/MODULES.md item 10.
+- The mouse and joysticks: small, and with the event code later.
+
+## How it is checked
+
+- Logo builds from the kit with the config above, and must pass every
+  test as before: the host suites, the golden checksums, the emulator
+  suites at 2 MB and 512 KB, and the bank checker.
+- The graphics benchmarks (squares, circles, fill) must not get slower
+  (docs: the performance gate).
+- The kit's own host test draws in both modes and compares checksums.
+- Then X16 Forth builds it with its own config, for phase 3.

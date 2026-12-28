@@ -20,11 +20,9 @@
 #include "core/heap.h"
 #include "core/number.h"
 #include "hal/hal.h"
-#include "hal/hires.h"
-#include "hal/hires_io.h"
+#include "gfx_io.h"   /* x16-kit/gfx: pal_get, pal_set */
 #include "prims/prims.h"
 
-extern uint8_t hires_chosen[4];   /* hal/hires.c: the 640x480 mode's four */
 
 static uint16_t col0;             /* colour 0's own colour (SETPALETTE 0) */
 static uint8_t bg_num;            /* the background as set: a number ... */

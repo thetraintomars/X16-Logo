@@ -1,4 +1,5 @@
 /* con.c — platform-independent console helpers built on con_putc(). */
+#include "core/module.h"
 #include "hal/hal.h"
 
 int8_t con_output = -1;   /* see hal.h */
@@ -122,3 +123,19 @@ bool con_more_pass(char c)
     }
     return true;
 }
+
+#if !defined(LOGO_SELFTEST)
+/* x16-kit/gfx's GFX_MODE_ALLOWED (src/gfx_config.h), on both platforms:
+   with the 640x480 module left out (core/module.h) the screen is always
+   320x240: SETRES 640 gives its error, LORES only clears the drawing.
+   Resident, as gfx_set_mode calls it. */
+bool logo_gfx_allowed(uint8_t m)
+{
+    if (mod_out & MOD_HIRES) {
+        if (m == GFX_HIRES)
+            module_missing(MOD_HIRES);
+        return false;
+    }
+    return true;
+}
+#endif

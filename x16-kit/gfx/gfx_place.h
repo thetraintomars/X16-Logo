@@ -1,0 +1,84 @@
+/* gfx_place.h — where gfx's code goes, from the program's gfx_config.h.
+   Part of x16-kit (MIT licence; see README.md).
+
+   The module is in five parts, each of which may be put in a bank of
+   banked RAM (x16-kit/banks) by defining its bank number:
+
+     GFX_LORES_BANK   320x240 plot and line     (gfx_lores.c)
+     GFX_XOR_BANK     320x240 XOR lines          (gfx_xor.c)
+     GFX_FILL_BANK    read, span, scan, ...      (gfx_fill.c, with GFX_FILL)
+     GFX_HIRES_BANK   all of 640x480, and mode set-up (gfx_hires.c)
+
+   A part whose bank isn't defined is resident. gfx.c is always resident:
+   its gfx_plot, gfx_line, gfx_clear, gfx_set_mode, ... map the right bank
+   and put the caller's back, so they may be called from anywhere. The
+   fill helpers run in GFX_FILL_BANK and are called from code there (a
+   flood fill), or are resident if it isn't defined.
+
+   Other settings:
+     GFX_FILL           build the fill helpers (gfx_fill.c)
+     GFX_NO_HIRES       320x240 only: no gfx_hires.c
+     GFX_ON_MODE(m)     a statement run after each mode change, in
+                        GFX_HIRES_BANK (Logo moves its console there)
+     GFX_MODE_ALLOWED(m)  false: gfx_set_mode only clears the screen
+                        (Logo, when its 640x480 module is left out) */
+#ifndef GFX_PLACE_H
+#define GFX_PLACE_H
+
+#include <stdint.h>
+
+#if defined(__has_include)
+#if __has_include("gfx_config.h")
+#include "gfx_config.h"
+#endif
+#endif
+
+#define GFX_STR_(x) #x
+#define GFX_STR(x) GFX_STR_(x)
+/* #pragma clang section for bank b: a file's code and constants go there */
+#define GFX_PRAGMA_(b)                                                        \
+    _Pragma(GFX_STR(clang section text = GFX_STR(.bank##b.text) rodata = GFX_STR(.bank##b.rodata)))
+#define GFX_PLACE(b) GFX_PRAGMA_(b)
+
+/* an entry point into a part in a bank: never inlined into a caller
+   elsewhere (link-time optimisation would copy it out of its bank) */
+#define GFX_ENTRY __attribute__((noinline))
+
+/* mapping a part's bank around a call, from resident code (banked code
+   may not change the bank itself: x16-kit/banks's rule) */
+#if defined(__mos__)
+#define GFX_RAM_BANK (*(volatile uint8_t *)0x00)
+#define GFX_IN_(b) uint8_t gfx_saved_ = GFX_RAM_BANK; GFX_RAM_BANK = (b)
+#define GFX_OUT_ GFX_RAM_BANK = gfx_saved_
+#endif
+
+#if defined(__mos__) && defined(GFX_LORES_BANK)
+#define GFX_IN_LORES GFX_IN_(GFX_LORES_BANK)
+#define GFX_OUT_LORES GFX_OUT_
+#else
+#define GFX_IN_LORES
+#define GFX_OUT_LORES
+#endif
+#if defined(__mos__) && defined(GFX_XOR_BANK)
+#define GFX_IN_XOR GFX_IN_(GFX_XOR_BANK)
+#define GFX_OUT_XOR GFX_OUT_
+#else
+#define GFX_IN_XOR
+#define GFX_OUT_XOR
+#endif
+#if defined(__mos__) && defined(GFX_HIRES_BANK)
+#define GFX_IN_HIRES GFX_IN_(GFX_HIRES_BANK)
+#define GFX_OUT_HIRES GFX_OUT_
+#else
+#define GFX_IN_HIRES
+#define GFX_OUT_HIRES
+#endif
+
+#if !defined(GFX_ON_MODE)
+#define GFX_ON_MODE(m) ((void)0)
+#endif
+#if !defined(GFX_MODE_ALLOWED)
+#define GFX_MODE_ALLOWED(m) 1
+#endif
+
+#endif

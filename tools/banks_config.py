@@ -13,8 +13,8 @@ ALLOWED = {
     # wrappers that do more than pass the call on
     "treeify_list", "err_too_big", "p_setscrunch", "p_scrunch", "prim_call",
     "turtle_start", "err_stopped", "snd_shutdown_x16", "hal_fopen",
-    "turtle_pixel", "turtle_each", "hi_clear", "hi_read", "hi_span",
-    "hi_scan", "hi_leaves", "hi_solid", "gfx_line", "gfx_set_mode",
+    "turtle_pixel", "turtle_each", "gfx_hi_read", "gfx_hi_span", "gfx_clear",
+    "gfx_hi_scan", "gfx_hi_leaves", "gfx_hi_solid", "gfx_line", "gfx_set_mode",
     "gfx_hires_colors", "gfx_dither", "vs_start", "voices_quiet_far",
     "voices_busy_far", "module_missing", "turtle_outline", "edit_hide",
     "test_reports", "motion_set", "motion_screen", "motion_stop_all",

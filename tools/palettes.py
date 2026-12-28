@@ -44,10 +44,10 @@ def x16_defaults():
     """VERA's 256 power-on colours as (r, g, b) 0-255, from the host
     build's copy of them"""
     src = open(os.path.join(ROOT, 'src', 'hal', 'host', 'hal_host.c')).read()
-    table = src[src.index('hal_host_pal[256] = {'):]
+    table = src[src.index('gfx_host_pal[256] = {'):]
     table = table[:table.index('};')]
     vals = re.findall(r'0x([0-9A-Fa-f]{3})', table)
-    assert len(vals) == 256, 'hal_host_pal: %d colours' % len(vals)
+    assert len(vals) == 256, 'gfx_host_pal: %d colours' % len(vals)
     return [tuple(int(h, 16) * 17 for h in v) for v in vals]
 
 

@@ -16,9 +16,9 @@
 #include <strings.h>
 #include <unistd.h>
 
+#include "gfx_io.h"   /* x16-kit/gfx: gfx_host_vram */
 #include "hal/hal.h"
 #include "prims/song.h"
-#include "hal/hires.h"
 #include "core/bank.h"
 #include "core/module.h"
 #include "services/motion.h"
@@ -28,17 +28,14 @@ static uint16_t bank_count = 256;
 static uint8_t cur_bank;
 uint8_t *hal_host_window;
 
-/* stand-ins for VERA's VRAM bitmap and palette (hal/hires_io.h): the
-   bitmap is GFX_BYTES in either mode, laid out as on the X16, so the
-   screen checksums are the X16's */
-uint8_t hal_host_vram[GFX_BYTES];
-uint32_t hal_host_vr;
-int8_t hal_host_vr_step;
-#define fb(x, y) hal_host_vram[(uint32_t)(y) * GFX_WIDTH + (uint32_t)(x)]   /* lo-res */
-/* VERA's default palette, 12-bit 0xRGB (from the x16-emulator's
-   src/video.c, 2-clause BSD: docs/THIRD_PARTY.md); dithering in
-   GFX_HIRES and the LOGO_SCREEN picture use it */
-uint16_t hal_host_pal[256] = {
+/* VERA's VRAM bitmap is x16-kit/gfx's gfx_host.c array (gfx_host_vram:
+   GFX_BYTES in either mode, laid out as on the X16, so the screen
+   checksums are the X16's); its palette is this, which the kit's
+   gfx_io.h reads and writes. VERA's default palette, 12-bit 0xRGB (from
+   the x16-emulator's src/video.c, 2-clause BSD: docs/THIRD_PARTY.md);
+   dithering in GFX_HIRES and the LOGO_SCREEN picture use it */
+#define fb(x, y) gfx_host_vram[(uint32_t)(y) * GFX_WIDTH + (uint32_t)(x)]   /* lo-res */
+uint16_t gfx_host_pal[256] = {
     0x000, 0xFFF, 0x800, 0xAFE, 0xC4C, 0x0C5, 0x00A, 0xEE7,
     0xD85, 0x640, 0xF77, 0x333, 0x777, 0xAF6, 0x08F, 0xBBB,
     0x000, 0x111, 0x222, 0x333, 0x444, 0x555, 0x666, 0x777,
@@ -153,7 +150,7 @@ static void write_ppm(const char *path)
     fprintf(f, "P6\n%d %d\n255\n", w, h);
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
-            uint8_t c = hires ? (uint8_t)(240 + ((hal_host_vram[y * 160 + x / 4] >> (2 * (3 - (x & 3)))) & 3))
+            uint8_t c = hires ? (uint8_t)(240 + ((gfx_host_vram[y * 160 + x / 4] >> (2 * (3 - (x & 3)))) & 3))
                               : fb(x, y);
             if (!hires)   /* the X16 shows sprites only in 320x240 */
                 for (int n = SPR_TURTLES; n >= 1; --n) {   /* 1 on top, as VERA */
@@ -169,7 +166,7 @@ static void write_ppm(const char *path)
                 if (t)
                     c = t;
             }
-            uint16_t v = hal_host_pal[c];   /* 4 bits each: 0xF -> 0xFF */
+            uint16_t v = gfx_host_pal[c];   /* 4 bits each: 0xF -> 0xFF */
             uint8_t rgb[3] = {(uint8_t)((v >> 8 & 15) * 17), (uint8_t)((v >> 4 & 15) * 17),
                               (uint8_t)((v & 15) * 17)};
             fwrite(rgb, 1, 3, f);
@@ -585,110 +582,16 @@ void mem_bank_set(uint8_t bank)
 
 uint8_t mem_bank_get(void) { return cur_bank; }
 
-/* ---- graphics -------------------------------------------------------- */
-/* Each routine looks at the mode (hal.h); hi-res is hal/hires.c. */
-uint8_t gfx_m;
-uint8_t gfx_xor;
+/* ---- graphics: x16-kit/gfx (the kit's own code, with gfx_host.c) --------- */
 
-void gfx_clear(uint8_t color)
+/* x16-kit/gfx's GFX_ON_MODE (src/gfx_config.h): after a mode change the
+   console's size and MORE's page follow, as on the X16 */
+void logo_gfx_mode(uint8_t m)
 {
-    if (gfx_m)
-        hires_clear(color);
-    else
-        memset(hal_host_vram, color, GFX_BYTES);
-}
-
-static void lo_plot(int16_t x, int16_t y, uint8_t color)
-{
-    if ((uint16_t)x < GFX_WIDTH && (uint16_t)y < GFX_HEIGHT)
-        fb(x, y) = gfx_xor ? fb(x, y) ^ color : color;
-}
-
-void gfx_plot(int16_t x, int16_t y, uint8_t color)
-{
-    if (gfx_m)
-        hires_plot(x, y, color);
-    else
-        lo_plot(x, y, color);
-}
-
-void gfx_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
-{
-    if (gfx_m) {
-        hires_line(x0, y0, x1, y1, color);
-        return;
-    }
-    int dx = abs(x1 - x0), dy = -abs(y1 - y0);
-    int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    int err = dx + dy;
-    bool skip = gfx_xor == GFX_XOR_TAIL && (x0 != x1 || y0 != y1);
-    for (;;) {
-        if (!skip)
-            lo_plot(x0, y0, color);
-        skip = false;
-        if (x0 == x1 && y0 == y1)
-            break;
-        int e2 = 2 * err;
-        if (e2 >= dy) { err += dy; x0 += sx; }
-        if (e2 <= dx) { err += dx; y0 += sy; }
-    }
-}
-
-uint8_t gfx_read(int16_t x, int16_t y)
-{
-    if (gfx_m)
-        return hires_read(x, y);
-    return (uint16_t)x < GFX_WIDTH && (uint16_t)y < GFX_HEIGHT ? fb(x, y) : 0;
-}
-
-void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
-{
-    if (gfx_m) {
-        hires_span(x0, x1, y, color);
-        return;
-    }
-    if (y < 0 || y >= GFX_HEIGHT)
-        return;
-    for (int16_t x = x0 < 0 ? 0 : x0; x <= x1 && x < GFX_WIDTH; ++x)
-        fb(x, y) = color;
-}
-
-uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want)
-{
-    if (gfx_m)
-        return hires_scan(x, end, y, color, want);
-    int16_t step = end >= x ? 1 : -1;
-    uint16_t n = 0;
-    for (;; x += step) {
-        if ((fb(x, y) == color) == want)
-            return n;
-        ++n;
-        if (x == end)
-            return n;
-    }
-}
-
-bool gfx_leaves(uint8_t color, uint8_t old) { return gfx_m ? hires_leaves(color, old) : color == old; }
-bool gfx_solid(uint8_t color) { return gfx_m ? hires_solid(color) : true; }
-
-void gfx_set_mode(uint8_t m)
-{
-    if (mod_out & MOD_HIRES) {   /* as x16/gfx.c: always 320x240 */
-        if (m == GFX_HIRES)
-            module_missing(MOD_HIRES);
-        gfx_clear(0);
-        return;
-    }
-    hires_begin(m == GFX_HIRES);
-    gfx_m = m;
-    gfx_clear(0);
     con_more_cols = m == GFX_HIRES ? 80 : 40;   /* as the X16's text screen */
     con_more_rows = m == GFX_HIRES ? 59 : 29;
     text_resize();
 }
-
-void gfx_hires_colors(const uint8_t c[4]) { hires_colors(c); }
-void gfx_dither(bool on) { hires_dither(on); }
 
 void mouse_get(struct hal_mouse *m, bool take_click)
 {
@@ -722,16 +625,6 @@ bool joy_get(uint8_t n, uint16_t *held)
     return true;
 }
 
-/* the same sum as the X16's, over the same bytes */
-uint32_t gfx_checksum(void)
-{
-    uint16_t s1 = 0, s2 = 0;
-    for (uint32_t i = 0; i < GFX_BYTES; ++i) {
-        s1 = (uint16_t)(s1 + hal_host_vram[i]);
-        s2 = (uint16_t)(s2 + s1);
-    }
-    return ((uint32_t)s2 << 16) | s1;
-}
 
 /* ---- screen layout and the text window ------------------------------
    Nothing is shown, but the cursor is kept as the X16's console keeps
