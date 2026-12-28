@@ -37,14 +37,16 @@ x16-kit/emutest's tools.
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
 | Bank 4 (`sys4.c`, C) | the compiling words that define words or parse strings: `CONSTANT` ... `CREATE DOES>`, `' CHAR`, `." S" ABORT" EVALUATE POSTPONE` |
 | Bank 5 (`sys5.c`, C) | the File Access word set |
-| Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later the turtle); the X16 words' names |
-| Bank 7 (`sys7.c`, C) | the PSG's sound words and those for any voice, with x16-kit/psg; x16-kit/gfx (both modes) |
-| Bank 8 (`sys8.c`, C) | the FM sound words, with x16-kit/fm |
-| Bank 9 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 10-16 | more code banks: each starts with a copy of the kernel |
-| Bank 17 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 18 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 19 | the words' names: 8,188 bytes |
+| Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later the turtle), with all of x16-kit/gfx; the X16 words' names |
+| Bank 7 | the sound engines: x16-kit/psg's and fm's voices, x16-kit/song's drum kit and mailbox reader |
+| Bank 8 (`sys8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue |
+| Bank 9 (`sys9.c`, C) | the song words, with x16-kit/song's drum names |
+| Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
+| Bank 11 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 12-18 | more code banks: each starts with a copy of the kernel |
+| Bank 19 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 20 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 21 | the words' names: 8,188 bytes |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -149,8 +151,9 @@ x16-kit/emutest's tools.
   or bank 5 and `sys_dispatch5` (192-255). The X16's own words have a
   second set of numbers, with stubs of their own (`jsr f_x16`; their
   headers' value is 256 + the number): `f_x16` maps bank 6 for 0-63
-  (graphics), bank 7 for 64-127 (PSG sound, and the words for any
-  voice, which hand an FM voice to bank 8) and bank 8 for 128-255 (FM).
+  (graphics), bank 8 for 64-127 (sound) and bank 9 for 128-255 (songs).
+  Banks 8 and 9 reach the sound engines (bank 7) and the song player
+  (bank 10) through `b7_` and `b10_` FAR stubs in main.c.
   Their names are kept in bank 6, which start-up copies out a name at a
   time, as bank 2 had no room. At the prompt the interpreter runs bank
   1's words directly and the others through `sys2_far` ... `sys8_far`. Bank 4's words use bank 1's helpers (`c8`,
@@ -336,7 +339,7 @@ x16-kit/emutest's tools.
   them as `\X90\X01\X05\X93`. `PIXEL` reaches gfx_read in bank 7
   through a FAR stub. Not yet: `PENREVERSE` (XOR) and `FILL`, with the
   turtle.
-- **Sound** (banks 7 and 8, sys7.c and sys8.c) over x16-kit/psg and
+- **Sound** (bank 8, sys8.c; the engines in bank 7) over x16-kit/psg and
   x16-kit/fm, the code X16 Logo plays with, with Logo's names and voice
   numbers (1-16 the PSG, 17-24 FM) and the inputs on the stack: `TONE
   BGTONE ( hz ticks )`, `PLAY BGPLAY ( c-addr u )` in X16 BASIC FMPLAY
@@ -354,9 +357,32 @@ x16-kit/emutest's tools.
   every voice; Logo's note names (`"c4`) aren't parsed. The 60 Hz
   tasks (forth/src/vstasks.s, on x16-kit/vsync) go in with the first
   sound word that needs them, and at the end every sound is stopped and
-  the KERNAL's interrupt handler put back. Not yet: songs and the drum
-  kit (Logo's still: x16-kit/sound/README.md), Logo's own-instrument
+  the KERNAL's interrupt handler put back. Not yet: Logo's own-instrument
   `INSTRUMENT [list]` (`24 c-addr SETPATCH` does it for PLAY's voice).
+- **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
+  with Logo's notation read by parsing words (Tim's choice):
+
+  ```forth
+  pattern verse
+    1 track: c4 - e4 - g4 - e4 -
+    17 track: c3 . . . g2 - - -
+    kit track: kick - snare - kick kick+hat snare/40 -
+  end-pattern
+  s" verse chorus" loopsong  140 settempo
+  ```
+
+  `PATTERN name` ... `END-PATTERN`; `voice TRACK:` reads the rest of the
+  line as steps (`KIT` is 25, the drum kit's track); a step is a note
+  name (`c4`, `f+3`, `b-5`, octave 4 if left out) or hertz, `-` to hold,
+  `.` to let go, `/volume` (0-63) after a note for a softer one; a kit
+  step is drums by name joined by `+`. The tracks go into data space
+  above `HERE` (not taken) until `END-PATTERN` hands them to the kit.
+  Then `PLAYSONG LOOPSONG ( c-addr u )` (the names in a string),
+  `STOPSONG SONG? SETTEMPO MUTE UNMUTE NEXTPATTERN CURRENTPATTERN
+  BEATNUMBER FADE ERASEPATTERN ERASEPATTERNS`, `DRUM name ( -- n )` and
+  `SETDRUM ( drum voice pitch )` (voice 0: the ROM's drum again). A
+  mistake in a pattern gives "Mistake in a pattern, or too many, or no
+  room" (error 30, THROW code -21), a bad step its own name.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -568,6 +594,15 @@ every figure was run twice.
   bank 8's (each now has a named section, as Logo's pitch.inc). Bank 2
   7,848, bank 6 1,834, bank 7 7,455, bank 8 6,139; resident RAM ends at
   $24D3. The Forth 2012 suite: still no errors.
+- **Phase 3: songs over x16-kit/song (2026-12-28).** The song words
+  above, with `forth/tests/songs.fs`; a tune heard in an x16emu WAV,
+  each note's pitch and length exact. The banks moved again for room:
+  graphics and all of gfx in 6, the sound engines alone in 7 (the
+  drum kit must start notes on both kinds of voice), the sound words in
+  8, the song words in 9, the player and store in 10, the kernel in 11,
+  data 19, headers 20-21; FORTH.BNK holds 1-11. Logo's drum names moved
+  into the kit (song_drum). Bank 6 5,408, 7 4,878, 8 6,500, 9 5,568,
+  10 4,133; 56 FAR stubs; resident RAM ends at $264D.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

@@ -7,6 +7,39 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: X16 Forth's song words.** Tim chose parsing words in
+Logo's notation: PATTERN name / voice TRACK: steps (the rest of the
+line) / END-PATTERN, KIT, DRUM name, SETDRUM, PLAYSONG LOOPSONG (names
+in a string), STOPSONG SONG? SETTEMPO MUTE UNMUTE NEXTPATTERN
+CURRENTPATTERN BEATNUMBER FADE ERASEPATTERN ERASEPATTERNS (sys9.c).
+The drum kit has to start notes on both kinds of voice from the
+interrupt, so psg's and fm's voices and song's kit share bank 7 with
+nothing else; the words reach it, and the player (bank 10, with a 4 KB
+store), through FAR stubs. Forth's banks are now 1-11 (kernel 11, data
+19, headers 20-21). Logo's drum names moved into the kit (song_drum,
+bank 24 for Logo). The bank checker found two more tables LTO had
+merged across banks (sys9.c's note and key-code tables with
+fm_bgtext.c's): named sections now. Forth: 17 tests at 2 MB and 512 KB;
+a tune's notes measured exact in an x16emu WAV; the 2012 suite no
+errors. Logo: host 103, emulator 95 (2 skipped); the kits' tests pass.
+
+**2026-12-28: x16-kit/song.** Tim: songs and drums into the kit (games
+in Forth want them). The player (song_task.S from songirq.s; song.c
+with the store, the table and the play calls, and its host twin), the
+drum kit (song_kit.c from x16/voices.c and the PATTERN stub;
+song_events.S, the mailbox and ekit/ekrel from voiceirq.s; song_host.c
+from hal_host.c). Logo keeps its notation: prims/song.c reads PATTERN's
+lists into song_begin/song_voice/song_step/song_end (a write place a
+track, not a multiply a step: bank 23 +99 bytes, the store as much
+smaller), SETDRUM's names into song_drum_map; FMV_CLAIM is
+song_kit_back. songirq.s is gone; voiceirq.s is the voice task's three
+calls; the song's test-build gate moved into vs_tasks (resident +10).
+Logo: host 103, emulator 95 (2 skipped), banks 22 7,667 (+28) and 23
+6,094; the kit's test plays two patterns (PSG and FM notes with
+volumes, a drum on a voice and a ROM drum) with the same levels frame
+by frame on a PC and in x16emu. Next: Forth's song words (their
+notation is Tim's choice).
+
 **2026-12-28: X16 Forth's sound words.** Over x16-kit/psg (bank 7,
 sys7.c) and x16-kit/fm (bank 8, sys8.c), Logo's names and voice
 numbers with the inputs on the stack; pitches in hertz or by MIDI

@@ -47,12 +47,14 @@ COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src
 KIT_GFX    := $(wildcard x16-kit/gfx/*.c)
 KIT_PSG    := x16-kit/psg/psg.c x16-kit/psg/psg_res.c x16-kit/psg/psg_voices.c x16-kit/psg/psg_host.c
 KIT_FM     := x16-kit/fm/fm.c x16-kit/fm/fm_bgtext.c x16-kit/fm/fmv.c x16-kit/fm/fmv_lfo.c x16-kit/fm/fm_host.c
+KIT_SONG   := x16-kit/song/song.c x16-kit/song/song_kit.c x16-kit/song/song_drums.c x16-kit/song/song_host.c
 KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX) x16-kit/vsync/vsync.S \
               $(KIT_PSG) x16-kit/psg/psg_task.S x16-kit/psg/psg_vtask.S $(KIT_FM) x16-kit/fm/fm_rom.S \
-              x16-kit/fm/fm_task.S x16-kit/fm/fmv_rom.S x16-kit/fm/fmv_task.S
+              x16-kit/fm/fm_task.S x16-kit/fm/fmv_rom.S x16-kit/fm/fmv_task.S \
+              $(KIT_SONG) x16-kit/song/song_task.S x16-kit/song/song_events.S
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
-HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX) $(KIT_PSG) $(KIT_FM)
-ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h x16-kit/psg/*.h x16-kit/fm/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
+HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX) $(KIT_PSG) $(KIT_FM) $(KIT_SONG)
+ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h x16-kit/psg/*.h x16-kit/fm/*.h x16-kit/song/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
               x16-kit/emutest/emutest.h x16-kit/banks/pack_banks.py x16-kit/banks/check_banks.py \
               tools/banks_config.py Makefile \
               assets/sprites/TURTLES.BIN
@@ -64,10 +66,10 @@ LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
 WARN        := -Wall -Wextra
-X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -DHAL_X16 -Oz -flto $(X16_EXTRA)
+X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -DHAL_X16 -Oz -flto $(X16_EXTRA)
 X16_LDFLAGS :=
 # -ffp-contract=off: no fused multiply-add, so floats round as on the X16
-HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/psg -Ix16-kit/fm -DHAL_HOST -O1 -g -ffp-contract=off \
+HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -DHAL_HOST -O1 -g -ffp-contract=off \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
 # a target whose recipe fails (a size or bank check) is deleted, so a
@@ -271,6 +273,7 @@ kit-test:
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/vsync/test.sh $(BUILD)/kit/vsync
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/psg/test.sh $(BUILD)/kit/psg
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/fm/test.sh $(BUILD)/kit/fm
+	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/song/test.sh $(BUILD)/kit/song
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

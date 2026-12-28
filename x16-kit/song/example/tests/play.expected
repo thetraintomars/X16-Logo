@@ -1,0 +1,5 @@
+patterns: 0, a 0 b 1
+drum on a voice: yes
+playing: 0 beat 1
+ended after 60 frames: yes
+levels 22A873A7 sound 00700038

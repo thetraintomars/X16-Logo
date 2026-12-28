@@ -10,17 +10,17 @@
 #define SYS3_BANK 3     /* the words written in C that don't compile */
 #define SYS4_BANK 4     /* the compiling words that define or parse */
 #define SYS5_BANK 5     /* the File Access word set */
-#define SYS6_BANK 6     /* the X16's own words: graphics (later the turtle) */
-#define SYS7_BANK 7     /* the X16's PSG sound words, with x16-kit/psg */
-#define SYS8_BANK 8     /* the X16's FM sound words, with x16-kit/fm */
-/* bank 7 also has x16-kit/gfx's code (gfx_config.h) and psg's, bank 8
-   x16-kit/fm's (psg_config.h, fm_config.h) */
-#define DICT0 9         /* the first code bank: xt bank index 0 */
+#define SYS6_BANK 6     /* the X16's own words: graphics (later the turtle), x16-kit/gfx */
+#define VOICE_BANK 7    /* the sound engines: x16-kit/psg's and fm's voices, song's drum kit */
+#define SYS8_BANK 8     /* the sound words, with psg's tones and fm's PLAY (sys8.c) */
+#define SYS9_BANK 9     /* the song words, with x16-kit/song's drum names (sys9.c) */
+#define SONG_PLAYER_BANK 10 /* x16-kit/song's player, its task and the patterns' store */
+#define DICT0 11        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 17    /* data space, $A000-$BFFF */
-#define HDR_BANK 18     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 19    /* and their names */
-#define NBANKS 9        /* banks 1-9 come from FORTH.BNK (9: the kernel) */
+#define DATA_BANK 19    /* data space, $A000-$BFFF */
+#define HDR_BANK 20     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 21    /* and their names */
+#define NBANKS 11       /* banks 1-11 come from FORTH.BNK (11: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -57,7 +57,8 @@
 #define ERR_NOFILE 27   /* no such file */
 #define ERR_FILEIO 28   /* any other file error */
 #define ERR_NOINCLUDE 29 /* INCLUDED couldn't open err_name */
-#define ERR_LAST 29     /* resident.s's err_std has one code for each */
+#define ERR_SONG 30     /* PATTERN ...: a mistake in a pattern, too many, or no room */
+#define ERR_LAST 30     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -135,11 +136,11 @@ void on_error(void);
 void sys_dispatch4(uint8_t id);
 /* sys2.c (bank SYS2_BANK): the words numbered from S2_FIRST */
 void sys_dispatch2(uint8_t id);
-/* sys6.c (bank SYS6_BANK), sys7.c (SYS7_BANK): the X16's words, by
-   f_x16's numbers (fsys.h) */
+/* sys6.c (bank SYS6_BANK), sys8.c (SYS8_BANK), sys9.c (SYS9_BANK): the
+   X16's words, by f_x16's numbers (fsys.h) */
 void sys_dispatch6(uint8_t id);
-void sys_dispatch7(uint8_t id);
 void sys_dispatch8(uint8_t id);
+void sys_dispatch9(uint8_t id);
 /* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
 void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */

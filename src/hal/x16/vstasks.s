@@ -12,11 +12,12 @@
 ;                           it returns at once when nothing is queued)
 ;   fm_task     x16-kit/fm  BGPLAY's FM notes
 ; then each in its own bank, which vs_tasks maps first:
-;   song_task   songirq.s   the song playing (PLAYSONG ...), in bank 23
-;                           with its patterns: hands its notes to
+;   song_task   x16-kit/song the song playing (PLAYSONG ...), in bank
+;                           23 with its patterns: hands its notes to
 ;                           voice_task through golden RAM (2026-12-23)
-;   voice_task  voiceirq.s  the sound engine's voices (NOTE ...), in
-;                           bank 22 with their state (2026-12-23)
+;   voice_task  voiceirq.s  the song's notes, its drum kit and the
+;                           sound engine's voices (NOTE ...), all
+;                           x16-kit's, in bank 22 with their state
 ;   motion_task motion.s    turtles moving by themselves (SETSPEED ...)
 ;                           and WHEN's checks; in RAM bank 5 with its
 ;                           table (see motion.s)
@@ -50,9 +51,14 @@ vs_tasks:
         lda mod_out
         and #MOD_SOUND
         bne 2f
-        lda #BANK_SONG          ; the song: bank 23, before the voices
+        lda mt_waitonly         ; test builds: the song only while WAIT
+        beq 1f                  ; (or TONE) waits, as the voices
+        lda mt_inwait
+        beq 3f
+1:      lda #BANK_SONG          ; the song: bank 23, before the voices
         sta RAM_BANK            ; that play its notes
-        jsr song_task
+        jsr song_task           ; x16-kit/song
+3:
         lda #BANK_VOICES        ; the sound engine's voices: bank 22
         sta RAM_BANK
         jsr voice_task

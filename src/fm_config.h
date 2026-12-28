@@ -21,7 +21,7 @@ uint16_t udiv16(uint16_t n, uint16_t d);
 #endif
 /* the voices (Logo's 17-24, NOTE ... and INSTRUMENT ...): code bank 22
    with the PSG voices (src/psg_config.h), the song's FADE, the drum
-   kit's hook (x16/voices.c logo_kit_back: a channel the kit borrowed
+   kit's hook (x16-kit/song's song_kit_back: a channel the kit borrowed
    gets its instrument back before Logo uses it), and the checksum in
    the test builds. SELFTEST.PRG leaves the LFO out. */
 #if defined(HAL_X16) && !defined(LOGO_SELFTEST)
@@ -32,12 +32,12 @@ uint16_t udiv16(uint16_t n, uint16_t d);
 #endif
 #define FMV_FADE sg_fade
 #define FMV_ON_START() vs_start()
-#define FMV_CLAIM(ch) logo_kit_back(ch)
+#define FMV_CLAIM(ch) song_kit_back(ch)
 #if defined(LOGO_TEST_FILE) || defined(HAL_HOST)
 #define FM_CHECKSUM 1
 #endif
 #if !defined(__ASSEMBLER__)
 #include <stdint.h>
 void vs_start(void);
-void logo_kit_back(uint8_t ch);
+void song_kit_back(uint8_t ch);
 #endif

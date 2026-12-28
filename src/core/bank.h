@@ -106,7 +106,7 @@
                            voiceirq.s) */
 #define BANK_SONG 23    /* (2026-12-23) songs: PATTERN PLAYSONG ... (prims/
                            song.c, through far.c song_op), the patterns and
-                           the 60 Hz player (x16/songirq.s); the rest of
+                           the 60 Hz player (x16-kit/song); the rest of
                            the bank after the code holds the patterns */
 #define BANK_MORE 1     /* big angles (prims/angle.c, 2026-12-26: bank 4
                            was full); in 24 until the sound module took

@@ -3,9 +3,8 @@
  * (prims/song.c) and SETDRUM (prims/voices.c). Code bank BANK_DRUMS
  * (24), through drum_of (far.c). Ours: UCBLogo has no music.
  *
- * A drum is a General MIDI percussion note, 25-87, the numbers the X16
- * ROM's drum kit (ym_setdrum) and any MIDI drum machine use. The common
- * ones have names; every one is also drumNN (drum36 is the kick).
+ * A drum is a General MIDI percussion note, 25-87; its names are
+ * x16-kit/song's (song_drum), as X16 Forth's kit tracks use them too.
  *
  * Also the sound engine's pitches (pitch.inc), for NOTE, SETDRUM (bank
  * 22) and PATTERN (bank 23), through pitch_far (far.c): one copy here,
@@ -56,16 +55,9 @@ BANKED_ENTRY uint16_t pitch_impl(obj x, uint8_t kind)
     return (uint16_t)(kc | (pt_frac << 2 | 1) << 8);   /* never 0: not a rest */
 }
 
-/* the names, each ended by a 0, and their General MIDI numbers */
-static const char names[] =
-    "kick\0snare\0rim\0clap\0hat\0pedalhat\0openhat\0crash\0ride\0splash\0"
-    "tom1\0tom2\0tom3\0tom4\0tom5\0tom6\0cowbell\0tambourine\0shaker\0"
-    "bongo\0conga\0woodblock\0claves\0triangle\0";
-static const uint8_t gm[] = {36, 38, 37, 39, 42, 44, 46, 49, 51, 55, 50, 48,
-                             47, 45, 43, 41, 56, 54, 82, 60, 63, 76, 75, 81};
-
-/* x's drum, 25-87, or 0 if it isn't one: a name above, or drumNN;
-   DRUM_KIT for the word kit (PATTERN's kit track, MUTE "kit) */
+/* x's drum, 25-87, or 0 if it isn't one: x16-kit/song's names
+   (song_drum, in this bank: src/song_config.h); DRUM_KIT for the word
+   kit (PATTERN's kit track, MUTE "kit) */
 static uint8_t drum(obj x)
 {
     if (!is_word(x))
@@ -76,23 +68,7 @@ static uint8_t drum(obj x)
             txt_b[k] = (char)(txt_b[k] + 32);
     if (n == 3 && txt_b[0] == 'k' && txt_b[1] == 'i' && txt_b[2] == 't')
         return DRUM_KIT;
-    if (n == 6 && txt_b[0] == 'd' && txt_b[1] == 'r' && txt_b[2] == 'u'
-        && txt_b[3] == 'm' && txt_b[4] >= '0' && txt_b[4] <= '9'
-        && txt_b[5] >= '0' && txt_b[5] <= '9') {
-        uint8_t g = (uint8_t)((txt_b[4] - '0') * 10 + txt_b[5] - '0');
-        return g >= 25 && g <= 87 ? g : 0;
-    }
-    const char *p = names;
-    for (uint8_t i = 0; i < sizeof gm; ++i) {
-        uint8_t k = 0;
-        while (k < n && p[k] == txt_b[k])
-            ++k;
-        if (k == n && p[k] == 0)
-            return gm[i];
-        while (*p++)
-            ;
-    }
-    return 0;
+    return song_drum(txt_b, n);
 }
 
 BANKED_ENTRY uint8_t drum_of_impl(obj x) { return drum(x); }

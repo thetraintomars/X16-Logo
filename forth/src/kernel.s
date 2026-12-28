@@ -22,7 +22,7 @@ RAM_BANK = $00
 
         .include "forth.inc"
 
-        .section .bank9.text,"ax",@progbits
+        .section .bank11.text,"ax",@progbits
         .globl k_start
 k_start:
 

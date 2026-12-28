@@ -14,6 +14,9 @@
 #include "forth.h"
 #include "gfx.h"   /* x16-kit/gfx (gfx_config.h: its banks) */
 #include "vsync.h" /* x16-kit/vsync: the sound words' 60 Hz tasks (vstasks.s) */
+#include "fm.h"    /* x16-kit/fm, psg and song: the engines main.c's stubs reach */
+#include "psg.h"
+#include "song.h"
 #include "fsys.h"
 
 char tib[TIBMAX];
@@ -214,8 +217,8 @@ FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
 FARV_STUB(sys4_far, (uint8_t id), (id), SYS4_BANK, sys_dispatch4)
 FARV_STUB(sys5_far, (uint8_t id), (id), SYS5_BANK, sys_dispatch5)
 FARV_STUB(sys6_far, (uint8_t id), (id), SYS6_BANK, sys_dispatch6)
-FARV_STUB(sys7_far, (uint8_t id), (id), SYS7_BANK, sys_dispatch7)
 FARV_STUB(sys8_far, (uint8_t id), (id), SYS8_BANK, sys_dispatch8)
+FARV_STUB(sys9_far, (uint8_t id), (id), SYS9_BANK, sys_dispatch9)
 
 /* at the end: if a sound word put the 60 Hz tasks in (x16-kit/vsync),
    every sound stopped (QUIET) and the KERNAL's interrupt handler put
@@ -223,12 +226,63 @@ FARV_STUB(sys8_far, (uint8_t id), (id), SYS8_BANK, sys_dispatch8)
 static void stop_sound(void)
 {
     if (vs_on) {
-        sys7_far(X_QUIET);
+        sys8_far(X_QUIET);
         vs_remove();
     }
 }
 /* PIXEL: the kit's gfx_read is a fill helper, in its fill bank */
-FAR_STUB(uint8_t, b7_gfx_read, (int16_t x, int16_t y), (x, y), GFX_FILL_BANK, gfx_read)
+/* the sound engines in bank 7 (fsys.h): 6 resident bytes each */
+FARV_STUB(b7_voice_wave, (uint8_t v, uint8_t w, uint8_t n), (v, w, n), VOICE_BANK, voice_wave)
+FARV_STUB(b7_voice_pan, (uint8_t v, uint8_t p), (v, p), VOICE_BANK, voice_pan)
+FARV_STUB(b7_voice_shape, (uint8_t v, uint8_t p, uint8_t s, uint16_t a, uint16_t d, uint16_t r),
+          (v, p, s, a, d, r), VOICE_BANK, voice_shape)
+FARV_STUB(b7_voice_start, (uint8_t v, uint16_t f, uint16_t t), (v, f, t), VOICE_BANK, voice_start)
+FARV_STUB(b7_voice_release, (uint8_t v), (v), VOICE_BANK, voice_release)
+FAR_STUB(bool, b7_voice_busy, (uint8_t v), (v), VOICE_BANK, voice_busy)
+FAR_STUB(uint8_t, b7_voice_level, (uint8_t v), (v), VOICE_BANK, voice_level)
+FARV_STUB(b7_psgv_quiet, (void), (), VOICE_BANK, psgv_quiet)
+FAR_STUB(bool, b7_psgv_any, (void), (), VOICE_BANK, psgv_any)
+FARV_STUB(b7_fmv_instrument, (uint8_t c, uint8_t p), (c, p), VOICE_BANK, fmv_instrument)
+FARV_STUB(b7_fmv_own_load, (uint8_t c), (c), VOICE_BANK, fmv_own_load)
+FARV_STUB(b7_fmv_volume, (uint8_t c, uint8_t v), (c, v), VOICE_BANK, fmv_volume)
+FARV_STUB(b7_fmv_pan, (uint8_t c, uint8_t p), (c, p), VOICE_BANK, fmv_pan)
+FARV_STUB(b7_fmv_start, (uint8_t c, uint8_t m, uint8_t f, uint16_t t), (c, m, f, t), VOICE_BANK,
+          fmv_start)
+FARV_STUB(b7_fmv_release, (uint8_t c), (c), VOICE_BANK, fmv_release)
+FAR_STUB(bool, b7_fmv_busy, (uint8_t c), (c), VOICE_BANK, fmv_busy)
+FAR_STUB(uint8_t, b7_fmv_level, (uint8_t c), (c), VOICE_BANK, fmv_level)
+FARV_STUB(b7_fmv_quiet, (void), (), VOICE_BANK, fmv_quiet)
+FAR_STUB(bool, b7_fmv_any, (void), (), VOICE_BANK, fmv_any)
+FARV_STUB(b7_fmv_lfo, (uint8_t o, uint8_t a, uint8_t b), (o, a, b), VOICE_BANK, fmv_lfo)
+FAR_STUB(bool, b7_song_drums, (void), (), VOICE_BANK, song_drums)
+FARV_STUB(b7_song_levels, (void), (), VOICE_BANK, song_levels)
+FAR_STUB(bool, b7_song_drum_map, (uint8_t g, uint8_t v, uint8_t l, uint8_t h), (g, v, l, h),
+         VOICE_BANK, song_drum_map)
+/* x16-kit/song's player in bank 10, from the song words (fsys.h) */
+FAR_STUB(uint8_t, b10_song_find, (const char *s, uint8_t n), (s, n), SONG_PLAYER_BANK, song_find)
+FAR_STUB(const char *, b10_song_name, (uint8_t p), (p), SONG_PLAYER_BANK, song_name)
+FAR_STUB(uint8_t, b10_song_begin,
+         (const char *s, uint8_t n, uint8_t t, uint8_t st, bool w, const uint8_t *nd),
+         (s, n, t, st, w, nd), SONG_PLAYER_BANK, song_begin)
+FARV_STUB(b10_song_voice, (uint8_t t, uint8_t v), (t, v), SONG_PLAYER_BANK, song_voice)
+FARV_STUB(b10_song_step, (uint8_t t, uint8_t l, uint8_t h, uint8_t d), (t, l, h, d),
+          SONG_PLAYER_BANK, song_step)
+FARV_STUB(b10_song_end, (void), (), SONG_PLAYER_BANK, song_end)
+FARV_STUB(b10_song_erase, (uint8_t p), (p), SONG_PLAYER_BANK, song_erase)
+FARV_STUB(b10_song_pool, (const uint8_t *l, uint8_t n), (l, n), SONG_PLAYER_BANK, song_pool)
+FARV_STUB(b10_song_play, (const uint8_t *l, uint8_t n, bool o), (l, n, o), SONG_PLAYER_BANK,
+          song_play)
+FARV_STUB(b10_song_stop, (void), (), SONG_PLAYER_BANK, song_stop)
+FARV_STUB(b10_song_tempo, (uint16_t b), (b), SONG_PLAYER_BANK, song_tempo)
+FARV_STUB(b10_song_mute, (uint8_t v, bool m), (v, m), SONG_PLAYER_BANK, song_mute)
+FARV_STUB(b10_song_next, (void), (), SONG_PLAYER_BANK, song_next)
+FARV_STUB(b10_song_fade, (uint16_t t), (t), SONG_PLAYER_BANK, song_fade)
+FAR_STUB(uint8_t, b10_song_current, (void), (), SONG_PLAYER_BANK, song_current)
+FAR_STUB(uint8_t, b10_song_beat, (void), (), SONG_PLAYER_BANK, song_beat)
+#if defined(FORTH_TEST_FILE)
+/* and the voices' checksum (psg_config.h) into bank 8's register reads */
+FARV_STUB(b8_snd_sum_regs, (uint8_t v, uint8_t f, uint8_t n), (v, f, n), SYS8_BANK, snd_sum_regs)
+#endif
 FAR_STUB(uint8_t, b5_file_refill, (void), (), SYS5_BANK, file_refill)
 FAR_STUB(uint8_t, b5_file_restore, (uint32_t pos), (pos), SYS5_BANK, file_restore)
 FARV_STUB(sys2_far, (uint8_t id), (id), SYS2_BANK, sys_dispatch2)

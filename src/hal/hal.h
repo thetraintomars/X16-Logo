@@ -391,30 +391,10 @@ extern volatile uint8_t fm_chosen;
  * hal_host.c): voices_quiet, every voice silent and free now, and no
  * song; voices_busy, true while any voice (PSG or FM) sounds, its
  * release included, or a song plays: SOUNDP (prims/sound.c), reached
- * from bank 11 through voices_busy_far (x16/sound.c). fmv_levels:
- * before a song plays, each instrument's own levels noted again
- * (fmv_read_levels), so the song's notes can have volumes of their own;
- * a channel the drum kit has stays the kit's. */
+ * from bank 11 through voices_busy_far (x16/sound.c). Songs and the
+ * drum kit are x16-kit/song's (prims/song.h; src/song_config.h). */
 void voices_quiet(void);
 bool voices_busy(void);
-void fmv_levels(void);
-
-/* The drum kit (2026-12-23; prims/song.h, prims/voices.c): the ROM's
-   FM drums the patterns use are copied into KIT_SLOTS slots, so the
-   voices' task can load one onto a kit channel itself (it can't call
-   the ROM). fmv_kit_copy copies drum g (25-87) into slot s. kit_sg: each
-   slot's drum (0: free); kit_ch: the slot loaded on each of FM channels
-   0-5 ($FF: none); kit_dirty: bit c, channel c has a drum the ROM's copy
-   of the chip doesn't know about (logo_kit_back, x16/voices.c, puts
-   the ROM's back before Logo uses the channel: src/fm_config.h). kit_m*: SETDRUM's, up to KIT_MAPS drums
-   (kit_mg, 0: free) played on voice kit_mv (0-23) as a song's note of
-   kit_mlo, kit_mhi. */
-#define KIT_SLOTS 10
-#define KIT_MAPS 12
-#define KIT_CHANNELS 6
-void fmv_kit_copy(uint8_t s, uint8_t g);
-extern volatile uint8_t kit_sg[KIT_SLOTS], kit_ch[KIT_CHANNELS], kit_dirty,
-    kit_mg[KIT_MAPS], kit_mv[KIT_MAPS], kit_mlo[KIT_MAPS], kit_mhi[KIT_MAPS];
 
 /* ---- platform info --------------------------------------------------- */
 const char *hal_platform_name(void);

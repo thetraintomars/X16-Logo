@@ -1,39 +1,68 @@
-; songirq.s — the song player's 60 Hz task (code bank 23, with the
-; patterns and prims/song.c's sg_* state): counts down to each step,
-; moves through the song's patterns, and hands each step's notes to the
-; voices' task (voiceirq.s, bank 22, run just after this) through golden
-; RAM: mb_n bytes in mb, 4 a note (song.h). vsync.s's vs_irq calls
-; song_task with bank 23 mapped, interrupts off; the rules for tasks are
-; in vsync.s. song.c's song_tick does the same on the host, step for
-; step: keep the two alike.
-;
-; A row is read through an absolute,y load whose address is written into
-; the instruction (this code is in RAM): no zero page is needed.
-;
-; Uses A, X and Y (vs_irq saves them).
+/* song_task.S — the song player's 60 Hz task (x16-kit/vsync, whose
+   rules it keeps): counts down to each step, moves through the song's
+   patterns, and hands each step's notes to the mailbox (mb, song.h),
+   which song_events.S plays on the voices, run just after this. In
+   SONG_BANK if defined (song_place.h), with the patterns and song.c's
+   state: the program's vs_tasks maps it before song_task. Part of
+   x16-kit (MIT licence; see README.md). From X16 Logos x16/songirq.s.
+   song.c's song_player_tick does the same on a PC, step for step: keep
+   the two alike.
+
+   A row is read through an absolute,y load whose address is written into
+   the instruction (this code is in RAM): no zero page is needed.
+
+   Uses A and X; keeps Y. */
+#include "song_place.h"
+#define SONG_SECT_(b) .bank##b.text.song_task
+#define SONG_SECT(b) SONG_SECT_(b)
+#define SONG_DSECT_(b) .bank##b.data.song_task
+#define SONG_DSECT(b) SONG_DSECT_(b)
+#if defined(SONG_BANK)
+#define SONG_TEXT_SECTION SONG_SECT(SONG_BANK)
+#define SONG_DATA_SECTION SONG_DSECT(SONG_BANK)
+#else
+#define SONG_TEXT_SECTION .text.song_task
+#define SONG_DATA_SECTION .data.song_task
+#endif
+#if defined(SONG_STORE)
+#define STORE SONG_STORE
+        .weak SONG_STORE        /* (a program without the patterns links) */
+#else
+#define STORE song_store        /* song.c */
+#endif
 
         .globl sg_on, sg_beats, mb_n, mb, sg_fade, kit_pool, kit_need
-kit_pool    = $04E7             ; the drum kit's FM channels (song.h)
-kit_need    = $04E8             ; [8]: the drums the patterns use
-sg_on       = $04A0             ; memmap.h: 1 while a song plays
-sg_beats    = $04A1             ; its beats so far, for WHEN [beat]
-sg_fade     = $04E6             ; FADE: how much quieter its notes are, 0-63
-mb_n        = $04A5             ; bytes of notes in mb
-mb          = $04A6             ; [16][4]: voice (+$80: let go), lo, hi, d
+#if defined(SONG_STATE)
+sg_on       = SONG_STATE        ; 1 while a song plays
+sg_beats    = SONG_STATE + 1    ; its beats so far
+mb_n        = SONG_STATE + 5    ; bytes of notes in mb
+mb          = SONG_STATE + 6    ; [16][4]: voice (+$80: let go), lo, hi, d
+sg_fade     = SONG_STATE + 70   ; how much quieter its notes are, 0-63
+kit_pool    = SONG_STATE + 71   ; the drum kits FM channels
+kit_need    = SONG_STATE + 72   ; [8]: the drums the patterns use
+#else
+        .section .bss.song_state,"aw",@nobits
+sg_on:      .zero 1
+sg_beats:   .zero 1
+mb_n:       .zero 1
+mb:         .zero 64
+sg_fade:    .zero 1
+kit_pool:   .zero 1
+kit_need:   .zero 8
+#endif
 MB_SIZE     = 64
 
-        .section .bank23.text.songirq,"ax",@progbits
+        .section SONG_TEXT_SECTION,"ax",@progbits
         .globl song_task, sg_load
-        .weak __song_store              ; logo.ld (not SELFTEST.PRG's)
 song_task:
         lda sg_on
-        beq 9f
-        lda mt_waitonly         ; test builds: only while WAIT (or TONE)
-        beq 1f                  ; waits, as the voices' task
-        lda mt_inwait
         bne 1f
 9:      rts
-1:      lda fd_on               ; FADE: fd_acc += its step, to 63 * 256
+1:      phy                     ; (a task keeps Y)
+        jsr frame
+        ply
+        rts
+frame:  lda fd_on               ; FADE: fd_acc += its step, to 63 * 256
         beq 2f
         clc
         lda fd_acc_lo
@@ -51,17 +80,19 @@ song_task:
 2:      dec sg_acc_hi           ; a frame: acc -= 256
         lda sg_acc_hi
         bmi step                ; below 0
-        bne 9b                  ; still above 0
+        bne 9f                  ; still above 0
         lda sg_acc_lo
-        bne 9b
-step:   clc                     ; acc += a step's length
+        bne 9f
+        bra step
+9:      rts
+step:   clc                     ; acc += a steps length
         lda sg_acc_lo
         adc sg_len_lo
         sta sg_acc_lo
         lda sg_acc_hi
         adc sg_len_hi
         sta sg_acc_hi
-        lda sg_step             ; the pattern's end?
+        lda sg_step             ; the patterns end?
         cmp sg_nsteps
         beq advance
         lda sg_next             ; NEXTPATTERN, at a beat?
@@ -72,7 +103,7 @@ step:   clc                     ; acc += a step's length
 8:      jmp row
 advance:
         ldx sg_ntr              ; the voices playing, to let go of those
-        stx o_ntr               ; the next pattern doesn't have (a voice
+        stx o_ntr               ; the next pattern doesnt have (a voice
 1:      dex                     ; it has holds its note on a -)
         bmi 1f
         lda sg_vc,x
@@ -80,7 +111,7 @@ advance:
         bra 1b
 1:      stz sg_next
         lda sg_pend             ; a song waiting (not while fading: it
-        beq 2f                  ; waits for the fade's end)?
+        beq 2f                  ; waits for the fades end)?
         lda fd_on
         bne 2f
         jsr take_pend
@@ -91,10 +122,10 @@ advance:
         bcc load
         lda sg_loop
         bne 3f
-        lda fd_on               ; the song's end, fading: as the fade's
+        lda fd_on               ; the songs end, fading: as the fades
         beq 4f
         jmp fd_end
-4:      jsr release_all         ; the song's end
+4:      jsr release_all         ; the songs end
         stz sg_on
         rts
 3:      stz sg_ent
@@ -119,9 +150,11 @@ row:    lda sg_step             ; a beat?
         and #3
         bne 1f
         inc sg_beats
+#if defined(SONG_BEAT_FLAG)
         lda #1
-        sta ev_any              ; WHEN [beat] is the Logo side's
-1:      lda sg_ptr_lo           ; the row's address into the loads
+        sta SONG_BEAT_FLAG      ; the programs (Logo: WHEN [beat])
+#endif
+1:      lda sg_ptr_lo           ; the rows address into the loads
         sta rd_lo+1
         sta rd_hi+1
         sta rd_d+1
@@ -187,7 +220,7 @@ take_pend:
         stz sg_ent
         rts
 
-; fd_end: the fade is over: the pattern's voices are cut (silenced at
+; fd_end: the fade is over: the patterns voices are cut (silenced at
 ; once, not let go: their release would sound at full volume), and the
 ; song waiting starts, or the song stops.
 fd_end:
@@ -231,7 +264,7 @@ is_muted:
         and t_b
         rts
 
-; post: a note for the voices' task: voice byte A, then sg_lo, sg_hi,
+; post: a note for the voices task: voice byte A, then sg_lo, sg_hi,
 ; sg_d (dropped if the mailbox is full). Keeps X and Y.
 post:
         phy
@@ -252,7 +285,7 @@ post:
 1:      ply
         rts
 
-; release_all: let go of the pattern's voices. Uses A and X.
+; release_all: let go of the patterns voices. Uses A and X.
 release_all:
         stz sg_d
         ldx #0
@@ -276,13 +309,13 @@ sg_load:
         sta sg_nsteps
         lda pd_w,x
         sta sg_w
-        clc                     ; its table's address: the store + offset
+        clc                     ; its tables address: the store + offset
         lda pd_lo,x
-        adc #<__song_store
+        adc #<STORE
         sta vrd+1
         sta sg_ptr_lo
         lda pd_hi,x
-        adc #>__song_store
+        adc #>STORE
         sta vrd+2
         sta sg_ptr_hi
         ldy #0                  ; its voices, first
@@ -303,15 +336,14 @@ vrd:    lda $FFFF,y             ; (address written above)
 
 bits:   .byte 1, 2, 4, 8, 16, 32, 64, 128
 
-; The player's state, used by song.c too (see there). Here, not there,
-; so SELFTEST.PRG (this task, without song.c) links.
-        .section .bank23.data.songirq,"aw",@progbits
+; The players state, used by song.c too (see there).
+        .section SONG_DATA_SECTION,"aw",@progbits
         .globl pd_lo, pd_hi, pd_ntr, pd_steps, pd_w, sg_w, sg_d
         .globl sg_ptr_lo, sg_ptr_hi, sg_step, sg_nsteps, sg_ntr, sg_vc, sg_pat
         .globl sg_ent, sg_n, sg_loop, sg_list, sg_pend, sg_pn, sg_ploop
         .globl sg_plist, sg_next, sg_acc_lo, sg_acc_hi, sg_len_lo, sg_len_hi
         .globl sg_mute, sg_lo, sg_hi, fd_on, fd_acc_lo, fd_acc_hi, fd_st_lo, fd_st_hi
-PAT_MAX     = 16                ; song.c
+PAT_MAX     = 16                ; song.h SONG_PATTERNS
 TRK_MAX     = 8
 SONG_MAX    = 32
 pd_lo:      .fill PAT_MAX, 1, 0
@@ -319,9 +351,9 @@ pd_hi:      .fill PAT_MAX, 1, 0
 pd_ntr:     .fill PAT_MAX, 1, 0
 pd_steps:   .fill PAT_MAX, 1, 0
 pd_w:       .fill PAT_MAX, 1, 0  ; 1: its steps have volumes (3 bytes)
-sg_w:       .byte 0             ; the pattern playing's pd_w
-sg_d:       .byte 0             ; the step's volume drop (63 - volume)
-o_ntr:      .byte 0             ; the pattern before's voices (advance)
+sg_w:       .byte 0             ; the pattern playings pd_w
+sg_d:       .byte 0             ; the steps volume drop (63 - volume)
+o_ntr:      .byte 0             ; the pattern befores voices (advance)
 o_vc:       .fill TRK_MAX, 1, 0
 fd_on:      .byte 0             ; FADE: 1 while fading
 fd_acc_lo:  .byte 0             ; the fade so far * 256

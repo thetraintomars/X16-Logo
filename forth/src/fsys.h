@@ -86,9 +86,56 @@ void b1_c_word(void);                          /* compile the word in hd */
 void sys4_far(uint8_t id);                     /* into bank 4 */
 void sys5_far(uint8_t id);                     /* into bank 5 */
 void sys6_far(uint8_t id);                     /* into bank 6 */
-void sys7_far(uint8_t id);                     /* into bank 7 */
 void sys8_far(uint8_t id);                     /* into bank 8 */
-uint8_t b7_gfx_read(int16_t x, int16_t y);     /* x16-kit/gfx's, in bank 7 */
+void sys9_far(uint8_t id);                     /* into bank 9 */
+/* main.c: the sound engines in bank 7 (VOICE_BANK) from the sound and
+   song words' banks: x16-kit/psg's, fm's and song's (their headers say
+   what each does) */
+#include <stdbool.h>
+void b7_voice_wave(uint8_t v, uint8_t wave, uint8_t width);
+void b7_voice_pan(uint8_t v, uint8_t pan);
+void b7_voice_shape(uint8_t v, uint8_t peak, uint8_t sustain, uint16_t attack, uint16_t decay,
+                    uint16_t release);
+void b7_voice_start(uint8_t v, uint16_t freq, uint16_t ticks);
+void b7_voice_release(uint8_t v);
+bool b7_voice_busy(uint8_t v);
+uint8_t b7_voice_level(uint8_t v);
+void b7_psgv_quiet(void);
+bool b7_psgv_any(void);
+void b7_fmv_instrument(uint8_t ch, uint8_t patch);
+void b7_fmv_own_load(uint8_t ch);
+void b7_fmv_volume(uint8_t ch, uint8_t volume);
+void b7_fmv_pan(uint8_t ch, uint8_t pan);
+void b7_fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks);
+void b7_fmv_release(uint8_t ch);
+bool b7_fmv_busy(uint8_t ch);
+uint8_t b7_fmv_level(uint8_t ch);
+void b7_fmv_quiet(void);
+bool b7_fmv_any(void);
+void b7_fmv_lfo(uint8_t op, uint8_t a, uint8_t b);
+bool b7_song_drums(void);
+void b7_song_levels(void);
+bool b7_song_drum_map(uint8_t g, uint8_t v, uint8_t lo, uint8_t hi);
+/* and x16-kit/song's player in bank 10 (SONG_PLAYER_BANK), from the
+   song words (sys9.c) */
+uint8_t b10_song_find(const char *name, uint8_t n);
+const char *b10_song_name(uint8_t p);
+uint8_t b10_song_begin(const char *name, uint8_t n, uint8_t ntr, uint8_t steps, bool wide,
+                       const uint8_t need[8]);
+void b10_song_voice(uint8_t t, uint8_t v);
+void b10_song_step(uint8_t t, uint8_t lo, uint8_t hi, uint8_t d);
+void b10_song_end(void);
+void b10_song_erase(uint8_t p);
+void b10_song_pool(const uint8_t *list, uint8_t n);
+void b10_song_play(const uint8_t *list, uint8_t n, bool loop);
+void b10_song_stop(void);
+void b10_song_tempo(uint16_t bpm);
+void b10_song_mute(uint8_t v, bool mute);
+void b10_song_next(void);
+void b10_song_fade(uint16_t t);
+uint8_t b10_song_current(void);
+uint8_t b10_song_beat(void);
+extern uint8_t fm_chosen; /* sys8.c: PLAY's instrument chosen */
 void sys2_far(uint8_t id);                     /* into bank 2's words */
 extern uint8_t cs_n; /* control structures open while compiling */
 
@@ -141,10 +188,8 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
 /* The X16's own words: a second set of numbers, with stubs of their own
    (lda #id / jsr f_x16 / rts; their headers' value is 256 + id, so the
    interpreter tells them from f_sys's). f_x16 picks the bank: below
-   X7_FIRST bank 6 (sys6.c: graphics, later the turtle), below X8_FIRST
-   bank 7 (sys7.c: sound on the PSG, with x16-kit/psg; and the words
-   for any voice, which hand an FM voice to bank 8), from X8_FIRST bank
-   8 (sys8.c: FM, with x16-kit/fm). */
+   X8_FIRST bank 6 (sys6.c: graphics, later the turtle), below X9_FIRST
+   bank 8 (sys8.c: sound), from X9_FIRST bank 9 (sys9.c: songs). */
 #define X16_ID 256
 /* their names and numbers (the arrays are in bank 6, sys6.c); none is
    immediate */
@@ -161,7 +206,14 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("setenvelope", X_SETENVELOPE) X("sound-checksum", X_SOUNDSUM) \
     X("play", X_PLAY) X("bgplay", X_BGPLAY) X("instrument", X_INSTRUMENT) \
     X("setinstrument", X_SETINSTRUMENT) X("setpatch", X_SETPATCH) \
-    X("setwobble", X_SETWOBBLE) X("setvibrato", X_SETVIBRATO) X("settremolo", X_SETTREMOLO)
+    X("setwobble", X_SETWOBBLE) X("setvibrato", X_SETVIBRATO) X("settremolo", X_SETTREMOLO) \
+    X("pattern", X_PATTERN) X("track:", X_TRACK) X("end-pattern", X_ENDPATTERN) \
+    X("kit", X_KIT) X("drum", X_DRUM) X("setdrum", X_SETDRUM) X("playsong", X_PLAYSONG) \
+    X("loopsong", X_LOOPSONG) X("stopsong", X_STOPSONG) X("song?", X_SONGQ) \
+    X("settempo", X_SETTEMPO) X("mute", X_MUTE) X("unmute", X_UNMUTE) \
+    X("nextpattern", X_NEXTPATTERN) X("currentpattern", X_CURRENTPATTERN) \
+    X("beatnumber", X_BEATNUMBER) X("fade", X_FADE) X("erasepattern", X_ERASEPATTERN) \
+    X("erasepatterns", X_ERASEPATTERNS)
 #define XW_NAME(n, id) n "\0"
 #define XW_ID(n, id) id,
 #define XW_COUNT(n, id) +1
@@ -173,21 +225,24 @@ enum {
     X_TEXTSCREEN, X_SCREENSUM,
     X6_END_
 };
-#define X7_FIRST 64
+#define X8_FIRST 64
 enum {
-    X_TONE = X7_FIRST, X_BGTONE, X_QUIET, X_SOUNDQ, X_NOTE, X_NOTEON, X_NOTEOFF,
+    X_TONE = X8_FIRST, X_BGTONE, X_QUIET, X_SOUNDQ, X_NOTE, X_NOTEON, X_NOTEOFF,
     X_VOICEQ, X_VOICELEVEL, X_MIDI, X_SETWAVE, X_SETPULSE, X_SETVOLUME,
-    X_SETPAN, X_SETENVELOPE, X_SOUNDSUM,
-    X7_END_
-};
-#define X8_FIRST 128
-enum {
-    X_PLAY = X8_FIRST, X_BGPLAY, X_INSTRUMENT, X_SETINSTRUMENT, X_SETPATCH,
-    X_SETWOBBLE, X_SETVIBRATO, X_SETTREMOLO,
+    X_SETPAN, X_SETENVELOPE, X_SOUNDSUM, X_PLAY, X_BGPLAY, X_INSTRUMENT,
+    X_SETINSTRUMENT, X_SETPATCH, X_SETWOBBLE, X_SETVIBRATO, X_SETTREMOLO,
     X8_END_
 };
-_Static_assert(X6_END_ <= X7_FIRST, "bank 6's X16 words overlap bank 7's");
-_Static_assert(X7_END_ <= X8_FIRST, "bank 7's X16 words overlap bank 8's");
-_Static_assert(X8_END_ <= 256, "bank 8's X16 words run past 255");
+#define X9_FIRST 128
+enum {
+    X_PATTERN = X9_FIRST, X_TRACK, X_ENDPATTERN, X_KIT, X_DRUM, X_SETDRUM,
+    X_PLAYSONG, X_LOOPSONG, X_STOPSONG, X_SONGQ, X_SETTEMPO, X_MUTE, X_UNMUTE,
+    X_NEXTPATTERN, X_CURRENTPATTERN, X_BEATNUMBER, X_FADE, X_ERASEPATTERN,
+    X_ERASEPATTERNS,
+    X9_END_
+};
+_Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");
+_Static_assert(X8_END_ <= X9_FIRST, "bank 8's X16 words overlap bank 9's");
+_Static_assert(X9_END_ <= 256, "bank 9's X16 words run past 255");
 
 #endif

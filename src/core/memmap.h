@@ -14,9 +14,10 @@
                 the mouse's press count (x16/motion.s; services/motion.h)
    $0494-$049F  pushbuf: up to 6 entries for stack_pushv (stack.h)
    $04A0-$04E6  songs (2026-12-23): sg_on, sg_beats, and the notes the
-                song player (x16/songirq.s, bank 23) hands to the voice
-                task (voiceirq.s, bank 22): mb_n, then mb[16][4]; sg_fade
-   $04E7-$04EF  the drum kit (2026-12-23): kit_pool, kit_need[8] (song.h)
+                song player (x16-kit/song's song_task, bank 23) hands to
+                its song_events (bank 22): mb_n, then mb[16][4]; sg_fade
+                (SONG_STATE in src/song_config.h)
+   $04E7-$04EF  the drum kit (2026-12-23): kit_pool, kit_need[8] (x16-kit/song)
    $04F0        fm_chosen: INSTRUMENT has chosen PLAY's instrument (hal.h)
    $0500-$05FF  txt_a, $0600-$06FF txt_b: the word primitives' text
                 buffers (prims.h), moved here from resident RAM

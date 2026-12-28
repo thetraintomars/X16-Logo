@@ -151,7 +151,7 @@ fv_rom_write:
 
 ; uint8_t fv_rom_read(uint8_t reg /*A*/): a YM2151 register as the ROM
 ; last wrote it (its copy in RAM bank 0; the chip cannot be read), with
-; no attenuation added: for fmv_levels and the test checksum
+; no attenuation added: for fmv_read_levels and the test checksum
         .globl fv_rom_read
 fv_rom_read:
         tax

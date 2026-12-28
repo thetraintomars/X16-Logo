@@ -47,18 +47,12 @@ order.
    ROM needs), PLAY's notation player, the FM queue, the 8 FM voices,
    own instruments and the LFO; its host model too.
 
-Songs and the drum kit stay in Logo for now; Tim, 2026-12-28: to be
-revisited, as games will be faster in Forth and should have them. What
-would move: the song player (`songirq.s`: tempo, steps, patterns, FADE,
-the beat count, and its host twin `song_tick`), the drum kit engine
-(voiceirq.s's `ekit`, `ekrel`, and the kit's slots in x16/voices.c),
-and the storing of patterns with the play, stop and mute calls from
-prims/song.c; Logo's notation (reading its lists, SETDRUM's) would
-stay Logo's. A fourth folder, x16-kit/song, on psg's and fm's voices:
-its interface to them is already the kits' event entries and
-`FMV_CLAIM`. Mouse sampling and
-turtle motion stay Logo's tasks on the kit's dispatcher (the mouse may
-join the turtle module later).
+Songs and the drum kit: a fourth folder, x16-kit/song (Tim,
+2026-12-28: games will be faster in Forth and should have them), done:
+the player, the store, the play calls and the drum kit's engine; Logo's
+notation (reading PATTERN's lists, SETDRUM's names) stayed Logo's.
+Mouse sampling and turtle motion stay Logo's tasks on the kit's
+dispatcher (the mouse may join the turtle module later).
 
 ## Configuration
 
@@ -84,4 +78,4 @@ exactly, as gfx's did; Forth's its own.
 - Three folders, or one `sound` with the dispatcher inside?
 - psg before fm (Forth gets PSG sound soonest), or both together?
 - Songs and drums: stay in Logo, or become a fourth module later?
-  (Tim: revisit after Forth's sound words; games want them.)
+  (Tim: a fourth module; done 2026-12-28, x16-kit/song.)

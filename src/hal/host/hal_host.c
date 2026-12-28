@@ -110,6 +110,7 @@ void hal_init(void)
     trace_snd = getenv("LOGO_TRACE_SND") != NULL;
     psg_host_trace = trace_snd;
     fm_host_trace = trace_snd;
+    song_host_trace = trace_snd;
     gfx_clear(0);
 }
 
@@ -719,9 +720,9 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 /* BGPLAY's queue is x16-kit/fm's fm_host.c too */
 volatile uint8_t fm_chosen;
 
-/* the sound engine's voices are x16-kit's (psg_host.c, fm_host.c);
-   Logo's own here, as x16/voices.c and voiceirq.s: the calls over the
-   voices and the song, and the drum kit */
+/* the sound engine's voices, songs and drum kit are x16-kit's
+   (psg_host.c, fm_host.c, song_host.c); Logo's own here, as
+   x16/voices.c: the calls over the voices and the song */
 bool voices_busy(void) { return sg_on || psgv_any() || fmv_any(); }
 
 void voices_quiet(void)
@@ -730,131 +731,6 @@ void voices_quiet(void)
     fmv_quiet();
     sg_on = 0;   /* no song (prims/song.c) */
     sg_fade = 0;
-}
-
-/* the drum kit, as x16/voices.c and voiceirq.s (hal.h): the slots are
-   only their drums here, as there's no ROM to copy them from */
-volatile uint8_t kit_sg[KIT_SLOTS], kit_ch[KIT_CHANNELS] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},
-    kit_dirty, kit_mg[KIT_MAPS], kit_mv[KIT_MAPS], kit_mlo[KIT_MAPS], kit_mhi[KIT_MAPS];
-void fmv_kit_copy(uint8_t s, uint8_t g)
-{
-    if (trace_snd)
-        printf("[kit copies drum %u into slot %u]\n", g, s);
-}
-
-/* channel ch is Logo's again (x16/voices.c logo_kit_back) */
-void logo_kit_back(uint8_t ch)
-{
-    if (ch >= KIT_CHANNELS || !(kit_dirty & (1u << ch)))
-        return;
-    kit_dirty = (uint8_t)(kit_dirty & ~(1u << ch));
-    kit_ch[ch] = 0xFF;
-    fm_cur[ch] = fm_att[ch];
-    if (trace_snd)
-        printf("[voice %u instrument back]\n", VOICES + ch + 1);
-}
-
-/* as x16/voices.c: a channel with a kit's drum that the new song gives
-   a track gets its instrument back */
-void fmv_levels(void)
-{
-    for (uint8_t ch = 0; ch < KIT_CHANNELS; ++ch)
-        if ((kit_dirty & (1u << ch)) && !(kit_pool & (1u << ch)))
-            logo_kit_back(ch);
-}
-
-/* voiceirq.s's k_*: the frames with notes counted, which frame hit each
-   kit channel, the channel loaded last, the kit's last let go */
-static uint8_t k_frame, kit_st[KIT_CHANNELS], k_rr, k_rel;
-static uint32_t host_frames, k_seen = (uint32_t)-1;
-
-void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d);
-
-/* a kit note: drum g (voiceirq.s ekit) */
-static void kit_note(uint8_t g, uint8_t d)
-{
-    for (uint8_t m = 0; m < KIT_MAPS; ++m)
-        if (kit_mg[m] == g) {   /* SETDRUM's voice */
-            voice_event(kit_mv[m], kit_mlo[m], kit_mhi[m], d);
-            return;
-        }
-    uint8_t s = 0;
-    while (s < KIT_SLOTS && kit_sg[s] != g)
-        ++s;
-    if (s == KIT_SLOTS)
-        return;
-    int8_t c = KIT_CHANNELS - 1;
-    while (c >= 0 && !((kit_pool >> c & 1) && kit_ch[c] == s))
-        --c;
-    if (c < 0) {   /* load it onto the next channel not hit this frame */
-        uint8_t x = k_rr, n = KIT_CHANNELS;
-        for (;;) {
-            if (++x == KIT_CHANNELS)
-                x = 0;
-            if ((kit_pool >> x & 1) && kit_st[x] != k_frame)
-                break;
-            if (--n == 0)
-                return;
-        }
-        k_rr = x;
-        c = (int8_t)x;
-        kit_ch[c] = s;
-        kit_dirty |= (uint8_t)(1u << c);
-        fm_cur[c] = 0xFF;
-        if (trace_snd)
-            printf("[voice %u loads drum %u]\n", VOICES + c + 1, g);
-    }
-    kit_st[c] = k_frame;
-    fv_state[c] = 2;
-    fm_na[c] = d;
-    fm_song[c] = 1;
-    fmv_host_set((uint8_t)c, d);
-    if (trace_snd)
-        printf("[voice %u drum %u atten=%u]\n", VOICES + c + 1, g, fm_cur[c]);
-}
-
-/* the kit let go of (ekrel), once a frame */
-static void kit_off(uint8_t d)
-{
-    if (k_rel == k_frame)
-        return;
-    k_rel = k_frame;
-    for (uint8_t c = 0; c < KIT_CHANNELS; ++c)
-        if (kit_ch[c] != 0xFF && fv_state[c]) {
-            fv_state[c] = 0;
-            if (trace_snd)
-                printf("[voice %u fm off]\n", VOICES + c + 1);
-        }
-    for (uint8_t m = 0; m < KIT_MAPS; ++m)
-        if (kit_mg[m])
-            voice_event((uint8_t)(kit_mv[m] | 0x80), 0, 0, d);
-}
-
-/* a song's note (song.c song_tick, or MUTE ...): as x16/voiceirq.s's
-   events, at once; not in the checksum, as there */
-void voice_event(uint8_t v, uint8_t lo, uint8_t hi, uint8_t d)
-{
-    if (k_seen != host_frames) {   /* the frame's first: as voiceirq.s */
-        k_seen = host_frames;
-        ++k_frame;
-    }
-    uint8_t r = v & 0x80;
-    v &= 0x7F;
-    if (v == KIT_V) {
-        if (r)
-            kit_off(d);
-        else
-            kit_note(lo, d);
-    } else if (v >= VOICES) {
-        if (r)
-            fmv_host_off((uint8_t)(v - VOICES));
-        else
-            fmv_host_note((uint8_t)(v - VOICES), lo, hi, d);
-    } else if (r) {
-        psgv_host_off(v, d);
-    } else {
-        psgv_host_note(v, (uint16_t)(lo | hi << 8), d);
-    }
 }
 
 void snd_quiet(void)
@@ -866,8 +742,7 @@ void snd_quiet(void)
 
 static void snd_bg_tick(void)
 {
-    ++host_frames;
-    song_tick();   /* before the voices, as on the X16 */
+    song_host_tick();   /* x16-kit/song: before the voices, as on the X16 */
     fmv_host_tick();    /* x16-kit/fm: the FM voices */
     psgv_host_tick();   /* x16-kit/psg: the PSG voices */
     fm_host_tick();    /* x16-kit/fm: BGPLAY's queue */

@@ -1,6 +1,6 @@
 ; songs (prims/song.c): patterns played in the background, a step a
 ; quarter beat (7.5 frames at tempo 120), played by the interrupt on the
-; X16 (songirq.s) and by hal_wait_ticks on the host, the same frames
+; X16 (x16-kit/song) and by hal_wait_ticks on the host, the same frames
 pattern "verse [[1 c4 - e4 - g4 - e4 -] [17 c3 . . . g2 - - -]]
 pattern "Chorus [[2 c5 d5 e5 .]]
 show (list songp currentpattern beatnumber)

@@ -405,65 +405,20 @@ obj p_setdrum(void)
         lo = (uint8_t)w;
         hi = (uint8_t)(w >> 8);
     }
-    uint8_t m = 0;   /* its entry, or a free one */
-    while (m < KIT_MAPS && kit_mg[m] != g)
-        ++m;
-    if (m == KIT_MAPS && v != 0xFF)
-        for (m = 0; m < KIT_MAPS && kit_mg[m]; ++m)
-            ;
-    if (m == KIT_MAPS) {
-        if (v == 0xFF)
-            return NOVALUE;   /* the ROM's already */
+    if (!song_drum_map(g, v, lo, hi))   /* x16-kit/song */
         err_simple(0, BSTR("Too many drums on voices (12)"));
-    }
-    SEI();
-    kit_mg[m] = v == 0xFF ? 0 : g;
-    kit_mv[m] = v;
-    kit_mlo[m] = lo;
-    kit_mhi[m] = hi;
-    CLI();
     return NOVALUE;
 }
 
 /* the songs' primitives (prims/song.c, bank 23): stubs here, as the
    primitive table can't name bank 23 */
-/* (then the ROM's FM drums its kit uses, copied for the voices' task) */
-static bool needed(uint8_t g)
-{
-    g = (uint8_t)(g - 25);
-    return kit_need[g >> 3] & (1u << (g & 7));
-}
-
-/* the slot drum g is copied into, or KIT_SLOTS */
-static uint8_t slot_of(uint8_t g)
-{
-    uint8_t s = 0;
-    while (s < KIT_SLOTS && kit_sg[s] != g)
-        ++s;
-    return s;
-}
-
+/* (then the ROM's FM drums its kit uses, copied for the voices' task:
+   x16-kit/song, in this bank) */
 obj p_pattern(void)
 {
     obj r = song_op(SOP_PATTERN);
-    for (uint8_t g = 25; g <= 87; ++g) {
-        if (!needed(g) || slot_of(g) < KIT_SLOTS)
-            continue;   /* not used, or copied already */
-        uint8_t s = slot_of(0);   /* a free slot, or one no pattern uses now */
-        for (uint8_t t = 0; s == KIT_SLOTS && t < KIT_SLOTS; ++t)
-            if (!needed(kit_sg[t]))
-                s = t;
-        if (s == KIT_SLOTS)
-            err_simple(0, BSTR("Too many different drums (10)"));
-        SEI();
-        kit_sg[s] = 0;   /* the task leaves it alone meanwhile */
-        for (uint8_t c = 0; c < KIT_CHANNELS; ++c)
-            if (kit_ch[c] == s)
-                kit_ch[c] = 0xFF;
-        CLI();
-        fmv_kit_copy(s, g);
-        kit_sg[s] = g;
-    }
+    if (!song_drums())
+        err_simple(0, BSTR("Too many different drums (10)"));
     return r;
 }
 
@@ -476,7 +431,7 @@ obj p_pattern(void)
 static obj song(uint8_t op)
 {
     song_op(SOP_KITPOOL);
-    fmv_levels();
+    song_levels();   /* x16-kit/song, in this bank */
     return song_op(op);
 }
 obj p_playsong(void) { return song(SOP_PLAYSONG); }

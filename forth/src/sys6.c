@@ -1,5 +1,5 @@
 /* sys6.c — the Forth prototype's sixth system bank: the X16's own words
-   below X7_FIRST (fsys.h's second set of numbers, through f_x16). Graphics so far, over x16-kit/gfx (the same
+   below X8_FIRST (fsys.h's second set of numbers, through f_x16). Graphics so far, over x16-kit/gfx (the same
    code X16 Logo draws with; its banks: gfx_config.h), with Logo's names
    where they fit a stack: LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL
    LINE SETPALETTE PALETTE SETHIRESCOLORS SETDITHER, and TEXTSCREEN
@@ -107,7 +107,7 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         break;
     case X_PIXEL: /* ( x y -- colour ) */
         b = pop();
-        push(b7_gfx_read((int16_t)pop(), (int16_t)b));
+        push(gfx_read((int16_t)pop(), (int16_t)b)); /* the fill helpers: this bank */
         break;
     case X_LINE: /* ( x1 y1 x2 y2 colour -- ) */
         c = pop();
