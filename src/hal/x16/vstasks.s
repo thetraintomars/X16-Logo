@@ -8,7 +8,7 @@
 ; src/core/bank.h), called by vs_tick:
 ;   mouse_task  mouseirq.s  position, buttons and the last click, when
 ;                           ms_on is set (the first mouse primitive)
-;   snd_task    sndirq.s    the BGTONE queue on PSG voice 14 (always run:
+;   snd_task    x16-kit/psg the BGTONE queue on PSG voice 14 (always run:
 ;                           it returns at once when nothing is queued)
 ;   fm_task     sndirq.s    BGPLAY's FM notes
 ; then each in its own bank, which vs_tasks maps first:
@@ -65,11 +65,12 @@ vs_tasks:
         .section .bank11.text.vstasks,"ax",@progbits
 
 ; The tasks' state made ready (vs_install, interrupts off): snd_task's
-; queue empty, nothing playing; mouse_task with no press remembered
-; (it stays off until mouse_start_x16).
+; and fm_task's queues empty, nothing playing; mouse_task with no press
+; remembered (it stays off until mouse_start_x16).
         .globl vs_tasks_reset
 vs_tasks_reset:
-        jsr snd_task_reset
+        jsr snd_task_reset      ; x16-kit/psg
+        jsr fm_task_reset
         jmp mouse_task_reset
 
 ; bank 11's tasks

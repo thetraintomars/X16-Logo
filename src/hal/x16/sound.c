@@ -1,8 +1,7 @@
-/* sound.c — VERA PSG (X16), the resident part: exit and the test
- * checksum. Everything else is only called from code bank 11 (the sound
- * primitives) or through FARV, so it lives there (sndbank.c); the
- * background queue is a task of the 60 Hz dispatcher (vsync.s,
- * sndirq.s).
+/* sound.c — sound on the X16, the resident part: exit, and the ways
+ * into banks 11 and 22. The PSG and its BGTONE queue are x16-kit/psg;
+ * BGPLAY's queue and the mouse are sndbank.c and the 60 Hz tasks
+ * (vstasks.s).
  */
 #include "core/module.h"
 #include <cx16.h>
@@ -11,23 +10,11 @@
 #include "hal/hal.h"
 #include "sound.h"
 
-#if defined(LOGO_TEST_FILE)
-#include "vera.h"
-uint16_t snd_sum1, snd_sum2;
-uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
-
-/* Fletcher-style sum, as gfx_checksum: byte b */
-void snd_sum_byte(uint8_t b)
-{
-    snd_sum1 += b;
-    snd_sum2 += snd_sum1;
-}
-
-/* snd_sum_regs (sndbank.c, bank 11) from bank 22 (x16/voices.c), which
-   had no room for its own copy (2026-12-23) */
+#if defined(PSG_CHECKSUM)
+/* x16-kit/psg's snd_sum_regs (bank 11) from bank 22 (x16/voices.c),
+   which had no room for its own copy (2026-12-23); the checksum itself
+   is the kit's (psg_res.c) */
 FARV_STUB(snd_sum_regs_far, (uint8_t voice, uint8_t first, uint8_t n), (voice, first, n), BANK_SOUND, snd_sum_regs)
-#else
-uint32_t snd_checksum(void) { return 0; }
 #endif
 
 /* the dispatcher from code bank 22 (voices.c), which can't call bank 11 */

@@ -333,31 +333,18 @@ void spr_load_images(uint8_t bank);
 void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px);
 void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px);
 
-/* ---- sound (VERA PSG) ------------------------------------------------ */
-#define SND_VOICES 16
-#define SND_MAX_HZ 24411   /* the largest that gives a 16-bit PSG frequency */
-/* PSG frequency word = Hz * 2^17 / 48828.125 = Hz * 2.68435, taken as
-   Hz * 2749 / 1024 (0.008% sharp); the host uses it for the checksum */
-#define SND_FREQ_WORD(hz) ((uint16_t)(((uint32_t)(hz) * 2749u) >> 10))
-/* X16: snd_tone, snd_off and the snd_bg_* / snd_quiet calls below are
-   in code bank 11 (BANK_SOUND): call them from there or through FARV */
-void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume /*0-63*/);
-void snd_off(uint8_t voice);
-/* Test builds: a running checksum of every PSG register write (on the
-   X16 read back from VRAM), printed as "sound XXXXXXXX" after a run so
-   golden tests check sound on both builds; 0 if nothing was played. */
-uint32_t snd_checksum(void);
-
-/* The background queue (BGTONE): notes played one after another on
-   voice SND_BG_VOICE by the 60 Hz interrupt while the program runs on.
-   snd_bg_add queues hz (0: a rest) for ticks (>= 1) 60ths, false if
-   the queue is full; snd_bg_busy is true until the last note has ended;
-   snd_quiet empties the queue and silences the voice. On the host the
-   queue plays only while hal_wait_ticks waits, one tick at a time. */
-#define SND_BG_VOICE 14   /* Logo voice 15; TONE has 16 (prims/sound.c) */
-#define SND_VOLUME   63    /* PSG volume used by TONE and BGTONE (0-63) */
-bool snd_bg_add(uint16_t hz, uint16_t ticks);
-bool snd_bg_busy(void);
+/* ---- sound (VERA PSG) ------------------------------------------------
+ * x16-kit/psg (its psg.h has the routines and what they do): snd_tone,
+ * snd_off, the background queue (BGTONE: snd_bg_add, snd_bg_busy,
+ * psg_bg_quiet) played by a 60 Hz task, and the test builds' checksum
+ * of every PSG register write, printed as "sound XXXXXXXX" after a run so
+ * golden tests check sound on both builds. Logo's settings for it
+ * (bank 11, the queue's golden RAM, SND_BG_VOICE 14) are
+ * src/psg_config.h. X16: call them from bank 11 or through FARV. On the
+ * host the queue plays only while hal_wait_ticks waits, one tick at a
+ * time (psg_host_tick). snd_quiet empties both background queues and
+ * silences the voices (x16/sndbank.c, host/hal_host.c). */
+#include "psg.h"
 void snd_quiet(void);
 void sound_stop_all(void);   /* snd_quiet from any bank (far.c): the STOP key */
 

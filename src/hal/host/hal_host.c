@@ -108,6 +108,7 @@ void hal_init(void)
     }
     mem_bank_set(0);
     trace_snd = getenv("LOGO_TRACE_SND") != NULL;
+    psg_host_trace = trace_snd;
     gfx_clear(0);
 }
 
@@ -725,61 +726,10 @@ void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
 }
 
 /* ---- sound ----------------------------------------------------------- */
-/* the same sum as the X16 test build, over the bytes the X16 writes to
-   the PSG registers (src/hal/x16/sound.c) */
-static uint16_t snd_sum1, snd_sum2;
-static void snd_sum(uint8_t b)
-{
-    snd_sum1 = (uint16_t)(snd_sum1 + b);
-    snd_sum2 = (uint16_t)(snd_sum2 + snd_sum1);
-}
-
-void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume)
-{
-    if (voice >= SND_VOICES)
-        return;
-    if (trace_snd)
-        printf("[snd voice=%u hz=%u vol=%u]\n", voice, hz, volume);
-    uint16_t fw = SND_FREQ_WORD(hz);
-    snd_sum(voice);
-    snd_sum((uint8_t)fw);
-    snd_sum((uint8_t)(fw >> 8));
-    snd_sum((uint8_t)(0xC0 | (volume & 0x3F)));   /* both speakers */
-    snd_sum(0x3F);                                /* square, 50% */
-}
-
-void snd_off(uint8_t voice)
-{
-    if (voice >= SND_VOICES)
-        return;
-    if (trace_snd)
-        printf("[snd voice=%u off]\n", voice);
-    snd_sum(voice);
-    snd_sum(0);
-}
-
-uint32_t snd_checksum(void) { return ((uint32_t)snd_sum2 << 16) | snd_sum1; }
-
-/* the background queue, as src/hal/x16/sndirq.s plays it each VSYNC; the
-   interrupt's register writes are not in the checksum on either build */
-#define BGQ_SIZE 16
-static uint16_t bgq_hz[BGQ_SIZE], bgq_ticks[BGQ_SIZE];
-static uint8_t bgq_head, bgq_tail;
-static uint16_t bg_ticks;
-static bool bg_busy;
-
-bool snd_bg_add(uint16_t hz, uint16_t ticks)
-{
-    uint8_t next = (uint8_t)((bgq_tail + 1) % BGQ_SIZE);
-    if (next == bgq_head)
-        return false;
-    bgq_hz[bgq_tail] = hz;
-    bgq_ticks[bgq_tail] = ticks;
-    bgq_tail = next;
-    return true;
-}
-
-bool snd_bg_busy(void) { return bgq_head != bgq_tail || bg_busy; }
+/* The PSG, BGTONE's queue and the sound checksum are x16-kit/psg's
+   psg_host.c (the same sum as the X16 test build, over the bytes the X16
+   writes to the PSG registers); the voices and FM below add to it with
+   snd_sum_byte. */
 
 /* BGPLAY's queue, the same way */
 static uint8_t fmq_kc[FM_BG_QUEUE];
@@ -870,8 +820,8 @@ static uint16_t t_ar[VOICES] = V16(VOICE_NOW), t_dr[VOICES] = V16(VOICE_NOW),
 
 static void put_wave(uint8_t v)
 {
-    snd_sum(v);
-    snd_sum(v_wave[v]);
+    snd_sum_byte(v);
+    snd_sum_byte(v_wave[v]);
     if (trace_snd)
         printf("[voice %u wave=%02X]\n", v + 1, v_wave[v]);
 }
@@ -920,9 +870,9 @@ void voice_start(uint8_t v, uint16_t freq, uint16_t ticks)
 {
     v_go(v, freq, ticks, 0);
     v_song[v] = 0;
-    snd_sum(v);
-    snd_sum((uint8_t)freq);
-    snd_sum((uint8_t)(freq >> 8));
+    snd_sum_byte(v);
+    snd_sum_byte((uint8_t)freq);
+    snd_sum_byte((uint8_t)(freq >> 8));
     put_wave(v);
 }
 
@@ -1152,8 +1102,8 @@ static bool wob_on;
 
 static void fm_sum_reg(uint8_t reg, uint8_t val)
 {
-    snd_sum(reg);
-    snd_sum(val);
+    snd_sum_byte(reg);
+    snd_sum_byte(val);
 }
 
 static void wob_put(uint8_t ch)
@@ -1210,9 +1160,9 @@ void fmv_start(uint8_t ch, uint8_t midi, uint8_t frac, uint16_t ticks)
     /* the YM2151's key code and fraction, as the X16's checksum reads
        them back: octave (C# to the next C) and note code */
     static const uint8_t code[12] = {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14};
-    snd_sum((uint8_t)(VOICES + ch));
-    snd_sum((uint8_t)(((midi - 13) / 12) << 4 | code[(midi - 13) % 12]));
-    snd_sum((uint8_t)(frac << 2));
+    snd_sum_byte((uint8_t)(VOICES + ch));
+    snd_sum_byte((uint8_t)(((midi - 13) / 12) << 4 | code[(midi - 13) % 12]));
+    snd_sum_byte((uint8_t)(frac << 2));
 }
 
 void fmv_release(uint8_t ch)
@@ -1293,10 +1243,7 @@ void snd_quiet(void)
     fmq_head = fmq_tail;
     fm_ticks = 0;
     fm_busy = false;
-    bgq_head = bgq_tail;
-    bg_ticks = 0;
-    bg_busy = false;
-    snd_off(SND_BG_VOICE);
+    psg_bg_quiet();   /* x16-kit/psg: BGTONE's queue, and its voice off */
 }
 
 static void snd_bg_tick(void)
@@ -1305,19 +1252,7 @@ static void snd_bg_tick(void)
     song_tick();   /* before the voices, as on the X16 */
     voice_tick();
     fm_bg_tick();
-    if (bg_ticks && --bg_ticks)
-        return;
-    if (bgq_head != bgq_tail) {
-        if (trace_snd)
-            printf("[bg hz=%u ticks=%u]\n", bgq_hz[bgq_head], bgq_ticks[bgq_head]);
-        bg_ticks = bgq_ticks[bgq_head];
-        bg_busy = true;
-        bgq_head = (uint8_t)((bgq_head + 1) % BGQ_SIZE);
-    } else if (bg_busy) {
-        if (trace_snd)
-            printf("[bg off]\n");
-        bg_busy = false;
-    }
+    psg_host_tick();   /* x16-kit/psg: BGTONE's queue */
 }
 
 /* ---- the editor's screen ---------------------------------------------- */

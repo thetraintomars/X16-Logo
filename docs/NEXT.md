@@ -7,6 +7,18 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: x16-kit/psg, step 1: tones and BGTONE's queue.** psg.c
+(bank 11 by src/psg_config.h), psg_res.c (the resident checksum, which
+Logo's FM and voices still add to), psg_task.S (from sndirq.s), and
+psg_host.c (from hal_host.c: the same checksum and trace). Logo keeps
+BGPLAY's queue (sndirq.s fm_task, now with its own fm_task_reset), the
+mouse and snd_quiet. Logo: host 103, emulator 95 (sound checksums
+included), bank 11 +10 bytes, everything else the same. The kit's test:
+tones on every voice give 56821DBC on the PC and the X16, and the queue
+plays out by the 60 Hz task. Next: step 2, the 16 voices (voices.c,
+voiceirq.s's vloop), splitting them from the FM voices and the song's
+events, which stay Logo's.
+
 **2026-12-28: x16-kit/vsync (sound modules, step 1).** Tim's choices:
 three folders (vsync, psg, fm), PSG first, songs and drums stay in Logo
 (plan: x16-kit/sound/README.md). The dispatcher is now the kit's

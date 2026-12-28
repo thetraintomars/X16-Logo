@@ -1,7 +1,9 @@
-/* sndbank.c — VERA PSG (X16), the part in code bank 11 (BANK_SOUND):
- * snd_tone, snd_off, adding to and emptying the background queue,
- * called from the sound primitives there (src/prims/sound.c) and,
- * through FARV, from err_stopped and snd_shutdown_x16. The rest is in sound.c.
+/* sndbank.c — sound on the X16, the part in code bank 11 (BANK_SOUND):
+ * BGPLAY's queue, the mouse's start, QUIET, and PLAY through the ROM
+ * (fm.s), called from the sound primitives there (src/prims/sound.c)
+ * and, through FARV, from err_stopped and snd_shutdown_x16. The PSG
+ * and BGTONE's queue are x16-kit/psg (src/psg_config.h puts its C side
+ * in this bank too). The rest is in sound.c.
  */
 #if !defined(LOGO_SELFTEST)   /* SELFTEST.PRG has no code banks */
 #pragma clang section text = ".bank11.text" rodata = ".bank11.rodata"
@@ -13,67 +15,6 @@
 #include "hal/hal.h"
 #include "sound.h"
 #include "vera.h"
-
-#if defined(LOGO_TEST_FILE)
-/* the test checksum: the voice, then the n register bytes read back
-   from VRAM (so a write that went astray shows); snd_sum_byte is
-   resident (sound.c) */
-void snd_sum_regs(uint8_t voice, uint8_t first, uint8_t n)
-{
-    snd_sum_byte(voice);
-    vera_addr0(VRAM_PSG + voice * 4u + first, VERA_INC_1);
-    while (n--)
-        snd_sum_byte(VERA.data0);
-}
-#endif
-
-
-void snd_tone(uint8_t voice, uint16_t hz, uint8_t volume)
-{
-    if (voice >= SND_VOICES)
-        return;
-    uint16_t fw = SND_FREQ_WORD(hz);
-    vera_addr0(VRAM_PSG + voice * 4u, VERA_INC_1);
-    VERA.data0 = (uint8_t)fw;
-    VERA.data0 = (uint8_t)(fw >> 8);
-    VERA.data0 = PSG_LR | (volume & 0x3F);
-    VERA.data0 = PSG_PULSE | 0x3F;   /* 50% square wave */
-    snd_sum_regs(voice, 0, 4);
-}
-
-void snd_off(uint8_t voice)
-{
-    if (voice >= SND_VOICES)
-        return;
-    vera_addr0(VRAM_PSG + voice * 4u + 2, VERA_INC_0);
-    VERA.data0 = 0;   /* volume 0, L/R off */
-    snd_sum_regs(voice, 2, 1);
-}
-
-/* noinline: reached through FARV from resident code (bank.h); inlined
-   there, its calls into this bank would become direct ones */
-__attribute__((noinline)) void snd_all_off(void)
-{
-    for (uint8_t v = 0; v < SND_VOICES; ++v)
-        snd_off(v);
-}
-
-bool snd_bg_add(uint16_t hz, uint16_t ticks)
-{
-    vs_install();   /* the dispatcher plays the queue (once) */
-    uint8_t t = bgq_tail;
-    uint8_t next = (uint8_t)((t + 1) & BGQ_MASK);
-    if (next == bgq_head)
-        return false;
-    uint16_t fw = hz ? SND_FREQ_WORD(hz) : 0;
-    bgq_lo[t] = (uint8_t)fw;
-    bgq_hi[t] = (uint8_t)(fw >> 8);
-    bgq_vol[t] = hz ? (uint8_t)(PSG_LR | SND_VOLUME) : 0;
-    bgq_tl[t] = (uint8_t)ticks;
-    bgq_th[t] = (uint8_t)(ticks >> 8);
-    bgq_tail = next;   /* last: the entry is complete */
-    return true;
-}
 
 /* The mouse's start (the first mouse primitive; mouse.c through
    mouse_start in sound.c): the dispatcher in (it samples the mouse), the
@@ -95,8 +36,6 @@ __attribute__((noinline)) void mouse_start_x16(void)
     ms_on = 1;
     CLI();
 }
-
-bool snd_bg_busy(void) { return vs_on && (bgq_head != bgq_tail || bg_busy); }
 
 /* BGPLAY's queue (sndirq.s fm_task plays it): in this bank, which the
    interrupt has mapped while its tasks run. Same rules as the BGTONE
@@ -131,15 +70,12 @@ bool fm_bg_busy(void) { return vs_on && (fmq_head != fmq_tail || fm_busy); }
 __attribute__((noinline)) void snd_quiet(void)   /* FARV: err_stopped */
 {
     SEI();
-    bgq_head = bgq_tail;
-    bg_ticks = 0;
-    bg_busy = 0;
     fmq_head = fmq_tail;
     fm_ticks = 0;
     fm_busy = 0;
     fm_keyoff();
     CLI();
-    snd_off(SND_BG_VOICE);
+    psg_bg_quiet();   /* x16-kit/psg: BGTONE's queue, and its voice off */
 #if !defined(LOGO_SELFTEST)
     voices_quiet_far();   /* NOTE's voices (bank 22) */
 #endif

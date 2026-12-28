@@ -15,6 +15,7 @@ always the same code.
 | [banks](banks/README.md) | Running C code from banked RAM with llvm-mos: the call wrappers, loading the banks, and a checker for the rules |
 | [gfx](gfx/README.md) | Bitmap graphics: 320×240 in 256 colours and 640×480 in 4 with dithering, the same code on the X16 and on a PC |
 | [vsync](vsync/README.md) | A 60 Hz interrupt dispatcher: a program's background tasks, once a frame, with the rules for writing them |
+| [psg](psg/README.md) | VERA's PSG: tones, and a background queue of notes played by a 60 Hz task; a PC stand-in with the same checksum |
 
 More are planned: the cartridge kit, once it has been tried on a real
 cartridge (see `../docs/MODULES.md`). Each folder will

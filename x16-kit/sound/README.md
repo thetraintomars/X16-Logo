@@ -1,8 +1,9 @@
 # sound — the X16's PSG and FM, and the 60 Hz task dispatcher (the plan)
 
 **Status (2026-12-28): the plan Tim chose** (three folders, psg before
-fm, songs and the drum kit stay in Logo). Done so far: x16-kit/vsync,
-which X16 Logo builds from. This
+fm, songs and the drum kit stay in Logo). Done so far, and X16 Logo
+builds from them: x16-kit/vsync; x16-kit/psg's tones and queue (step 1
+of 2; the voices are step 2). This
 is docs/MODULES.md item 7, the second of phase 3's modules (after
 x16-kit/gfx): X16 Logo's sound, so that X16 Forth plays with the same
 code. It is bigger than gfx (about 3,000 lines, most of them 6502
