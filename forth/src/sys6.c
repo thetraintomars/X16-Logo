@@ -1,0 +1,163 @@
+/* sys6.c — the Forth prototype's sixth system bank: the X16's own words,
+   numbered from S6_FIRST. Graphics so far, over x16-kit/gfx (the same
+   code X16 Logo draws with; its banks: gfx_config.h), with Logo's names
+   where they fit a stack: LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL
+   LINE SETPALETTE PALETTE SETHIRESCOLORS SETDITHER, and TEXTSCREEN
+   (back to the 80x60 text screen) and SCREEN-CHECKSUM (for tests).
+   Compiled code reaches them through f_sys, the interpreter through
+   main.c's sys6_far. */
+#pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
+
+#include <cbm.h>
+#include <cx16.h>
+#include <stdint.h>
+
+#include "../../x16-kit/banks/banks.h"
+#include "forth.h"
+#include "fsys.h"
+#include "gfx.h"
+#include "gfx_io.h"
+
+/* The screen. gfx's 320x240 is the KERNAL's screen mode $80, which gfx
+   keeps as it finds it the first time: so the first graphics word sets
+   mode $80 and 320x240 before anything else. 640x480 needs an 80x60 text
+   layer, which mode $80's isn't (it manages 40x30, and the rest of the
+   cells would cover the bitmap): so it is the KERNAL's mode 0 (80x60
+   text, at 640x480's scale) with the text's background made colour 0,
+   which VERA shows as transparent, and layer 0 (gfx's bitmap) turned on.
+   TEXTSCREEN goes back to mode 0 as it starts, white on blue. The
+   colours are set with the KERNAL's control codes (a colour, $01 to
+   swap the two, white, $93 to clear), so text printed later has them. */
+static uint8_t in_gfx;
+
+static void text_colours(uint8_t bg)
+{
+    cbm_k_chrout(bg);   /* the background's colour, as the foreground... */
+    cbm_k_chrout(0x01); /* ... swapped into the background */
+    cbm_k_chrout(0x05); /* white text */
+    cbm_k_chrout(0x93); /* clear the text */
+}
+
+static void graphics(uint8_t m)
+{
+    if (!in_gfx) {
+        cx16_k_screen_mode_set(0x80);
+        gfx_set_mode(GFX_LORES); /* gfx keeps mode $80's layer 0 */
+        in_gfx = 1;
+    }
+    if (m == GFX_HIRES) {
+        cx16_k_screen_mode_set(0x00);
+        text_colours(0x90); /* black: transparent */
+        gfx_set_mode(GFX_HIRES);
+        VERA.display.video |= 0x10; /* layer 0 on */
+    } else {
+        if (gfx_m == GFX_HIRES)
+            cx16_k_screen_mode_set(0x80);
+        gfx_set_mode(GFX_LORES);
+    }
+}
+
+/* a percent (0-100) as a palette level 0-15, and back (as Logo) */
+static uint8_t level(uint16_t p)
+{
+    if (p > 100)
+        f_abort(ERR_RANGE);
+    return (uint8_t)((p * 15 + 50) / 100);
+}
+
+static uint16_t percent(uint8_t l) { return (uint16_t)((l * 100 + 7) / 15); }
+
+static uint8_t colour(uint16_t c)
+{
+    if (c > 255)
+        f_abort(ERR_RANGE);
+    return (uint8_t)c;
+}
+
+BANKED_ENTRY void sys_dispatch6(uint8_t id)
+{
+    uint16_t a, b, c, d;
+    switch (id) {
+    case S_LORES:
+        graphics(GFX_LORES);
+        break;
+    case S_HIRES:
+        graphics(GFX_HIRES);
+        break;
+    case S_SETRES: /* ( 320|640 -- ) */
+        a = pop();
+        if (a != 320 && a != 640)
+            f_abort(ERR_RANGE);
+        graphics(a == 640 ? GFX_HIRES : GFX_LORES);
+        break;
+    case S_RES:
+        push(gfx_m ? 640 : 320);
+        break;
+    case S_CLEAN:
+        gfx_clear(0);
+        break;
+    case S_SETPIXEL: /* ( x y colour -- ) */
+        c = pop();
+        b = pop();
+        gfx_plot((int16_t)pop(), (int16_t)b, colour(c));
+        break;
+    case S_PIXEL: /* ( x y -- colour ) */
+        b = pop();
+        push(b7_gfx_read((int16_t)pop(), (int16_t)b));
+        break;
+    case S_LINE: /* ( x1 y1 x2 y2 colour -- ) */
+        c = pop();
+        d = pop();
+        b = pop();
+        a = pop();
+        gfx_line((int16_t)pop(), (int16_t)a, (int16_t)b, (int16_t)d, colour(c));
+        break;
+    case S_SETPALETTE: { /* ( n r g b -- ), in percent */
+        uint16_t rgb;
+        uint8_t n;
+        c = pop();
+        b = pop();
+        a = pop();
+        n = colour(pop());
+        rgb = (uint16_t)(level(a) << 8 | level(b) << 4 | level(c));
+        if (hires_on && n >= 240 && n < 244)
+            hires_saved[n - 240] = rgb; /* 640x480 has them: shown after */
+        else
+            pal_set(n, rgb);
+        break;
+    }
+    case S_PALETTE: { /* ( n -- r g b ) */
+        uint8_t n = colour(pop());
+        uint16_t rgb = hires_on && n >= 240 && n < 244 ? hires_saved[n - 240] : pal_get(n);
+        push(percent((uint8_t)(rgb >> 8 & 15)));
+        push(percent((uint8_t)(rgb >> 4 & 15)));
+        push(percent((uint8_t)(rgb & 15)));
+        break;
+    }
+    case S_SETHIRESCOLORS: { /* ( c1 c2 c3 c4 -- ) */
+        uint8_t four[4];
+        int8_t k;
+        for (k = 3; k >= 0; k--)
+            four[k] = colour(pop());
+        gfx_hires_colors(four);
+        break;
+    }
+    case S_SETDITHER:
+        gfx_dither(pop() != 0);
+        break;
+    case S_TEXTSCREEN:
+        if (in_gfx) {
+            gfx_set_mode(GFX_LORES); /* the four colours given back */
+            cx16_k_screen_mode_set(0x00);
+            text_colours(0x1F); /* blue, as at the start */
+            in_gfx = 0;
+        }
+        break;
+    case S_SCREENSUM: { /* ( -- ud ) */
+        uint32_t s = gfx_checksum();
+        push((uint16_t)s);
+        push((uint16_t)(s >> 16));
+        break;
+    }
+    }
+}

@@ -21,8 +21,9 @@ extern uint8_t cr_idx;
    S2_FIRST to 63 in bank 2 (sys_dispatch2: INCLUDED and the like),
    S4_FIRST to 127 in bank 4 (sys_dispatch4: words that define words or
    parse strings, and the String words), S3_FIRST to 191 in bank 3
-   (sys_dispatch3: the rest), from S5_FIRST in bank 5 (sys_dispatch5:
-   the File Access words). f_sys picks the bank from the number. */
+   (sys_dispatch3: the rest), S5_FIRST to 223 in bank 5 (sys_dispatch5:
+   the File Access words), from S6_FIRST in bank 6 (sys_dispatch6: the
+   X16's own words). f_sys picks the bank from the number. */
 enum {
     S_COLON, S_SEMI, S_LITERAL, S_IF, S_ELSE, S_THEN, S_BEGIN, S_UNTIL,
     S_AGAIN, S_WHILE, S_REPEAT, S_DO, S_QDO, S_LOOP, S_PLOOP, S_LEAVE,
@@ -84,6 +85,8 @@ void b1_undefined(const char *s, uint8_t len); /* never returns */
 void b1_c_word(void);                          /* compile the word in hd */
 void sys4_far(uint8_t id);                     /* into bank 4 */
 void sys5_far(uint8_t id);                     /* into bank 5 */
+void sys6_far(uint8_t id);                     /* into bank 6 */
+uint8_t b7_gfx_read(int16_t x, int16_t y);     /* x16-kit/gfx's, in bank 7 */
 void sys2_far(uint8_t id);                     /* into bank 2's words */
 extern uint8_t cs_n; /* control structures open while compiling */
 
@@ -130,6 +133,15 @@ enum {
     S_WRITEFILE, S_WRITELINE, S_FILEPOSITION, S_FILESIZE, S_REPOSITIONFILE,
     S_RESIZEFILE, S_DELETEFILE, S_RENAMEFILE, S_FILESTATUS, S_FLUSHFILE,
     S5_END_
+};
+_Static_assert(S5_END_ <= 224, "bank 5's words overlap bank 6's");
+/* bank 6's: the X16's own words (sys6.c) */
+#define S6_FIRST 224
+enum {
+    S_LORES = S6_FIRST, S_HIRES, S_SETRES, S_RES, S_CLEAN, S_SETPIXEL, S_PIXEL,
+    S_LINE, S_SETPALETTE, S_PALETTE, S_SETHIRESCOLORS, S_SETDITHER,
+    S_TEXTSCREEN, S_SCREENSUM,
+    S6_END_
 };
 
 #endif

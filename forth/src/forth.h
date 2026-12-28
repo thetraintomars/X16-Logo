@@ -10,12 +10,14 @@
 #define SYS3_BANK 3     /* the words written in C that don't compile */
 #define SYS4_BANK 4     /* the compiling words that define or parse */
 #define SYS5_BANK 5     /* the File Access word set */
-#define DICT0 6         /* the first code bank: xt bank index 0 */
+#define SYS6_BANK 6     /* the X16's own words: graphics (later sound, turtle) */
+/* banks 7 and 8: x16-kit/gfx's code (gfx_config.h) */
+#define DICT0 9         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 14    /* data space, $A000-$BFFF */
-#define HDR_BANK 15     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 16    /* and their names */
-#define NBANKS 6        /* banks 1-6 come from FORTH.BNK */
+#define DATA_BANK 17    /* data space, $A000-$BFFF */
+#define HDR_BANK 18     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 19    /* and their names */
+#define NBANKS 9        /* banks 1-9 come from FORTH.BNK (9: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -130,6 +132,8 @@ void on_error(void);
 void sys_dispatch4(uint8_t id);
 /* sys2.c (bank SYS2_BANK): the words numbered from S2_FIRST */
 void sys_dispatch2(uint8_t id);
+/* sys6.c (bank SYS6_BANK): the words numbered from S6_FIRST */
+void sys_dispatch6(uint8_t id);
 /* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
 void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */

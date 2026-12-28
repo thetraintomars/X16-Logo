@@ -12,6 +12,7 @@
 #include "../../x16-kit/emutest/emutest.h"
 #include "../../x16-kit/banks/banks.h"
 #include "forth.h"
+#include "gfx.h"   /* x16-kit/gfx (gfx_config.h: its banks) */
 #include "fsys.h"
 
 char tib[TIBMAX];
@@ -211,6 +212,9 @@ FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
 /* ---- into bank 4, and bank 1's helpers for it: FAR_STUB, 6 bytes each */
 FARV_STUB(sys4_far, (uint8_t id), (id), SYS4_BANK, sys_dispatch4)
 FARV_STUB(sys5_far, (uint8_t id), (id), SYS5_BANK, sys_dispatch5)
+FARV_STUB(sys6_far, (uint8_t id), (id), SYS6_BANK, sys_dispatch6)
+/* PIXEL: the kit's gfx_read is a fill helper, in its fill bank */
+FAR_STUB(uint8_t, b7_gfx_read, (int16_t x, int16_t y), (x, y), GFX_FILL_BANK, gfx_read)
 FAR_STUB(uint8_t, b5_file_refill, (void), (), SYS5_BANK, file_refill)
 FAR_STUB(uint8_t, b5_file_restore, (uint32_t pos), (pos), SYS5_BANK, file_restore)
 FARV_STUB(sys2_far, (uint8_t id), (id), SYS2_BANK, sys_dispatch2)

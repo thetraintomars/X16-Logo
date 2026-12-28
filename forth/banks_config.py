@@ -5,6 +5,10 @@ x16-kit/banks/check_banks.py"""
 # into C (resident.s), and the far calls between code banks
 ALLOWED = {"forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute",
            "r_catch",
+           # x16-kit/gfx's resident entry points (they map its banks)
+           "gfx_plot", "gfx_line", "gfx_clear", "gfx_set_mode", "gfx_hires_colors",
+           "gfx_dither", "gfx_hi_read", "gfx_hi_span", "gfx_hi_scan",
+           "gfx_hi_leaves", "gfx_hi_solid",
            "words_far", "init_far",
            "on_error_far", "sys3_far",
            # main.c's helpers that reach the code and data banks

@@ -37,11 +37,13 @@ x16-kit/emutest's tools.
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
 | Bank 4 (`sys4.c`, C) | the compiling words that define words or parse strings: `CONSTANT` ... `CREATE DOES>`, `' CHAR`, `." S" ABORT" EVALUATE POSTPONE` |
 | Bank 5 (`sys5.c`, C) | the File Access word set |
-| Bank 6 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 7-13 | more code banks: each starts with a copy of the kernel |
-| Bank 14 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 15 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 16 | the words' names: 8,188 bytes |
+| Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later sound, the turtle) |
+| Banks 7, 8 | x16-kit/gfx: 320x240, its XOR lines and the fill helpers (7); 640x480 and the mode set-up (8) |
+| Bank 9 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 10-16 | more code banks: each starts with a copy of the kernel |
+| Bank 17 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 18 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 19 | the words' names: 8,188 bytes |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -81,9 +83,9 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
-- **The word headers** are in two banks: bank 15 has parallel arrays
+- **The word headers** are in two banks: bank 18 has parallel arrays
   (xt, value, flags, inline length, name offset: `struct htab`, main.c),
-  bank 16 the names, each a length byte then the characters. `find`
+  bank 19 the names, each a length byte then the characters. `find`
   maps the fields' bank and then the names' for each word it looks at. Only four resident
   routines map that bank: `find`, `add_header`, `hdr_flags` and
   `hdr_name`, and each puts the caller's bank back. `find` and
@@ -143,9 +145,10 @@ x16-kit/emutest's tools.
   `jsr f_sys`, `rts`). By its number, `f_sys` maps bank 1 and calls
   `sys_dispatch` (below 48), bank 2 and `sys_dispatch2` (48-63), bank 4
   and `sys_dispatch4` (64-127), bank 3 and `sys_dispatch3` (128-191),
-  or bank 5 and `sys_dispatch5` (192-255). At the prompt the
+  bank 5 and `sys_dispatch5` (192-223), or bank 6 and `sys_dispatch6`
+  (224-255). At the prompt the
   interpreter runs bank 1's words directly and the others through
-  `sys2_far` ... `sys5_far`. Bank 4's words use bank 1's helpers (`c8`,
+  `sys2_far` ... `sys6_far`. Bank 4's words use bank 1's helpers (`c8`,
   `c_lit`, `c_call`, `pk_clear`, `need_name`, `parse_to`, `code_room`,
   `undefined`) through `b1_*` FAR stubs in main.c: 6 resident bytes
   each, and x16-kit's 44-byte `far_tramp`, about 60 cycles a call, which
@@ -312,6 +315,22 @@ x16-kit/emutest's tools.
   disassembler: the code is native, with words inlined),
   `TRAVERSE-WORDLIST` and the `NAME>` words (they need Search-Order;
   the suite skips them without it), `FORGET`, `CODE`/`;CODE`.
+- **Graphics** (bank 6, sys6.c) over x16-kit/gfx, the same code X16
+  Logo draws with (Forth's `gfx_config.h` puts it in banks 7 and 8):
+  `LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL LINE SETPALETTE PALETTE
+  SETHIRESCOLORS SETDITHER TEXTSCREEN SCREEN-CHECKSUM`, Logo's names
+  with the inputs on the stack (`SETPIXEL ( x y colour )`, `LINE ( x1 y1
+  x2 y2 colour )`, `SETPALETTE ( n r g b )` in percent as Logo, rounded
+  the same way). 320x240 is the KERNAL's mode $80, set (with gfx's
+  320x240) by the first graphics word, so gfx keeps mode $80's layer 0.
+  640x480 is the KERNAL's mode 0 (80x60 text at its scale) with the text
+  background made colour 0 (transparent) and layer 0 turned on: mode
+  $80's text layer only manages 40x30, and its other cells covered the
+  bitmap (seen in x16emu: the checksums were right, the screen wasn't).
+  The colours are the KERNAL's control codes, so the tests' output has
+  them as `\X90\X01\X05\X93`. `PIXEL` reaches gfx_read in bank 7
+  through a FAR stub. Not yet: `PENREVERSE` (XOR) and `FILL`, with the
+  turtle.
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -502,6 +521,15 @@ every figure was run twice.
   checks have no errors. Bank 2's word numbers moved to 48-63, as bank
   1 needed more than 32. Bank 1 6,726, bank 2 7,638, bank 3 7,339, bank
   4 7,376, bank 5 7,309, kernel 2,102; resident RAM ends at $202F.
+- **Phase 3 begins: graphics over x16-kit/gfx (2026-12-28, Tim's
+  choice: proper modules first).** Logo's graphics became the kit's
+  (MODULES.md item 5), then bank 6's graphics words above, with
+  `forth/tests/graphics.fs`: its two pictures' checksums are those the
+  kit gives on a PC for the same drawing (2571075661, 2851138232), and
+  both modes were looked at in x16emu. Banks renumbered: system 1-6, gfx
+  7-8, kernel and code 9-16, data 17, headers 18-19; FORTH.BNK holds
+  1-9. Bank 6 1,470, bank 7 689, bank 8 2,698; resident RAM ends at
+  $2232.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

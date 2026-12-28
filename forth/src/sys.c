@@ -866,7 +866,10 @@ BANKED_ENTRY void interp_line(void)
                 f_abort(ERR_CONLY);
             } else if (f & F_SYS) {
                 uint8_t id = (uint8_t)hd.val;
-                if (id >= S5_FIRST) {
+                if (id >= S6_FIRST) {
+                    pk_clear();
+                    sys6_far(id);
+                } else if (id >= S5_FIRST) {
                     pk_clear();
                     sys5_far(id);
                 } else if (id >= S3_FIRST) {

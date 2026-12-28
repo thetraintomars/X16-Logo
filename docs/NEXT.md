@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: Forth's graphics words over x16-kit/gfx.** New sys6.c in
+bank 6: LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL LINE SETPALETTE
+PALETTE SETHIRESCOLORS SETDITHER TEXTSCREEN SCREEN-CHECKSUM; gfx in
+banks 7-8 (forth/src/gfx_config.h); kernel and code banks now 9-16,
+data 17, headers 18-19. 640x480 uses KERNAL mode 0 with a transparent
+text background (mode $80's 40x30 text covered the bitmap). New
+forth/tests/graphics.fs (checksums equal to the kit's on a PC); 15
+Forth tests pass at 2 MB and 512 KB. Next: the sound module
+(MODULES.md 7), then the turtle (9) with PENREVERSE and FILL.
+
 **2026-12-28: x16-kit/gfx, the first of phase 3's modules (Tim: proper
 modules, fill helpers in).** Logo's bitmap graphics moved into
 x16-kit/gfx (commit ee60c8f): one implementation for the X16 and the

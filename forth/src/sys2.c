@@ -169,6 +169,20 @@ BANKED_ENTRY void words(void)
     X("m*/", S_MSTARSLASH, 0) \
     X("key?", S_KEYQ, 0) \
     X("time&date", S_TIMEDATE, 0) \
+    X("lores", S_LORES, 0) \
+    X("hires", S_HIRES, 0) \
+    X("setres", S_SETRES, 0) \
+    X("res", S_RES, 0) \
+    X("clean", S_CLEAN, 0) \
+    X("setpixel", S_SETPIXEL, 0) \
+    X("pixel", S_PIXEL, 0) \
+    X("line", S_LINE, 0) \
+    X("setpalette", S_SETPALETTE, 0) \
+    X("palette", S_PALETTE, 0) \
+    X("sethirescolors", S_SETHIRESCOLORS, 0) \
+    X("setdither", S_SETDITHER, 0) \
+    X("textscreen", S_TEXTSCREEN, 0) \
+    X("screen-checksum", S_SCREENSUM, 0) \
     X("ahead", S_AHEAD, F_IMM | F_CONLY) \
     X("cs-pick", S_CSPICK, 0) \
     X("cs-roll", S_CSROLL, 0) \

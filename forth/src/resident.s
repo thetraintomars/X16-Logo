@@ -168,9 +168,10 @@ f_abort_again:
 ; ---- calling C from Forth ----------------------------------------------
 ; Compiled code: lda #id / jsr f_sys. Runs sys_dispatch(id) in bank
 ; SYS_BANK, for an id from S4_FIRST sys_dispatch4(id) in SYS4_BANK, for
-; one from 128 sys_dispatch3(id) in SYS3_BANK, for one from S5_FIRST
-; sys_dispatch5(id) in SYS5_BANK, or for one from S2_FIRST to 63
-; sys_dispatch2(id) in SYS2_BANK, with X saved in f_dsp.
+; one from 128 sys_dispatch3(id) in SYS3_BANK, from S5_FIRST
+; sys_dispatch5(id) in SYS5_BANK, from S6_FIRST sys_dispatch6(id) in
+; SYS6_BANK, or for one from S2_FIRST to 63 sys_dispatch2(id) in
+; SYS2_BANK, with X saved in f_dsp.
         .globl f_sys
 f_sys:  stx mos8(f_dsp)
         tay
@@ -196,9 +197,15 @@ f_sys:  stx mos8(f_dsp)
         stx RAM_BANK
         jsr sys_dispatch3
         bra 2f
-4:      ldx #SYS5_BANK
+4:      cmp #S6_FIRST
+        bcs 6f
+        ldx #SYS5_BANK
         stx RAM_BANK
         jsr sys_dispatch5
+        bra 2f
+6:      ldx #SYS6_BANK
+        stx RAM_BANK
+        jsr sys_dispatch6
         bra 2f
 5:      ldx #SYS2_BANK
         stx RAM_BANK

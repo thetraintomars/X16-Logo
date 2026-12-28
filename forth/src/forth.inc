@@ -7,12 +7,14 @@ SYS_BANK  = 1           ; the interpreter and compiler (C)
 SYS3_BANK = 3           ; the words written in C that don't compile
 SYS4_BANK = 4           ; the compiling words that define or parse
 SYS5_BANK = 5           ; the File Access word set
-DICT0     = 6           ; the first code bank; xt bank index 0
-DATA_BANK = 14          ; Forth's data space at $A000-$BFFF
+SYS6_BANK = 6           ; the X16's own words (graphics, ...)
+DICT0     = 9           ; the first code bank; xt bank index 0
+DATA_BANK = 17          ; Forth's data space at $A000-$BFFF
 S2_FIRST  = 48          ; fsys.h: words from here to 63 are bank 2's
 SYS2_BANK = 2
 S4_FIRST  = 64          ; fsys.h: words from here to 127 are bank 4's
-S5_FIRST  = 192         ; and from here to 255 bank 5's (128-191: bank 3)
+S5_FIRST  = 192         ; from here to 223 bank 5's (128-191: bank 3)
+S6_FIRST  = 224         ; and from here to 255 bank 6's
 
 LOOP_MAX  = 15          ; DO loops nested at most
 RS_LOW    = $38         ; the 6502 stack pointer may not go below this:
