@@ -1,11 +1,11 @@
-/* sys6.c — the Forth prototype's sixth system bank: the X16's own words,
-   numbered from S6_FIRST. Graphics so far, over x16-kit/gfx (the same
+/* sys6.c — the Forth prototype's sixth system bank: the X16's own words
+   below X7_FIRST (fsys.h's second set of numbers, through f_x16). Graphics so far, over x16-kit/gfx (the same
    code X16 Logo draws with; its banks: gfx_config.h), with Logo's names
    where they fit a stack: LORES HIRES SETRES RES CLEAN SETPIXEL PIXEL
    LINE SETPALETTE PALETTE SETHIRESCOLORS SETDITHER, and TEXTSCREEN
    (back to the 80x60 text screen) and SCREEN-CHECKSUM (for tests).
-   Compiled code reaches them through f_sys, the interpreter through
-   main.c's sys6_far. */
+   Compiled code reaches them through f_x16, the interpreter through
+   main.c's sys6_far. Sound is sys7.c's, in bank 7. */
 #pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
 
 #include <cbm.h>
@@ -74,45 +74,49 @@ static uint8_t colour(uint16_t c)
     return (uint8_t)c;
 }
 
+/* the X16's words' names and numbers, for sys2.c's start-up (fsys.h) */
+const char x16_names[] = X16WORDS(XW_NAME);
+const uint8_t x16_ids[] = {X16WORDS(XW_ID)};
+
 BANKED_ENTRY void sys_dispatch6(uint8_t id)
 {
     uint16_t a, b, c, d;
     switch (id) {
-    case S_LORES:
+    case X_LORES:
         graphics(GFX_LORES);
         break;
-    case S_HIRES:
+    case X_HIRES:
         graphics(GFX_HIRES);
         break;
-    case S_SETRES: /* ( 320|640 -- ) */
+    case X_SETRES: /* ( 320|640 -- ) */
         a = pop();
         if (a != 320 && a != 640)
             f_abort(ERR_RANGE);
         graphics(a == 640 ? GFX_HIRES : GFX_LORES);
         break;
-    case S_RES:
+    case X_RES:
         push(gfx_m ? 640 : 320);
         break;
-    case S_CLEAN:
+    case X_CLEAN:
         gfx_clear(0);
         break;
-    case S_SETPIXEL: /* ( x y colour -- ) */
+    case X_SETPIXEL: /* ( x y colour -- ) */
         c = pop();
         b = pop();
         gfx_plot((int16_t)pop(), (int16_t)b, colour(c));
         break;
-    case S_PIXEL: /* ( x y -- colour ) */
+    case X_PIXEL: /* ( x y -- colour ) */
         b = pop();
         push(b7_gfx_read((int16_t)pop(), (int16_t)b));
         break;
-    case S_LINE: /* ( x1 y1 x2 y2 colour -- ) */
+    case X_LINE: /* ( x1 y1 x2 y2 colour -- ) */
         c = pop();
         d = pop();
         b = pop();
         a = pop();
         gfx_line((int16_t)pop(), (int16_t)a, (int16_t)b, (int16_t)d, colour(c));
         break;
-    case S_SETPALETTE: { /* ( n r g b -- ), in percent */
+    case X_SETPALETTE: { /* ( n r g b -- ), in percent */
         uint16_t rgb;
         uint8_t n;
         c = pop();
@@ -126,7 +130,7 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
             pal_set(n, rgb);
         break;
     }
-    case S_PALETTE: { /* ( n -- r g b ) */
+    case X_PALETTE: { /* ( n -- r g b ) */
         uint8_t n = colour(pop());
         uint16_t rgb = hires_on && n >= 240 && n < 244 ? hires_saved[n - 240] : pal_get(n);
         push(percent((uint8_t)(rgb >> 8 & 15)));
@@ -134,7 +138,7 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         push(percent((uint8_t)(rgb & 15)));
         break;
     }
-    case S_SETHIRESCOLORS: { /* ( c1 c2 c3 c4 -- ) */
+    case X_SETHIRESCOLORS: { /* ( c1 c2 c3 c4 -- ) */
         uint8_t four[4];
         int8_t k;
         for (k = 3; k >= 0; k--)
@@ -142,10 +146,10 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         gfx_hires_colors(four);
         break;
     }
-    case S_SETDITHER:
+    case X_SETDITHER:
         gfx_dither(pop() != 0);
         break;
-    case S_TEXTSCREEN:
+    case X_TEXTSCREEN:
         if (in_gfx) {
             gfx_set_mode(GFX_LORES); /* the four colours given back */
             cx16_k_screen_mode_set(0x00);
@@ -153,7 +157,7 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
             in_gfx = 0;
         }
         break;
-    case S_SCREENSUM: { /* ( -- ud ) */
+    case X_SCREENSUM: { /* ( -- ud ) */
         uint32_t s = gfx_checksum();
         push((uint16_t)s);
         push((uint16_t)(s >> 16));

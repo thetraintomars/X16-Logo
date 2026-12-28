@@ -40,6 +40,13 @@ void fm_release(uint8_t channel);
    queue's channel. fm_bg_quiet empties the queue and lets its note go. */
 bool fm_bg_add(uint8_t kc, uint16_t ticks);
 bool fm_bg_busy(void);
+/* fm_bg_text (fm_bgtext.c, PC too): len characters of t, PLAY's
+   notation in capitals, queued as notes. When the queue is full it
+   calls room(), the program's (in the same bank), which waits a while
+   and returns true to try again, or false to give up (the STOP key):
+   then fm_bg_text returns false. Octave, length and tempo carry on from
+   one call to the next. */
+bool fm_bg_text(const char *t, uint16_t len, bool (*room)(void));
 void fm_bg_patch(uint8_t patch);
 void fm_bg_quiet(void);
 

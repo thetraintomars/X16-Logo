@@ -1,6 +1,7 @@
 /* forth.ld — the Forth prototype: llvm-mos's cx16 PRG layout plus
    nine banks run at $A000: 1-6 the interpreter, the compiler and the
-   words written in C, 7-8 x16-kit/gfx, 9 the kernel (the first code
+   words written in C, 7 x16-kit/gfx and x16-kit/psg with the PSG sound
+   words, 8 x16-kit/fm with the FM ones, 9 the kernel (the first code
    bank). Based on x16-kit/banks's
    example.ld. */
 
@@ -22,8 +23,8 @@ SECTIONS {
         .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.* .bank4.data .bank4.data.*) }
         .bank5 { *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.* .bank5.data .bank5.data.*) }
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.* .bank6.data .bank6.data.*) }
-        .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.*) }
-        .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.*) }
+        .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.* .bank7.data .bank7.data.*) }
+        .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.* .bank8.data .bank8.data.*) }
         .bank9 { *(.bank9.text .bank9.text.* .bank9.rodata .bank9.rodata.*) }
     } >bankwin
 }

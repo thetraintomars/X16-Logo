@@ -13,8 +13,11 @@ DATA_BANK = 17          ; Forth's data space at $A000-$BFFF
 S2_FIRST  = 48          ; fsys.h: words from here to 63 are bank 2's
 SYS2_BANK = 2
 S4_FIRST  = 64          ; fsys.h: words from here to 127 are bank 4's
-S5_FIRST  = 192         ; from here to 223 bank 5's (128-191: bank 3)
-S6_FIRST  = 224         ; and from here to 255 bank 6's
+S5_FIRST  = 192         ; from here to 255 bank 5's (128-191: bank 3)
+SYS7_BANK = 7           ; the X16's PSG sound words (with x16-kit/psg)
+SYS8_BANK = 8           ; and FM ones (x16-kit/fm)
+X7_FIRST  = 64          ; fsys.h: f_x16's words from here are bank 7's,
+X8_FIRST  = 128         ; and from here bank 8's
 
 LOOP_MAX  = 15          ; DO loops nested at most
 RS_LOW    = $38         ; the 6502 stack pointer may not go below this:

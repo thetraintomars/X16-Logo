@@ -46,7 +46,7 @@ COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src
 # them from there, so the project and the kit never differ
 KIT_GFX    := $(wildcard x16-kit/gfx/*.c)
 KIT_PSG    := x16-kit/psg/psg.c x16-kit/psg/psg_res.c x16-kit/psg/psg_voices.c x16-kit/psg/psg_host.c
-KIT_FM     := x16-kit/fm/fm.c x16-kit/fm/fmv.c x16-kit/fm/fmv_lfo.c x16-kit/fm/fm_host.c
+KIT_FM     := x16-kit/fm/fm.c x16-kit/fm/fm_bgtext.c x16-kit/fm/fmv.c x16-kit/fm/fmv_lfo.c x16-kit/fm/fm_host.c
 KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX) x16-kit/vsync/vsync.S \
               $(KIT_PSG) x16-kit/psg/psg_task.S x16-kit/psg/psg_vtask.S $(KIT_FM) x16-kit/fm/fm_rom.S \
               x16-kit/fm/fm_task.S x16-kit/fm/fmv_rom.S x16-kit/fm/fmv_task.S

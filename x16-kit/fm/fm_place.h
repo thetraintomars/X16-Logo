@@ -15,6 +15,8 @@
                        FM_TEXT_MAX + 256 bytes (the ROM's player wants it
                        in low RAM); else reserved in .bss
      FM_BG_CHANNEL     the YM2151 channel the queue plays on (default 7)
+     FM_UDIV16         the program's own 16-bit unsigned divide, (n, d),
+                       for fm_bg_text (else it has one of its own)
    The voices (fmv.c, fmv_lfo.c, fmv_rom.S, fmv_task.S):
      FMV_BANK          the bank of the voices' code, state and task
                        (resident if not defined): the program's vs_tasks

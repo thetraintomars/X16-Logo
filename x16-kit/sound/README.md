@@ -7,8 +7,9 @@ voices) and x16-kit/fm (the ROM bridge, the note string, the queue, the
 8 voices and the LFO). Both kinds of voice moved at once (step 2), as
 one Logo task (voiceirq.s) played the song's notes on both: it is now
 only Logo's songs and drum kit, calling the kits' `psgv_ev_note` and
-`fmv_ev_note`, then their `psgv_task` and `fmv_task`. Next: X16 Forth's
-sound words. This
+`fmv_ev_note`, then their `psgv_task` and `fmv_task`. X16 Forth's
+sound words (docs/FORTH.md) are built on them too, and give the same
+sound checksum as Logo for the same sounds. This
 is docs/MODULES.md item 7, the second of phase 3's modules (after
 x16-kit/gfx): X16 Logo's sound, so that X16 Forth plays with the same
 code. It is bigger than gfx (about 3,000 lines, most of them 6502

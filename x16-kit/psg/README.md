@@ -3,8 +3,8 @@
 Tones on the 16 PSG voices, a background queue of notes that a 60 Hz
 task plays while the program runs on (on x16-kit/vsync), and voices
 with waves, speakers and envelopes, stepped by another 60 Hz task. From X16 Logo,
-which builds from this folder (its settings: `../../src/psg_config.h`).
-On a PC, `psg_host.c` stands in: no sound, but the same checksum of every
+which builds from this folder (its settings: `../../src/psg_config.h`), as
+X16 Forth does (`../../forth/src/psg_config.h`). On a PC, `psg_host.c` stands in: no sound, but the same checksum of every
 PSG register byte written, and the queue played and the voices stepped
 a tick at a time (with the task's arithmetic, so the levels agree), so a
 program's golden tests can compare its sound on a PC and on the X16, as

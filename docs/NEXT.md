@@ -7,6 +7,20 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-28: X16 Forth's sound words.** Over x16-kit/psg (bank 7,
+sys7.c) and x16-kit/fm (bank 8, sys8.c), Logo's names and voice
+numbers with the inputs on the stack; pitches in hertz or by MIDI
+(docs/FORTH.md has the list). The X16 words got numbers of their own
+(f_x16), their names moved to bank 6, gfx's 640x480 from bank 8 to 7.
+BGPLAY's notation reader moved from Logo's prims/sound.c into
+x16-kit/fm (fm_bg_text, with a callback when the queue is full; Logo
+lends its udiv16 through FM_UDIV16): Logo's bank 11 +43 bytes (7,809).
+Forth's sound.fs gives X16 Logo's checksum for the same sounds
+(1561005543; its twin forth/tests/sound.lg); heard in an x16emu WAV.
+Forth: 16 tests at 2 MB and 512 KB, the 2012 suite no errors. Logo:
+host 103, emulator 95 (2 skipped); the kits' tests pass. Next: the turtle (MODULES item 9) for Forth, or songs and
+drums in the kit (Tim: to revisit).
+
 **2026-12-28: x16-kit/psg and x16-kit/fm, step 2: the voices.** Both
 kinds at once (Tim). psg: psg_voices.c (voice_*, psgv_quiet, psgv_any,
 from x16/voices.c), psg_vtask.S (psgv_task: the envelopes, from

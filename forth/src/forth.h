@@ -10,8 +10,11 @@
 #define SYS3_BANK 3     /* the words written in C that don't compile */
 #define SYS4_BANK 4     /* the compiling words that define or parse */
 #define SYS5_BANK 5     /* the File Access word set */
-#define SYS6_BANK 6     /* the X16's own words: graphics (later sound, turtle) */
-/* banks 7 and 8: x16-kit/gfx's code (gfx_config.h) */
+#define SYS6_BANK 6     /* the X16's own words: graphics (later the turtle) */
+#define SYS7_BANK 7     /* the X16's PSG sound words, with x16-kit/psg */
+#define SYS8_BANK 8     /* the X16's FM sound words, with x16-kit/fm */
+/* bank 7 also has x16-kit/gfx's code (gfx_config.h) and psg's, bank 8
+   x16-kit/fm's (psg_config.h, fm_config.h) */
 #define DICT0 9         /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
 #define DATA_BANK 17    /* data space, $A000-$BFFF */
@@ -99,7 +102,7 @@ extern const int8_t err_std[ERR_LAST]; /* resident.s: each error's Forth 2012 co
 uint8_t forth_execute(uint16_t xt);
 uint8_t f_guard(void (*fn)(void));
 __attribute__((noreturn)) void f_abort(uint8_t err);
-extern char f_sys[], r_farcall[], r_rs_chk[], r_ds_err[], r_does[];
+extern char f_sys[], f_x16[], r_farcall[], r_rs_chk[], r_ds_err[], r_does[];
 extern uint8_t lp_clo[];
 
 /* kernel.s (bank DICT0) */
@@ -132,8 +135,11 @@ void on_error(void);
 void sys_dispatch4(uint8_t id);
 /* sys2.c (bank SYS2_BANK): the words numbered from S2_FIRST */
 void sys_dispatch2(uint8_t id);
-/* sys6.c (bank SYS6_BANK): the words numbered from S6_FIRST */
+/* sys6.c (bank SYS6_BANK), sys7.c (SYS7_BANK): the X16's words, by
+   f_x16's numbers (fsys.h) */
 void sys_dispatch6(uint8_t id);
+void sys_dispatch7(uint8_t id);
+void sys_dispatch8(uint8_t id);
 /* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
 void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */

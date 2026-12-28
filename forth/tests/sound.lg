@@ -1,0 +1,32 @@
+; sound.lg: forth/tests/sound.fs in Logo, for its checksum (not a Logo
+; test: "build/host/logo < forth/tests/sound.lg" prints sound 5d0b0de7)
+tone 440 2
+bgtone 523 6 bgtone 0 3 bgtone 659 6
+wait 30
+setenvelope 1 [10 10 32 20]
+note 1 "c4 10
+wait 36
+setwave 2 "saw
+note 2 440 5
+setwave 3 "noise
+setpulse 3 20
+setpan 3 "left
+note 3 "e4 5
+setinstrument 17 73
+setvolume 17 50
+setpan 17 "right
+note 17 "a4 10
+note 18 440 10
+(setwobble 6 "triangle)
+setvibrato 17 3
+settremolo 18 2
+setinstrument 19 [199 0 1 2 4 8 32 36 40 44 31 31 31 31 5 5 5 5 0 0 0 0 31 31 31 31]
+noteon 19 "c3
+noteoff 19
+wait 36
+play [t240 o4 l16 c d e]
+instrument 10
+bgplay [o5 l16 c e g]
+wait 36
+note 20 300 30
+quiet

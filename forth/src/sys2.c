@@ -169,20 +169,6 @@ BANKED_ENTRY void words(void)
     X("m*/", S_MSTARSLASH, 0) \
     X("key?", S_KEYQ, 0) \
     X("time&date", S_TIMEDATE, 0) \
-    X("lores", S_LORES, 0) \
-    X("hires", S_HIRES, 0) \
-    X("setres", S_SETRES, 0) \
-    X("res", S_RES, 0) \
-    X("clean", S_CLEAN, 0) \
-    X("setpixel", S_SETPIXEL, 0) \
-    X("pixel", S_PIXEL, 0) \
-    X("line", S_LINE, 0) \
-    X("setpalette", S_SETPALETTE, 0) \
-    X("palette", S_PALETTE, 0) \
-    X("sethirescolors", S_SETHIRESCOLORS, 0) \
-    X("setdither", S_SETDITHER, 0) \
-    X("textscreen", S_TEXTSCREEN, 0) \
-    X("screen-checksum", S_SCREENSUM, 0) \
     X("ahead", S_AHEAD, F_IMM | F_CONLY) \
     X("cs-pick", S_CSPICK, 0) \
     X("cs-roll", S_CSROLL, 0) \
@@ -257,6 +243,7 @@ BANKED_ENTRY void words(void)
 static const char sys_names[] = SYSWORDS(SW_NAME);
 static const uint8_t sys_ids[] = {SYSWORDS(SW_ID)};
 static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
+
 
 /* ---- the kernel's words -------------------------------------------------- */
 
@@ -402,22 +389,41 @@ static void add_kernel(void)
     }
 }
 
-/* Each C word gets a stub after the kernel: lda #id / jsr f_sys / rts.
-   A definition copies its first 5 bytes inline. */
+/* Each C word gets a stub after the kernel: lda #id / jsr f_sys / rts
+   (the X16's words: jsr f_x16, and 256 + id in the header). A
+   definition copies its first 5 bytes inline. */
+static void add_stub(const char *n, uint8_t len, uint8_t id, uint8_t flags, char *entry,
+                     uint16_t base)
+{
+    uint16_t xt = xt_of(0, cp);
+    k8(0xA9); /* lda #id */
+    k8(id);
+    k8(0x20); /* jsr f_sys or f_x16 */
+    k16((uint16_t)(uintptr_t)entry);
+    k8(0x60); /* rts */
+    add_header(n, len, xt, flags | F_SYS | F_INLINE, base + id, 5);
+}
+
+/* the X16's words' names and numbers are bank 6's (sys6.c: bank 2 has
+   no room), copied out a name at a time */
+enum { X16_N = 0 X16WORDS(XW_COUNT) };
+
 static void add_sys(void)
 {
     const char *n = sys_names;
+    uint16_t a = (uint16_t)(uintptr_t)x16_names;
     uint8_t k;
+    char buf[32];
     for (k = 0; k < sizeof sys_ids; k++) {
-        uint8_t len = name_len(n), id = sys_ids[k];
-        uint16_t xt = xt_of(0, cp);
-        k8(0xA9); /* lda #id */
-        k8(id);
-        k8(0x20); /* jsr f_sys */
-        k16((uint16_t)(uintptr_t)f_sys);
-        k8(0x60); /* rts */
-        add_header(n, len, xt, sys_flags[k] | F_SYS | F_INLINE, id, 5);
+        uint8_t len = name_len(n);
+        add_stub(n, len, sys_ids[k], sys_flags[k], f_sys, 0);
         n += len + 1;
+    }
+    for (k = 0; k < X16_N; k++) {
+        uint8_t len = 0;
+        while ((buf[len] = (char)cb_peek(SYS6_BANK, a++)) != 0)
+            len++;
+        add_stub(buf, len, cb_peek(SYS6_BANK, (uint16_t)(uintptr_t)&x16_ids[k]), 0, f_x16, X16_ID);
     }
 }
 

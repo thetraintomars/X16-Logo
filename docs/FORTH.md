@@ -37,8 +37,9 @@ x16-kit/emutest's tools.
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
 | Bank 4 (`sys4.c`, C) | the compiling words that define words or parse strings: `CONSTANT` ... `CREATE DOES>`, `' CHAR`, `." S" ABORT" EVALUATE POSTPONE` |
 | Bank 5 (`sys5.c`, C) | the File Access word set |
-| Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later sound, the turtle) |
-| Banks 7, 8 | x16-kit/gfx: 320x240, its XOR lines and the fill helpers (7); 640x480 and the mode set-up (8) |
+| Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later the turtle); the X16 words' names |
+| Bank 7 (`sys7.c`, C) | the PSG's sound words and those for any voice, with x16-kit/psg; x16-kit/gfx (both modes) |
+| Bank 8 (`sys8.c`, C) | the FM sound words, with x16-kit/fm |
 | Bank 9 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
 | Banks 10-16 | more code banks: each starts with a copy of the kernel |
 | Bank 17 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
@@ -145,10 +146,14 @@ x16-kit/emutest's tools.
   `jsr f_sys`, `rts`). By its number, `f_sys` maps bank 1 and calls
   `sys_dispatch` (below 48), bank 2 and `sys_dispatch2` (48-63), bank 4
   and `sys_dispatch4` (64-127), bank 3 and `sys_dispatch3` (128-191),
-  bank 5 and `sys_dispatch5` (192-223), or bank 6 and `sys_dispatch6`
-  (224-255). At the prompt the
-  interpreter runs bank 1's words directly and the others through
-  `sys2_far` ... `sys6_far`. Bank 4's words use bank 1's helpers (`c8`,
+  or bank 5 and `sys_dispatch5` (192-255). The X16's own words have a
+  second set of numbers, with stubs of their own (`jsr f_x16`; their
+  headers' value is 256 + the number): `f_x16` maps bank 6 for 0-63
+  (graphics), bank 7 for 64-127 (PSG sound, and the words for any
+  voice, which hand an FM voice to bank 8) and bank 8 for 128-255 (FM).
+  Their names are kept in bank 6, which start-up copies out a name at a
+  time, as bank 2 had no room. At the prompt the interpreter runs bank
+  1's words directly and the others through `sys2_far` ... `sys8_far`. Bank 4's words use bank 1's helpers (`c8`,
   `c_lit`, `c_call`, `pk_clear`, `need_name`, `parse_to`, `code_room`,
   `undefined`) through `b1_*` FAR stubs in main.c: 6 resident bytes
   each, and x16-kit's 44-byte `far_tramp`, about 60 cycles a call, which
@@ -331,6 +336,27 @@ x16-kit/emutest's tools.
   them as `\X90\X01\X05\X93`. `PIXEL` reaches gfx_read in bank 7
   through a FAR stub. Not yet: `PENREVERSE` (XOR) and `FILL`, with the
   turtle.
+- **Sound** (banks 7 and 8, sys7.c and sys8.c) over x16-kit/psg and
+  x16-kit/fm, the code X16 Logo plays with, with Logo's names and voice
+  numbers (1-16 the PSG, 17-24 FM) and the inputs on the stack: `TONE
+  BGTONE ( hz ticks )`, `PLAY BGPLAY ( c-addr u )` in X16 BASIC FMPLAY
+  notation (voices 24 and 23), `INSTRUMENT ( n )`, `QUIET`, `SOUND?`,
+  `NOTE ( voice pitch ticks )`, `NOTEON ( voice pitch )`, `NOTEOFF
+  VOICE? VOICE-LEVEL ( voice )`, `SETWAVE ( voice wave )` (0 square, 1
+  triangle, 2 saw, 3 noise), `SETPULSE SETVOLUME ( voice n )`, `SETPAN
+  ( voice side )` (1 left, 2 right, 3 both), `SETENVELOPE ( voice
+  attack decay sustain release )`, `SETINSTRUMENT ( voice n )`,
+  `SETPATCH ( voice c-addr )` (26 bytes, the ROM's patch format: Logo's
+  `SETINSTRUMENT voice [list]`), `SETWOBBLE ( speed wave )` (0 saw, 1
+  square, 2 triangle, 3 random), `SETVIBRATO SETTREMOLO ( voice depth
+  )`, `SOUND-CHECKSUM` for tests. A pitch is hertz, as in Logo, or
+  `MIDI ( n -- pitch )`, a MIDI note number (60 middle C), exact on
+  every voice; Logo's note names (`"c4`) aren't parsed. The 60 Hz
+  tasks (forth/src/vstasks.s, on x16-kit/vsync) go in with the first
+  sound word that needs them, and at the end every sound is stopped and
+  the KERNAL's interrupt handler put back. Not yet: songs and the drum
+  kit (Logo's still: x16-kit/sound/README.md), Logo's own-instrument
+  `INSTRUMENT [list]` (`24 c-addr SETPATCH` does it for PLAY's voice).
 - **No silent failures:**
   - **Return stack:** checked at each `RECURSE`, `EXECUTE` and far call.
     It gives "Return stack full (calls nested too deep)".
@@ -357,8 +383,8 @@ KEY? EKEY EKEY? EKEY>CHAR EMIT? MS TIME&DATE`, `? DUMP [DEFINED]
 [UNDEFINED] AHEAD CS-PICK CS-ROLL SYNONYM N>R NR>`, the File Access
 words, `CR
 EMIT TYPE ." .( S" EVALUATE`, `BASE
-DECIMAL HEX`, and `$ # % 'c'` numbers. It doesn't have files, graphics,
-sound or the editor yet.
+DECIMAL HEX`, and `$ # % 'c'` numbers, and the graphics and sound words
+above. It doesn't have the turtle or the editor yet.
 
 ## Measured (x16emu at real speed, 512 KB, 2026-12-27)
 
@@ -530,6 +556,18 @@ every figure was run twice.
   7-8, kernel and code 9-16, data 17, headers 18-19; FORTH.BNK holds
   1-9. Bank 6 1,470, bank 7 689, bank 8 2,698; resident RAM ends at
   $2232.
+- **Phase 3: sound over x16-kit/psg and x16-kit/fm (2026-12-28).** The
+  sound words above, with `forth/tests/sound.fs`, whose checksum
+  (1561005543) is what X16 Logo gives on a PC for the same sounds (its
+  twin, `forth/tests/sound.lg`); heard in a WAV from x16emu too. The X16
+  words got their own numbers (`f_x16`), freeing 224-255 for bank 5.
+  gfx's 640x480 moved from bank 8 to 7, beside psg; fm is bank 8's.
+  BGPLAY's notation reader moved from Logo into x16-kit/fm
+  (`fm_bg_text`), so both play it with the same code. Found on the way:
+  sys7.c's and sys8.c's equal pitch tables were merged by LTO into
+  bank 8's (each now has a named section, as Logo's pitch.inc). Bank 2
+  7,848, bank 6 1,834, bank 7 7,455, bank 8 6,139; resident RAM ends at
+  $24D3. The Forth 2012 suite: still no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

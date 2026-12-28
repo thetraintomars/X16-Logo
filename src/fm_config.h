@@ -11,6 +11,14 @@
 #define FM_ZP_SAVE 0x0460
 #define FM_TEXT 0x0500
 #define FM_BG_CHANNEL 6
+/* core/divide.c's, for BGPLAY's notation (x16-kit/fm fm_bgtext.c) */
+#if defined(HAL_X16)
+#define FM_UDIV16 udiv16
+#if !defined(__ASSEMBLER__)
+#include <stdint.h>
+uint16_t udiv16(uint16_t n, uint16_t d);
+#endif
+#endif
 /* the voices (Logo's 17-24, NOTE ... and INSTRUMENT ...): code bank 22
    with the PSG voices (src/psg_config.h), the song's FADE, the drum
    kit's hook (x16/voices.c logo_kit_back: a channel the kit borrowed

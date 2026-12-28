@@ -169,9 +169,8 @@ f_abort_again:
 ; Compiled code: lda #id / jsr f_sys. Runs sys_dispatch(id) in bank
 ; SYS_BANK, for an id from S4_FIRST sys_dispatch4(id) in SYS4_BANK, for
 ; one from 128 sys_dispatch3(id) in SYS3_BANK, from S5_FIRST
-; sys_dispatch5(id) in SYS5_BANK, from S6_FIRST sys_dispatch6(id) in
-; SYS6_BANK, or for one from S2_FIRST to 63 sys_dispatch2(id) in
-; SYS2_BANK, with X saved in f_dsp.
+; sys_dispatch5(id) in SYS5_BANK, or for one from S2_FIRST to 63
+; sys_dispatch2(id) in SYS2_BANK, with X saved in f_dsp.
         .globl f_sys
 f_sys:  stx mos8(f_dsp)
         tay
@@ -197,15 +196,9 @@ f_sys:  stx mos8(f_dsp)
         stx RAM_BANK
         jsr sys_dispatch3
         bra 2f
-4:      cmp #S6_FIRST
-        bcs 6f
-        ldx #SYS5_BANK
+4:      ldx #SYS5_BANK
         stx RAM_BANK
         jsr sys_dispatch5
-        bra 2f
-6:      ldx #SYS6_BANK
-        stx RAM_BANK
-        jsr sys_dispatch6
         bra 2f
 5:      ldx #SYS2_BANK
         stx RAM_BANK
@@ -214,6 +207,32 @@ f_sys:  stx mos8(f_dsp)
         sta RAM_BANK
         ldx mos8(f_dsp)
         rts
+
+; Compiled code: lda #id / jsr f_x16, for the X16's own words (fsys.h's
+; second set of numbers): sys_dispatch6(id) in SYS6_BANK below X7_FIRST,
+; sys_dispatch7(id) in SYS7_BANK below X8_FIRST, sys_dispatch8(id) in
+; SYS8_BANK from it, with X saved in f_dsp.
+        .globl f_x16
+f_x16:  stx mos8(f_dsp)
+        tay
+        lda RAM_BANK
+        pha
+        tya
+        bmi 3f
+        cmp #X7_FIRST
+        bcs 1f
+        ldx #SYS6_BANK
+        stx RAM_BANK
+        jsr sys_dispatch6
+        bra 2b
+1:      ldx #SYS7_BANK
+        stx RAM_BANK
+        jsr sys_dispatch7
+        bra 2b
+3:      ldx #SYS8_BANK
+        stx RAM_BANK
+        jsr sys_dispatch8
+        bra 2b
 
 ; ---- CATCH ---------------------------------------------------------------
 ; CATCH ( xt -- 0 | n ), from the kernel's w_catch: runs xt under a frame

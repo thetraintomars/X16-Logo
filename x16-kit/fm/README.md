@@ -7,7 +7,7 @@ task plays while the program runs on (on x16-kit/vsync); and eight
 voices, each with an instrument (the ROM's or the program's own), a
 volume and speakers, their notes timed by another 60 Hz task, and the
 LFO's wobbles. From X16 Logo (PLAY, BGPLAY, NOTE's voices 17-24), which builds from this folder (its settings:
-`../../src/fm_config.h`). On a PC, `fm_host.c` stands in: nothing is
+`../../src/fm_config.h`), as X16 Forth does (`../../forth/src/fm_config.h`). On a PC, `fm_host.c` stands in: nothing is
 played, but each call can be logged, the queue is played and the voices
 timed a tick at a time, and the voices' notes and LFO settings go into
 x16-kit/psg's checksum as the X16's do.
@@ -28,6 +28,7 @@ through `FMV_CLAIM` (`../sound/README.md`).
 | `fm_release(channel)` | let the note go |
 | `fm_bg_add(kc, ticks)` | queue a key code (`FM_REST`: a rest) for ticks 60ths; false if full (128); installs the dispatcher the first time |
 | `fm_bg_busy()`, `fm_bg_patch(patch)`, `fm_bg_quiet()` | the queue: playing?; its instrument; empty it and let its note go |
+| `fm_bg_text(t, len, room)` | a note string (PLAY's notation, in capitals) read into the queue's notes, for playing in the background (Logo's and Forth's BGPLAY); calls the program's `room()` when the queue is full, which waits and returns true, or false to give up |
 | `fm_task()`, `fm_task_reset()` | the queue's 60 Hz task, for the program's `vs_tasks` (with `FM_BANK` mapped) and `vs_tasks_reset` |
 | `fmv_instrument(ch, patch)`, `fmv_own_load(ch)` | voice ch's instrument: a ROM one, or `fmv_own` (26 bytes, the ROM's patch format) |
 | `fmv_volume(ch, v)`, `fmv_pan(ch, pan)` | 0-63; `VOICE_LEFT` ($40), `VOICE_RIGHT` ($80) or both |
@@ -45,7 +46,8 @@ through `FMV_CLAIM` (`../sound/README.md`).
 `FM_BANK` (the code's and the queue's bank; resident if not set),
 `FM_TASK_SECTION`, `FM_ZP_SAVE` (11 bytes of low RAM saved around ROM
 calls), `FM_TEXT` (a low-RAM address for the note string, else reserved
-in `.bss`), `FM_BG_CHANNEL` (default 7); for the voices `FMV_BANK`
+in `.bss`), `FM_BG_CHANNEL` (default 7), `FM_UDIV16` (the program's own
+16-bit divide, for `fm_bg_text`); for the voices `FMV_BANK`
 (their code, state and task), `FMV_FADE` (a byte added to the
 sequencer's notes' attenuation), `FMV_ON_START()` (default
 `vs_install()`), `FMV_CLAIM(ch)` (a hook before the program uses a
@@ -69,6 +71,7 @@ too, so only `#define`s (and C declarations under `!__ASSEMBLER__`).
 |---|---|
 | `fm.h`, `fm_place.h` | the API; the settings |
 | `fm.c` | the queue's C side and the note string's buffer (X16) |
+| `fm_bgtext.c` | PLAY's notation read into the queue's notes (X16 and PC) |
 | `fm_rom.S` | the ROM calls, saving the zero page the ROM uses (X16) |
 | `fm_task.S` | the queue's 60 Hz task (X16) |
 | `fmv.c`, `fmv_lfo.c` | the voices' C side and state; the LFO (X16) |

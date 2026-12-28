@@ -9,6 +9,8 @@ ALLOWED = {"forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute",
            "gfx_plot", "gfx_line", "gfx_clear", "gfx_set_mode", "gfx_hires_colors",
            "gfx_dither", "gfx_hi_read", "gfx_hi_span", "gfx_hi_scan",
            "gfx_hi_leaves", "gfx_hi_solid",
+           # the X16 words' entry (resident.s), the 60 Hz tasks (vstasks.s)
+           "f_x16", "vs_tasks", "vs_tasks_reset",
            "words_far", "init_far",
            "on_error_far", "sys3_far",
            # main.c's helpers that reach the code and data banks

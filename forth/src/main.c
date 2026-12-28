@@ -13,6 +13,7 @@
 #include "../../x16-kit/banks/banks.h"
 #include "forth.h"
 #include "gfx.h"   /* x16-kit/gfx (gfx_config.h: its banks) */
+#include "vsync.h" /* x16-kit/vsync: the sound words' 60 Hz tasks (vstasks.s) */
 #include "fsys.h"
 
 char tib[TIBMAX];
@@ -213,6 +214,19 @@ FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
 FARV_STUB(sys4_far, (uint8_t id), (id), SYS4_BANK, sys_dispatch4)
 FARV_STUB(sys5_far, (uint8_t id), (id), SYS5_BANK, sys_dispatch5)
 FARV_STUB(sys6_far, (uint8_t id), (id), SYS6_BANK, sys_dispatch6)
+FARV_STUB(sys7_far, (uint8_t id), (id), SYS7_BANK, sys_dispatch7)
+FARV_STUB(sys8_far, (uint8_t id), (id), SYS8_BANK, sys_dispatch8)
+
+/* at the end: if a sound word put the 60 Hz tasks in (x16-kit/vsync),
+   every sound stopped (QUIET) and the KERNAL's interrupt handler put
+   back, so nothing drones on after Forth */
+static void stop_sound(void)
+{
+    if (vs_on) {
+        sys7_far(X_QUIET);
+        vs_remove();
+    }
+}
 /* PIXEL: the kit's gfx_read is a fill helper, in its fill bank */
 FAR_STUB(uint8_t, b7_gfx_read, (int16_t x, int16_t y), (x, y), GFX_FILL_BANK, gfx_read)
 FAR_STUB(uint8_t, b5_file_refill, (void), (), SYS5_BANK, file_refill)
@@ -353,6 +367,7 @@ int main(void)
     }
     cbm_k_clrch();
     cbm_k_close(2);
+    stop_sound();
     emutest_ran();
     emutest_report();
     emutest_end();
@@ -367,6 +382,7 @@ int main(void)
         else if (!bye_flag)
             say("ok\r");
     }
+    stop_sound();
 #endif
     return 0;
 }
