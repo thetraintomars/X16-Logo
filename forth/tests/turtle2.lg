@@ -1,0 +1,10 @@
+; turtle2.lg: forth/tests/turtle2.fs's pictures in Logo, for their
+; checksums (not a Logo test). Each picture is the lines up to it, run on
+; the host with LOGO_SCREENSUM=1 (the program on stdin), whose "screen"
+; line is the checksum turtle2.fs prints (in decimal): c5187ee5, 7a463190,
+; 472802b2, 512413c9, e6c0009d.
+cs penpaint setpc 4 filled 5 [repeat 4 [fd 80 rt 90]]
+cs setpc 2 filled 6 [repeat 5 [fd 100 rt 144]]
+cs setpc 3 label "hello rt 90 fd 60 label "X16
+cs seth 30 filled 9 [repeat 3 [fd 300 rt 120]]
+cs tell 2 rt 90 fd 50 tell 1 fd 30 tell 2 lt 45 fd 20

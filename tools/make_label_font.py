@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_label_font.py ROM.BIN > src/prims/font_iso.inc
+"""make_label_font.py ROM.BIN > x16-kit/gfx/font_iso.inc
 
 LABEL's font: the X16's own ISO-8859-15 character set (PXLfont, public
 domain per the X16 ROM's LICENSE.md; see docs/THIRD_PARTY.md), taken

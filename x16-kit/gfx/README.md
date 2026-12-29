@@ -56,6 +56,21 @@ of `GFX_FLOOD_PIXELS` and `GFX_FLOOD_RUNS` (256 each; a fill that would
 need more leaves the rest unpainted). A program that doesn't fill
 leaves all of them out (no `GFX_FILL`).
 
+With them too (2026-12-29, from Logo's LABEL and FILLED):
+`gfx_text(x, y, s, n, pen)` draws n characters in the X16's own 8x8
+ISO-8859-15 font (`font_iso.inc`, from the X16 ROM: public domain;
+X16 Logo's `tools/make_label_font.py` makes it), the first one's bottom
+left pixel at (x, y); `gfx_poly(n, pen)` fills a polygon of n points,
+even-odd, by rows (an edge counts from its top row to just above its
+bottom one, so a corner counts once; an outline drawn after covers the
+rows that leaves). Its points are `gfx_poly_x`, `gfx_poly_y`
+(`GFX_POLY_POINTS`, 128) unless the program keeps them (X16 Logo: its
+evaluator stack, `GFX_POLY_X` ... in its `gfx_config.h`). An edge's
+crossings are worked out from its first point, so the same points in
+the other order can differ by a pixel here and there. `GFX_TEXT_BANK`,
+`GFX_POLY_BANK` (default `GFX_FILL_BANK`) place them; they paint with
+the fill helpers, so they must be in that bank or resident.
+
 ## Files
 
 | File | What |
@@ -66,6 +81,8 @@ leaves all of them out (no `GFX_FILL`).
 | `gfx_lores.c` | 320×240 drawing, through `gfx_io.h` |
 | `gfx_hires.c` | 640×480 drawing and dithering, through `gfx_io.h` (Logo's hires.c as it is) |
 | `gfx_flood.c` | the flood fill (with `GFX_FILL`), from Logo's prims/fill.c |
+| `gfx_text.c`, `font_iso.inc` | text in the X16's font (with `GFX_FILL`), from Logo's LABEL |
+| `gfx_poly.c` | a polygon filled (with `GFX_FILL`), from Logo's FILLED |
 | `gfx_x16.c` | VERA's display set-up for each mode (Logo's x16/screen.c) |
 | `gfx_place.h` | where each part goes, from the program's `gfx_config.h` |
 | `gfx_host.c` | VRAM as an array, for testing on a PC (the program supplies `gfx_host_pal[256]`, its starting palette) |

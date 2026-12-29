@@ -26,6 +26,16 @@
                         GFX_FLOOD_SPAN(l, r, y), GFX_FLOOD_RUNS_PAINT(pen),
                         GFX_FLOOD_RUNS_END() (X16 Logo: its evaluator
                         stack and heap, src/gfx_config.h)
+     GFX_TEXT_BANK, GFX_POLY_BANK  gfx_text.c's and gfx_poly.c's banks
+                        (default GFX_FILL_BANK: they paint with its helpers,
+                        so they must be resident or in that bank)
+     GFX_POLY_POINTS    gfx_poly's arrays (128 points), unless the program
+                        keeps them: GFX_POLY_X(i), GFX_POLY_Y(i), and the
+                        sorted edges' store GFX_POLY_EDGES_MARK,
+                        GFX_POLY_EDGE_ADD(e), GFX_POLY_EDGE(k),
+                        GFX_POLY_EDGE_SET(k, e), GFX_POLY_EDGES_DROP();
+                        GFX_POLY_ACTIVE, GFX_POLY_CROSS (128 words each);
+                        GFX_SDIV32(a, b)
      GFX_NO_HIRES       320x240 only: no gfx_hires.c
      GFX_ON_MODE(m)     a statement run after each mode change, in
                         GFX_HIRES_BANK (Logo moves its console there)

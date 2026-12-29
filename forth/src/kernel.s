@@ -22,7 +22,7 @@ RAM_BANK = $00
 
         .include "forth.inc"
 
-        .section .bank15.text,"ax",@progbits
+        .section .bank17.text,"ax",@progbits
         .globl k_start
 k_start:
 
@@ -1484,7 +1484,7 @@ w_atxy: ldy 2,x                         ; the column
 
 ; MS ( u -- ): u milliseconds, by counting cycles at 8 MHz (the X16's
 ; speed): 250 rounds of 32 cycles a millisecond. Interrupts make it a
-; little longer.
+; little longer, and so does drawing a moving turtle's trail.
         .globl w_ms
 w_ms:   lda 0,x
         sta mos8(f_tmp)
@@ -1495,7 +1495,12 @@ w_ms:   lda 0,x
 1:      lda mos8(f_tmp)
         ora mos8(f_tmp+1)
         beq 4f
-        ldy #250
+        lda forth_trail_any             ; a moving turtle's trail due:
+        beq 5f                          ; drawn now (tmotion.c, through
+        stx mos8(f_dsp)                 ; a resident stub; C keeps
+        jsr forth_trails                ; f_tmp, Forth's)
+        ldx mos8(f_dsp)
+5:      ldy #250
 2:      nop                             ; 13 nops, dey, bne: 32 cycles
         nop
         nop

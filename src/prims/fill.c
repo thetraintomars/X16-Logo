@@ -16,14 +16,15 @@
  *
  * LABEL text (UCBLogo): the text, as PRINT shows it, drawn on the
  * graphics screen in the pen colour with the X16's own 8x8 ISO font
- * (font_iso.inc; docs/THIRD_PARTY.md), its bottom left corner at the
- * turtle. Always across the screen, whatever the turtle's heading; the
+ * (x16-kit/gfx's gfx_text and font_iso.inc; docs/THIRD_PARTY.md), its
+ * bottom left corner at the turtle. Always across the screen, whatever the turtle's heading; the
  * turtle doesn't move; characters off the screen are left out.
  *
  * .POLYEND colour (FILLED's end; lib/LOGOLIB/FILLED.LG runs the
  * instructions between .POLYSTART and this): fills the polygon through
  * the points the turtle visited, then outlines it in the pen colour, as
- * UCBLogo's FILLED. The fill is by rows, even-odd: on each row, where
+ * UCBLogo's FILLED. The fill is x16-kit/gfx's gfx_poly (2026-12-29: it
+ * was this file's), by rows, even-odd: on each row, where
  * the edges cross it, sorted, and the spans between pairs of crossings.
  * An edge counts from its top row to just above its bottom one, so a
  * corner where two edges meet counts once; the outline covers the rows
@@ -48,7 +49,6 @@
 #include "prims/prims.h"
 #include "services/turtle.h"
 
-#include "prims/font_iso.inc"
 
 /* FILL's flood is x16-kit/gfx's gfx_flood (its gfx_flood.c, in this
    bank: src/gfx_config.h, which keeps its pixels waiting on the
@@ -69,41 +69,13 @@ obj p_fill(void)
     return NOVALUE;
 }
 
-/* the 8 rows of character c's glyph, or 0 if the font has none */
-static const uint8_t *glyph(uint8_t c)
-{
-    if (c >= 32 && c < 127)
-        return font_ascii[c - 32];
-    if (c >= 160)
-        return font_latin[c - 160];
-    return 0;
-}
-
 obj p_label(void)
 {
     int16_t x, y;
     uint8_t pen;
     turtle_pixel(&x, &y, &pen);   /* even off the screen: the text may show */
     uint8_t n = print_text(pargs[0], txt_a);
-    for (uint8_t i = 0; i < n; ++i, x += 8) {
-        const uint8_t *g = glyph((uint8_t)txt_a[i]);
-        if (!g)
-            continue;
-        for (uint8_t row = 0; row < 8; ++row) {
-            uint8_t bits = g[row];
-            int16_t py = (int16_t)(y - 7 + row);   /* bottom row at the turtle */
-            for (int8_t b = 7; b >= 0; --b) {
-                if (!(bits & (1u << b)))
-                    continue;
-                int16_t s = (int16_t)(x + 7 - b), e = s;   /* a run of set bits */
-                while (b > 0 && (bits & (1u << (b - 1)))) {
-                    --b;
-                    ++e;
-                }
-                gfx_span(s, e, py, pen);
-            }
-        }
-    }
+    gfx_text(x, y, txt_a, n, pen);   /* x16-kit/gfx (gfx_text.c, in this bank) */
     return NOVALUE;
 }
 
@@ -125,43 +97,9 @@ obj p_polystart(void)
     return NOVALUE;
 }
 
-/* the crossings of one row, sorted (txt_b), and the edges that cross
-   the rows being filled (txt_a); both free once FILLED's instructions
-   have run */
-#define MAX_CROSS 128
-static int16_t *const cross = (int16_t *)txt_b;
-#define MAX_ACTIVE 128
-static uint16_t *const active = (uint16_t *)txt_a;
-
-/* The polygon on the evaluator stack: n points (x, y fixnums) from
-   pbase. Edge e runs from point e - 1 (the last point, for edge 0) to
-   point e. */
-static uint16_t pbase, npts;
-
-static int16_t pt(uint16_t i, uint8_t xy)
-{
-    return (int16_t)fixval(sget(pbase + 2 * i + xy));
-}
-
-static uint16_t edge_from(uint16_t e) { return e ? e - 1 : npts - 1; }
-
-/* an edge's top row (its smaller y) */
-static int16_t edge_top(uint16_t e)
-{
-    int16_t ya = pt(edge_from(e), 1), yb = pt(e, 1);
-    return ya < yb ? ya : yb;
-}
-
-/* where edge e crosses row y, or -32768 if it doesn't: from its top row
-   to just above its bottom one, so where two edges meet counts once */
-static int16_t edge_x(uint16_t e, int16_t y)
-{
-    uint16_t a = edge_from(e);
-    int16_t xa = pt(a, 0), ya = pt(a, 1), xb = pt(e, 0), yb = pt(e, 1);
-    if (!((ya <= y && y < yb) || (yb <= y && y < ya)))
-        return -32768;
-    return (int16_t)(xa + sdiv32((int32_t)(xb - xa) * (y - ya), yb - ya));
-}
+/* the polygon's points on the evaluator stack (src/gfx_config.h
+   GFX_POLY_X, GFX_POLY_Y), for x16-kit/gfx's gfx_poly */
+uint16_t poly_base;
 
 obj p_polyend(void)
 {
@@ -183,72 +121,8 @@ obj p_polyend(void)
         spush(car(cdr(p)));
     }
     poly_pts = NIL;
-    pbase = base;
-    npts = n;
-
-    /* the edges that aren't flat (a flat one crosses no row), sorted by
-       top row (Shell sort, on the evaluator stack after the points) */
-    uint16_t ebase = sp, m = 0;
-    for (uint16_t e = 0; e < n; ++e)
-        if (pt(edge_from(e), 1) != pt(e, 1)) {
-            spush(mkfix(e));
-            ++m;
-        }
-    static const uint16_t gaps[] = {701, 301, 132, 57, 23, 10, 4, 1};
-    for (uint8_t g = 0; g < sizeof gaps / sizeof gaps[0]; ++g) {
-        uint16_t gap = gaps[g];
-        for (uint16_t i = gap; i < m; ++i) {
-            obj v = sget(ebase + i);
-            int16_t key = edge_top((uint16_t)fixval(v));
-            uint16_t j = i;
-            while (j >= gap && edge_top((uint16_t)fixval(sget(ebase + j - gap))) > key) {
-                sset(ebase + j, sget(ebase + j - gap));
-                j -= gap;
-            }
-            sset(ebase + j, v);
-        }
-    }
-
-    /* row by row, top to bottom: take in the edges that start by this
-       row, drop those that have ended, and fill between pairs of
-       crossings, left to right (even-odd) */
-    int16_t h = (int16_t)gfx_height();
-    uint16_t next = 0;    /* the next edge to take in */
-    uint8_t nact = 0;     /* edges in active[] */
-    int16_t y0 = m ? edge_top((uint16_t)fixval(sget(ebase))) : h;
-    if (y0 < 0)
-        y0 = 0;   /* edges above the screen are taken in on row 0 */
-    for (int16_t y = y0; y < h; ++y) {
-        while (next < m) {
-            uint16_t e = (uint16_t)fixval(sget(ebase + next));
-            if (edge_top(e) > y)
-                break;
-            if (nact < MAX_ACTIVE)
-                active[nact++] = e;
-            ++next;
-        }
-        if (!nact && next == m)
-            break;   /* no edges left */
-        uint8_t k = 0;
-        for (uint8_t i = 0; i < nact;) {
-            int16_t x = edge_x(active[i], y);
-            if (x == -32768) {   /* ended (it started by this row) */
-                active[i] = active[--nact];
-                continue;
-            }
-            if (k < MAX_CROSS) {
-                uint8_t j = k++;   /* insert, keeping them sorted */
-                while (j > 0 && cross[j - 1] > x) {
-                    cross[j] = cross[j - 1];
-                    --j;
-                }
-                cross[j] = x;
-            }
-            ++i;
-        }
-        for (uint8_t j = 0; j + 1 < k; j += 2)
-            gfx_span(cross[j], cross[j + 1], y, (uint8_t)c);
-    }
+    poly_base = base;
+    gfx_poly(n, (uint8_t)c);   /* x16-kit/gfx: the fill, by rows (gfx_poly.c, in this bank) */
     if (n > 1)   /* no moves: no outline either (UCBLogo draws none) */
         turtle_outline(base, n);   /* (points only; the edge list is above them) */
     sp = base;

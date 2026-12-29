@@ -7,6 +7,22 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: the turtles and graphics finished (Tim: FILLED ( colour
+xt -- ); moving turtles with trails; one edge mode for turtles and
+sprites).** x16-kit/gfx gained gfx_text (LABEL, with the font moved
+there) and gfx_poly (FILLED's fill); Logo builds from them, its tests
+as before (host 103; x16emu 94 and gc.lg, which timed out in a slow
+emulator and passed alone in 90 s; the last commit's build was as slow:
+alloc.lg 77 s both). Forth: LABEL, FILLED, TELL, WHO, SETSPEED,
+SETVELOCITY, SPEED, VELOCITY (docs/FORTH.md); turtle2.fs and tmove.fs,
+their pictures and trails with Logo's checksums. Forth's banks moved
+again: gfx's fill side 15, the sprites and motion 16, the kernel 17,
+data 25, headers 26-27, EDIT 28-34. x16-kit/sprite gained
+sprite_motion_notes. Forth: 23 tests at 2 MB and 512 KB, 2012 suite no
+errors; kit-test all. Not checked by eye: trails drawn while the
+prompt waits for a line (drawn when it comes back, by design), and
+dotted trails (Logo's [dots n]: not in Forth).
+
 **2026-12-29: x16-kit/edit and Forth's EDIT.** Logo's full-screen editor
 (editor.c, edbuf.c, edscreen.c and the host's screen) is x16-kit/edit,
 with hooks for keys, waiting, files, the screen coming up and going,

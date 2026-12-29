@@ -1,0 +1,6 @@
+; tmove.lg: forth/tests/tmove.fs's trails as X16 Logo draws the same
+; lines, for their checksums (not a Logo test): each line alone, on the
+; host with LOGO_SCREENSUM=1 (the program on stdin): ef630097 (right to
+; x 150), 93e0006f (up to y 110).
+cs fence rt 90 fd 150
+cs fence fd 110

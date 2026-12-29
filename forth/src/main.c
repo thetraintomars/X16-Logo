@@ -227,14 +227,34 @@ FARV_STUB(sys9_far, (uint8_t id), (id), SYS9_BANK, sys_dispatch9)
 FARV_STUB(sys11_far, (uint8_t id), (id), SYS11_BANK, sys_dispatch11)
 void turtle_resize(void); /* sys11.c */
 FARV_STUB(b11_turtle_resize, (void), (), SYS11_BANK, turtle_resize)
-FARV_STUB(sys13_far, (uint8_t id), (id), SYS13_BANK, sys_dispatch13)
+FARV_STUB(sys16_far, (uint8_t id), (id), SYS16_BANK, sys_dispatch16)
 FAR_STUB(int, b14_ed_op, (uint8_t op, char *p, uint16_t n), (op, p, n), EDIT_BANK_, ed_op)
 FARV_STUB(b14_ed_screen, (bool on), (on), EDIT_BANK_, ed_screen)
 void sprite_dispatch9(uint8_t id); /* sprite9.c */
 FARV_STUB(sys9s_far, (uint8_t id), (id), SYS9_BANK, sprite_dispatch9)
-void sprite_resize(void); /* sys13.c */
-FARV_STUB(b13_sprite_resize, (void), (), SYS13_BANK, sprite_resize)
-FARV_STUB(b6_gfx_flood, (int16_t x, int16_t y, uint8_t p), (x, y, p), GFX_FILL_BANK, gfx_flood)
+void sprite_resize(void); /* sys16.c */
+FARV_STUB(b16_sprite_resize, (void), (), SYS16_BANK, sprite_resize)
+FARV_STUB(b15_gfx_flood, (int16_t x, int16_t y, uint8_t p), (x, y, p), GFX_FILL_BANK, gfx_flood)
+FAR_STUB(uint8_t, b15_gfx_read, (int16_t x, int16_t y), (x, y), GFX_FILL_BANK, gfx_read)
+FARV_STUB(b15_gfx_text, (int16_t x, int16_t y, const char *s, uint8_t n, uint8_t p), (x, y, s, n, p),
+          GFX_FILL_BANK, gfx_text)
+FARV_STUB(b15_gfx_poly, (uint16_t n, uint8_t p), (n, p), GFX_FILL_BANK, gfx_poly)
+FARV_STUB(b15_turtle_swap_in, (uint8_t n), (n), GFX2_BANK, turtle_swap_in)
+FARV_STUB(b15_turtles_reset, (void), (), GFX2_BANK, turtles_reset)
+FARV_STUB(b15_turtles_home_all, (void), (), GFX2_BANK, turtles_home_all)
+void tm_set(int32_t vx, int32_t vy, int32_t s, bool follow); /* tmotion.c */
+int32_t tm_get(uint8_t k);
+void tm_op(uint8_t op);
+void tm_trails(void);
+FARV_STUB(b16_tm_set, (int32_t vx, int32_t vy, int32_t s, bool f), (vx, vy, s, f), SYS16_BANK, tm_set)
+FAR_STUB(int32_t, b16_tm_get, (uint8_t k), (k), SYS16_BANK, tm_get)
+void turtle_word13(uint8_t id); /* turtle13.c */
+FARV_STUB(b13_turtle_word, (uint8_t id), (id), HIRES_BANK, turtle_word13)
+FARV_STUB(b16_tm, (uint8_t op), (op), SYS16_BANK, tm_op)
+FARV_STUB(forth_trails, (void), (), SYS16_BANK, tm_trails)
+FARV_STUB(b11_turtle_aim_xy, (int32_t s), (s), SYS11_BANK, turtle_aim_xy)
+FARV_STUB(b7_turtle_trail_line, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c), (x0, y0, x1, y1, c),
+          VOICE_BANK, turtle_trail_line)
 
 /* at the end: the turtle's sprites put away; if a word put the 60 Hz
    tasks in (x16-kit/vsync), the
@@ -254,7 +274,6 @@ static void stop_tasks(void)
         vs_remove();
     }
 }
-/* PIXEL: the kit's gfx_read is a fill helper, in its fill bank */
 /* the sound engines in bank 7 (fsys.h): 6 resident bytes each */
 FARV_STUB(b7_voice_wave, (uint8_t v, uint8_t w, uint8_t n), (v, w, n), VOICE_BANK, voice_wave)
 FARV_STUB(b7_voice_pan, (uint8_t v, uint8_t p), (v, p), VOICE_BANK, voice_pan)
@@ -439,7 +458,7 @@ int main(void)
         return 1;
     }
     emutest_begin();
-    while (!bye_flag && read_line()) {
+    while (!bye_flag && (forth_trail_any ? forth_trails() : (void)0, read_line())) {
         cbm_k_clrch(); /* print to the screen, not the file */
         r = f_guard(interp_line);
         if (r)
@@ -455,6 +474,8 @@ int main(void)
 #else
     say("X16 Forth prototype\r");
     while (!bye_flag) {
+        if (forth_trail_any)
+            forth_trails(); /* the moving turtles' trails, before the line */
         read_line(); /* the screen editor's line, from the keyboard */
         cbm_k_chrout(' ');
         r = f_guard(interp_line);

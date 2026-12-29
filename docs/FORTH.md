@@ -37,22 +37,24 @@ x16-kit/emutest's tools.
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
 | Bank 4 (`sys4.c`, C) | the compiling words that define words or parse strings: `CONSTANT` ... `CREATE DOES>`, `' CHAR`, `." S" ABORT" EVALUATE POSTPONE` |
 | Bank 5 (`sys5.c`, C) | the File Access word set |
-| Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later the turtle), with all of x16-kit/gfx; the X16 words' names |
+| Bank 6 (`sys6.c`, C) | the X16's own words: graphics, with x16-kit/gfx's 320x240 lines; the X16 words' names |
 | Bank 7 | the sound engines: x16-kit/psg's and fm's voices, x16-kit/song's drum kit and mailbox reader |
 | Bank 8 (`sys8.c`, `edit8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue; EDIT's words |
 | Bank 9 (`sys9.c`, `sprite9.c`, C) | the song words, with x16-kit/song's drum names; the sprite words that don't move sprites; EDIT's Forth source (its prelude) |
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
-| Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine (its lines past the edges are in bank 7) |
+| Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine and its hooks (its lines past the edges are in bank 7) |
 | Bank 12 | data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) |
-| Bank 13 (`sys13.c`, C) | x16-kit/gfx's 640x480; the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task) |
+| Bank 13 (`turtle13.c`, C) | x16-kit/gfx's 640x480; the turtle words bank 11 has no room for: LABEL FILLED TELL WHO DISTANCE, and the moving turtles' words |
 | Bank 14 | x16-kit/edit: EDIT's editor and its screen |
-| Bank 15 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 16-22 | more code banks: each starts with a copy of the kernel |
-| Bank 23 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 24 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 25 | the words' names: 8,188 bytes |
-| Banks 26-30 | EDIT's text (32 KB) and clipboard, while it edits |
-| Banks 31-32 | the sprite images (VRAM $14400-$183FF) while EDIT's screen, which uses that VRAM as X16 Logo's does, is up |
+| Bank 15 | x16-kit/gfx's fill side (its helpers, the flood, LABEL's text, FILLED's polygons); x16-kit/turtle's stored turtles (TELL) |
+| Bank 16 (`sys16.c`, `tmotion.c`, C) | the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task); the moving turtles (their hooks, trails) |
+| Bank 17 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 18-24 | more code banks: each starts with a copy of the kernel |
+| Bank 25 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 26 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 27 | the words' names: 8,188 bytes |
+| Banks 28-32 | EDIT's text (32 KB) and clipboard, while it edits |
+| Banks 33-34 | the sprite images (VRAM $14400-$183FF) while EDIT's screen, which uses that VRAM as X16 Logo's does, is up |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -158,7 +160,7 @@ x16-kit/emutest's tools.
   second set of numbers, with stubs of their own (`jsr f_x16`; their
   headers' value is 256 + the number): `f_x16` maps bank 6 for 0-63
   (graphics; and FILLAT), bank 8 for 64-127 (sound), bank 9 for 128-159
-  (songs), bank 13 for 160-191 (sprites: those that don't move sprites
+  (songs), bank 16 for 160-191 (sprites: those that don't move sprites
   go on to bank 9 through one FAR stub) and bank 11 for 192-255 (the
   turtle).
   Banks 8 and 9 reach the sound engines (bank 7) and the song player
@@ -404,9 +406,29 @@ x16-kit/emutest's tools.
   256 runs). `SETSHAPE SETSH ( s )` (0 the turtle, 1-32 shapes of the
   program's own, 33 the triangle), `SHAPE ( -- s )`, `PUTSH GETSH ( addr
   s )` (shape s as 256 bytes in data space: 16 rows of 16 colours, 0
-  transparent; Logo's take lists). One turtle (Tim: TELL later); not
-  yet: moving turtles, FILLED.
-- **Sprites** (bank 13, sys13.c, and bank 9, sprite9.c) over
+  transparent; Logo's take lists). Banks 13, 15 and 16, 2026-12-29:
+  `LABEL ( addr u )` (the text at the turtle, its bottom left corner, in
+  the pen colour: x16-kit/gfx's gfx_text, Logo's font); `FILLED (
+  colour xt )` (runs xt, then fills the shape the turtle's moves made,
+  even-odd, and outlines it in the pen colour: Tim's form of Logo's
+  FILLED colour [instructions]; x16-kit/gfx's gfx_poly, its points
+  taken newest first as Logo keeps them, so the same drawing gives
+  Logo's pixels); `TELL ( n )`, `WHO ( -- n )` (turtles 1-32, turtle n
+  as sprite n: x16-kit/turtle's stored turtles); and turtles that move
+  by themselves (Tim: with trails; one edge mode with the sprites):
+  `SETSPEED ( n )` (steps a second along the heading; turning turns the
+  motion), `SETVELOCITY ( vx vy )` (steps a second right and up, whatever
+  the heading), `SPEED ( -- n )`, `VELOCITY ( -- vx vy )`, 0 still, up
+  to 7620. A moving turtle is slot n - 1 of the sprite motion (its
+  sprite's top left, y down); the engine's hooks keep the two in step
+  (its place before a word reads it, after a move, the pen, a turn).
+  With the pen down the task notes its trail as due and Forth draws it
+  (a line from where it was last drawn, carried across WRAP's edges)
+  at the start of each turtle word, before each prompt, and while MS and
+  KEY wait. WRAP, WINDOW and FENCE set the moving sprites' edge mode too
+  (whole-sprite: a fenced turtle stops with its sprite still on the
+  screen); SPRITE-WRAP ... set it for both.
+- **Sprites** (bank 16, sys16.c, and bank 9, sprite9.c) over
   x16-kit/sprite: sprites by number, 0-127 (0 the mouse pointer's, 1
   the turtle's once a turtle word has run), placed by their top-left
   pixel. `SPRITE-LOAD ( addr u -- image )` copies images from data space
@@ -746,6 +768,32 @@ every figure was run twice.
   built for size whatever the program's -O (Logo's -Oz build is the
   same). Bank 8 7,763, 9 7,717, 14 7,099; resident RAM ends at $393E.
   21 tests at 2 MB and 512 KB; the 2012 suite: no errors.
+- **Phase 3: the turtles and graphics finished (2026-12-29).** LABEL's
+  text and FILLED's fill moved from Logo into x16-kit/gfx (gfx_text,
+  gfx_poly; Logo builds from them, every picture's checksum as before,
+  bank 13 69 bytes more); Forth's LABEL FILLED TELL WHO and moving
+  turtles above. `forth/tests/turtle2.fs`: a square and a star filled
+  (even-odd), two labels, a triangle filled across WRAP's edges, two
+  turtles told: every checksum Logo's (`turtle2.lg`); the first try
+  differed for the star and the triangle, as Forth's points ran oldest
+  first and an edge's crossings, and a slanted line, are worked out from
+  its first end. `forth/tests/tmove.fs`: a turtle fenced at 10 pixels a
+  frame stops in one place, and its trail (drawn as SPEED is asked, or
+  while MS waits) has Logo's checksum for the same line (`tmove.lg`);
+  SETSPEED turning with the turtle, SETVELOCITY not; a second turtle
+  moving while the first stays. The first run hung: FENCE, set before
+  the motion had started, wasn't its edge mode (the motion now takes
+  the turtle's mode as it starts). Three new banks' worth of moving:
+  x16-kit/gfx's fill side to a new bank 15 (bank 6 had no room for the
+  font), the sprite words and motion from 13 to a new 16 (13 is the
+  640x480 graphics and the turtle words 11 had no room for), the kernel
+  to 17 (data 25, headers 26-27, EDIT's banks 28-34; FORTH.BNK holds
+  1-17). The hooks test one resident byte (the current turtle moving or
+  following), as a 32-bit mask in each would have been 500 bytes. Bank
+  11 7,170, 13 6,552, 15 7,805, 16 7,906, 17 2,114; resident RAM ends at
+  $430B (FILLED's points and the polygon's arrays, 1.3 KB; the moving
+  turtles' set velocities). 23 tests at 2 MB and 512 KB; the 2012 suite:
+  no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

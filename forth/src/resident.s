@@ -211,7 +211,7 @@ f_sys:  stx mos8(f_dsp)
 ; Compiled code: lda #id / jsr f_x16, for the X16's own words (fsys.h's
 ; second set of numbers): sys_dispatch6(id) in SYS6_BANK below X8_FIRST,
 ; sys_dispatch8(id) in SYS8_BANK below X9_FIRST, sys_dispatch9(id) in
-; SYS9_BANK below X13_FIRST, sys_dispatch13(id) in SYS13_BANK below
+; SYS9_BANK below XS_FIRST, sys_dispatch16(id) in SYS16_BANK below
 ; X11_FIRST, sys_dispatch11(id) in SYS11_BANK from it,
 ; with X saved in f_dsp.
         .globl f_x16
@@ -233,7 +233,7 @@ f_x16:  stx mos8(f_dsp)
         bra 2b
 3:      cmp #X11_FIRST
         bcs 4f
-        cmp #X13_FIRST
+        cmp #XS_FIRST
         bcs 5f
         ldx #SYS9_BANK
         stx RAM_BANK
@@ -243,9 +243,9 @@ f_x16:  stx mos8(f_dsp)
         stx RAM_BANK
         jsr sys_dispatch11
         bra 2b
-5:      ldx #SYS13_BANK
+5:      ldx #SYS16_BANK
         stx RAM_BANK
-        jsr sys_dispatch13
+        jsr sys_dispatch16
         bra 2b
 
 ; ---- CATCH ---------------------------------------------------------------

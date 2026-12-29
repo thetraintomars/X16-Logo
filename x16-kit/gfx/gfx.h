@@ -100,5 +100,20 @@ bool gfx_solid(uint8_t color);
    pixels and GFX_FLOOD_RUNS runs (256 each by default): a fill that
    would need more leaves the rest unpainted. */
 void gfx_flood(int16_t x, int16_t y, uint8_t pen);
+/* text (gfx_text.c, with GFX_FILL): n characters of s in the X16's 8x8
+   ISO font, in colour pen, the first one's bottom left pixel at (x, y),
+   across the screen; what is off it left out. s must be readable from
+   GFX_TEXT_BANK (resident, or in it). */
+void gfx_text(int16_t x, int16_t y, const char *s, uint8_t n, uint8_t pen);
+/* a polygon filled (gfx_poly.c, with GFX_FILL): n points (GFX_POLY_X(i),
+   GFX_POLY_Y(i): gfx_poly_x and gfx_poly_y unless the program keeps
+   them), even-odd, in colour pen; no outline */
+#if !defined(GFX_POLY_POINTS)
+#define GFX_POLY_POINTS 128
+#endif
+void gfx_poly(uint16_t n, uint8_t pen);
+#if !defined(GFX_POLY_X)
+extern int16_t gfx_poly_x[GFX_POLY_POINTS], gfx_poly_y[GFX_POLY_POINTS];
+#endif
 
 #endif

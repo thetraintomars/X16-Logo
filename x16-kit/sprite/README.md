@@ -107,6 +107,7 @@ the edges, and places its sprite if shown (`SM_SHOWN`).
 | `sprite_motion_place(i, x, y)`, `sprite_motion_where(i, &x, &y)` | a slot's position (`SPRITE_MOTION_FIX(n)` for whole n); where it is now |
 | `sprite_motion_velocity(i, vx, vy)`, `sprite_motion_get_velocity` | 8.16 a frame (+-127 a frame at most); zero stops it, anything else starts it (and the task) |
 | `sprite_motion_size(i, w, h)` | its sprite's size, for the edges (`SPRITE_MOTION_SIZED`) |
+| `sprite_motion_notes(i, &ux, &uy)` | the pixels WRAP has moved it by since last asked (`SPRITE_MOTION_WRAP_NOTES`), for a trail: unwrapped = now + U |
 | `sprite_motion_flags(i, clr, set)` | `SM_MOVING SM_SHOWN SM_STOPPED SM_BOUNCED`; bits 2, 3, 4 and 6 are the program's |
 | `sprite_motion_task()`, `sprite_motion_on` | the 60 Hz task, for the program's `vs_tasks`, while `sprite_motion_on` is set |
 | `sprite_motion_frame()` | one frame now (a program with its own task, as Logo, or a test counting frames) |

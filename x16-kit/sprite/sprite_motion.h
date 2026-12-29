@@ -119,6 +119,10 @@ void sprite_motion_where(uint8_t i, int32_t *x, int32_t *y);
    anything else starts it (SM_STOPPED and SM_BOUNCED cleared) */
 void sprite_motion_velocity(uint8_t i, int32_t vx, int32_t vy);
 void sprite_motion_get_velocity(uint8_t i, int32_t *vx, int32_t *vy);
+/* the pixels WRAP has moved slot i by since last asked (UX, UY;
+   SPRITE_MOTION_WRAP_NOTES), and they start again from 0: a trail's
+   line goes on to where it would be unwrapped, now + U */
+void sprite_motion_notes(uint8_t i, int16_t *ux, int16_t *uy);
 /* slot i's sprite's size in pixels (SPRITE_MOTION_SIZED) */
 void sprite_motion_size(uint8_t i, uint8_t w, uint8_t h);
 /* slot i's flags: those in clr cleared, then those in set set; the new

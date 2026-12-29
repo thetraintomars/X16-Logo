@@ -186,6 +186,26 @@ SM_API void sprite_motion_get_velocity(uint8_t i, int32_t *vx, int32_t *vy)
     IRQ_RESTORE();
 }
 
+SM_API void sprite_motion_notes(uint8_t i, int16_t *ux, int16_t *uy)
+{
+#if defined(SPRITE_MOTION_WRAP_NOTES)
+    int32_t x, y;
+    IRQ_SAVE();
+    MAP();
+    get(i, SPRITE_MOTION_F_UX, 2, &x);
+    get(i, SPRITE_MOTION_F_UY, 2, &y);
+    put(i, SPRITE_MOTION_F_UX, 2, 0);
+    put(i, SPRITE_MOTION_F_UY, 2, 0);
+    UNMAP();
+    IRQ_RESTORE();
+    *ux = (int16_t)x;
+    *uy = (int16_t)y;
+#else
+    (void)i;
+    *ux = *uy = 0;
+#endif
+}
+
 SM_API void sprite_motion_size(uint8_t i, uint8_t w, uint8_t h)
 {
 #if defined(SPRITE_MOTION_SIZED)

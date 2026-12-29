@@ -870,8 +870,8 @@ BANKED_ENTRY void interp_line(void)
                     pk_clear();
                     if (id >= X11_FIRST)
                         sys11_far(id);
-                    else if (id >= X13_FIRST)
-                        sys13_far(id);
+                    else if (id >= XS_FIRST)
+                        sys16_far(id);
                     else if (id >= X9_FIRST)
                         sys9_far(id);
                     else if (id >= X8_FIRST)

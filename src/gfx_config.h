@@ -53,6 +53,31 @@ extern obj fill_runs;
                      (int16_t)fixval(car(s_)), (pen));                                             \
     } while (0)
 #define GFX_FLOOD_RUNS_END() (UNPROTECT(1), fill_runs = NIL)
+/* FILLED's polygon (gfx_poly.c, .POLYEND in prims/fill.c): its points
+   on the evaluator stack from poly_base (x, y fixnums), the sorted edges
+   pushed after them, the crossings in the text buffers (free while
+   FILLED fills), Logo's division */
+#include "core/divide.h"
+extern uint16_t poly_base;   /* prims/fill.c */
+#if defined(HAL_X16)   /* prims/prims.h's text buffers: golden RAM */
+#include "core/memmap.h"
+#define LOGO_TXT_A ((char *)TXT_A)
+#define LOGO_TXT_B ((char *)TXT_B)
+#else
+extern char txt_a[256], txt_b[256];
+#define LOGO_TXT_A txt_a
+#define LOGO_TXT_B txt_b
+#endif
+#define GFX_POLY_X(i) ((int16_t)fixval(sget(poly_base + 2 * (i))))
+#define GFX_POLY_Y(i) ((int16_t)fixval(sget(poly_base + 2 * (i) + 1)))
+#define GFX_POLY_EDGES_MARK uint16_t ebase = sp
+#define GFX_POLY_EDGE_ADD(e) spush(mkfix(e))
+#define GFX_POLY_EDGE(k) ((uint16_t)fixval(sget(ebase + (k))))
+#define GFX_POLY_EDGE_SET(k, e) sset(ebase + (k), mkfix(e))
+#define GFX_POLY_EDGES_DROP() ((void)0)   /* (.POLYEND puts sp back) */
+#define GFX_POLY_ACTIVE LOGO_TXT_A
+#define GFX_POLY_CROSS LOGO_TXT_B
+#define GFX_SDIV32(a, b) sdiv32((a), (b))
 #endif
 
 #endif

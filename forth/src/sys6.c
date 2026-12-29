@@ -77,7 +77,7 @@ static void graphics(uint8_t m)
     if (turtle_on)
         b11_turtle_resize(); /* the turtle home at the new size (sys11.c) */
     if (sprites_up)
-        b13_sprite_resize(); /* the moving sprites' screen (sys13.c) */
+        b16_sprite_resize(); /* the moving sprites' screen (sys16.c) */
 }
 
 /* a percent (0-100) as a palette level 0-15, and back (as Logo) */
@@ -133,13 +133,13 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         b = pop();
         a = pop();
         if ((int16_t)a >= 0 && (int16_t)b >= 0 && a < gfx_width() && b < gfx_height())
-            gfx_flood((int16_t)a, (int16_t)b, colour(c));
+            b15_gfx_flood((int16_t)a, (int16_t)b, colour(c));
         else
             colour(c); /* (its mistake, even off the screen) */
         break;
     case X_PIXEL: /* ( x y -- colour ) */
         b = pop();
-        push(gfx_read((int16_t)pop(), (int16_t)b)); /* the fill helpers: this bank */
+        push(b15_gfx_read((int16_t)pop(), (int16_t)b)); /* the fill helpers: bank 15 */
         break;
     case X_LINE: /* ( x1 y1 x2 y2 colour -- ) */
         c = pop();
@@ -192,7 +192,7 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
             if (turtle_on)
                 spr_set(1, 0, 0, 0, false); /* the turtle hidden with the bitmap */
             if (sprites_up)
-                b13_sprite_resize(); /* the text screen's 640x480 */
+                b16_sprite_resize(); /* the text screen's 640x480 */
         }
         break;
     case X_MOUSEPOS:   /* ( -- x y ): the pointer, in the screen's pixels */

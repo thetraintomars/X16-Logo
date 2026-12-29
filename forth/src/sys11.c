@@ -2,8 +2,8 @@
    SYS11_BANK) with x16-kit/turtle's engine (turtle_config.h): f_x16's
    numbers from X11_FIRST (fsys.h). Logo's names, whole steps and
    degrees on the stack (Tim, 2026-12-28; the engine keeps its 16.16
-   fractions inside, so many small moves add up as in Logo), one turtle
-   (sprite 1):
+   fractions inside, so many small moves add up as in Logo), turtles
+   1-32 (TELL; turtle n is sprite n):
 
      FORWARD FD BACK BK RIGHT RT LEFT LT ( n -- ), HOME,
      SETXY ( x y -- ), SETX SETY ( n -- ), SETHEADING SETH ( n -- ),
@@ -17,7 +17,10 @@
      SETSHAPE SETSH ( s -- ) (0 the turtle, 1-32 the program's shapes,
      33 the triangle), SHAPE ( -- s ), PUTSH GETSH ( addr s -- ) (shape s,
      1-32: 16 rows of 16 colour numbers, 256 bytes in data space, 0
-     transparent; Logo's PUTSH and GETSH take and give lists)
+     transparent; Logo's PUTSH and GETSH take and give lists),
+     and LABEL FILLED TELL WHO DISTANCE SETSPEED SETVELOCITY SPEED
+     VELOCITY in bank 13 (turtle13.c; the turtles' motion is bank 16's,
+     tmotion.c): those files say what they do
 
    The first turtle word starts the turtle: 320x240 graphics if they
    aren't on (LORES), the sprites and their images (bank 12), the turtle
@@ -42,7 +45,21 @@ uint8_t turtle_on; /* resident, as all sys*.c data */
 void forth_turtle_place(void)
 {
     if (turtle_cur.shown)
-        spr_set(1, turtle_px(turtle_cur.x), turtle_py(turtle_cur.y), spr_turtle_image(), true);
+        spr_set(turtle_num, turtle_px(turtle_cur.x), turtle_py(turtle_cur.y), spr_turtle_image(), true);
+}
+
+/* FILLED's points (TURTLE_ON_POINT, from the engine here): x16-kit/gfx's
+   gfx_poly_x and gfx_poly_y (resident: the fill reads them in bank 15) */
+uint8_t forth_poly_on, forth_poly_over; /* (FILLED: tmotion.c, bank 16) */
+uint16_t forth_poly_n;
+void forth_poly_note(int16_t x, int16_t y)
+{
+    if (forth_poly_n < GFX_POLY_POINTS) {
+        gfx_poly_x[forth_poly_n] = x;
+        gfx_poly_y[forth_poly_n++] = y;
+    } else {
+        forth_poly_over = 1;
+    }
 }
 
 /* the first turtle word: graphics, sprites, the turtle at home (its
@@ -58,6 +75,7 @@ static void start(void)
         sprites_up = 1;
     }
     spr_load_images(IMAGES_BANK);
+    b15_turtles_reset(); /* turtle 1 current, the others home and hidden */
     turtle_screen_size();
     turtle_on = 1;
     forth_turtle_place();
@@ -68,8 +86,7 @@ static void start(void)
 BANKED_ENTRY void turtle_resize(void)
 {
     turtle_screen_size();
-    turtle_cur.x = turtle_cur.y = turtle_cur.h = 0;
-    forth_turtle_place();
+    b15_turtles_home_all(); /* every turtle home, its sprite there */
 }
 
 static fix16 pop_fix(void) { return FIX16((int16_t)pop()); }
@@ -131,28 +148,16 @@ static int16_t towards(int32_t dx, int32_t dy)
     return h;
 }
 
-/* the square root of n, rounded */
-static uint16_t isqrt(uint32_t n)
-{
-    uint32_t r = 0, bit = (uint32_t)1 << 30;
-    while (bit > n)
-        bit >>= 2;
-    while (bit) {
-        if (n >= r + bit) {
-            n -= r + bit;
-            r = (r >> 1) + bit;
-        } else {
-            r >>= 1;
-        }
-        bit >>= 2;
-    }
-    return (uint16_t)(n > r ? r + 1 : r); /* n is now n - r^2 */
-}
-
 BANKED_ENTRY void sys_dispatch11(uint8_t id)
 {
     fix16 a;
     start();
+    if (forth_trail_any)
+        forth_trails(); /* the moving turtles' trails, first */
+    if (id >= X_LABEL || id == X_DISTANCE) {
+        b13_turtle_word(id); /* LABEL ... VELOCITY, DISTANCE: bank 13 (turtle13.c) */
+        return;
+    }
     switch (id) {
     case X_FORWARD:
         moved(turtle_forward(pop_fix()));
@@ -239,7 +244,7 @@ BANKED_ENTRY void sys_dispatch11(uint8_t id)
     case X_FILL: { /* FLOOD: the region the turtle is in, in its pen colour (Logo's FILL) */
         int16_t x = turtle_px(turtle_cur.x), y = turtle_py(turtle_cur.y);
         if (turtle_on_screen())
-            b6_gfx_flood(x, y, turtle_cur.color);
+            b15_gfx_flood(x, y, turtle_cur.color);
         break;
     }
     case X_SETSHAPE: {
@@ -272,11 +277,10 @@ BANKED_ENTRY void sys_dispatch11(uint8_t id)
         }
         break;
     }
-    case X_TOWARDS:
-    case X_DISTANCE: {
+    case X_TOWARDS: {
         int32_t dx, dy;
         offset(&dx, &dy);
-        push(id == X_TOWARDS ? (uint16_t)towards(dx, dy) : isqrt((uint32_t)(dx * dx + dy * dy)));
+        push((uint16_t)towards(dx, dy));
         break;
     }
     }

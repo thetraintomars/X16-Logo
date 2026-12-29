@@ -89,16 +89,47 @@ void sys6_far(uint8_t id);                     /* into bank 6 */
 void sys8_far(uint8_t id);                     /* into bank 8 */
 void sys9_far(uint8_t id);                     /* into bank 9 */
 void sys11_far(uint8_t id);                    /* into bank 11 */
-void sys13_far(uint8_t id);                    /* into bank 13 */
+void sys16_far(uint8_t id);                    /* into bank 16 */
 /* x16-kit/edit in bank 14 (main.c's stubs), from EDIT's words (edit8.c) */
 int b14_ed_op(uint8_t op, char *p, uint16_t n);
 void b14_ed_screen(_Bool on);
 extern const char edit_prelude[]; /* edit8.c, in bank 9: EDIT, in Forth */
-void sys9s_far(uint8_t id); /* bank 13's sprite words that don't move sprites, into bank 9 */
-void b13_sprite_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 13 */
-extern uint8_t sprites_up; /* sys13.c: x16-kit/sprite started (by the turtle or the sprite words) */
+void sys9s_far(uint8_t id); /* bank 16's sprite words that don't move sprites, into bank 9 */
+void b16_sprite_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 16 */
+extern uint8_t sprites_up; /* sys16.c: x16-kit/sprite started (by the turtle or the sprite words) */
 void b11_turtle_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 11 */
-void b6_gfx_flood(int16_t x, int16_t y, uint8_t pen); /* main.c: x16-kit/gfx's flood, for FILL */
+/* main.c: x16-kit/gfx's fill side, in bank 15: the flood (FLOOD, FILLAT), a pixel (PIXEL) */
+void b15_gfx_flood(int16_t x, int16_t y, uint8_t pen);
+uint8_t b15_gfx_read(int16_t x, int16_t y);
+/* and LABEL's text, FILLED's fill; several turtles (x16-kit/turtle's turtle_many.c) */
+void b15_gfx_text(int16_t x, int16_t y, const char *s, uint8_t n, uint8_t pen);
+void b15_gfx_poly(uint16_t n, uint8_t pen);
+void b15_turtle_swap_in(uint8_t n);
+void b15_turtles_reset(void);
+void b15_turtles_home_all(void);
+/* the moving turtles and the turtle words in bank 16 (tmotion.c, through
+   main.c's stubs): a word; one of the engine's hooks (turtle_config.h);
+   the trails due (forth_trails: with forth_trail_any set, from the
+   prompt, MS and KEY) */
+void b16_tm_set(int32_t vx, int32_t vy, int32_t s, _Bool follow);
+int32_t b16_tm_get(uint8_t k);
+enum { TM_PULL, TM_PUSH, TM_NOTE, TM_TURNED, TM_EDGE, TM_STOPALL, TM_CURRENT };
+extern uint8_t forth_tm_cur; /* tmotion.c: the current turtle moves (1), by SETSPEED (2) */
+void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE */
+void b16_tm(uint8_t op);
+void forth_trails(void);
+extern uint32_t forth_moving, forth_follow;
+extern volatile uint8_t forth_trail_any;
+void sprites_start(void);          /* sys16.c: the sprite words' start (motion's table) */
+void sprite_edge(uint8_t mode);    /* sys16.c: the moving sprites' edge mode */
+/* and back: bank 11's aim (x16-kit/turtle turtle_aim_xy), bank 7's trail */
+void b11_turtle_aim_xy(int32_t s);
+void b7_turtle_trail_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
+void b7_turtle_edge_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
+/* FILLED's points (sys11.c: the engine notes them, TURTLE_ON_POINT) */
+extern uint8_t forth_poly_on, forth_poly_over;
+extern uint16_t forth_poly_n;
+void forth_poly_note(int16_t x, int16_t y);
 extern uint8_t turtle_on;      /* sys11.c: a turtle word has been used (resident) */
 extern uint8_t gfx_on;         /* sys6.c: the graphics screen is on (resident) */
 /* main.c: the sound engines in bank 7 (VOICE_BANK) from the sound and
@@ -202,8 +233,8 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
    (lda #id / jsr f_x16 / rts; their headers' value is 256 + id, so the
    interpreter tells them from f_sys's). f_x16 picks the bank: below
    X8_FIRST bank 6 (sys6.c: graphics, later the turtle), below X9_FIRST
-   bank 8 (sys8.c: sound), below X13_FIRST bank 9 (sys9.c: songs), below
-   X11_FIRST bank 13 (sys13.c: sprites), from X11_FIRST bank 11 (sys11.c:
+   bank 8 (sys8.c: sound), below XS_FIRST bank 9 (sys9.c: songs), below
+   X11_FIRST bank 16 (sys16.c: sprites), from X11_FIRST bank 11 (sys11.c:
    the turtle). */
 #define X16_ID 256
 /* their names and numbers (the arrays are in bank 6, sys6.c); none is
@@ -249,7 +280,9 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("cs", X_CLEARSCREEN) X("wrap", X_WRAP) X("window", X_WINDOW) X("fence", X_FENCE) \
     X("towards", X_TOWARDS) X("distance", X_DISTANCE) X("flood", X_FILL) /* not FILL: Core's */ \
     X("setshape", X_SETSHAPE) X("setsh", X_SETSHAPE) X("shape", X_SHAPE) X("putsh", X_PUTSH) \
-    X("getsh", X_GETSH) \
+    X("getsh", X_GETSH) X("label", X_LABEL) X("filled", X_FILLED) X("tell", X_TELL) \
+    X("who", X_WHO) X("setspeed", X_SETSPEED) X("setvelocity", X_SETVELOCITY) \
+    X("speed", X_SPEED) X("velocity", X_VELOCITY) \
     X("sprite-load", X_SPRLOAD) X("sprite-reset", X_SPRRESET) X("sprite", X_SPRITE) \
     X("sprite-image", X_SPRIMAGE) X("sprite-bpp", X_SPRBPP) X("sprite-size", X_SPRSIZE) \
     X("sprite-at", X_SPRAT) X("sprite-pos", X_SPRPOS) X("sprite-show", X_SPRSHOW) \
@@ -299,16 +332,16 @@ enum {
     X_ERASEPATTERNS,
     X9_END_
 };
-/* bank 13's: the sprites (sys13.c), x16-kit/sprite */
-#define X13_FIRST 160
+/* bank 16's: the sprites (sys16.c), x16-kit/sprite */
+#define XS_FIRST 160
 enum {
-    X_SPRLOAD = X13_FIRST, X_SPRRESET, X_SPRITE, X_SPRIMAGE, X_SPRBPP, X_SPRSIZE, X_SPRAT,
+    X_SPRLOAD = XS_FIRST, X_SPRRESET, X_SPRITE, X_SPRIMAGE, X_SPRBPP, X_SPRSIZE, X_SPRAT,
     X_SPRPOS, X_SPRSHOW, X_SPRHIDE, X_SPRDEPTH, X_SPRFLIP, X_SPRPALETTE, X_SPRMASK,
     X_SPRHITS, X_SPROVERLAPQ, X_SPRHIT, X_SPRVELOCITY, X_SPRVELOCITYF,
     /* the edge modes in x16-kit/sprite's order: WRAP, WINDOW (its LIMIT),
        FENCE (STOP), BOUNCE */
     X_SPRWRAP, X_SPRWINDOW, X_SPRFENCE, X_SPRBOUNCE, X_SPRSTOPPEDQ, X_SPRBOUNCEDQ,
-    X13_END_
+    XS_END_
 };
 #define X11_FIRST 192
 enum {
@@ -316,13 +349,15 @@ enum {
     X_SETHEADING, X_XCOR, X_YCOR, X_POS, X_HEADING, X_PENUP, X_PENDOWN, X_PENDOWNQ,
     X_SETPENCOLOR, X_PENCOLOR, X_PENPAINT, X_PENERASE, X_PENREVERSE, X_SHOWTURTLE,
     X_HIDETURTLE, X_SHOWNQ, X_CLEARSCREEN, X_WRAP, X_WINDOW, X_FENCE, X_TOWARDS, X_DISTANCE,
-    X_FILL, X_SETSHAPE, X_SHAPE, X_PUTSH, X_GETSH,
+    X_FILL, X_SETSHAPE, X_SHAPE, X_PUTSH, X_GETSH, /* from X_LABEL: bank 13's (turtle13.c, with DISTANCE), from X_SETSPEED
+       bank 16's (tmotion.c): bank 11 had no room */
+    X_LABEL, X_FILLED, X_TELL, X_WHO, X_SETSPEED, X_SETVELOCITY, X_SPEED, X_VELOCITY,
     X11_END_
 };
 _Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");
 _Static_assert(X8_END_ <= X9_FIRST, "bank 8's X16 words overlap bank 9's");
-_Static_assert(X9_END_ <= X13_FIRST, "bank 9's X16 words overlap bank 13's");
-_Static_assert(X13_END_ <= X11_FIRST, "bank 13's X16 words overlap bank 11's");
+_Static_assert(X9_END_ <= XS_FIRST, "bank 9's X16 words overlap bank 16's");
+_Static_assert(XS_END_ <= X11_FIRST, "bank 16's X16 words overlap bank 11's");
 _Static_assert(X11_END_ <= 256, "bank 11's X16 words run past 255");
 
 #endif

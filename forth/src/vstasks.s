@@ -11,7 +11,7 @@ RAM_BANK    = $00
 VOICE_BANK  = 7                 ; forth.h
 SND_BANK    = 8                 ; SYS8_BANK
 SONG_BANK   = 10                ; SONG_PLAYER_BANK
-SPRITE_BANK = 13                ; SYS13_BANK (sprite_config.h)
+SPRITE_BANK = 16                ; SYS16_BANK (sprite_config.h)
 
         .section .text.vstasks,"ax",@progbits
         .globl vs_tasks, vs_tasks_reset

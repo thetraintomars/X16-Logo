@@ -1,7 +1,7 @@
-/* sys13.c — the Forth prototype's sprite words, in bank 13 (forth.h
-   SYS13_BANK, with x16-kit/gfx's 640x480) with x16-kit/sprite's motion
+/* sys16.c — the Forth prototype's sprite words, in bank 16 (forth.h
+   SYS16_BANK, with x16-kit/gfx's 640x480) with x16-kit/sprite's motion
    (sprite_config.h: its C, table and 60 Hz task here too): f_x16's
-   numbers from X13_FIRST (fsys.h). Sprites by number, n 0-127 (0 is the
+   numbers from XS_FIRST (fsys.h). Sprites by number, n 0-127 (0 is the
    mouse pointer's, 1 the turtle's once a turtle word has run); places
    are the sprite's top-left pixel; numbers whole, on the stack:
 
@@ -38,15 +38,15 @@
      SPRITE-STOPPED? ( n -- flag )  an edge stopped it (FENCE, WINDOW)
      SPRITE-BOUNCED? ( n -- flag )  it bounced since last asked
 
-   Bank 13 has these, with the motion; those that don't move sprites
-   are bank 9's (sprite9.c), which sys_dispatch13 passes on to once the
-   sprites are on (bank 13 had no room for them all).
+   Bank 16 has these, with the motion; those that don't move sprites
+   are bank 9's (sprite9.c), which sys_dispatch16 passes on to once the
+   sprites are on (bank 13, where they were first, had no room for them all).
 
    The first sprite word turns the sprites on (every one off, but the
    turtle's if a turtle word ran first); motion and SPRITE-HITS install
    the 60 Hz tasks (vstasks.s). Compiled code reaches these through
-   f_x16, the interpreter through main.c's sys13_far. */
-#pragma clang section text = ".bank13.text" rodata = ".bank13.rodata"
+   f_x16, the interpreter through main.c's sys16_far. */
+#pragma clang section text = ".bank16.text" rodata = ".bank16.rodata"
 
 #include <stdint.h>
 
@@ -56,14 +56,15 @@
 #include "gfx.h"
 #include "sprite.h"
 #include "sprite_motion.h"
+#include "turtle.h"
 #include "vsync.h"
 
 uint8_t sprites_up; /* resident, as all sys*.c data: x16-kit/sprite on */
-/* in bank 13 itself, not resident: the words' own start done; the edge
+/* in bank 16 itself, not resident: the words' own start done; the edge
    mode (SPRITE_MOTION_WRAP ...) */
-#define BANK13_DATA __attribute__((section(".bank13.data.sys13")))
-static BANK13_DATA uint8_t words_up;
-static BANK13_DATA uint8_t edge_mode;
+#define BANK16_DATA __attribute__((section(".bank16.data.sys16")))
+static BANK16_DATA uint8_t words_up;
+static BANK16_DATA uint8_t edge_mode;
 
 /* the screen the moving sprites see: 320x240 in LORES, else 640x480
    (HIRES, and the text screen's 80 x 60 characters) */
@@ -73,14 +74,24 @@ static void screen(void)
     sprite_motion_screen(lo ? 320 : 640, lo ? 240 : 480, 0, 0, edge_mode);
 }
 
-/* the screen mode changed (sys6.c, through main.c's b13_sprite_resize) */
+/* the edge mode, for moving sprites and turtles (WRAP WINDOW FENCE, the
+   turtle's, set it too: tmotion.c) */
+void sprite_edge(uint8_t mode)
+{
+    if (!words_up)
+        return;
+    edge_mode = mode;
+    screen();
+}
+
+/* the screen mode changed (sys6.c, through main.c's b16_sprite_resize) */
 BANKED_ENTRY void sprite_resize(void)
 {
     if (words_up)
         screen();
 }
 
-static void start(void)
+void sprites_start(void)
 {
     if (words_up)
         return;
@@ -91,6 +102,8 @@ static void start(void)
     sprite_motion_init();
     for (uint8_t i = 0; i < SPRITE_MOTION_N; i++)
         sprite_motion_flags(i, 0, SM_SHOWN); /* the task places them */
+    if (turtle_on)
+        edge_mode = turtle_mode_now; /* one edge mode: the turtle's so far */
     screen();
     words_up = 1;
 }
@@ -165,10 +178,10 @@ static int16_t attr_y(const uint8_t *a) { return signed10((uint16_t)(a[4] | (a[5
 
 static bool moving_kind(uint8_t n) { return n >= SPRITE_MOTION_FIRST && n < SPRITE_MOTION_FIRST + SPRITE_MOTION_N; }
 
-BANKED_ENTRY void sys_dispatch13(uint8_t id)
+BANKED_ENTRY void sys_dispatch16(uint8_t id)
 {
     uint8_t a[8];
-    start();
+    sprites_start();
     if (id >= X_SPRWRAP && id <= X_SPRBOUNCE) {
         edge_mode = (uint8_t)(SPRITE_MOTION_WRAP + (id - X_SPRWRAP));
         screen();
@@ -176,11 +189,10 @@ BANKED_ENTRY void sys_dispatch13(uint8_t id)
     }
     if (id == X_SPRRESET) {
         words_up = 0;
-        start(); /* every slot still, the screen again */
-        for (uint8_t n = 2; n < SPRITES; n++)
-            sprite_depth(n, SPR_OFF);
-        if (!turtle_on)
-            sprite_depth(1, SPR_OFF);
+        forth_moving = forth_follow = 0; /* the moving turtles too */
+        sprites_start(); /* every slot still, the screen again */
+        for (uint8_t n = turtle_on ? 33 : 1; n < SPRITES; n++)
+            sprite_depth(n, SPR_OFF); /* (sprites 1-32 are the turtles') */
         sprite_alloc_reset();
         return;
     }

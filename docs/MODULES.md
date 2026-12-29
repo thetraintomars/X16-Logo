@@ -88,9 +88,10 @@ with item 6's fill helpers; Tim chose proper modules over copying)
   and requires the same checksums.
 - The X16 community has little 640×480 bitmap code, so this fills a gap.
 
-**6. Fast flood fill and polygon fill** (`src/prims/fill.c`; the flood
-fill is x16-kit/gfx's `gfx_flood` since 2026-12-29, turtle step 4, its
-store a hook; the polygon fill and LABEL are still Logo's)
+**6. Fast flood fill and polygon fill** (x16-kit/gfx: the flood fill
+`gfx_flood` since turtle step 4, and LABEL's text `gfx_text` and
+FILLED's polygon fill `gfx_poly` since 2026-12-29, their stores hooks;
+X16 Forth's LABEL and FILLED use them: done)
 - A row-at-a-time flood fill reading rows through VERA's auto-increment
   and auto-decrement (`gfx_scan`, 4.6× faster than pixel reads); an
   even-odd polygon fill; LABEL's run-length text drawing.

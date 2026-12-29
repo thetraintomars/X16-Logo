@@ -1,7 +1,7 @@
 /* sprite9.c — the sprite words that don't move sprites, in bank 9
-   (SYS9_BANK, with the song words, where there was room; bank 13 has
-   the rest, with the motion: sys13.c, which says what every sprite word
-   does). sys_dispatch13 starts the sprites, then passes these on
+   (SYS9_BANK, with the song words, where there was room; bank 16 has
+   the rest, with the motion: sys16.c, which says what every sprite word
+   does). sys_dispatch16 starts the sprites, then passes these on
    through main.c's sys9s_far: SPRITE-LOAD SPRITE-IMAGE SPRITE-BPP
    SPRITE-POS SPRITE-SHOW SPRITE-HIDE SPRITE-DEPTH SPRITE-FLIP
    SPRITE-PALETTE SPRITE-MASK SPRITE-HITS SPRITE-OVERLAP? SPRITE-HIT,

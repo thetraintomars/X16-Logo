@@ -18,16 +18,17 @@
 #define SYS11_BANK 11   /* the turtle words, with x16-kit/turtle's engine (sys11.c) */
 #define IMAGES_BANK 12  /* data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) */
 #define HIRES_BANK 13   /* x16-kit/gfx's 640x480 (gfx_config.h) */
-#define SYS13_BANK 13   /* and the sprite words, with x16-kit/sprite's motion (sys13.c) */
+#define SYS16_BANK 16   /* the sprite words, x16-kit/sprite's motion and the moving turtles (sys16.c, tmotion.c) */
 #define EDIT_BANK_ 14   /* x16-kit/edit: the editor and its screen (edit_config.h) */
-#define DICT0 15        /* the first code bank: xt bank index 0 */
+#define GFX2_BANK 15    /* x16-kit/gfx's fill side (flood, text, polygons), several turtles */
+#define DICT0 17        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 23    /* data space, $A000-$BFFF */
-#define HDR_BANK 24     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 25    /* and their names */
-#define EDIT_TEXT 26    /* 26-30: EDIT's text and clipboard, while it edits */
-#define SPRITE_PARK 31  /* 31-32: the sprite images while EDIT's screen is up */
-#define NBANKS 15       /* banks 1-15 come from FORTH.BNK (15: the kernel) */
+#define DATA_BANK 25    /* data space, $A000-$BFFF */
+#define HDR_BANK 26     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 27    /* and their names */
+#define EDIT_TEXT 28    /* 28-32: EDIT's text and clipboard, while it edits */
+#define SPRITE_PARK 33  /* 33-34: the sprite images while EDIT's screen is up */
+#define NBANKS 17       /* banks 1-17 come from FORTH.BNK (17: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -151,7 +152,7 @@ void sys_dispatch6(uint8_t id);
 void sys_dispatch8(uint8_t id);
 void sys_dispatch9(uint8_t id);
 void sys_dispatch11(uint8_t id);
-void sys_dispatch13(uint8_t id);
+void sys_dispatch16(uint8_t id);
 /* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
 void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */
