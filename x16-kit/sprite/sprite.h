@@ -18,6 +18,10 @@ enum { SPR_SIZE8, SPR_SIZE16, SPR_SIZE32, SPR_SIZE64 };
 enum { SPR_OFF, SPR_BACK, SPR_MIDDLE, SPR_FRONT };
 #define SPR_FLIP_H 1
 #define SPR_FLIP_V 2
+/* a place as VERA keeps it (10 bits, 0-1023) as a pixel: up to 959 on
+   (a 640-pixel screen and past it), from 960 a sprite up to 64 pixels
+   off the left or top (-64 to -1) */
+#define SPR_SIGNED(v) ((int16_t)((v) >= 960 ? (int16_t)(v) - 1024 : (int16_t)(v)))
 #define SPR_8BPP 0x8000u /* in an image: 8 bits a pixel (else 4) */
 
 /* An image is its VRAM address / 32 (images are 32-byte aligned), with

@@ -134,7 +134,8 @@ next after sound, before the turtle, as games want it; done 2026-12-28)
 **9b. Sprites** (`x16-kit/sprite/`; Tim, 2026-12-29: a full sprite
 module, with motion now: the plan in its README. Step 1, the sprite
 layer under x16-kit/turtle's sprites, step 2, collisions, and step 3,
-motion (Logo's moving turtles on the kit's task): done 2026-12-29)
+motion (Logo's moving turtles on the kit's task), and step 4, X16
+Forth's sprite words: done 2026-12-29)
 
 **8. Full-screen text editor** (`edbuf.c`, `editor.c`, `edscreen.c`)
 - An 80×60 nano-style editor on a gap buffer, about 600 lines.

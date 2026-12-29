@@ -76,6 +76,8 @@ static void graphics(uint8_t m)
         mouse_range(); /* the pointer's range follows */
     if (turtle_on)
         b11_turtle_resize(); /* the turtle home at the new size (sys11.c) */
+    if (sprites_up)
+        b13_sprite_resize(); /* the moving sprites' screen (sys13.c) */
 }
 
 /* a percent (0-100) as a palette level 0-15, and back (as Logo) */
@@ -189,6 +191,8 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
                 mouse_range();
             if (turtle_on)
                 spr_set(1, 0, 0, 0, false); /* the turtle hidden with the bitmap */
+            if (sprites_up)
+                b13_sprite_resize(); /* the text screen's 640x480 */
         }
         break;
     case X_MOUSEPOS:   /* ( -- x y ): the pointer, in the screen's pixels */

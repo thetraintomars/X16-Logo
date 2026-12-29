@@ -8,6 +8,9 @@
    centred on their pixel, the wraps noted */
 #define SPRITE_MOTION_N 8
 #define SPRITE_MOTION_FIRST 1
+#if defined(MOVE_SIZED)
+#define SPRITE_MOTION_SIZED 1   /* each slot its sprite's size (Forth's way) */
+#endif
 #if defined(MOVE_UP)
 #define SPRITE_MOTION_Y_UP 1
 #define SPRITE_MOTION_OFFSET 8

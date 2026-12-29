@@ -14,7 +14,9 @@
      1. adds the velocity to the position;
      2. works out its pixel: round(x) + OX across, and down round(y) +
         OY (or OY - round(y) with SPRITE_MOTION_Y_UP: y up the screen);
-     3. at the edges (a pixel outside 0..W-1, 0..H-1), by the mode:
+     3. at the edges (a pixel outside 0..W-1, 0..H-1; with
+        SPRITE_MOTION_SIZED, the whole sprite: below, its size), by the
+        mode:
         WRAP: on at the other side (the position moves by W or H);
         STOP: it stays where it was, not moving, SM_STOPPED set;
         LIMIT: anywhere, but stops (SM_STOPPED) past +-8191 whole units;
@@ -23,6 +25,11 @@
      4. with SM_SHOWN, puts the sprite there (its top left is the pixel
         less SPRITE_MOTION_OFFSET each way: 0, or half a sprite to
         centre it), and calls the program's hooks, if any.
+   With SPRITE_MOTION_SIZED each slot has a size (sprite_motion_size),
+   and the pixel is the sprite's top left (SPRITE_MOTION_OFFSET 0): STOP
+   and BOUNCE keep the whole sprite on the screen, and WRAP takes it off
+   one side whole before it comes on at the other (a period of W plus
+   its width).
    W, H, OX, OY and the mode are one set for all slots
    (sprite_motion_screen). The task never draws; a program wanting
    trails notes them in a hook and draws them itself (X16 Logo does).
@@ -51,7 +58,8 @@
 #endif
 /* the fields (numbers: field f at table + f * N); positions are 4
    bytes, velocities 3, low byte first; UX and UY (2 bytes each) only
-   with SPRITE_MOTION_WRAP_NOTES */
+   with SPRITE_MOTION_WRAP_NOTES; WD and HT (the sprite's width and
+   height less 1) only with SPRITE_MOTION_SIZED */
 #if !defined(SPRITE_MOTION_F_FLAGS)
 #define SPRITE_MOTION_F_FLAGS 0
 #define SPRITE_MOTION_F_X     1
@@ -61,9 +69,16 @@
 #define SPRITE_MOTION_F_UX    15
 #define SPRITE_MOTION_F_UY    17
 #if defined(SPRITE_MOTION_WRAP_NOTES)
-#define SPRITE_MOTION_FIELDS  19
+#define SM_F_NEXT_ 19
 #else
-#define SPRITE_MOTION_FIELDS  15
+#define SM_F_NEXT_ 15
+#endif
+#define SPRITE_MOTION_F_WD    SM_F_NEXT_
+#define SPRITE_MOTION_F_HT    (SM_F_NEXT_ + 1)
+#if defined(SPRITE_MOTION_SIZED)
+#define SPRITE_MOTION_FIELDS  (SM_F_NEXT_ + 2)
+#else
+#define SPRITE_MOTION_FIELDS  SM_F_NEXT_
 #endif
 #endif
 /* the screen, 9 bytes: W, H, OX, OY (2 bytes each), the mode; at
@@ -104,6 +119,8 @@ void sprite_motion_where(uint8_t i, int32_t *x, int32_t *y);
    anything else starts it (SM_STOPPED and SM_BOUNCED cleared) */
 void sprite_motion_velocity(uint8_t i, int32_t vx, int32_t vy);
 void sprite_motion_get_velocity(uint8_t i, int32_t *vx, int32_t *vy);
+/* slot i's sprite's size in pixels (SPRITE_MOTION_SIZED) */
+void sprite_motion_size(uint8_t i, uint8_t w, uint8_t h);
 /* slot i's flags: those in clr cleared, then those in set set; the new
    flags (sprite_motion_flags(i, 0, 0) reads them) */
 uint8_t sprite_motion_flags(uint8_t i, uint8_t clr, uint8_t set);

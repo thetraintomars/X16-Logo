@@ -5,7 +5,8 @@
    tones and fm's PLAY, 9 the song words, 10 x16-kit/song's player and
    its store, 11 the turtle words with x16-kit/turtle, 12 the turtle's
    images (data: build.sh packs TURTLES.BIN as it), 13 x16-kit/gfx's
-   640x480, 14 the kernel (the first code
+   640x480 and the sprite words with x16-kit/sprite's motion (9 has the
+   other sprite words), 14 the kernel (the first code
    bank). Based on x16-kit/banks's
    example.ld. */
 

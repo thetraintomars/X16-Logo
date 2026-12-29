@@ -18,7 +18,7 @@
 #include "psg.h"
 #include "song.h"
 #include "input.h"   /* x16-kit/input: ms_on, for stop_tasks */
-#include "turtle_sprite.h" /* x16-kit/turtle: spr_shutdown */
+#include "sprite.h" /* x16-kit/sprite: sprite_shutdown */
 #include "turtle.h"
 #include <cx16.h>
 #include "fsys.h"
@@ -226,6 +226,11 @@ FARV_STUB(sys9_far, (uint8_t id), (id), SYS9_BANK, sys_dispatch9)
 FARV_STUB(sys11_far, (uint8_t id), (id), SYS11_BANK, sys_dispatch11)
 void turtle_resize(void); /* sys11.c */
 FARV_STUB(b11_turtle_resize, (void), (), SYS11_BANK, turtle_resize)
+FARV_STUB(sys13_far, (uint8_t id), (id), SYS13_BANK, sys_dispatch13)
+void sprite_dispatch9(uint8_t id); /* sprite9.c */
+FARV_STUB(sys9s_far, (uint8_t id), (id), SYS9_BANK, sprite_dispatch9)
+void sprite_resize(void); /* sys13.c */
+FARV_STUB(b13_sprite_resize, (void), (), SYS13_BANK, sprite_resize)
 FARV_STUB(b6_gfx_flood, (int16_t x, int16_t y, uint8_t p), (x, y, p), GFX_FILL_BANK, gfx_flood)
 
 /* at the end: the turtle's sprites put away; if a word put the 60 Hz
@@ -235,8 +240,8 @@ FARV_STUB(b6_gfx_flood, (int16_t x, int16_t y, uint8_t p), (x, y, p), GFX_FILL_B
    handler put back, so nothing drones on after Forth */
 static void stop_tasks(void)
 {
-    if (turtle_on)
-        spr_shutdown(); /* x16-kit/turtle: the sprites hidden and off */
+    if (sprites_up)
+        sprite_shutdown(); /* x16-kit/sprite: every sprite hidden, sprites off */
     if (vs_on) {
         if (ms_on) {
             ms_on = 0;

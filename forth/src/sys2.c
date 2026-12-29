@@ -691,6 +691,7 @@ BANKED_ENTRY void on_error(void)
     case ERR_NOINCLUDE: say(err_name); say(BSTR(" can't be opened")); break;
     case ERR_SONG: say(BSTR("Mistake in a pattern, or too many, or no room")); break;
     case ERR_FENCE: say(BSTR("Turtle out of bounds")); break;
+    case ERR_SPRITE: say(BSTR("No room for sprite images")); break;
     default: say(BSTR("Error")); break;
     }
     if (e != ERR_ABORT && e != ERR_QUIT)

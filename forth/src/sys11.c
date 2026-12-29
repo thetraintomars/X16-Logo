@@ -13,7 +13,11 @@
      SHOWTURTLE ST HIDETURTLE HT, SHOWN? ( -- flag ), CLEARSCREEN CS,
      WRAP WINDOW FENCE, TOWARDS ( x y -- heading ), DISTANCE ( x y -- n ),
      FLOOD (Logo's FILL: x16-kit/gfx's flood fill from the turtle's pixel
-     in its pen colour; FILL is Forth's Core word, which fills memory)
+     in its pen colour; FILL is Forth's Core word, which fills memory),
+     SETSHAPE SETSH ( s -- ) (0 the turtle, 1-32 the program's shapes,
+     33 the triangle), SHAPE ( -- s ), PUTSH GETSH ( addr s -- ) (shape s,
+     1-32: 16 rows of 16 colour numbers, 256 bytes in data space, 0
+     transparent; Logo's PUTSH and GETSH take and give lists)
 
    The first turtle word starts the turtle: 320x240 graphics if they
    aren't on (LORES), the sprites and their images (bank 12), the turtle
@@ -49,7 +53,10 @@ static void start(void)
         return;
     if (!gfx_on)
         sys6_far(X_LORES);
-    spr_init();
+    if (!sprites_up) { /* (the sprite words may have started them: theirs stay) */
+        spr_init();
+        sprites_up = 1;
+    }
     spr_load_images(IMAGES_BANK);
     turtle_screen_size();
     turtle_on = 1;
@@ -233,6 +240,36 @@ BANKED_ENTRY void sys_dispatch11(uint8_t id)
         int16_t x = turtle_px(turtle_cur.x), y = turtle_py(turtle_cur.y);
         if (turtle_on_screen())
             b6_gfx_flood(x, y, turtle_cur.color);
+        break;
+    }
+    case X_SETSHAPE: {
+        uint16_t s = pop();
+        if (s > SPR_SHAPE_TRIANGLE)
+            f_abort(ERR_RANGE);
+        turtle_cur.shape = (uint8_t)s;
+        forth_turtle_place();
+        break;
+    }
+    case X_SHAPE:
+        push(turtle_cur.shape);
+        break;
+    case X_PUTSH:
+    case X_GETSH: { /* 16 rows of 16 bytes, between data space and the shape */
+        uint16_t s = pop(), a = pop();
+        uint8_t row[16];
+        if (s < 1 || s > SPR_SHAPES)
+            f_abort(ERR_RANGE);
+        for (uint8_t r = 0; r < 16; r++, a = (uint16_t)(a + 16)) {
+            if (id == X_PUTSH) {
+                for (uint8_t k = 0; k < 16; k++)
+                    row[k] = d_peek((uint16_t)(a + k));
+                spr_shape_put_row((uint8_t)s, r, row);
+            } else {
+                spr_shape_get_row((uint8_t)s, r, row);
+                for (uint8_t k = 0; k < 16; k++)
+                    d_poke((uint16_t)(a + k), row[k]);
+            }
+        }
         break;
     }
     case X_TOWARDS:

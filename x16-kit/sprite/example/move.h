@@ -148,6 +148,28 @@ static void move(void)
     frames(1);
     say("together 3", 3);
     say("hidden 4", 4);
+#if defined(SPRITE_MOTION_SIZED)
+    /* sized slots (MOVE_SIZED): the whole sprite stays on, or wraps whole */
+    sprite_motion_screen(320, 240, OX, OY, SPRITE_MOTION_STOP);
+    sprite_motion_size(5, 16, 16);
+    start(5, FX(300), FX(50), 0x20000L, 0);
+    frames(2);
+    say("sized stop 2", 5);
+    frames(2);
+    say("sized stop 4", 5);
+    sprite_motion_screen(320, 240, OX, OY, SPRITE_MOTION_BOUNCE_MODE);
+    sprite_motion_size(6, 32, 8);
+    start(6, FX(100), FX(228), 0x10000L, 0x30000L);
+    frames(2);
+    say("sized bounce 2", 6);
+    sprite_motion_screen(320, 240, OX, OY, SPRITE_MOTION_WRAP);
+    sprite_motion_size(7, 16, 16);
+    start(7, FX(-10), FX(225), -0x30000L, 0x30000L);
+    frames(2);
+    say("sized wrap 2", 7);
+    frames(3);
+    say("sized wrap 5", 7);
+#endif
     sprite_shutdown();
 }
 

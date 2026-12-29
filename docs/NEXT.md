@@ -7,6 +7,27 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/sprite, step 4: Forth's sprite words.** SPRITE-LOAD
+(images from data space into 16 KB of VRAM, $14400-$183FF), SPRITE,
+SPRITE-IMAGE -BPP -SIZE -AT -POS -SHOW -HIDE -DEPTH -FLIP -PALETTE -MASK,
+SPRITE-HITS (VERA's) and SPRITE-OVERLAP? SPRITE-HIT (boxes),
+SPRITE-VELOCITY and -VELOCITY@ (pixels a second, sprites 1-32),
+SPRITE-WRAP -WINDOW -FENCE -BOUNCE, -STOPPED? -BOUNCED?, SPRITE-RESET;
+and the turtle's SETSHAPE SETSH SHAPE PUTSH GETSH (256 bytes in data
+space). Bank 13 (with gfx's 640x480) holds the motion (the kit's C,
+table, task) and the words that move sprites; the rest are in bank 9
+behind one FAR stub (13 was 2.4 KB over with them all). The kit gained
+sized slots (whole sprites at the edges), a table section and code-bank
+setting, and SPR_SIGNED (places -64..959: 620 was read as -404 on the
+640-wide text screen). A bug found by the sized test in x16emu: the
+wrap's right test is unsigned, so a sprite partly off the left wrapped
+the wrong way (the PC's C was signed); fixed. Logo unchanged (LOGO.PRG
+identical). Forth: 20 tests at 2 MB and 512 KB, sprites.fs new; 2012
+suite no errors; Logo host 103, x16emu 95; kit-test all. Resident RAM
+ends at $3729 (+700: the kit's resident sprite code, now used). Next:
+Tim's (TELL in Forth, FILLED/LABEL to the kit, K-* keys, hardware
+tests).
+
 **2026-12-29: x16-kit/sprite, step 3: motion.** Logo's motion task's
 moving part is now the kit's sprite_motion.S (sprite_motion_frame):
 a velocity per slot (8.16 a frame), the edges (WRAP, LIMIT, STOP, and

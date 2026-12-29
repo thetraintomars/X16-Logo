@@ -17,8 +17,10 @@ S5_FIRST  = 192         ; from here to 255 bank 5's (128-191: bank 3)
 SYS8_BANK = 8           ; the sound words
 SYS9_BANK = 9           ; the song words
 SYS11_BANK = 11         ; the turtle words
+SYS13_BANK = 13         ; the sprite words (with gfx's 640x480)
 X8_FIRST  = 64          ; fsys.h: f_x16's words from here are bank 8's,
 X9_FIRST  = 128         ; from here bank 9's,
+X13_FIRST = 160         ; from here bank 13's (the sprites),
 X11_FIRST = 192         ; and from here bank 11's
 
 LOOP_MAX  = 15          ; DO loops nested at most

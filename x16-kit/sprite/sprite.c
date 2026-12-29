@@ -204,8 +204,8 @@ static bool box(uint8_t n, int16_t *x, int16_t *y, int16_t *w, int16_t *h)
     uint8_t a[8];
     sprite_get(n, a);
     int16_t px = (int16_t)(a[2] | (a[3] & 3) << 8), py = (int16_t)(a[4] | (a[5] & 3) << 8);
-    *x = px >= 512 ? (int16_t)(px - 1024) : px; /* 10 bits, signed */
-    *y = py >= 512 ? (int16_t)(py - 1024) : py;
+    *x = SPR_SIGNED(px); /* 10 bits */
+    *y = SPR_SIGNED(py);
     *w = (int16_t)(8 << ((a[7] >> 4) & 3));
     *h = (int16_t)(8 << ((a[7] >> 6) & 3));
     return (a[6] & 0x0C) != 0;

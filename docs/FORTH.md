@@ -40,11 +40,11 @@ x16-kit/emutest's tools.
 | Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later the turtle), with all of x16-kit/gfx; the X16 words' names |
 | Bank 7 | the sound engines: x16-kit/psg's and fm's voices, x16-kit/song's drum kit and mailbox reader |
 | Bank 8 (`sys8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue |
-| Bank 9 (`sys9.c`, C) | the song words, with x16-kit/song's drum names |
+| Bank 9 (`sys9.c`, `sprite9.c`, C) | the song words, with x16-kit/song's drum names; the sprite words that don't move sprites |
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
 | Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine (its lines past the edges are in bank 7) |
 | Bank 12 | data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) |
-| Bank 13 | x16-kit/gfx's 640x480 |
+| Bank 13 (`sys13.c`, C) | x16-kit/gfx's 640x480; the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task) |
 | Bank 14 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
 | Banks 15-21 | more code banks: each starts with a copy of the kernel |
 | Bank 22 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
@@ -154,8 +154,10 @@ x16-kit/emutest's tools.
   or bank 5 and `sys_dispatch5` (192-255). The X16's own words have a
   second set of numbers, with stubs of their own (`jsr f_x16`; their
   headers' value is 256 + the number): `f_x16` maps bank 6 for 0-63
-  (graphics; and FILLAT), bank 8 for 64-127 (sound), bank 9 for 128-191
-  (songs) and bank 11 for 192-255 (the turtle).
+  (graphics; and FILLAT), bank 8 for 64-127 (sound), bank 9 for 128-159
+  (songs), bank 13 for 160-191 (sprites: those that don't move sprites
+  go on to bank 9 through one FAR stub) and bank 11 for 192-255 (the
+  turtle).
   Banks 8 and 9 reach the sound engines (bank 7) and the song player
   (bank 10) through `b7_` and `b10_` FAR stubs in main.c.
   Their names are kept in bank 6, which start-up copies out a name at a
@@ -396,8 +398,38 @@ x16-kit/emutest's tools.
   memory word, which a turtle FILL hid (core.fs caught it). `FILLAT ( x
   y colour )` (bank 6, with SETPIXEL) floods from any pixel. Both are
   x16-kit/gfx's gfx_flood, with its default arrays (256 pixels waiting,
-  256 runs). One turtle (Tim: TELL later); not yet: SETSHAPE, moving
-  turtles, FILLED.
+  256 runs). `SETSHAPE SETSH ( s )` (0 the turtle, 1-32 shapes of the
+  program's own, 33 the triangle), `SHAPE ( -- s )`, `PUTSH GETSH ( addr
+  s )` (shape s as 256 bytes in data space: 16 rows of 16 colours, 0
+  transparent; Logo's take lists). One turtle (Tim: TELL later); not
+  yet: moving turtles, FILLED.
+- **Sprites** (bank 13, sys13.c, and bank 9, sprite9.c) over
+  x16-kit/sprite: sprites by number, 0-127 (0 the mouse pointer's, 1
+  the turtle's once a turtle word has run), placed by their top-left
+  pixel. `SPRITE-LOAD ( addr u -- image )` copies images from data space
+  into 16 KB of VRAM ($14400-$183FF, where Logo has its editor's screen;
+  64 16x16 images of 256 colours); "No room for sprite images" (error
+  32) past that; `SPRITE-RESET` hides every sprite but the turtle's,
+  stops them and gives the VRAM back. `SPRITE ( image w h n )` shows an
+  image of w x h pixels (8, 16, 32, 64), 256 colours, in front, where
+  the sprite was; then one thing at a time: `SPRITE-IMAGE ( image n )`,
+  `SPRITE-BPP ( 4|8 n )`, `SPRITE-SIZE ( w h n )`, `SPRITE-DEPTH ( 0-3 n
+  )`, `SPRITE-SHOW SPRITE-HIDE ( n )`, `SPRITE-FLIP ( 0-3 n )`,
+  `SPRITE-PALETTE ( 0-15 n )`, `SPRITE-MASK ( 0-15 n )`, `SPRITE-AT ( x
+  y n )`, `SPRITE-POS ( n -- x y )` (-64 to 959). Collisions:
+  `SPRITE-HITS ( -- mask )` (VERA's: the masks whose pixels met since
+  last asked), `SPRITE-OVERLAP? ( a b -- flag )` and `SPRITE-HIT ( n --
+  m )` (by boxes; 0 if none). Motion, sprites 1-32: `SPRITE-VELOCITY (
+  vx vy n )` in pixels a second (up to 7620; 0 0 stops), `SPRITE-VELOCITY@
+  ( n -- vx vy )`, the edges for all of them `SPRITE-WRAP` (the start:
+  on at the other side once wholly off), `SPRITE-WINDOW` (anywhere; stop
+  past 8191), `SPRITE-FENCE` (stop with the whole sprite on),
+  `SPRITE-BOUNCE` (turn round off an edge), `SPRITE-STOPPED? ( n -- flag
+  )`, `SPRITE-BOUNCED? ( n -- flag )` (since last asked). The screen the
+  moving sprites see follows LORES (320x240), HIRES and TEXTSCREEN
+  (640x480). The first sprite word turns sprites on; motion, masks and
+  SPRITE-HITS install the 60 Hz tasks (VERA's collisions and the motion,
+  both in bank 13).
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 
@@ -666,6 +698,20 @@ every figure was run twice.
   bank 13 and the kernel to 14 (data 22, headers 23-24; FORTH.BNK holds
   1-14). Bank 6 6,716, 11 6,710, 13 3,889; resident RAM ends at $3486
   (the flood's arrays, 2.5 KB).
+- **Phase 3: sprites over x16-kit/sprite (sprite step 4, 2026-12-29;
+  Tim: a full sprite module, motion now).** The words above, and the
+  turtle's SETSHAPE SHAPE PUTSH GETSH, with `forth/tests/sprites.fs`
+  (images loaded, set and read back, collisions by boxes and VERA's,
+  velocities read back, FENCE's stop, BOUNCE's turn, WINDOW's limit,
+  the errors, shapes round-tripped). For Forth the kit's motion gained
+  sized slots (the edges keep or take the whole sprite) and the table's
+  section setting. Bank 13 (gfx's 640x480) was 2.4 KB over with all the
+  words: the motion's C, table and task stayed there, with the words
+  that move sprites, and the others went to bank 9, behind one FAR stub;
+  32-bit divisions turned into shifts. Bank 9 6,929, 11 7,013, 13 7,998;
+  resident RAM ends at $3729 (x16-kit/sprite's own code, resident, now
+  used: 700 bytes). 20 tests at 2 MB and 512 KB; the 2012 suite: no
+  errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
@@ -673,7 +719,7 @@ every figure was run twice.
   existing C services, the new hardware (MIDI), and the editor. Order
   (Tim, 2026-12-28): graphics (done), sound and songs (done), the
   mouse and joysticks (done), the turtle (done, with PENREVERSE and
-  FILL as FLOOD), then sprites.
+  FILL as FLOOD), then sprites (done).
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
   `FORTHDEFINE`).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo

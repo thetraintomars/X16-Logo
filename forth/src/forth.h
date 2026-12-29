@@ -13,11 +13,12 @@
 #define SYS6_BANK 6     /* the X16's own words: graphics (later the turtle), x16-kit/gfx */
 #define VOICE_BANK 7    /* the sound engines: x16-kit/psg's and fm's voices, song's drum kit */
 #define SYS8_BANK 8     /* the sound words, with psg's tones and fm's PLAY (sys8.c) */
-#define SYS9_BANK 9     /* the song words, with x16-kit/song's drum names (sys9.c) */
+#define SYS9_BANK 9     /* the song words, with x16-kit/song's drum names (sys9.c); some sprite words (sprite9.c) */
 #define SONG_PLAYER_BANK 10 /* x16-kit/song's player, its task and the patterns' store */
 #define SYS11_BANK 11   /* the turtle words, with x16-kit/turtle's engine (sys11.c) */
 #define IMAGES_BANK 12  /* data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) */
 #define HIRES_BANK 13   /* x16-kit/gfx's 640x480 (gfx_config.h) */
+#define SYS13_BANK 13   /* and the sprite words, with x16-kit/sprite's motion (sys13.c) */
 #define DICT0 14        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
 #define DATA_BANK 22    /* data space, $A000-$BFFF */
@@ -62,7 +63,8 @@
 #define ERR_NOINCLUDE 29 /* INCLUDED couldn't open err_name */
 #define ERR_SONG 30     /* PATTERN ...: a mistake in a pattern, too many, or no room */
 #define ERR_FENCE 31    /* a turtle move FENCE (or the limit) refuses */
-#define ERR_LAST 31     /* resident.s's err_std has one code for each */
+#define ERR_SPRITE 32   /* SPRITE-LOAD: no room left in VRAM for images */
+#define ERR_LAST 32     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -146,6 +148,7 @@ void sys_dispatch6(uint8_t id);
 void sys_dispatch8(uint8_t id);
 void sys_dispatch9(uint8_t id);
 void sys_dispatch11(uint8_t id);
+void sys_dispatch13(uint8_t id);
 /* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
 void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */

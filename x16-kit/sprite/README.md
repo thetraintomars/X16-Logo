@@ -12,7 +12,12 @@ unchanged (its WHEN [touching] stays its own). **Step 3 done:** motion,
 a 60 Hz task moving sprites by their velocities, with wrap, stop, a
 limit or bounce at the edges; Logo's moving turtles are its first user
 (the same instructions as before, its trails and WHEN [touching] notes
-as hooks; resident RAM the same). Step 4, Forth's words, is next.
+as hooks; resident RAM the same). **Step 4 done:** X16 Forth's sprite
+words (`../../forth/src/sys13.c`, `sprite9.c`; docs/FORTH.md lists
+them) and the turtle's shapes; for them the motion gained sized slots
+(`SPRITE_MOTION_SIZED`) and placement settings, and places read back
+signed from -64 (`SPR_SIGNED`), so a 640-pixel screen's right half
+reads right.
 
 ## What exists now
 
@@ -101,22 +106,28 @@ the edges, and places its sprite if shown (`SM_SHOWN`).
 | `sprite_motion_screen(w, h, ox, oy, mode)` | the screen in pixels, the origin's pixel, the edge mode: `SPRITE_MOTION_WRAP` (on at the other side), `SPRITE_MOTION_STOP` (stops where it was, `SM_STOPPED`), `SPRITE_MOTION_LIMIT` (anywhere, stops past +-8191 units), `SPRITE_MOTION_BOUNCE_MODE` (the velocity that way turns round, `SM_BOUNCED`) |
 | `sprite_motion_place(i, x, y)`, `sprite_motion_where(i, &x, &y)` | a slot's position (`SPRITE_MOTION_FIX(n)` for whole n); where it is now |
 | `sprite_motion_velocity(i, vx, vy)`, `sprite_motion_get_velocity` | 8.16 a frame (+-127 a frame at most); zero stops it, anything else starts it (and the task) |
+| `sprite_motion_size(i, w, h)` | its sprite's size, for the edges (`SPRITE_MOTION_SIZED`) |
 | `sprite_motion_flags(i, clr, set)` | `SM_MOVING SM_SHOWN SM_STOPPED SM_BOUNCED`; bits 2, 3, 4 and 6 are the program's |
 | `sprite_motion_task()`, `sprite_motion_on` | the 60 Hz task, for the program's `vs_tasks`, while `sprite_motion_on` is set |
 | `sprite_motion_frame()` | one frame now (a program with its own task, as Logo, or a test counting frames) |
 
 The edges look at the pixel, so W and H (with the origin and
-`SPRITE_MOTION_OFFSET`) say which point of a sprite must stay inside: a
-16x16 sprite placed by its top left bounces off the right edge of a
-320-pixel screen with W = 304.
+`SPRITE_MOTION_OFFSET`) say which point of a sprite must stay inside.
+With `SPRITE_MOTION_SIZED` each slot has its sprite's size
+(`sprite_motion_size(i, w, h)`) and the pixel is the top left: STOP and
+BOUNCE keep the whole sprite on, and WRAP takes it wholly off one side
+before it comes on at the other (a period of W plus its width).
 
 Settings (sprite_config.h, optional; sprite_motion.h has the defaults):
 `SPRITE_MOTION_N`, `SPRITE_MOTION_FIRST`, `SPRITE_MOTION_OFFSET` (the
 pixel less this is the sprite's top left: 8 centres a 16x16 one),
 `SPRITE_MOTION_Y_UP` (y up the screen), `SPRITE_MOTION_WRAP_NOTES` (UX,
 UY: pixels wrapped by, for trails), `SPRITE_MOTION_BOUNCE` (0 leaves the
-bounce out); where things are: `SPRITE_MOTION_TABLE`, `_BANK` (the table
-in a RAM bank: the program's `vs_tasks` maps it for the task),
+bounce out), `SPRITE_MOTION_SIZED`; where things are:
+`SPRITE_MOTION_TABLE`, `_BANK` (the table in a RAM bank: the program's
+`vs_tasks` maps it for the task), `_DATA_SECTION` (the kit's own table,
+scratch and on byte in that section, say a code bank's data, instead of
+the bss), `_C_BANK` (sprite_motion.c's code bank),
 `_TEMP` (12 bytes), `_ON`, the fields (`SPRITE_MOTION_F_FLAGS` ...
 `_FIELDS`), the screen (`SPRITE_MOTION_G_OFFSET` or `_GLOBALS`), the
 sections. Hooks: assembler macros `sprite_motion_placed` and
@@ -135,7 +146,7 @@ sections. Hooks: assembler macros `sprite_motion_placed` and
 | `sprite.c` | the sprites (X16 and PC: the same logic, VERA's bytes or the arrays), collisions by boxes |
 | `sprite_task.S` | the 60 Hz task gathering VERA's collisions (X16) |
 | `sprite_motion.h`, `sprite_motion.S`, `sprite_motion.c` | motion: the API and settings; the task (X16); the API's C (X16 and PC) and the task in C (PC) |
-| `example/move.h`, `example/move.c`, `test/test_motion.c` | motion's test: every edge mode, wraps both ways, a hidden slot, the task off then on; built with the defaults and with `MOVE_UP` (Logo's way), the moves given and printed in screen pixels, so all four (PC and X16, each way) print `example/tests/move.expected` |
+| `example/move.h`, `example/move.c`, `test/test_motion.c` | motion's test: every edge mode, wraps both ways, a hidden slot, the task off then on; built with the defaults and with `MOVE_UP` (Logo's way), the moves given and printed in screen pixels, so all four (PC and X16, each way) print `example/tests/move.expected`; and with `MOVE_SIZED` (Forth's way, sized slots: a stop, a bounce and a wrap of whole sprites), `move_sized.expected` |
 | `example/show.c`, `example/show.h`, `example/sprite_config.h`, `example/tasks.s` | images allocated and loaded, sprites set whole and a thing at a time, then every sprite's attributes and the images read back; then collisions: overlapping, apart, masks that share no bit, a sprite off |
 | `test/test_sprite.c` | the same on a PC: both must print `example/tests/show.expected` |
 | `test.sh` | both (`make kit-test` in X16 Logo) |

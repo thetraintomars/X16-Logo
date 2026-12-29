@@ -7,12 +7,27 @@
 
    Settings beyond the task's (sprite_place.h): SPRITE_MOTION_BANK (the
    table in that RAM bank; the functions here must then be resident),
+   SPRITE_MOTION_C_BANK (this file's code bank),
    and on a PC the hooks SPRITE_MOTION_PLACED_C(i, px, py) and
    SPRITE_MOTION_MOVED_C(i, px, py) (the assembler hooks' twins) and
    SPRITE_MOTION_PUT_C(n, px, py) (the sprite placed; default
    sprite_move less the offset). */
 #include "sprite_motion.h"
 #include "sprite.h"
+
+/* SPRITE_MOTION_C_BANK: this file in that code bank (the table with it,
+   SPRITE_MOTION_DATA_SECTION in the same bank, so no mapping) */
+#if defined(__mos__) && defined(SPRITE_MOTION_C_BANK)
+#define SM_STR_(x) #x
+#define SM_STR(x) SM_STR_(x)
+#define SM_PRAGMA_(b) _Pragma(SM_STR(clang section text = SM_STR(.bank##b.text) rodata = SM_STR(.bank##b.rodata)))
+#define SM_PLACE(b) SM_PRAGMA_(b)
+SM_PLACE(SPRITE_MOTION_C_BANK)
+#endif
+
+/* the API's functions are called from many places: kept whole (a
+   program building with LTO would otherwise copy each into each) */
+#define SM_API __attribute__((noinline))
 
 #if defined(SPRITE_MOTION_TABLE)
 #define SM ((volatile uint8_t *)(SPRITE_MOTION_TABLE))
@@ -88,7 +103,7 @@ static int16_t pix_y(int32_t y)
 #endif
 }
 
-void sprite_motion_init(void)
+SM_API void sprite_motion_init(void)
 {
     IRQ_SAVE();
     MAP();
@@ -102,7 +117,7 @@ void sprite_motion_init(void)
     sprite_motion_screen(320, 240, 0, 0, SPRITE_MOTION_WRAP);
 }
 
-void sprite_motion_screen(uint16_t w, uint16_t h, int16_t ox, int16_t oy, uint8_t mode)
+SM_API void sprite_motion_screen(uint16_t w, uint16_t h, int16_t ox, int16_t oy, uint8_t mode)
 {
     IRQ_SAVE();
     MAP();
@@ -115,7 +130,7 @@ void sprite_motion_screen(uint16_t w, uint16_t h, int16_t ox, int16_t oy, uint8_
     IRQ_RESTORE();
 }
 
-void sprite_motion_place(uint8_t i, int32_t x, int32_t y)
+SM_API void sprite_motion_place(uint8_t i, int32_t x, int32_t y)
 {
     IRQ_SAVE();
     MAP();
@@ -130,7 +145,7 @@ void sprite_motion_place(uint8_t i, int32_t x, int32_t y)
     IRQ_RESTORE();
 }
 
-void sprite_motion_where(uint8_t i, int32_t *x, int32_t *y)
+SM_API void sprite_motion_where(uint8_t i, int32_t *x, int32_t *y)
 {
     IRQ_SAVE();
     MAP();
@@ -143,7 +158,7 @@ void sprite_motion_where(uint8_t i, int32_t *x, int32_t *y)
 #define V_MAX 0x7FFFFFL
 static int32_t clamp(int32_t v) { return v > V_MAX ? V_MAX : v < -V_MAX ? -V_MAX : v; }
 
-void sprite_motion_velocity(uint8_t i, int32_t vx, int32_t vy)
+SM_API void sprite_motion_velocity(uint8_t i, int32_t vx, int32_t vy)
 {
     vx = clamp(vx);
     vy = clamp(vy);
@@ -161,7 +176,7 @@ void sprite_motion_velocity(uint8_t i, int32_t vx, int32_t vy)
     IRQ_RESTORE();
 }
 
-void sprite_motion_get_velocity(uint8_t i, int32_t *vx, int32_t *vy)
+SM_API void sprite_motion_get_velocity(uint8_t i, int32_t *vx, int32_t *vy)
 {
     IRQ_SAVE();
     MAP();
@@ -171,7 +186,23 @@ void sprite_motion_get_velocity(uint8_t i, int32_t *vx, int32_t *vy)
     IRQ_RESTORE();
 }
 
-uint8_t sprite_motion_flags(uint8_t i, uint8_t clr, uint8_t set)
+SM_API void sprite_motion_size(uint8_t i, uint8_t w, uint8_t h)
+{
+#if defined(SPRITE_MOTION_SIZED)
+    IRQ_SAVE();
+    MAP();
+    F(SPRITE_MOTION_F_WD, i) = (uint8_t)(w - 1);
+    F(SPRITE_MOTION_F_HT, i) = (uint8_t)(h - 1);
+    UNMAP();
+    IRQ_RESTORE();
+#else
+    (void)i;
+    (void)w;
+    (void)h;
+#endif
+}
+
+SM_API uint8_t sprite_motion_flags(uint8_t i, uint8_t clr, uint8_t set)
 {
     IRQ_SAVE();
     MAP();
@@ -222,38 +253,47 @@ static void move_one(uint8_t i)
 #else
     const int32_t ydir = 1;
 #endif
+#if defined(SPRITE_MOTION_SIZED)
+    /* the far edges (right column, bottom row), and the wraps periods */
+    int16_t wd = F(SPRITE_MOTION_F_WD, i), ht = F(SPRITE_MOTION_F_HT, i);
+    int16_t pw = (int16_t)(w + wd + 1), ph = (int16_t)(h + ht + 1);
+#else
+    const int16_t wd = 0, ht = 0;
+    int16_t pw = w, ph = h;
+#endif
+    int16_t tp = (int16_t)(p + wd), tq = (int16_t)(q + ht);
     uint8_t mode = GP[8];
     if (mode == SPRITE_MOTION_WRAP) {
-        if (p < 0) {
-            x += (int32_t)w << 16;
-            p = (int16_t)(p + w);
-            NOTE(SPRITE_MOTION_F_UX, i, (int16_t)-w);
+        if (tp < 0) {
+            x += (int32_t)pw << 16;
+            p = (int16_t)(p + pw);
+            NOTE(SPRITE_MOTION_F_UX, i, (int16_t)-pw);
         } else if (p >= w) {
-            x -= (int32_t)w << 16;
-            p = (int16_t)(p - w);
-            NOTE(SPRITE_MOTION_F_UX, i, w);
+            x -= (int32_t)pw << 16;
+            p = (int16_t)(p - pw);
+            NOTE(SPRITE_MOTION_F_UX, i, pw);
         }
-        if (q < 0) { /* above the top */
-            y += ydir * ((int32_t)h << 16);
-            q = (int16_t)(q + h);
-            NOTE(SPRITE_MOTION_F_UY, i, (int16_t)-h);
+        if (tq < 0) { /* above the top */
+            y += ydir * ((int32_t)ph << 16);
+            q = (int16_t)(q + ph);
+            NOTE(SPRITE_MOTION_F_UY, i, (int16_t)-ph);
         } else if (q >= h) {
-            y -= ydir * ((int32_t)h << 16);
-            q = (int16_t)(q - h);
-            NOTE(SPRITE_MOTION_F_UY, i, h);
+            y -= ydir * ((int32_t)ph << 16);
+            q = (int16_t)(q - ph);
+            NOTE(SPRITE_MOTION_F_UY, i, ph);
         }
     } else if (mode == SPRITE_MOTION_STOP) {
-        if (p < 0 || p >= w || q < 0 || q >= h) {
+        if (p < 0 || tp >= w || q < 0 || tq >= h) {
             stop(i);
             return;
         }
 #if SPRITE_MOTION_BOUNCE
     } else if (mode == SPRITE_MOTION_BOUNCE_MODE) {
-        bool bx = (p < 0 && vx < 0) || (p >= w && vx >= 0);
+        bool bx = (p < 0 && vx < 0) || (tp >= w && vx >= 0);
 #if defined(SPRITE_MOTION_Y_UP) /* off the top heading up, the bottom down */
-        bool by = (q < 0 && vy >= 0) || (q >= h && vy < 0);
+        bool by = (q < 0 && vy >= 0) || (tq >= h && vy < 0);
 #else
-        bool by = (q < 0 && vy < 0) || (q >= h && vy >= 0);
+        bool by = (q < 0 && vy < 0) || (tq >= h && vy >= 0);
 #endif
         if (bx) {
             put(i, SPRITE_MOTION_F_VX, 3, -vx);

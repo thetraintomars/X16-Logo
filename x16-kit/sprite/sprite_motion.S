@@ -43,21 +43,33 @@ VERA_DATA0  = $9F23
 N           = SPRITE_MOTION_N
 
 ; ---- where things are --------------------------------------------------
+/* the table, scratch and on byte, if the program gives no addresses:
+   in SPRITE_MOTION_DATA_SECTION (zeros, for a RAM bank) or the bss */
+#if defined(SPRITE_MOTION_DATA_SECTION)
+#define SM_DATA(name) .section SPRITE_MOTION_DATA_SECTION,"aw",@progbits
+#else
+#define SM_DATA(name) .section .bss.name,"aw",@nobits
+#endif
+#if defined(SPRITE_MOTION_SIZED)
+#define SM_TEMP_SIZE 18
+#else
+#define SM_TEMP_SIZE 12
+#endif
 #if !defined(SPRITE_MOTION_TABLE)
-        .section .bss.sprite_motion_table,"aw",@nobits
+        SM_DATA(sprite_motion_table)
         .globl sprite_motion_table
 sprite_motion_table:
         .zero SPRITE_MOTION_SIZE
 #define SPRITE_MOTION_TABLE sprite_motion_table
 #endif
 #if !defined(SPRITE_MOTION_TEMP)
-        .section .bss.sprite_motion_temp,"aw",@nobits
+        SM_DATA(sprite_motion_temp)
 sm_temp:
-        .zero 12
+        .zero SM_TEMP_SIZE
 #define SPRITE_MOTION_TEMP sm_temp
 #endif
 #if !defined(SPRITE_MOTION_ON)
-        .section .bss.sprite_motion_on,"aw",@nobits
+        SM_DATA(sprite_motion_on)
         .globl sprite_motion_on
 sprite_motion_on:
         .zero 1
@@ -90,6 +102,23 @@ NX      = SPRITE_MOTION_TEMP + 0   ; [4] the new x, before it is kept
 NY      = SPRITE_MOTION_TEMP + 4   ; [4] the new y
 SM_PX   = SPRITE_MOTION_TEMP + 8   ; [2] its pixel column (for the hooks)
 SM_PY   = SPRITE_MOTION_TEMP + 10  ; [2] its pixel row
+#if defined(SPRITE_MOTION_SIZED)
+WD      = SM_T + SPRITE_MOTION_F_WD * N    ; the width less 1
+HT      = SM_T + SPRITE_MOTION_F_HT * N    ; the height less 1
+SM_TX   = SPRITE_MOTION_TEMP + 12  ; [2] its right column: PX + WD
+SM_TY   = SPRITE_MOTION_TEMP + 14  ; [2] its bottom row: PY + HT
+SM_P    = SPRITE_MOTION_TEMP + 16  ; [2] a period of WRAP: W + WD + 1
+/* the far edges the right and bottom tests look at; the wraps period */
+#define FAR_X SM_TX
+#define FAR_Y SM_TY
+#define WRAP_W SM_P
+#define WRAP_H SM_P
+#else
+#define FAR_X SM_PX
+#define FAR_Y SM_PY
+#define WRAP_W G_W
+#define WRAP_H G_H
+#endif
 /* slot 0's attribute bytes 2-5 (x, y) */
 SPR_XY  = $FC00 + 8 * SPRITE_MOTION_FIRST + 2
 
@@ -183,21 +212,25 @@ move_one:
         and #$C0
         bne stop
         jmp keep
-fence:  ; STOP: the pixel must stay on the screen, else it stops here
+fence:  ; STOP: the pixel (sized: the sprite) must stay on the screen,
+        ; else it stops here
+#if defined(SPRITE_MOTION_SIZED)
+        jsr far_edges
+#endif
         lda SM_PX+1
         bmi stop                ; left of the screen
-        lda SM_PX
+        lda FAR_X
         cmp G_W
-        lda SM_PX+1
+        lda FAR_X+1
         sbc G_W+1
-        bcs stop                ; PX >= width
+        bcs stop                ; PX (or its right column) >= width
         lda SM_PY+1
         bmi stop                ; above
-        lda SM_PY
+        lda FAR_Y
         cmp G_H
-        lda SM_PY+1
+        lda FAR_Y+1
         sbc G_H+1
-        bcs stop                ; PY >= height
+        bcs stop                ; PY (or its bottom row) >= height
         jmp keep
 stop:   ; stopped where it was: not moving any more, and the program can
         ; tell why
@@ -208,22 +241,43 @@ stop:   ; stopped where it was: not moving any more, and the program can
         rts
 wrap:   ; WRAP: off one side, on at the other (one wrap a frame at most:
         ; 127 a frame is less than a screen). U notes the jump, so a
-        ; trail can go on past the edge (unwrapped = now + U).
+        ; trail can go on past the edge (unwrapped = now + U). Sized:
+        ; off one side whole, then on at the other.
+#if defined(SPRITE_MOTION_SIZED)
+        jsr far_edges
+        lda SM_TX+1             ; (its right column off the left)
+#else
         lda SM_PX+1
+#endif
         bpl 1f
         jsr x_plus_w            ; off the left: x += width
         bra 2f
-1:      lda SM_PX
+1:
+#if defined(SPRITE_MOTION_SIZED)
+        lda SM_PX+1             ; partly off the left: not off the right
+        bmi 2f                  ; (the test below is unsigned)
+#endif
+        lda SM_PX
         cmp G_W
         lda SM_PX+1
         sbc G_W+1
         bcc 2f
         jsr x_minus_w           ; off the right: x -= width
-2:      lda SM_PY+1
+2:
+#if defined(SPRITE_MOTION_SIZED)
+        lda SM_TY+1             ; (its bottom row above the top)
+#else
+        lda SM_PY+1
+#endif
         bpl 3f
         jsr y_top               ; above the top: on at the bottom
         bra keep
-3:      lda SM_PY
+3:
+#if defined(SPRITE_MOTION_SIZED)
+        lda SM_PY+1             ; partly above the top: not below
+        bmi keep
+#endif
+        lda SM_PY
         cmp G_H
         lda SM_PY+1
         sbc G_H+1
@@ -403,41 +457,93 @@ pixels:
 .endm
 
 x_plus_w:                       ; x += W; PX += W; U -= W
-        whole_add NX, G_W
-        add16 SM_PX, G_W
+#if defined(SPRITE_MOTION_SIZED)
+        jsr period_x
+#endif
+        whole_add NX, WRAP_W
+        add16 SM_PX, WRAP_W
 #if defined(SPRITE_MOTION_WRAP_NOTES)
-        sub16x UXL, UXH, G_W
+        sub16x UXL, UXH, WRAP_W
 #endif
         rts
 x_minus_w:                      ; x -= W; PX -= W; U += W
-        whole_sub NX, G_W
-        sub16 SM_PX, G_W
+#if defined(SPRITE_MOTION_SIZED)
+        jsr period_x
+#endif
+        whole_sub NX, WRAP_W
+        sub16 SM_PX, WRAP_W
 #if defined(SPRITE_MOTION_WRAP_NOTES)
-        add16x UXL, UXH, G_W
+        add16x UXL, UXH, WRAP_W
 #endif
         rts
 y_top:                          ; above the top: PY += H; U -= H
-#if defined(SPRITE_MOTION_Y_UP)
-        whole_sub NY, G_H       ; y up the screen: y -= H
-#else
-        whole_add NY, G_H
+#if defined(SPRITE_MOTION_SIZED)
+        jsr period_y
 #endif
-        add16 SM_PY, G_H
+#if defined(SPRITE_MOTION_Y_UP)
+        whole_sub NY, WRAP_H       ; y up the screen: y -= H
+#else
+        whole_add NY, WRAP_H
+#endif
+        add16 SM_PY, WRAP_H
 #if defined(SPRITE_MOTION_WRAP_NOTES)
-        sub16x UYL, UYH, G_H
+        sub16x UYL, UYH, WRAP_H
 #endif
         rts
 y_bottom:                       ; below the bottom: PY -= H; U += H
-#if defined(SPRITE_MOTION_Y_UP)
-        whole_add NY, G_H
-#else
-        whole_sub NY, G_H
+#if defined(SPRITE_MOTION_SIZED)
+        jsr period_y
 #endif
-        sub16 SM_PY, G_H
+#if defined(SPRITE_MOTION_Y_UP)
+        whole_add NY, WRAP_H
+#else
+        whole_sub NY, WRAP_H
+#endif
+        sub16 SM_PY, WRAP_H
 #if defined(SPRITE_MOTION_WRAP_NOTES)
-        add16x UYL, UYH, G_H
+        add16x UYL, UYH, WRAP_H
 #endif
         rts
+
+#if defined(SPRITE_MOTION_SIZED)
+; far_edges: SM_TX = PX + WD, SM_TY = PY + HT (the right column and the
+; bottom row of slot X)
+far_edges:
+        clc
+        lda SM_PX
+        adc WD,x
+        sta SM_TX
+        lda SM_PX+1
+        adc #0
+        sta SM_TX+1
+        clc
+        lda SM_PY
+        adc HT,x
+        sta SM_TY
+        lda SM_PY+1
+        adc #0
+        sta SM_TY+1
+        rts
+; period_x, period_y: SM_P = W + WD + 1, H + HT + 1 (carry set adds the 1)
+period_x:
+        sec
+        lda G_W
+        adc WD,x
+        sta SM_P
+        lda G_W+1
+        adc #0
+        sta SM_P+1
+        rts
+period_y:
+        sec
+        lda G_H
+        adc HT,x
+        sta SM_P
+        lda G_H+1
+        adc #0
+        sta SM_P+1
+        rts
+#endif
 
 #if SPRITE_MOTION_BOUNCE
 ; BOUNCE: off an edge and still heading out, the velocity that way turns
@@ -456,11 +562,14 @@ y_bottom:                       ; below the bottom: PY -= H; U += H
         sta \v+2*N,x
 .endm
 bounce:
+#if defined(SPRITE_MOTION_SIZED)
+        jsr far_edges
+#endif
         lda SM_PX+1
         bmi 1f                  ; off the left
-        lda SM_PX
+        lda FAR_X
         cmp G_W
-        lda SM_PX+1
+        lda FAR_X+1
         sbc G_W+1
         bcc 3f                  ; on the screen across
         lda VX0+2*N,x           ; off the right: heading right (VX >= 0)?
@@ -482,9 +591,9 @@ bounce:
         sta FLAGS,x
 3:      lda SM_PY+1
         bmi 4f                  ; above the top
-        lda SM_PY
+        lda FAR_Y
         cmp G_H
-        lda SM_PY+1
+        lda FAR_Y+1
         sbc G_H+1
         bcc 6f                  ; on the screen down
         lda VY0+2*N,x           ; below the bottom: heading down?

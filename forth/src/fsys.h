@@ -89,6 +89,10 @@ void sys6_far(uint8_t id);                     /* into bank 6 */
 void sys8_far(uint8_t id);                     /* into bank 8 */
 void sys9_far(uint8_t id);                     /* into bank 9 */
 void sys11_far(uint8_t id);                    /* into bank 11 */
+void sys13_far(uint8_t id);                    /* into bank 13 */
+void sys9s_far(uint8_t id); /* bank 13's sprite words that don't move sprites, into bank 9 */
+void b13_sprite_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 13 */
+extern uint8_t sprites_up; /* sys13.c: x16-kit/sprite started (by the turtle or the sprite words) */
 void b11_turtle_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 11 */
 void b6_gfx_flood(int16_t x, int16_t y, uint8_t pen); /* main.c: x16-kit/gfx's flood, for FILL */
 extern uint8_t turtle_on;      /* sys11.c: a turtle word has been used (resident) */
@@ -194,8 +198,9 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
    (lda #id / jsr f_x16 / rts; their headers' value is 256 + id, so the
    interpreter tells them from f_sys's). f_x16 picks the bank: below
    X8_FIRST bank 6 (sys6.c: graphics, later the turtle), below X9_FIRST
-   bank 8 (sys8.c: sound), below X11_FIRST bank 9 (sys9.c: songs), from
-   X11_FIRST bank 11 (sys11.c: the turtle). */
+   bank 8 (sys8.c: sound), below X13_FIRST bank 9 (sys9.c: songs), below
+   X11_FIRST bank 13 (sys13.c: sprites), from X11_FIRST bank 11 (sys11.c:
+   the turtle). */
 #define X16_ID 256
 /* their names and numbers (the arrays are in bank 6, sys6.c); none is
    immediate */
@@ -234,7 +239,19 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("showturtle", X_SHOWTURTLE) X("st", X_SHOWTURTLE) X("hideturtle", X_HIDETURTLE) \
     X("ht", X_HIDETURTLE) X("shown?", X_SHOWNQ) X("clearscreen", X_CLEARSCREEN) \
     X("cs", X_CLEARSCREEN) X("wrap", X_WRAP) X("window", X_WINDOW) X("fence", X_FENCE) \
-    X("towards", X_TOWARDS) X("distance", X_DISTANCE) X("flood", X_FILL) /* not FILL: Core's */
+    X("towards", X_TOWARDS) X("distance", X_DISTANCE) X("flood", X_FILL) /* not FILL: Core's */ \
+    X("setshape", X_SETSHAPE) X("setsh", X_SETSHAPE) X("shape", X_SHAPE) X("putsh", X_PUTSH) \
+    X("getsh", X_GETSH) \
+    X("sprite-load", X_SPRLOAD) X("sprite-reset", X_SPRRESET) X("sprite", X_SPRITE) \
+    X("sprite-image", X_SPRIMAGE) X("sprite-bpp", X_SPRBPP) X("sprite-size", X_SPRSIZE) \
+    X("sprite-at", X_SPRAT) X("sprite-pos", X_SPRPOS) X("sprite-show", X_SPRSHOW) \
+    X("sprite-hide", X_SPRHIDE) X("sprite-depth", X_SPRDEPTH) X("sprite-flip", X_SPRFLIP) \
+    X("sprite-palette", X_SPRPALETTE) X("sprite-mask", X_SPRMASK) X("sprite-hits", X_SPRHITS) \
+    X("sprite-overlap?", X_SPROVERLAPQ) X("sprite-hit", X_SPRHIT) \
+    X("sprite-velocity", X_SPRVELOCITY) X("sprite-velocity@", X_SPRVELOCITYF) \
+    X("sprite-wrap", X_SPRWRAP) X("sprite-window", X_SPRWINDOW) X("sprite-fence", X_SPRFENCE) \
+    X("sprite-bounce", X_SPRBOUNCE) X("sprite-stopped?", X_SPRSTOPPEDQ) \
+    X("sprite-bounced?", X_SPRBOUNCEDQ)
 #define XW_NAME(n, id) n "\0"
 #define XW_ID(n, id) id,
 #define XW_COUNT(n, id) +1
@@ -271,18 +288,30 @@ enum {
     X_ERASEPATTERNS,
     X9_END_
 };
+/* bank 13's: the sprites (sys13.c), x16-kit/sprite */
+#define X13_FIRST 160
+enum {
+    X_SPRLOAD = X13_FIRST, X_SPRRESET, X_SPRITE, X_SPRIMAGE, X_SPRBPP, X_SPRSIZE, X_SPRAT,
+    X_SPRPOS, X_SPRSHOW, X_SPRHIDE, X_SPRDEPTH, X_SPRFLIP, X_SPRPALETTE, X_SPRMASK,
+    X_SPRHITS, X_SPROVERLAPQ, X_SPRHIT, X_SPRVELOCITY, X_SPRVELOCITYF,
+    /* the edge modes in x16-kit/sprite's order: WRAP, WINDOW (its LIMIT),
+       FENCE (STOP), BOUNCE */
+    X_SPRWRAP, X_SPRWINDOW, X_SPRFENCE, X_SPRBOUNCE, X_SPRSTOPPEDQ, X_SPRBOUNCEDQ,
+    X13_END_
+};
 #define X11_FIRST 192
 enum {
     X_FORWARD = X11_FIRST, X_BACK, X_RIGHT, X_LEFT, X_HOME, X_SETXY, X_SETX, X_SETY,
     X_SETHEADING, X_XCOR, X_YCOR, X_POS, X_HEADING, X_PENUP, X_PENDOWN, X_PENDOWNQ,
     X_SETPENCOLOR, X_PENCOLOR, X_PENPAINT, X_PENERASE, X_PENREVERSE, X_SHOWTURTLE,
     X_HIDETURTLE, X_SHOWNQ, X_CLEARSCREEN, X_WRAP, X_WINDOW, X_FENCE, X_TOWARDS, X_DISTANCE,
-    X_FILL,
+    X_FILL, X_SETSHAPE, X_SHAPE, X_PUTSH, X_GETSH,
     X11_END_
 };
 _Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");
 _Static_assert(X8_END_ <= X9_FIRST, "bank 8's X16 words overlap bank 9's");
-_Static_assert(X9_END_ <= X11_FIRST, "bank 9's X16 words overlap bank 11's");
+_Static_assert(X9_END_ <= X13_FIRST, "bank 9's X16 words overlap bank 13's");
+_Static_assert(X13_END_ <= X11_FIRST, "bank 13's X16 words overlap bank 11's");
 _Static_assert(X11_END_ <= 256, "bank 11's X16 words run past 255");
 
 #endif
