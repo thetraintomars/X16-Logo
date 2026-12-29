@@ -7,6 +7,18 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/sprite, step 1: the sprite layer.** Tim: a full
+sprite module, with motion now (its README has the plan: 1 the layer,
+2 collisions, 3 motion, 4 Forth's words). sprite.c: all 128 sprites,
+sprite_put (the 8 bytes at once), setters that read back from VERA,
+images from RAM or a RAM bank (with an offset), a VRAM allocator; the
+same logic on a PC over arrays, so the kit's test compares the
+attribute bytes and images with the X16's. x16-kit/turtle's sprites are
+built on it. Logo: resident 3 bytes more (sprite_init turns sprites off
+with VERA stepping 8 bytes; the first way cost 68), host 103, emulator
+95 (2 skipped), circle_st 1.12-1.15 s. Forth: 19 tests. Next: step 2,
+collisions.
+
 **2026-12-29: turtle step 4: FILL.** Logo's flood fill (prims/fill.c's
 flood, look, fill_at_impl) is x16-kit/gfx's gfx_flood (gfx_flood.c, in
 GFX_FILL_BANK), its store hooks: Logo's evaluator stack for the pixels

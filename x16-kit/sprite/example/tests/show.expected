@@ -1,0 +1,8 @@
+alloc: 1 1 0 at 0800 0810
+sprite 1: 00 08 64 00 C8 00 98 A7
+sprite 2: 10 88 FB 03 2C 01 22 43
+sprite 3: 04 08 00 00 00 00 00 00
+sprite 127: 00 08 FF 01 00 02 F7 9F
+depths: E20C
+images: 1AC1
+after shutdown: depth 0

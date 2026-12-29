@@ -131,4 +131,5 @@ sprite, all macros, so the engine is as fast as before.
 | `example/flock.c`, `example/flock.h`, `example/images.s`, `example/many/turtle_config.h`, `test/test_flock.c` | three turtles' sprites (the turtle turning, the triangle, a shape of its own), swapped, sent home: the X16 reads each sprite back from VERA, the PC from the stand-in, and both must print `example/tests/flock.expected` |
 | `test.sh` | both (`make kit-test` in X16 Logo) |
 
-Needs x16-kit/gfx.
+Needs x16-kit/gfx, and x16-kit/sprite for the sprites (turtle_sprite.c
+is built on it since 2026-12-29).

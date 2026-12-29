@@ -131,6 +131,10 @@ next after sound, before the turtle, as games want it; done 2026-12-28)
   now); X16 Forth gets the same words. WHEN [click]'s count stays
   readable for the turtle module's events later.
 
+**9b. Sprites** (`x16-kit/sprite/`; Tim, 2026-12-29: a full sprite
+module, with motion now: the plan in its README. Step 1, the sprite
+layer under x16-kit/turtle's sprites: done 2026-12-29)
+
 **8. Full-screen text editor** (`edbuf.c`, `editor.c`, `edscreen.c`)
 - An 80×60 nano-style editor on a gap buffer, about 600 lines.
 - Coupling: medium; needs a screen interface (the `ed_*` routines) and

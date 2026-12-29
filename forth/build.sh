@@ -15,9 +15,10 @@ vs="$here/../x16-kit/vsync"
 song="$here/../x16-kit/song"
 input="$here/../x16-kit/input"
 turtle="$here/../x16-kit/turtle"
+sprite="$here/../x16-kit/sprite"
 L="${LLVM_MOS:-$HOME/opt/llvm-mos}/bin"
 mkdir -p "$OUT"
-"$L/mos-cx16-clang" -Os -flto -mreserve-zp=82 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" -I "$input" -I "$turtle" "$@" -T "$here/src/forth.ld" \
+"$L/mos-cx16-clang" -Os -flto -mreserve-zp=82 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" -I "$input" -I "$turtle" -I "$sprite" "$@" -T "$here/src/forth.ld" \
     -o "$OUT/FORTH.PRG" "$here/src/main.c" "$here/src/sys.c" "$here/src/sys2.c" "$here/src/sys3.c" "$here/src/sys4.c" "$here/src/sys5.c" "$here/src/sys6.c" "$here/src/sys8.c" "$here/src/sys9.c" "$here/src/sys11.c" \
     "$gfx/gfx.c" "$gfx/gfx_lores.c" "$gfx/gfx_xor.c" "$gfx/gfx_fill.c" "$gfx/gfx_flood.c" "$gfx/gfx_hires.c" \
     "$psg/psg.c" "$psg/psg_res.c" "$psg/psg_voices.c" "$psg/psg_task.S" "$psg/psg_vtask.S" \
@@ -25,7 +26,7 @@ mkdir -p "$OUT"
     "$fm/fmv_rom.S" "$fm/fmv_task.S" "$vs/vsync.S" "$here/src/vstasks.s" \
     "$song/song.c" "$song/song_kit.c" "$song/song_drums.c" "$song/song_task.S" "$song/song_events.S" \
     "$input/input.c" "$input/input_task.S" \
-    "$turtle/turtle.c" "$turtle/turtle_lines.c" "$turtle/turtle_sprite.c" \
+    "$turtle/turtle.c" "$turtle/turtle_lines.c" "$turtle/turtle_sprite.c" "$sprite/sprite.c" \
     "$here/src/resident.s" "$here/src/kernel.s" "$here/../x16-kit/banks/far_tramp.s"
 for b in 1 2 3 4 5 6 7 8 9 10 11 13 14; do
     "$L/llvm-objcopy" -O binary --only-section=.bank$b "$OUT/FORTH.PRG.elf" "$OUT/bank$b.bin"
