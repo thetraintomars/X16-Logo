@@ -13,7 +13,9 @@ extern uint16_t nwords, nnames, cp, kernel_top, dp, base_addr;
 extern uint16_t dp_other;
 extern uint8_t dp_fast;
 extern uint8_t fast_mem[];
-#define FAST_SIZE 8192u
+#ifndef FAST_SIZE
+#define FAST_SIZE 8192u /* (X16 Logo gives its own: logo_forth_banks.h) */
+#endif
 #define FAST_START ((uint16_t)(uintptr_t)fast_mem)
 #define FAST_TOP ((uint16_t)(FAST_START + FAST_SIZE))
 #define DP_TOP (dp_fast ? FAST_TOP : DATA_TOP)
@@ -346,7 +348,9 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
 extern const char x16_names[];
 extern const uint8_t x16_ids[];
 extern const uint8_t x16_count[2];
-#define X16_TABLE_BANK SYS6_BANK /* FORTH.PRG's (sys6.c) */
+#ifndef X16_TABLE_BANK
+#define X16_TABLE_BANK SYS6_BANK /* FORTH.PRG's (sys6.c); X16 Logo gives its own */
+#endif
 void forth_x16_word(uint8_t id);
 struct forth_prelude {
     uint8_t bank;

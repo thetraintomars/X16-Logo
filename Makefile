@@ -35,10 +35,13 @@ X16_BNK   := $(X16_DIR)/LOGO.BNK
 X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
 X16_BANKS := 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25  # banks linked from the ELF
+ifdef LOGO_FORTH
+X16_BANKS += 26 27 28 29 30 31 32   # Forth's core (make LOGO_FORTH=1)
+endif
 # LOGO.BNK holds banks 1-25 in order; bank 5 (BANK_SPRITES) is the turtle
 # images (x16-kit/turtle/sprites/TURTLES.BIN, included by x16/motion.s) and then the
 # motion task's code. CODE_BANKS in src/core/bank.h counts them all.
-X16_BNK_IMAGES = $(foreach b,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25,$(X16_DIR)/bank$(b).bin)
+X16_BNK_IMAGES = $(foreach b,$(X16_BANKS),$(X16_DIR)/bank$(b).bin)
 HOST_BIN  := $(BUILD)/host/logo
 
 COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src/hal/*.c)
@@ -75,7 +78,19 @@ LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
 WARN        := -Wall -Wextra
-X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -Ix16-kit/console -Ix16-kit/dos -DHAL_X16 -Oz -flto $(X16_EXTRA)
+# make LOGO_FORTH=1 (phase 4, step 3c): Logo with Forth's core in banks
+# 26-32 (src/forth/logo_forth_banks.h). The core is compiled apart, with
+# Forth's own include path (its config headers share Logo's names), to
+# LTO objects that Logo's link takes in; Logo's side is src/forth/.
+ifdef LOGO_FORTH
+FORTH_CORE_C := fcore sys sys2 sys3 sys4 sys5 hdr18 far17 fbank
+FORTH_CORE_S := resident kernel
+FORTH_OBJ_DIR = $(X16_DIR)/forthcore
+FORTH_OBJS = $(foreach f,$(FORTH_CORE_C) $(FORTH_CORE_S),$(FORTH_OBJ_DIR)/$(f).o)
+LOGO_FORTH_FLAGS := -DLOGO_FORTH -mreserve-zp=58 -Iforth/src -Isrc/forth
+FORTH_CORE_FLAGS = -Oz -flto -DFORTH_IN_LOGO -Isrc/forth -Iforth/src -Ix16-kit/console
+endif
+X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -Ix16-kit/console -Ix16-kit/dos -DHAL_X16 -Oz -flto $(X16_EXTRA) $(LOGO_FORTH_FLAGS)
 X16_LDFLAGS :=
 # -ffp-contract=off: no fused multiply-add, so floats round as on the X16
 HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -Ix16-kit/console -Ix16-kit/dos -DHAL_HOST -O1 -g -ffp-contract=off \
@@ -91,6 +106,17 @@ all: x16 host
 
 x16: $(X16_PRG) $(X16_BNK) $(X16_TEST)
 host: $(HOST_BIN)
+
+ifdef LOGO_FORTH
+$(FORTH_OBJ_DIR)/%.o: forth/src/%.c $(wildcard forth/src/*.h src/forth/*.h)
+	@mkdir -p $(dir $@)
+	$(X16_CC) -c $(FORTH_CORE_FLAGS) -o $@ $<
+$(FORTH_OBJ_DIR)/%.o: forth/src/%.s $(wildcard forth/src/*.inc src/forth/*.inc)
+	@mkdir -p $(dir $@)
+	$(X16_CC) -c $(FORTH_CORE_FLAGS) -Wa,--defsym,FORTH_IN_LOGO=1 -o $@ $<
+$(X16_PRG): $(FORTH_OBJS)
+X16_SRC    += src/forth/lforth.c src/forth/lforth.s $(FORTH_OBJS)
+endif
 
 # One link produces the resident PRG and the banked sections; the banks
 # are cut out of the ELF and packed into LOGO.BNK.

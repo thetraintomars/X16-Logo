@@ -12,6 +12,21 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-29: phase 4 step 3c started; the sand comparison.** `make x16
+LOGO_FORTH=1 X16_DIR=build/x16forth` links Forth's core into Logo
+(src/forth/: banks 26-41, Logo's side of the hooks, a first FORTH):
+it doesn't fit yet. Resident about 1.4 KB over without FAST, and
+-mreserve-zp=58 made the compiler drop Logo's hot zero page variables
+(banks 9 and 10 overflow): they must be pinned. Inside Logo Forth's
+data stack is 20 cells; Forth's kernel symbols are fk_ (Logo has w_).
+Ordinary Logo and FORTH.PRG byte for byte as before. Tim: Forth inside
+Logo is Logo's fast-procedure language (no FAST, far memory, EDIT,
+file words there for now); option A. demos/sand/: sand1.lg (all Logo)
+16.8 s for 10 grains, sand3.fs (all Forth) 1.69 s: only 10x, as each
+PIXEL/SETPIXEL costs about 110 us of dispatch. Next (Tim): the pixel
+speed-up, then phase 4's narrowed scope, then sand2 (Logo deciding,
+Forth working) and the comparison for the guide.
+
 **2026-12-29: phase 4 started (Tim: option A).** Step 1, Forth's
 headers out of resident RAM (FORTH.md): r_find in resident.s, the rest
 in bank 18 (hdr18.c); 734 bytes less resident, compiling 41% faster.

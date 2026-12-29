@@ -164,6 +164,9 @@ DAT2(".setbf", p_dotsetbf, 2, 2, 2)
 REPL("readlist", p_readlist, 0, 0, 0)
 REPL("rl", p_readlist, 0, 0, 0)
 REPL("readword", p_readword, 0, 0, 0)
+#if defined(LOGO_FORTH)
+REPL("forth", p_forth, 1, 1, 1)   /* Forth's core inside Logo (src/forth/lforth.c, resident) */
+#endif
 REPL("readrawline", p_readrawline, 0, 0, 0)
 MDL("setprefix", p_setprefix, 1, 1, 1)
 MDL("prefix", p_prefix, 0, 0, 0)

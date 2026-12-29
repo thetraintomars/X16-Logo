@@ -19,6 +19,16 @@ NAME_BANK = 31          ; and their names
 HASH_BANK = 32          ; and the names' hash (hdr18.c)
 .endif
 SYS6_BANK = 6           ; the X16's own words (graphics, ...)
+; the data stack in zero page: FSTACK_SIZE bytes, DS_SPARE spare at each
+; end (forth.h says more); inside X16 Logo 20 cells, as Logo leaves 58
+; bytes of zero page
+.ifdef FORTH_IN_LOGO
+FSTACK_SIZE = 48
+DS_SPARE  = 4
+.else
+FSTACK_SIZE = 72
+DS_SPARE  = 8
+.endif
 MAXW      = 1000        ; words at most (struct htab's arrays)
 F_HIDDEN  = 16          ; a header flag: being defined
 S2_FIRST  = 48          ; fsys.h: words from here to 63 are bank 2's

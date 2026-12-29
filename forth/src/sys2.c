@@ -13,7 +13,7 @@
 
 
 /* kernel.s: each primitive and its end */
-#define K(n) extern char w_##n[], w_##n##_end[]
+#define K(n) extern char fk_##n[], fk_##n##_end[] /* kernel.s's fk_ symbols (Forth's kernel: not w_, which X16 Logo uses) */
 K(dup); K(drop); K(swap); K(over); K(rot); K(nip); K(tuck); K(2dup);
 K(2drop); K(qdup); K(plus); K(minus); K(1plus); K(1minus); K(2star);
 K(2slash); K(and); K(or); K(xor); K(invert); K(negate); K(abs); K(eq);
@@ -23,10 +23,10 @@ K(unloop); K(mplus); K(ffetch); K(fstore); K(fcfetch); K(fcstore); K(fmove); K(f
 K(rshift); K(2swap); K(2over); K(cellplus); K(noop); K(2tor); K(2rfrom);
 K(2rfetch); K(within); K(slstring);
 K(dplus); K(dminus); K(dnegate); K(dabs); K(d2star); K(d2slash); K(d0lt); K(d0eq); K(deq); K(dlt); K(dult); K(dtos); K(dmax); K(dmin); K(2rot);
-extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
-    w_slmod[], w_slash[], w_mod[], w_execute[], w_emit[], w_catch[], w_smrem[],
-    w_fmmod[], w_mstar[], w_ssmod[], w_starslash[];
-extern char w_atxy[], w_ms[], w_ntor[], w_ntor_end[], w_nrfrom[], w_nrfrom_end[];
+extern char fk_do[], fk_qdo[], fk_ploop[], fk_umstar[], fk_star[], fk_ummod[],
+    fk_slmod[], fk_slash[], fk_mod[], fk_execute[], fk_emit[], fk_catch[], fk_smrem[],
+    fk_fmmod[], fk_mstar[], fk_ssmod[], fk_starslash[];
+extern char fk_atxy[], fk_ms[], fk_ntor[], fk_ntor_end[], fk_nrfrom[], fk_nrfrom_end[];
 
 
 __attribute__((noinline)) static void emit(char c) { f_putc((uint8_t)c); } /* (fcon.c: the console) */
@@ -255,108 +255,108 @@ static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
    the code up to the end is copied inline, without its rts), flags;
    the names packed as SYSWORDS's. */
 #define KWORDS(X) \
-    X("dup", w_dup, w_dup_end, F_INLINE) \
-    X("drop", w_drop, w_drop_end, F_INLINE) \
-    X("swap", w_swap, w_swap_end, F_INLINE) \
-    X("over", w_over, w_over_end, F_INLINE) \
-    X("rot", w_rot, w_rot_end, F_INLINE) \
-    X("nip", w_nip, w_nip_end, F_INLINE) \
-    X("tuck", w_tuck, w_tuck_end, F_INLINE) \
-    X("2dup", w_2dup, w_2dup_end, F_INLINE) \
-    X("2drop", w_2drop, w_2drop_end, F_INLINE) \
-    X("?dup", w_qdup, w_qdup_end, F_INLINE) \
-    X("+", w_plus, w_plus_end, F_INLINE) \
-    X("-", w_minus, w_minus_end, F_INLINE) \
-    X("1+", w_1plus, w_1plus_end, F_INLINE) \
-    X("1-", w_1minus, w_1minus_end, F_INLINE) \
-    X("2*", w_2star, w_2star_end, F_INLINE) \
-    X("2/", w_2slash, w_2slash_end, F_INLINE) \
-    X("and", w_and, w_and_end, F_INLINE) \
-    X("or", w_or, w_or_end, F_INLINE) \
-    X("xor", w_xor, w_xor_end, F_INLINE) \
-    X("invert", w_invert, w_invert_end, F_INLINE) \
-    X("negate", w_negate, w_negate_end, F_INLINE) \
-    X("abs", w_abs, w_abs_end, F_INLINE) \
-    X("=", w_eq, w_eq_end, F_INLINE) \
-    X("<>", w_ne, w_ne_end, F_INLINE) \
-    X("<", w_lt, w_lt_end, F_INLINE) \
-    X(">", w_gt, w_gt_end, F_INLINE) \
-    X("u<", w_ult, w_ult_end, F_INLINE) \
-    X("0=", w_0eq, w_0eq_end, F_INLINE) \
-    X("0<", w_0lt, w_0lt_end, F_INLINE) \
-    X("0<>", w_0ne, w_0ne_end, F_INLINE) \
-    X("0>", w_0gt, w_0gt_end, F_INLINE) \
-    X("u>", w_ugt, w_ugt_end, F_INLINE) \
-    X("@", w_fetch, w_fetch_end, F_INLINE) \
-    X("!", w_store, w_store_end, F_INLINE) \
-    X("c@", w_cfetch, w_cfetch_end, F_INLINE) \
-    X("c!", w_cstore, w_cstore_end, F_INLINE) \
-    X("+!", w_pstore, w_pstore_end, F_INLINE) \
-    X("i", w_i, w_i_end, F_INLINE) \
-    X("j", w_j, w_j_end, F_INLINE) \
-    X("unloop", w_unloop, w_unloop_end, F_INLINE) \
-    X("m+", w_mplus, w_mplus_end, F_INLINE) \
-    X("f@", w_ffetch, w_ffetch_end, F_INLINE) /* far memory (resident.s) */ \
-    X("f!", w_fstore, w_fstore_end, F_INLINE) \
-    X("fc@", w_fcfetch, w_fcfetch_end, F_INLINE) \
-    X("fc!", w_fcstore, w_fcstore_end, F_INLINE) \
-    X("fmove", w_fmove, w_fmove_end, F_INLINE) \
-    X("ffill", w_ffill, w_ffill_end, F_INLINE) \
-    X("cells", w_2star, w_2star_end, F_INLINE) \
-    X(">r", w_tor, w_tor_end, F_INLINE | F_CONLY) \
-    X("r>", w_rfrom, w_rfrom_end, F_INLINE | F_CONLY) \
-    X("r@", w_rfetch, w_rfetch_end, F_INLINE | F_CONLY) \
-    X("um*", w_umstar, 0, 0) \
-    X("*", w_star, 0, 0) \
-    X("um/mod", w_ummod, 0, 0) \
-    X("/mod", w_slmod, 0, 0) \
-    X("/", w_slash, 0, 0) \
-    X("mod", w_mod, 0, 0) \
-    X("execute", w_execute, 0, 0) \
-    X("emit", w_emit, 0, 0) \
-    X("catch", w_catch, 0, 0) \
-    X("sm/rem", w_smrem, 0, 0) \
-    X("fm/mod", w_fmmod, 0, 0) \
-    X("m*", w_mstar, 0, 0) \
-    X("*/mod", w_ssmod, 0, 0) \
-    X("*/", w_starslash, 0, 0) \
-    X("s>d", w_stod, w_stod_end, F_INLINE) \
-    X("max", w_max, w_max_end, F_INLINE) \
-    X("min", w_min, w_min_end, F_INLINE) \
-    X("lshift", w_lshift, w_lshift_end, F_INLINE) \
-    X("rshift", w_rshift, w_rshift_end, F_INLINE) \
-    X("2swap", w_2swap, w_2swap_end, F_INLINE) \
-    X("2over", w_2over, w_2over_end, F_INLINE) \
-    X("cell+", w_cellplus, w_cellplus_end, F_INLINE) \
-    X("char+", w_1plus, w_1plus_end, F_INLINE) \
-    X("chars", w_noop, w_noop_end, F_INLINE) \
-    X("align", w_noop, w_noop_end, F_INLINE) \
-    X("aligned", w_noop, w_noop_end, F_INLINE) \
-    X("within", w_within, w_within_end, F_INLINE) \
-    X("bin", w_noop, w_noop_end, F_INLINE) \
-    X("d+", w_dplus, w_dplus_end, F_INLINE) \
-    X("d-", w_dminus, w_dminus_end, F_INLINE) \
-    X("dnegate", w_dnegate, w_dnegate_end, F_INLINE) \
-    X("dabs", w_dabs, w_dabs_end, F_INLINE) \
-    X("d2*", w_d2star, w_d2star_end, F_INLINE) \
-    X("d2/", w_d2slash, w_d2slash_end, F_INLINE) \
-    X("d0<", w_d0lt, w_d0lt_end, F_INLINE) \
-    X("d0=", w_d0eq, w_d0eq_end, F_INLINE) \
-    X("d=", w_deq, w_deq_end, F_INLINE) \
-    X("d<", w_dlt, w_dlt_end, F_INLINE) \
-    X("du<", w_dult, w_dult_end, F_INLINE) \
-    X("d>s", w_dtos, w_dtos_end, F_INLINE) \
-    X("dmax", w_dmax, w_dmax_end, F_INLINE) \
-    X("dmin", w_dmin, w_dmin_end, F_INLINE) \
-    X("2rot", w_2rot, w_2rot_end, F_INLINE) \
-    X("/string", w_slstring, w_slstring_end, F_INLINE) \
-    X("2>r", w_2tor, w_2tor_end, F_INLINE | F_CONLY) \
-    X("2r>", w_2rfrom, w_2rfrom_end, F_INLINE | F_CONLY) \
-    X("2r@", w_2rfetch, w_2rfetch_end, F_INLINE | F_CONLY) \
-    X("at-xy", w_atxy, 0, 0) \
-    X("ms", w_ms, 0, 0) \
-    X("n>r", w_ntor, w_ntor_end, F_INLINE | F_CONLY) \
-    X("nr>", w_nrfrom, w_nrfrom_end, F_INLINE | F_CONLY)
+    X("dup", fk_dup, fk_dup_end, F_INLINE) \
+    X("drop", fk_drop, fk_drop_end, F_INLINE) \
+    X("swap", fk_swap, fk_swap_end, F_INLINE) \
+    X("over", fk_over, fk_over_end, F_INLINE) \
+    X("rot", fk_rot, fk_rot_end, F_INLINE) \
+    X("nip", fk_nip, fk_nip_end, F_INLINE) \
+    X("tuck", fk_tuck, fk_tuck_end, F_INLINE) \
+    X("2dup", fk_2dup, fk_2dup_end, F_INLINE) \
+    X("2drop", fk_2drop, fk_2drop_end, F_INLINE) \
+    X("?dup", fk_qdup, fk_qdup_end, F_INLINE) \
+    X("+", fk_plus, fk_plus_end, F_INLINE) \
+    X("-", fk_minus, fk_minus_end, F_INLINE) \
+    X("1+", fk_1plus, fk_1plus_end, F_INLINE) \
+    X("1-", fk_1minus, fk_1minus_end, F_INLINE) \
+    X("2*", fk_2star, fk_2star_end, F_INLINE) \
+    X("2/", fk_2slash, fk_2slash_end, F_INLINE) \
+    X("and", fk_and, fk_and_end, F_INLINE) \
+    X("or", fk_or, fk_or_end, F_INLINE) \
+    X("xor", fk_xor, fk_xor_end, F_INLINE) \
+    X("invert", fk_invert, fk_invert_end, F_INLINE) \
+    X("negate", fk_negate, fk_negate_end, F_INLINE) \
+    X("abs", fk_abs, fk_abs_end, F_INLINE) \
+    X("=", fk_eq, fk_eq_end, F_INLINE) \
+    X("<>", fk_ne, fk_ne_end, F_INLINE) \
+    X("<", fk_lt, fk_lt_end, F_INLINE) \
+    X(">", fk_gt, fk_gt_end, F_INLINE) \
+    X("u<", fk_ult, fk_ult_end, F_INLINE) \
+    X("0=", fk_0eq, fk_0eq_end, F_INLINE) \
+    X("0<", fk_0lt, fk_0lt_end, F_INLINE) \
+    X("0<>", fk_0ne, fk_0ne_end, F_INLINE) \
+    X("0>", fk_0gt, fk_0gt_end, F_INLINE) \
+    X("u>", fk_ugt, fk_ugt_end, F_INLINE) \
+    X("@", fk_fetch, fk_fetch_end, F_INLINE) \
+    X("!", fk_store, fk_store_end, F_INLINE) \
+    X("c@", fk_cfetch, fk_cfetch_end, F_INLINE) \
+    X("c!", fk_cstore, fk_cstore_end, F_INLINE) \
+    X("+!", fk_pstore, fk_pstore_end, F_INLINE) \
+    X("i", fk_i, fk_i_end, F_INLINE) \
+    X("j", fk_j, fk_j_end, F_INLINE) \
+    X("unloop", fk_unloop, fk_unloop_end, F_INLINE) \
+    X("m+", fk_mplus, fk_mplus_end, F_INLINE) \
+    X("f@", fk_ffetch, fk_ffetch_end, F_INLINE) /* far memory (resident.s) */ \
+    X("f!", fk_fstore, fk_fstore_end, F_INLINE) \
+    X("fc@", fk_fcfetch, fk_fcfetch_end, F_INLINE) \
+    X("fc!", fk_fcstore, fk_fcstore_end, F_INLINE) \
+    X("fmove", fk_fmove, fk_fmove_end, F_INLINE) \
+    X("ffill", fk_ffill, fk_ffill_end, F_INLINE) \
+    X("cells", fk_2star, fk_2star_end, F_INLINE) \
+    X(">r", fk_tor, fk_tor_end, F_INLINE | F_CONLY) \
+    X("r>", fk_rfrom, fk_rfrom_end, F_INLINE | F_CONLY) \
+    X("r@", fk_rfetch, fk_rfetch_end, F_INLINE | F_CONLY) \
+    X("um*", fk_umstar, 0, 0) \
+    X("*", fk_star, 0, 0) \
+    X("um/mod", fk_ummod, 0, 0) \
+    X("/mod", fk_slmod, 0, 0) \
+    X("/", fk_slash, 0, 0) \
+    X("mod", fk_mod, 0, 0) \
+    X("execute", fk_execute, 0, 0) \
+    X("emit", fk_emit, 0, 0) \
+    X("catch", fk_catch, 0, 0) \
+    X("sm/rem", fk_smrem, 0, 0) \
+    X("fm/mod", fk_fmmod, 0, 0) \
+    X("m*", fk_mstar, 0, 0) \
+    X("*/mod", fk_ssmod, 0, 0) \
+    X("*/", fk_starslash, 0, 0) \
+    X("s>d", fk_stod, fk_stod_end, F_INLINE) \
+    X("max", fk_max, fk_max_end, F_INLINE) \
+    X("min", fk_min, fk_min_end, F_INLINE) \
+    X("lshift", fk_lshift, fk_lshift_end, F_INLINE) \
+    X("rshift", fk_rshift, fk_rshift_end, F_INLINE) \
+    X("2swap", fk_2swap, fk_2swap_end, F_INLINE) \
+    X("2over", fk_2over, fk_2over_end, F_INLINE) \
+    X("cell+", fk_cellplus, fk_cellplus_end, F_INLINE) \
+    X("char+", fk_1plus, fk_1plus_end, F_INLINE) \
+    X("chars", fk_noop, fk_noop_end, F_INLINE) \
+    X("align", fk_noop, fk_noop_end, F_INLINE) \
+    X("aligned", fk_noop, fk_noop_end, F_INLINE) \
+    X("within", fk_within, fk_within_end, F_INLINE) \
+    X("bin", fk_noop, fk_noop_end, F_INLINE) \
+    X("d+", fk_dplus, fk_dplus_end, F_INLINE) \
+    X("d-", fk_dminus, fk_dminus_end, F_INLINE) \
+    X("dnegate", fk_dnegate, fk_dnegate_end, F_INLINE) \
+    X("dabs", fk_dabs, fk_dabs_end, F_INLINE) \
+    X("d2*", fk_d2star, fk_d2star_end, F_INLINE) \
+    X("d2/", fk_d2slash, fk_d2slash_end, F_INLINE) \
+    X("d0<", fk_d0lt, fk_d0lt_end, F_INLINE) \
+    X("d0=", fk_d0eq, fk_d0eq_end, F_INLINE) \
+    X("d=", fk_deq, fk_deq_end, F_INLINE) \
+    X("d<", fk_dlt, fk_dlt_end, F_INLINE) \
+    X("du<", fk_dult, fk_dult_end, F_INLINE) \
+    X("d>s", fk_dtos, fk_dtos_end, F_INLINE) \
+    X("dmax", fk_dmax, fk_dmax_end, F_INLINE) \
+    X("dmin", fk_dmin, fk_dmin_end, F_INLINE) \
+    X("2rot", fk_2rot, fk_2rot_end, F_INLINE) \
+    X("/string", fk_slstring, fk_slstring_end, F_INLINE) \
+    X("2>r", fk_2tor, fk_2tor_end, F_INLINE | F_CONLY) \
+    X("2r>", fk_2rfrom, fk_2rfrom_end, F_INLINE | F_CONLY) \
+    X("2r@", fk_2rfetch, fk_2rfetch_end, F_INLINE | F_CONLY) \
+    X("at-xy", fk_atxy, 0, 0) \
+    X("ms", fk_ms, 0, 0) \
+    X("n>r", fk_ntor, fk_ntor_end, F_INLINE | F_CONLY) \
+    X("nr>", fk_nrfrom, fk_nrfrom_end, F_INLINE | F_CONLY)
 #define KW_NAME(n, c, e, f) n "\0"
 #define KW_CODE(n, c, e, f) c,
 #define KW_END(n, c, e, f) e,

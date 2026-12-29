@@ -8,13 +8,14 @@ RAM_BANK = $00
         .include "forth.inc"
 
 ; ---- zero page ---------------------------------------------------------
-; The data stack: 8 bytes spare below (so a loop body that pushes a
-; few cells too many is caught at its back edge before it reaches
-; anything else), 56 bytes (28 cells) in use, 8 spare above for
-; underflow.
+; The data stack: DS_SPARE bytes spare below (so a loop body that
+; pushes a few cells too many is caught at its back edge before it
+; reaches anything else), the cells in use, DS_SPARE spare above for
+; underflow: FSTACK_SIZE in all (forth.inc: 72, 28 cells, in FORTH.PRG;
+; 48, 20 cells, inside X16 Logo).
         .section .zp.bss,"aw",@nobits
         .globl f_stack, f_dsp, f_lsp, f_tmp, f_fp
-f_stack: .zero 72
+f_stack: .zero FSTACK_SIZE
 f_dsp:  .zero 1         ; X, while C code runs
 f_lsp:  .zero 1         ; the loop stack's top level (0: none)
 f_tmp:  .zero 6         ; scratch for the primitives
@@ -217,7 +218,7 @@ f_sys:  stx mos8(f_dsp)
 ; were, as 2b above does.
 
 ; ---- CATCH ---------------------------------------------------------------
-; CATCH ( xt -- 0 | n ), from the kernel's w_catch: runs xt under a frame
+; CATCH ( xt -- 0 | n ), from the kernel's fk_catch: runs xt under a frame
 ; like forth_execute's. If it ends normally, 0 goes on its data stack.
 ; If an error or THROW stops it, f_abort unwinds to this frame (the 6502
 ; stack, the C stack, the registers and the bank as they were), and
@@ -245,10 +246,10 @@ r_catch:
         bne 3f
         ldx mos8(f_dsp)         ; ended normally: is the data stack sound?
         ldy #ERR_DSUNDER
-        cpx #<(f_stack+65)      ; below empty (DSP0)
+        cpx #<(f_stack+FSTACK_SIZE-DS_SPARE+1) ; below empty (DSP0)
         bcs 3f
         ldy #ERR_DSOVER
-        cpx #<(f_stack+8)       ; past DS_LOW
+        cpx #<(f_stack+DS_SPARE) ; past DS_LOW
         bcs 2f
 3:      pla
         sta mos8(f_lsp)
@@ -448,7 +449,7 @@ r_rs_chk:
 ; The data stack check failed at a loop's back edge: which way?
         .globl r_ds_err
 r_ds_err:
-        cpx #<(f_stack+8)
+        cpx #<(f_stack+DS_SPARE)
         bcc 1f
         lda #ERR_DSUNDER
         jmp f_abort

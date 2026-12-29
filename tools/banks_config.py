@@ -21,6 +21,12 @@ ALLOWED = {
     "motion_drain", "tiles_redraw", "p_parse", "p_runparse",
     "vs_tasks",     # Logo's 60 Hz tasks, from x16-kit/vsync's vs_irq (x16/vstasks.s)
     "motion_task",  # bank 5; vs_irq maps the bank first (x16/motion.s)
+    # Forth's core (make LOGO_FORTH=1): its frames and calls into C
+    # (forth/src/resident.s), its stubs and helpers into its banks
+    # (forth/banks_config.py has the same)
+    "forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute", "r_catch",
+    "words_far", "init_far", "on_error_far", "sys3_far",
+    "cb_peek", "cb_poke", "cb_copy", "d_peek", "d_poke",
 }
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way

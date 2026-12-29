@@ -28,24 +28,24 @@ k_start:
 
 ; ---- stack words ---------------------------------------------------
 
-        .globl w_dup, w_dup_end         ; INLINE
-w_dup:  dex
+        .globl fk_dup, fk_dup_end         ; INLINE
+fk_dup:  dex
         dex
         lda 2,x
         sta 0,x
         lda 3,x
         sta 1,x
         rts
-w_dup_end:
+fk_dup_end:
 
-        .globl w_drop, w_drop_end       ; INLINE
-w_drop: inx
+        .globl fk_drop, fk_drop_end       ; INLINE
+fk_drop: inx
         inx
         rts
-w_drop_end:
+fk_drop_end:
 
-        .globl w_swap, w_swap_end       ; INLINE
-w_swap: lda 0,x
+        .globl fk_swap, fk_swap_end       ; INLINE
+fk_swap: lda 0,x
         ldy 2,x
         sta 2,x
         sty 0,x
@@ -54,20 +54,20 @@ w_swap: lda 0,x
         sta 3,x
         sty 1,x
         rts
-w_swap_end:
+fk_swap_end:
 
-        .globl w_over, w_over_end       ; INLINE
-w_over: dex
+        .globl fk_over, fk_over_end       ; INLINE
+fk_over: dex
         dex
         lda 4,x
         sta 0,x
         lda 5,x
         sta 1,x
         rts
-w_over_end:
+fk_over_end:
 
-        .globl w_rot, w_rot_end         ; ( a b c -- b c a ) INLINE
-w_rot:  ldy 5,x
+        .globl fk_rot, fk_rot_end         ; ( a b c -- b c a ) INLINE
+fk_rot:  ldy 5,x
         lda 3,x
         sta 5,x
         lda 1,x
@@ -80,20 +80,20 @@ w_rot:  ldy 5,x
         sta 2,x
         sty 0,x
         rts
-w_rot_end:
+fk_rot_end:
 
-        .globl w_nip, w_nip_end         ; INLINE
-w_nip:  lda 0,x
+        .globl fk_nip, fk_nip_end         ; INLINE
+fk_nip:  lda 0,x
         sta 2,x
         lda 1,x
         sta 3,x
         inx
         inx
         rts
-w_nip_end:
+fk_nip_end:
 
-        .globl w_tuck, w_tuck_end       ; ( a b -- b a b ) INLINE
-w_tuck: dex
+        .globl fk_tuck, fk_tuck_end       ; ( a b -- b a b ) INLINE
+fk_tuck: dex
         dex
         lda 2,x                 ; b
         sta 0,x
@@ -106,10 +106,10 @@ w_tuck: dex
         sta 5,x
         sty 3,x
         rts
-w_tuck_end:
+fk_tuck_end:
 
-        .globl w_2dup, w_2dup_end       ; INLINE
-w_2dup: dex
+        .globl fk_2dup, fk_2dup_end       ; INLINE
+fk_2dup: dex
         dex
         dex
         dex
@@ -122,19 +122,19 @@ w_2dup: dex
         lda 7,x
         sta 3,x
         rts
-w_2dup_end:
+fk_2dup_end:
 
-        .globl w_2drop, w_2drop_end     ; INLINE
-w_2drop:
+        .globl fk_2drop, fk_2drop_end     ; INLINE
+fk_2drop:
         inx
         inx
         inx
         inx
         rts
-w_2drop_end:
+fk_2drop_end:
 
-        .globl w_qdup, w_qdup_end       ; ?DUP INLINE
-w_qdup: lda 0,x
+        .globl fk_qdup, fk_qdup_end       ; ?DUP INLINE
+fk_qdup: lda 0,x
         ora 1,x
         beq 1f
         dex
@@ -144,12 +144,12 @@ w_qdup: lda 0,x
         lda 3,x
         sta 1,x
 1:      rts
-w_qdup_end:
+fk_qdup_end:
 
 ; ---- arithmetic and logic --------------------------------------------
 
-        .globl w_plus, w_plus_end       ; INLINE
-w_plus: clc
+        .globl fk_plus, fk_plus_end       ; INLINE
+fk_plus: clc
         lda 0,x
         adc 2,x
         sta 2,x
@@ -159,10 +159,10 @@ w_plus: clc
         inx
         inx
         rts
-w_plus_end:
+fk_plus_end:
 
-        .globl w_minus, w_minus_end     ; INLINE
-w_minus:
+        .globl fk_minus, fk_minus_end     ; INLINE
+fk_minus:
         sec
         lda 2,x
         sbc 0,x
@@ -173,43 +173,43 @@ w_minus:
         inx
         inx
         rts
-w_minus_end:
+fk_minus_end:
 
-        .globl w_1plus, w_1plus_end     ; INLINE
-w_1plus:
+        .globl fk_1plus, fk_1plus_end     ; INLINE
+fk_1plus:
         inc 0,x
         bne 1f
         inc 1,x
 1:      rts
-w_1plus_end:
+fk_1plus_end:
 
-        .globl w_1minus, w_1minus_end   ; INLINE
-w_1minus:
+        .globl fk_1minus, fk_1minus_end   ; INLINE
+fk_1minus:
         lda 0,x
         bne 1f
         dec 1,x
 1:      dec 0,x
         rts
-w_1minus_end:
+fk_1minus_end:
 
-        .globl w_2star, w_2star_end     ; INLINE
-w_2star:
+        .globl fk_2star, fk_2star_end     ; INLINE
+fk_2star:
         asl 0,x
         rol 1,x
         rts
-w_2star_end:
+fk_2star_end:
 
-        .globl w_2slash, w_2slash_end   ; INLINE
-w_2slash:
+        .globl fk_2slash, fk_2slash_end   ; INLINE
+fk_2slash:
         lda 1,x
         cmp #$80                ; the sign into the carry
         ror 1,x
         ror 0,x
         rts
-w_2slash_end:
+fk_2slash_end:
 
-        .globl w_and, w_and_end         ; INLINE
-w_and:  lda 0,x
+        .globl fk_and, fk_and_end         ; INLINE
+fk_and:  lda 0,x
         and 2,x
         sta 2,x
         lda 1,x
@@ -218,10 +218,10 @@ w_and:  lda 0,x
         inx
         inx
         rts
-w_and_end:
+fk_and_end:
 
-        .globl w_or, w_or_end           ; INLINE
-w_or:   lda 0,x
+        .globl fk_or, fk_or_end           ; INLINE
+fk_or:   lda 0,x
         ora 2,x
         sta 2,x
         lda 1,x
@@ -230,10 +230,10 @@ w_or:   lda 0,x
         inx
         inx
         rts
-w_or_end:
+fk_or_end:
 
-        .globl w_xor, w_xor_end         ; INLINE
-w_xor:  lda 0,x
+        .globl fk_xor, fk_xor_end         ; INLINE
+fk_xor:  lda 0,x
         eor 2,x
         sta 2,x
         lda 1,x
@@ -242,10 +242,10 @@ w_xor:  lda 0,x
         inx
         inx
         rts
-w_xor_end:
+fk_xor_end:
 
-        .globl w_invert, w_invert_end   ; INLINE
-w_invert:
+        .globl fk_invert, fk_invert_end   ; INLINE
+fk_invert:
         lda 0,x
         eor #$ff
         sta 0,x
@@ -253,10 +253,10 @@ w_invert:
         eor #$ff
         sta 1,x
         rts
-w_invert_end:
+fk_invert_end:
 
-        .globl w_negate, w_negate_end   ; INLINE
-w_negate:
+        .globl fk_negate, fk_negate_end   ; INLINE
+fk_negate:
         sec
         lda #0
         sbc 0,x
@@ -265,10 +265,10 @@ w_negate:
         sbc 1,x
         sta 1,x
         rts
-w_negate_end:
+fk_negate_end:
 
-        .globl w_abs, w_abs_end         ; INLINE
-w_abs:  lda 1,x
+        .globl fk_abs, fk_abs_end         ; INLINE
+fk_abs:  lda 1,x
         bpl 1f
         sec
         lda #0
@@ -278,12 +278,12 @@ w_abs:  lda 1,x
         sbc 1,x
         sta 1,x
 1:      rts
-w_abs_end:
+fk_abs_end:
 
 ; ---- comparisons: true is -1, false 0 ------------------------------
 
-        .globl w_eq, w_eq_end           ; = INLINE
-w_eq:   ldy #0
+        .globl fk_eq, fk_eq_end           ; = INLINE
+fk_eq:   ldy #0
         lda 0,x
         cmp 2,x
         bne 1f
@@ -296,10 +296,10 @@ w_eq:   ldy #0
         sty 0,x
         sty 1,x
         rts
-w_eq_end:
+fk_eq_end:
 
-        .globl w_ne, w_ne_end           ; <> INLINE
-w_ne:   ldy #$ff
+        .globl fk_ne, fk_ne_end           ; <> INLINE
+fk_ne:   ldy #$ff
         lda 0,x
         cmp 2,x
         bne 1f
@@ -312,10 +312,10 @@ w_ne:   ldy #$ff
         sty 0,x
         sty 1,x
         rts
-w_ne_end:
+fk_ne_end:
 
-        .globl w_lt, w_lt_end           ; < signed INLINE
-w_lt:   ldy #0
+        .globl fk_lt, fk_lt_end           ; < signed INLINE
+fk_lt:   ldy #0
         sec
         lda 2,x
         sbc 0,x
@@ -330,10 +330,10 @@ w_lt:   ldy #0
         sty 0,x
         sty 1,x
         rts
-w_lt_end:
+fk_lt_end:
 
-        .globl w_gt, w_gt_end           ; > signed INLINE
-w_gt:   ldy #0
+        .globl fk_gt, fk_gt_end           ; > signed INLINE
+fk_gt:   ldy #0
         sec
         lda 0,x
         sbc 2,x
@@ -348,10 +348,10 @@ w_gt:   ldy #0
         sty 0,x
         sty 1,x
         rts
-w_gt_end:
+fk_gt_end:
 
-        .globl w_ult, w_ult_end         ; U< INLINE
-w_ult:  ldy #0
+        .globl fk_ult, fk_ult_end         ; U< INLINE
+fk_ult:  ldy #0
         lda 2,x
         cmp 0,x
         lda 3,x
@@ -363,10 +363,10 @@ w_ult:  ldy #0
         sty 0,x
         sty 1,x
         rts
-w_ult_end:
+fk_ult_end:
 
-        .globl w_0eq, w_0eq_end         ; 0= INLINE
-w_0eq:  ldy #0
+        .globl fk_0eq, fk_0eq_end         ; 0= INLINE
+fk_0eq:  ldy #0
         lda 0,x
         ora 1,x
         bne 1f
@@ -374,20 +374,20 @@ w_0eq:  ldy #0
 1:      sty 0,x
         sty 1,x
         rts
-w_0eq_end:
+fk_0eq_end:
 
-        .globl w_0lt, w_0lt_end         ; 0< INLINE
-w_0lt:  ldy #0
+        .globl fk_0lt, fk_0lt_end         ; 0< INLINE
+fk_0lt:  ldy #0
         lda 1,x
         bpl 1f
         dey
 1:      sty 0,x
         sty 1,x
         rts
-w_0lt_end:
+fk_0lt_end:
 
-        .globl w_0gt, w_0gt_end         ; 0> INLINE
-w_0gt:  ldy #0
+        .globl fk_0gt, fk_0gt_end         ; 0> INLINE
+fk_0gt:  ldy #0
         lda 1,x
         bmi 1f                  ; negative: false
         ora 0,x
@@ -396,10 +396,10 @@ w_0gt:  ldy #0
 1:      sty 0,x
         sty 1,x
         rts
-w_0gt_end:
+fk_0gt_end:
 
-        .globl w_ugt, w_ugt_end         ; U> INLINE ( u1 u2 -- flag )
-w_ugt:  ldy #0
+        .globl fk_ugt, fk_ugt_end         ; U> INLINE ( u1 u2 -- flag )
+fk_ugt:  ldy #0
         lda 0,x                 ; u2 - u1: borrows if u1 > u2
         cmp 2,x
         lda 1,x
@@ -411,10 +411,10 @@ w_ugt:  ldy #0
         sty 0,x
         sty 1,x
         rts
-w_ugt_end:
+fk_ugt_end:
 
-        .globl w_0ne, w_0ne_end         ; 0<> INLINE
-w_0ne:  ldy #0
+        .globl fk_0ne, fk_0ne_end         ; 0<> INLINE
+fk_0ne:  ldy #0
         lda 0,x
         ora 1,x
         beq 1f
@@ -422,15 +422,15 @@ w_0ne:  ldy #0
 1:      sty 0,x
         sty 1,x
         rts
-w_0ne_end:
+fk_0ne_end:
 
 ; ---- memory ----------------------------------------------------------
 ; An address from $A000 up is in Forth's data bank, not this code bank:
 ; the resident helpers map it in for the access (code can't switch
 ; banks under its own feet).
 
-        .globl w_fetch, w_fetch_end     ; @ INLINE
-w_fetch:
+        .globl fk_fetch, fk_fetch_end     ; @ INLINE
+fk_fetch:
         lda 1,x
         cmp #$a0
         bcc 1f
@@ -445,10 +445,10 @@ w_fetch:
         sta 1,x
         sty 0,x
 2:      rts
-w_fetch_end:
+fk_fetch_end:
 
-        .globl w_store, w_store_end     ; ! INLINE
-w_store:
+        .globl fk_store, fk_store_end     ; ! INLINE
+fk_store:
         lda 1,x
         cmp #$a0
         bcc 1f
@@ -466,10 +466,10 @@ w_store:
         inx
         inx
         rts
-w_store_end:
+fk_store_end:
 
-        .globl w_cfetch, w_cfetch_end   ; C@ INLINE
-w_cfetch:
+        .globl fk_cfetch, fk_cfetch_end   ; C@ INLINE
+fk_cfetch:
         lda 1,x
         cmp #$a0
         bcc 1f
@@ -479,10 +479,10 @@ w_cfetch:
         sta 0,x
         stz 1,x
 2:      rts
-w_cfetch_end:
+fk_cfetch_end:
 
-        .globl w_cstore, w_cstore_end   ; C! INLINE
-w_cstore:
+        .globl fk_cstore, fk_cstore_end   ; C! INLINE
+fk_cstore:
         lda 1,x
         cmp #$a0
         bcc 1f
@@ -495,32 +495,32 @@ w_cstore:
         inx
         inx
         rts
-w_cstore_end:
+fk_cstore_end:
 
-        .globl w_pstore, w_pstore_end   ; +! INLINE
-w_pstore:
+        .globl fk_pstore, fk_pstore_end   ; +! INLINE
+fk_pstore:
         jsr r_pstore
         inx
         inx
         inx
         inx
         rts
-w_pstore_end:
+fk_pstore_end:
 
 ; ---- the return stack: the 6502's own; these work only inline --------
 
-        .globl w_tor, w_tor_end         ; >R ALWAYS
-w_tor:  lda 1,x
+        .globl fk_tor, fk_tor_end         ; >R ALWAYS
+fk_tor:  lda 1,x
         pha
         lda 0,x
         pha
         inx
         inx
         rts
-w_tor_end:
+fk_tor_end:
 
-        .globl w_rfrom, w_rfrom_end     ; R> ALWAYS
-w_rfrom:
+        .globl fk_rfrom, fk_rfrom_end     ; R> ALWAYS
+fk_rfrom:
         dex
         dex
         pla
@@ -528,10 +528,10 @@ w_rfrom:
         pla
         sta 1,x
         rts
-w_rfrom_end:
+fk_rfrom_end:
 
-        .globl w_rfetch, w_rfetch_end   ; R@ ALWAYS
-w_rfetch:
+        .globl fk_rfetch, fk_rfetch_end   ; R@ ALWAYS
+fk_rfetch:
         stx mos8(f_tmp)
         tsx
         lda $0101,x
@@ -542,10 +542,10 @@ w_rfetch:
         sta 0,x
         sty 1,x
         rts
-w_rfetch_end:
+fk_rfetch_end:
 
-        .globl w_2tor, w_2tor_end       ; 2>R ( x1 x2 -- ) R: ( -- x1 x2 ) ALWAYS
-w_2tor: lda 3,x
+        .globl fk_2tor, fk_2tor_end       ; 2>R ( x1 x2 -- ) R: ( -- x1 x2 ) ALWAYS
+fk_2tor: lda 3,x
         pha
         lda 2,x
         pha
@@ -558,10 +558,10 @@ w_2tor: lda 3,x
         inx
         inx
         rts
-w_2tor_end:
+fk_2tor_end:
 
-        .globl w_2rfrom, w_2rfrom_end   ; 2R> ( -- x1 x2 ) ALWAYS
-w_2rfrom:
+        .globl fk_2rfrom, fk_2rfrom_end   ; 2R> ( -- x1 x2 ) ALWAYS
+fk_2rfrom:
         dex
         dex
         dex
@@ -575,10 +575,10 @@ w_2rfrom:
         pla
         sta 3,x
         rts
-w_2rfrom_end:
+fk_2rfrom_end:
 
-        .globl w_2rfetch, w_2rfetch_end ; 2R@ ( -- x1 x2 ) ALWAYS
-w_2rfetch:
+        .globl fk_2rfetch, fk_2rfetch_end ; 2R@ ( -- x1 x2 ) ALWAYS
+fk_2rfetch:
         stx mos8(f_tmp)
         tsx
         lda $0101,x                     ; x2, on top
@@ -599,10 +599,10 @@ w_2rfetch:
         lda mos8(f_tmp+2)
         sta 1,x
         rts
-w_2rfetch_end:
+fk_2rfetch_end:
 
-        .globl w_within, w_within_end   ; WITHIN ( n lo hi -- flag ) INLINE
-w_within:                               ; (n - lo) u< (hi - lo)
+        .globl fk_within, fk_within_end   ; WITHIN ( n lo hi -- flag ) INLINE
+fk_within:                               ; (n - lo) u< (hi - lo)
         sec
         lda 0,x
         sbc 2,x
@@ -628,7 +628,7 @@ w_within:                               ; (n - lo) u< (hi - lo)
         sty 0,x
         sty 1,x
         rts
-w_within_end:
+fk_within_end:
 
 ; ---- counted loops ---------------------------------------------------
 ; The loop stack is four resident arrays indexed by f_lsp (1 up). Each
@@ -636,8 +636,8 @@ w_within_end:
 ; LOOP only adds 1 and stops when the add overflows (the V flag), and
 ; I is counter + fudge.
 
-        .globl w_do                     ; ( limit index -- ) called
-w_do:   ldy mos8(f_lsp)
+        .globl fk_do                     ; ( limit index -- ) called
+fk_do:   ldy mos8(f_lsp)
         cpy #LOOP_MAX
         bcs 9f
         iny
@@ -662,13 +662,13 @@ w_do:   ldy mos8(f_lsp)
 9:      lda #ERR_LOOPS
         jmp f_abort
 
-        .globl w_qdo                    ; ?DO: ( limit index -- ) Z set
-w_qdo:  lda 0,x                         ; and nothing pushed if equal
+        .globl fk_qdo                    ; ?DO: ( limit index -- ) Z set
+fk_qdo:  lda 0,x                         ; and nothing pushed if equal
         cmp 2,x
-        bne w_do
+        bne fk_do
         lda 1,x
         cmp 3,x
-        bne w_do
+        bne fk_do
         inx
         inx
         inx
@@ -676,8 +676,8 @@ w_qdo:  lda 0,x                         ; and nothing pushed if equal
         lda #0                          ; Z set: skip the loop
         rts
 
-        .globl w_ploop                  ; +LOOP's step: ( n -- ), V set
-w_ploop:                                ; when the loop is done
+        .globl fk_ploop                  ; +LOOP's step: ( n -- ), V set
+fk_ploop:                                ; when the loop is done
         ldy mos8(f_lsp)
         clc
         lda lp_clo,y
@@ -690,8 +690,8 @@ w_ploop:                                ; when the loop is done
         inx
         rts
 
-        .globl w_i, w_i_end             ; I INLINE
-w_i:    dex
+        .globl fk_i, fk_i_end             ; I INLINE
+fk_i:    dex
         dex
         ldy mos8(f_lsp)
         clc
@@ -702,10 +702,10 @@ w_i:    dex
         adc lp_fhi,y
         sta 1,x
         rts
-w_i_end:
+fk_i_end:
 
-        .globl w_j, w_j_end             ; J INLINE
-w_j:    dex
+        .globl fk_j, fk_j_end             ; J INLINE
+fk_j:    dex
         dex
         ldy mos8(f_lsp)
         dey
@@ -717,18 +717,18 @@ w_j:    dex
         adc lp_fhi,y
         sta 1,x
         rts
-w_j_end:
+fk_j_end:
 
-        .globl w_unloop, w_unloop_end   ; UNLOOP INLINE
-w_unloop:
+        .globl fk_unloop, fk_unloop_end   ; UNLOOP INLINE
+fk_unloop:
         dec mos8(f_lsp)
         rts
-w_unloop_end:
+fk_unloop_end:
 
 ; ---- multiply and divide ---------------------------------------------
 
-        .globl w_umstar                 ; UM* ( u1 u2 -- ud )
-w_umstar:
+        .globl fk_umstar                 ; UM* ( u1 u2 -- ud )
+fk_umstar:
         lda 0,x
         sta mos8(f_tmp)
         lda 1,x
@@ -764,14 +764,14 @@ w_umstar:
         sta 1,x
         rts
 
-        .globl w_star                   ; *
-w_star: jsr w_umstar
+        .globl fk_star                   ; *
+fk_star: jsr fk_umstar
         inx
         inx
         rts
 
-        .globl w_ummod                  ; UM/MOD ( ud u -- urem uquot )
-w_ummod:
+        .globl fk_ummod                  ; UM/MOD ( ud u -- urem uquot )
+fk_ummod:
         lda 0,x
         ora 1,x
         bne 1f
@@ -818,8 +818,8 @@ w_ummod:
         rts
 
 ; /MOD ( n1 n2 -- rem quot ), symmetric: n1 made a double, then SM/REM.
-        .globl w_slmod
-w_slmod:
+        .globl fk_slmod
+fk_slmod:
         lda 0,x                         ; ( n1 n2 ) -> ( n1 hi n2 )
         ldy 1,x
         dex
@@ -837,8 +837,8 @@ w_slmod:
 ; SM/REM ( d n -- rem quot ), symmetric: the quotient rounds toward
 ; zero and the remainder has d's sign. |d| / |n| by UM/MOD, then the
 ; signs. ( d n ): n at 0,x, d's high cell at 2,x, its low cell at 4,x.
-        .globl w_smrem
-w_smrem:
+        .globl fk_smrem
+fk_smrem:
         lda 1,x                         ; quotient sign: d xor n
         eor 3,x
         sta mos8(f_tmp+4)
@@ -868,7 +868,7 @@ w_smrem:
         lda #0
         sbc 3,x
         sta 3,x
-2:      jsr w_ummod
+2:      jsr fk_ummod
         lda mos8(f_tmp+4)
         bpl 3f
         sec
@@ -892,13 +892,13 @@ w_smrem:
 ; FM/MOD ( d n -- rem quot ), floored: the quotient rounds down and the
 ; remainder has n's sign. SM/REM, then if the remainder isn't 0 and its
 ; sign isn't n's: quotient - 1, remainder + n.
-        .globl w_fmmod
-w_fmmod:
+        .globl fk_fmmod
+fk_fmmod:
         lda 1,x                         ; n, kept on the 6502 stack
         pha
         lda 0,x
         pha
-        jsr w_smrem
+        jsr fk_smrem
         pla
         sta mos8(f_tmp)
         pla
@@ -923,8 +923,8 @@ w_fmmod:
 1:      rts
 
 ; M* ( n1 n2 -- d ): UM* on |n1| |n2|, then the sign of n1 xor n2.
-        .globl w_mstar
-w_mstar:
+        .globl fk_mstar
+fk_mstar:
         lda 1,x
         eor 3,x
         pha                             ; the sign (UM* uses f_tmp..+3)
@@ -946,7 +946,7 @@ w_mstar:
         lda #0
         sbc 3,x
         sta 3,x
-2:      jsr w_umstar                    ; ( lo hi ): hi at 0,x
+2:      jsr fk_umstar                    ; ( lo hi ): hi at 0,x
         pla
         bpl 3f
         sec                             ; negate the double
@@ -966,26 +966,26 @@ w_mstar:
 
 ; */MOD ( n1 n2 n3 -- rem quot ): n1 * n2 as a double (M*), then SM/REM
 ; by n3, so the product doesn't overflow. */ ( n1 n2 n3 -- quot ).
-        .globl w_ssmod
-w_ssmod:
+        .globl fk_ssmod
+fk_ssmod:
         lda 1,x                         ; n3, kept on the 6502 stack
         pha
         lda 0,x
         pha
         inx
         inx
-        jsr w_mstar
+        jsr fk_mstar
         dex
         dex
         pla
         sta 0,x
         pla
         sta 1,x
-        jmp w_smrem
+        jmp fk_smrem
 
-        .globl w_starslash
-w_starslash:
-        jsr w_ssmod
+        .globl fk_starslash
+fk_starslash:
+        jsr fk_ssmod
         lda 0,x                         ; NIP the remainder
         sta 2,x
         lda 1,x
@@ -994,9 +994,9 @@ w_starslash:
         inx
         rts
 
-        .globl w_slash                  ; /
-w_slash:
-        jsr w_slmod
+        .globl fk_slash                  ; /
+fk_slash:
+        jsr fk_slmod
         lda 0,x
         sta 2,x
         lda 1,x
@@ -1005,14 +1005,14 @@ w_slash:
         inx
         rts
 
-        .globl w_mod                    ; MOD
-w_mod:  jsr w_slmod
+        .globl fk_mod                    ; MOD
+fk_mod:  jsr fk_slmod
         inx
         inx
         rts
 
-        .globl w_stod, w_stod_end       ; S>D ( n -- d ) INLINE
-w_stod: ldy #0
+        .globl fk_stod, fk_stod_end       ; S>D ( n -- d ) INLINE
+fk_stod: ldy #0
         lda 1,x
         bpl 1f
         dey
@@ -1021,10 +1021,10 @@ w_stod: ldy #0
         sty 0,x
         sty 1,x
         rts
-w_stod_end:
+fk_stod_end:
 
-        .globl w_max, w_max_end         ; MAX ( n1 n2 -- n ) INLINE
-w_max:  lda 2,x                         ; n1 - n2, signed: N if n1 < n2
+        .globl fk_max, fk_max_end         ; MAX ( n1 n2 -- n ) INLINE
+fk_max:  lda 2,x                         ; n1 - n2, signed: N if n1 < n2
         cmp 0,x
         lda 3,x
         sbc 1,x
@@ -1038,10 +1038,10 @@ w_max:  lda 2,x                         ; n1 - n2, signed: N if n1 < n2
 2:      inx
         inx
         rts
-w_max_end:
+fk_max_end:
 
-        .globl w_min, w_min_end         ; MIN ( n1 n2 -- n ) INLINE
-w_min:  lda 2,x
+        .globl fk_min, fk_min_end         ; MIN ( n1 n2 -- n ) INLINE
+fk_min:  lda 2,x
         cmp 0,x
         lda 3,x
         sbc 1,x
@@ -1055,10 +1055,10 @@ w_min:  lda 2,x
 2:      inx
         inx
         rts
-w_min_end:
+fk_min_end:
 
-        .globl w_lshift, w_lshift_end   ; LSHIFT ( x u -- x ) INLINE
-w_lshift:
+        .globl fk_lshift, fk_lshift_end   ; LSHIFT ( x u -- x ) INLINE
+fk_lshift:
         ldy 0,x                         ; u (16 or more gives 0)
         inx
         inx
@@ -1069,10 +1069,10 @@ w_lshift:
         dey
         bne 1b
 2:      rts
-w_lshift_end:
+fk_lshift_end:
 
-        .globl w_rshift, w_rshift_end   ; RSHIFT ( x u -- x ) INLINE
-w_rshift:
+        .globl fk_rshift, fk_rshift_end   ; RSHIFT ( x u -- x ) INLINE
+fk_rshift:
         ldy 0,x
         inx
         inx
@@ -1083,10 +1083,10 @@ w_rshift:
         dey
         bne 1b
 2:      rts
-w_rshift_end:
+fk_rshift_end:
 
-        .globl w_2swap, w_2swap_end     ; 2SWAP ( a b c d -- c d a b ) INLINE
-w_2swap:
+        .globl fk_2swap, fk_2swap_end     ; 2SWAP ( a b c d -- c d a b ) INLINE
+fk_2swap:
         lda 0,x
         ldy 4,x
         sta 4,x
@@ -1104,10 +1104,10 @@ w_2swap:
         sta 7,x
         sty 3,x
         rts
-w_2swap_end:
+fk_2swap_end:
 
-        .globl w_2over, w_2over_end     ; 2OVER ( a b c d -- a b c d a b ) INLINE
-w_2over:
+        .globl fk_2over, fk_2over_end     ; 2OVER ( a b c d -- a b c d a b ) INLINE
+fk_2over:
         dex
         dex
         dex
@@ -1121,10 +1121,10 @@ w_2over:
         lda 11,x
         sta 3,x
         rts
-w_2over_end:
+fk_2over_end:
 
-        .globl w_cellplus, w_cellplus_end ; CELL+ INLINE
-w_cellplus:
+        .globl fk_cellplus, fk_cellplus_end ; CELL+ INLINE
+fk_cellplus:
         clc
         lda 0,x
         adc #2
@@ -1132,19 +1132,19 @@ w_cellplus:
         bcc 1f
         inc 1,x
 1:      rts
-w_cellplus_end:
+fk_cellplus_end:
 
-        .globl w_noop, w_noop_end       ; CHARS ALIGN ALIGNED: nothing INLINE
-w_noop: rts
-w_noop_end:
+        .globl fk_noop, fk_noop_end       ; CHARS ALIGN ALIGNED: nothing INLINE
+fk_noop: rts
+fk_noop_end:
 
 ; ---- the Double-Number word set ---------------------------------------
 ; A double is two cells, the high one on top: ( lo hi ), so the high
 ; cell is at 0,x and the low at 2,x; a second double under it is at
 ; 4,x (high) and 6,x (low).
 
-        .globl w_dplus, w_dplus_end     ; D+ ( d1 d2 -- d3 ) INLINE
-w_dplus:
+        .globl fk_dplus, fk_dplus_end     ; D+ ( d1 d2 -- d3 ) INLINE
+fk_dplus:
         clc
         lda 6,x
         adc 2,x
@@ -1163,10 +1163,10 @@ w_dplus:
         inx
         inx
         rts
-w_dplus_end:
+fk_dplus_end:
 
-        .globl w_dminus, w_dminus_end   ; D- ( d1 d2 -- d3 ) INLINE
-w_dminus:
+        .globl fk_dminus, fk_dminus_end   ; D- ( d1 d2 -- d3 ) INLINE
+fk_dminus:
         sec
         lda 6,x
         sbc 2,x
@@ -1185,10 +1185,10 @@ w_dminus:
         inx
         inx
         rts
-w_dminus_end:
+fk_dminus_end:
 
-        .globl w_dnegate, w_dnegate_end ; DNEGATE INLINE
-w_dnegate:
+        .globl fk_dnegate, fk_dnegate_end ; DNEGATE INLINE
+fk_dnegate:
         sec
         lda #0
         sbc 2,x
@@ -1203,10 +1203,10 @@ w_dnegate:
         sbc 1,x
         sta 1,x
         rts
-w_dnegate_end:
+fk_dnegate_end:
 
-        .globl w_dabs, w_dabs_end       ; DABS INLINE
-w_dabs: lda 1,x
+        .globl fk_dabs, fk_dabs_end       ; DABS INLINE
+fk_dabs: lda 1,x
         bpl 1f
         sec
         lda #0
@@ -1222,19 +1222,19 @@ w_dabs: lda 1,x
         sbc 1,x
         sta 1,x
 1:      rts
-w_dabs_end:
+fk_dabs_end:
 
-        .globl w_d2star, w_d2star_end   ; D2* INLINE
-w_d2star:
+        .globl fk_d2star, fk_d2star_end   ; D2* INLINE
+fk_d2star:
         asl 2,x
         rol 3,x
         rol 0,x
         rol 1,x
         rts
-w_d2star_end:
+fk_d2star_end:
 
-        .globl w_d2slash, w_d2slash_end ; D2/ INLINE (arithmetic: keeps the sign)
-w_d2slash:
+        .globl fk_d2slash, fk_d2slash_end ; D2/ INLINE (arithmetic: keeps the sign)
+fk_d2slash:
         lda 1,x
         cmp #$80                        ; carry = the sign bit
         ror 1,x
@@ -1242,10 +1242,10 @@ w_d2slash:
         ror 3,x
         ror 2,x
         rts
-w_d2slash_end:
+fk_d2slash_end:
 
-        .globl w_d0lt, w_d0lt_end       ; D0< ( d -- flag ) INLINE
-w_d0lt: ldy #0
+        .globl fk_d0lt, fk_d0lt_end       ; D0< ( d -- flag ) INLINE
+fk_d0lt: ldy #0
         lda 1,x
         bpl 1f
         dey
@@ -1254,10 +1254,10 @@ w_d0lt: ldy #0
         sty 0,x
         sty 1,x
         rts
-w_d0lt_end:
+fk_d0lt_end:
 
-        .globl w_d0eq, w_d0eq_end       ; D0= ( d -- flag ) INLINE
-w_d0eq: ldy #0
+        .globl fk_d0eq, fk_d0eq_end       ; D0= ( d -- flag ) INLINE
+fk_d0eq: ldy #0
         lda 0,x
         ora 1,x
         ora 2,x
@@ -1269,10 +1269,10 @@ w_d0eq: ldy #0
         sty 0,x
         sty 1,x
         rts
-w_d0eq_end:
+fk_d0eq_end:
 
-        .globl w_deq, w_deq_end         ; D= ( d1 d2 -- flag ) INLINE
-w_deq:  ldy #0
+        .globl fk_deq, fk_deq_end         ; D= ( d1 d2 -- flag ) INLINE
+fk_deq:  ldy #0
         lda 0,x
         cmp 4,x
         bne 1f
@@ -1295,10 +1295,10 @@ w_deq:  ldy #0
         sty 0,x
         sty 1,x
         rts
-w_deq_end:
+fk_deq_end:
 
-        .globl w_dlt, w_dlt_end         ; D< ( d1 d2 -- flag ) INLINE, signed
-w_dlt:  ldy #0                          ; first: LDY would set N
+        .globl fk_dlt, fk_dlt_end         ; D< ( d1 d2 -- flag ) INLINE, signed
+fk_dlt:  ldy #0                          ; first: LDY would set N
         sec                             ; d1 - d2, for the flags
         lda 6,x
         sbc 2,x
@@ -1321,10 +1321,10 @@ w_dlt:  ldy #0                          ; first: LDY would set N
         sty 0,x
         sty 1,x
         rts
-w_dlt_end:
+fk_dlt_end:
 
-        .globl w_dult, w_dult_end       ; DU< ( ud1 ud2 -- flag ) INLINE
-w_dult:
+        .globl fk_dult, fk_dult_end       ; DU< ( ud1 ud2 -- flag ) INLINE
+fk_dult:
         sec                             ; d1 - d2, for the flags
         lda 6,x
         sbc 2,x
@@ -1346,18 +1346,18 @@ w_dult:
         sty 0,x
         sty 1,x
         rts
-w_dult_end:
+fk_dult_end:
 
-        .globl w_dtos, w_dtos_end       ; D>S ( d -- n ) INLINE
-w_dtos: inx
+        .globl fk_dtos, fk_dtos_end       ; D>S ( d -- n ) INLINE
+fk_dtos: inx
         inx
         rts
-w_dtos_end:
+fk_dtos_end:
 
 ; DMAX DMIN ( d1 d2 -- d ): d1 < d2 (signed) decides whether d2 is
 ; copied over d1
-        .globl w_dmax, w_dmax_end       ; DMAX INLINE
-w_dmax:
+        .globl fk_dmax, fk_dmax_end       ; DMAX INLINE
+fk_dmax:
         sec                             ; d1 - d2, for the flags
         lda 6,x
         sbc 2,x
@@ -1383,10 +1383,10 @@ w_dmax:
         inx
         inx
         rts
-w_dmax_end:
+fk_dmax_end:
 
-        .globl w_dmin, w_dmin_end       ; DMIN INLINE
-w_dmin:
+        .globl fk_dmin, fk_dmin_end       ; DMIN INLINE
+fk_dmin:
         sec                             ; d1 - d2, for the flags
         lda 6,x
         sbc 2,x
@@ -1412,10 +1412,10 @@ w_dmin:
         inx
         inx
         rts
-w_dmin_end:
+fk_dmin_end:
 
-        .globl w_2rot, w_2rot_end       ; 2ROT ( d1 d2 d3 -- d2 d3 d1 ) INLINE
-w_2rot:
+        .globl fk_2rot, fk_2rot_end       ; 2ROT ( d1 d2 d3 -- d2 d3 d1 ) INLINE
+fk_2rot:
         lda 8,x
         ldy 4,x
         sty 8,x
@@ -1441,10 +1441,10 @@ w_2rot:
         sty 7,x
         sta 3,x
         rts
-w_2rot_end:
+fk_2rot_end:
 
-        .globl w_slstring, w_slstring_end ; /STRING ( a u n -- a+n u-n ) INLINE
-w_slstring:
+        .globl fk_slstring, fk_slstring_end ; /STRING ( a u n -- a+n u-n ) INLINE
+fk_slstring:
         clc
         lda 4,x
         adc 0,x
@@ -1462,14 +1462,14 @@ w_slstring:
         inx
         inx
         rts
-w_slstring_end:
+fk_slstring_end:
 
 ; ---- Facility, Programming-Tools ---------------------------------------
 
 PLOT = $FFF0                            ; KERNAL: carry clear sets the cursor
 
-        .globl w_atxy                   ; AT-XY ( col row -- )
-w_atxy: ldy 2,x                         ; the column
+        .globl fk_atxy                   ; AT-XY ( col row -- )
+fk_atxy: ldy 2,x                         ; the column
         lda 0,x                         ; the row
         stx mos8(f_tmp)
         tax
@@ -1485,8 +1485,8 @@ w_atxy: ldy 2,x                         ; the column
 ; MS ( u -- ): u milliseconds, by counting cycles at 8 MHz (the X16's
 ; speed): 250 rounds of 32 cycles a millisecond. Interrupts make it a
 ; little longer, and so does drawing a moving turtle's trail.
-        .globl w_ms
-w_ms:   lda 0,x
+        .globl fk_ms
+fk_ms:   lda 0,x
         sta mos8(f_tmp)
         lda 1,x
         sta mos8(f_tmp+1)
@@ -1525,8 +1525,8 @@ w_ms:   lda 0,x
 
 ; N>R ( x1 .. xn n -- ) R: ( -- x1 .. xn n ) and NR>: inline, as they
 ; work on the 6502 stack under the caller's return address. n < 128.
-        .globl w_ntor, w_ntor_end       ; N>R ALWAYS INLINE
-w_ntor: ldy 0,x
+        .globl fk_ntor, fk_ntor_end       ; N>R ALWAYS INLINE
+fk_ntor: ldy 0,x
         sty mos8(f_tmp)
         inx
         inx
@@ -1545,10 +1545,10 @@ w_ntor: ldy 0,x
         lda mos8(f_tmp)
         pha
         rts
-w_ntor_end:
+fk_ntor_end:
 
-        .globl w_nrfrom, w_nrfrom_end   ; NR> ALWAYS INLINE
-w_nrfrom:
+        .globl fk_nrfrom, fk_nrfrom_end   ; NR> ALWAYS INLINE
+fk_nrfrom:
         pla                             ; n
         sta mos8(f_tmp)
         pla
@@ -1569,10 +1569,10 @@ w_nrfrom:
         sta 0,x
         stz 1,x
         rts
-w_nrfrom_end:
+fk_nrfrom_end:
 
-        .globl w_mplus, w_mplus_end     ; M+ ( d n -- d ) INLINE
-w_mplus:
+        .globl fk_mplus, fk_mplus_end     ; M+ ( d n -- d ) INLINE
+fk_mplus:
         clc
         lda 4,x
         adc 0,x
@@ -1593,53 +1593,53 @@ w_mplus:
         inx
         inx
         rts
-w_mplus_end:
+fk_mplus_end:
 
 ; ---- far memory: resident.s does the work (it maps the banks; this code
 ; runs in a bank) ------------------------------------------------------
-        .globl w_ffetch, w_ffetch_end   ; F@ ( fa -- x ) INLINE
-w_ffetch:
+        .globl fk_ffetch, fk_ffetch_end   ; F@ ( fa -- x ) INLINE
+fk_ffetch:
         jsr r_ffetch
         rts
-w_ffetch_end:
-        .globl w_fstore, w_fstore_end   ; F! ( x fa -- ) INLINE
-w_fstore:
+fk_ffetch_end:
+        .globl fk_fstore, fk_fstore_end   ; F! ( x fa -- ) INLINE
+fk_fstore:
         jsr r_fstore
         rts
-w_fstore_end:
-        .globl w_fcfetch, w_fcfetch_end ; FC@ ( fa -- c ) INLINE
-w_fcfetch:
+fk_fstore_end:
+        .globl fk_fcfetch, fk_fcfetch_end ; FC@ ( fa -- c ) INLINE
+fk_fcfetch:
         jsr r_fcfetch
         rts
-w_fcfetch_end:
-        .globl w_fcstore, w_fcstore_end ; FC! ( c fa -- ) INLINE
-w_fcstore:
+fk_fcfetch_end:
+        .globl fk_fcstore, fk_fcstore_end ; FC! ( c fa -- ) INLINE
+fk_fcstore:
         jsr r_fcstore
         rts
-w_fcstore_end:
-        .globl w_fmove, w_fmove_end     ; FMOVE ( fa1 fa2 u -- ) INLINE
-w_fmove:
+fk_fcstore_end:
+        .globl fk_fmove, fk_fmove_end     ; FMOVE ( fa1 fa2 u -- ) INLINE
+fk_fmove:
         jsr r_fmove
         rts
-w_fmove_end:
-        .globl w_ffill, w_ffill_end     ; FFILL ( fa u c -- ) INLINE
-w_ffill:
+fk_fmove_end:
+        .globl fk_ffill, fk_ffill_end     ; FFILL ( fa u c -- ) INLINE
+fk_ffill:
         jsr r_ffill
         rts
-w_ffill_end:
+fk_ffill_end:
 
 ; ---- the rest ----------------------------------------------------------
 
-        .globl w_execute                ; EXECUTE ( xt -- )
-w_execute:
+        .globl fk_execute                ; EXECUTE ( xt -- )
+fk_execute:
         jmp r_execute
 
-        .globl w_catch                  ; CATCH ( xt -- 0 | n ), resident.s
-w_catch:
+        .globl fk_catch                  ; CATCH ( xt -- 0 | n ), resident.s
+fk_catch:
         jmp r_catch
 
-        .globl w_emit                   ; EMIT ( c -- )
-w_emit: lda 0,x                         ; (fcon.c f_putc: the console)
+        .globl fk_emit                   ; EMIT ( c -- )
+fk_emit: lda 0,x                         ; (fcon.c f_putc: the console)
         inx
         inx
         phx

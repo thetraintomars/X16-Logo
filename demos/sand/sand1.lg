@@ -1,0 +1,41 @@
+; sand1.lg — grains of sand falling one at a time, each one drawn as it
+; falls, pixel by pixel. Version 1 of 3: all in Logo (sand3.fs is all
+; Forth; the version with Logo deciding and Forth doing the work comes
+; with FORTHDEFINE). Try: sand 20
+;
+; A grain moves down if the pixel below it is empty, else down and to
+; the left, else down and to the right; when it can't move it stays.
+
+; is the pixel at x y empty (and on the screen)?
+to free? :x :y
+if or :x < 0 :x > 319 [output "false]
+output 0 = pixel :x :y
+end
+
+; one grain of the given colour, from the top at x, until it settles
+to drop :x :colour
+localmake "y 0
+(setpixel :x :y :colour)
+while [:y < 239] [
+  localmake "nx :x
+  if not free? :x :y + 1 [
+    ifelse free? :x - 1 :y + 1 [make "nx :x - 1] [
+      ifelse free? :x + 1 :y + 1 [make "nx :x + 1] [stop]
+    ]
+  ]
+  (setpixel :x :y 0)
+  make "x :nx
+  make "y :y + 1
+  (setpixel :x :y :colour)
+]
+end
+
+; sand: brown grains (colour 8) from near the middle of the top
+to sand :grains
+repeat :grains [drop 158 + random 5 8]
+end
+
+; snow: white flakes (colour 1) from anywhere along the top
+to snow :flakes
+repeat :flakes [drop random 320 1]
+end

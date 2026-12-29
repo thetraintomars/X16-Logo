@@ -69,6 +69,15 @@ SECTIONS {
         .bank24 { *(.bank24.text .bank24.text.* .bank24.rodata .bank24.rodata.* .bank24.data .bank24.data.*) }
         /* bank 25: the 640x480 mode, a module (2026-12-26) */
         .bank25 { *(.bank25.text .bank25.text.* .bank25.rodata .bank25.rodata.* .bank25.data .bank25.data.*) }
+        /* banks 26-32: Forth's core, in a build with it (make LOGO_FORTH=1;
+           src/forth/logo_forth_banks.h); empty, so left out, otherwise */
+        .bank26 { *(.fsys1.text .fsys1.text.* .fsys1.rodata .fsys1.rodata.* .fsys1.data .fsys1.data.*) }
+        .bank27 { *(.fsys2.text .fsys2.text.* .fsys2.rodata .fsys2.rodata.* .fsys2.data .fsys2.data.*) }
+        .bank28 { *(.fsys3.text .fsys3.text.* .fsys3.rodata .fsys3.rodata.* .fsys3.data .fsys3.data.*) }
+        .bank29 { *(.fsys4.text .fsys4.text.* .fsys4.rodata .fsys4.rodata.* .fsys4.data .fsys4.data.*) }
+        .bank30 { *(.fsys5.text .fsys5.text.* .fsys5.rodata .fsys5.rodata.* .fsys5.data .fsys5.data.*) }
+        .bank31 { *(.fhdr.text .fhdr.text.* .fhdr.rodata .fhdr.rodata.* .fhdr.data .fhdr.data.* .ffar.text .ffar.text.* .ffar.rodata .ffar.rodata.* .ffar.data .ffar.data.*) }
+        .bank32 { *(.fkernel.text .fkernel.text.* .fkernel.rodata .fkernel.rodata.*) }
     } >bankwin
 }
 
@@ -97,6 +106,13 @@ ASSERT(SIZEOF(.bank22) <= 0x1ffc, "code bank 22 is full")
 ASSERT(SIZEOF(.bank23) <= 0x1ffc - 2048, "code bank 23 is full (2 KB kept for patterns)")
 ASSERT(SIZEOF(.bank24) <= 0x1ffc, "code bank 24 is full")
 ASSERT(SIZEOF(.bank25) <= 0x1ffc, "code bank 25 is full")
+ASSERT(SIZEOF(.bank26) <= 0x1ffc, "Forth's bank 26 is full")
+ASSERT(SIZEOF(.bank27) <= 0x1ffc, "Forth's bank 27 is full")
+ASSERT(SIZEOF(.bank28) <= 0x1ffc, "Forth's bank 28 is full")
+ASSERT(SIZEOF(.bank29) <= 0x1ffc, "Forth's bank 29 is full")
+ASSERT(SIZEOF(.bank30) <= 0x1ffc, "Forth's bank 30 is full")
+ASSERT(SIZEOF(.bank31) <= 0x1ffc, "Forth's bank 31 is full")
+ASSERT(SIZEOF(.bank32) <= 0x1ffc, "Forth's bank 32 is full")
 /* the patterns: from the end of bank 23's code and data to $BFFC */
 __song_store = ADDR(.bank23) + SIZEOF(.bank23);
 

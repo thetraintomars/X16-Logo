@@ -132,12 +132,21 @@ extern uint8_t data_low[8192];
 #define DATA_TOP PAD_ADDR
 
 /* resident.s */
-extern uint8_t f_stack[72];
+/* the data stack's bytes (forth.inc FSTACK_SIZE, DS_SPARE: 72 and 8 in
+   FORTH.PRG, 28 cells; inside X16 Logo 48 and 4, 20 cells) */
+#if defined(FORTH_IN_LOGO)
+#define FSTACK_SIZE 48
+#define DS_SPARE 4
+#else
+#define FSTACK_SIZE 72
+#define DS_SPARE 8
+#endif
+extern uint8_t f_stack[FSTACK_SIZE];
 extern uint8_t f_dsp, f_lsp, f_err;
 extern uint16_t f_throw;  /* THROW's number, with ERR_THROW */
 extern const int8_t err_std[ERR_LAST]; /* resident.s: each error's Forth 2012 code */
-#define DSP0 ((uint8_t)(uintptr_t)f_stack + 64)  /* an empty stack */
-#define DS_LOW ((uint8_t)(uintptr_t)f_stack + 8) /* the most it may hold */
+#define DSP0 ((uint8_t)(uintptr_t)f_stack + FSTACK_SIZE - DS_SPARE) /* an empty stack */
+#define DS_LOW ((uint8_t)(uintptr_t)f_stack + DS_SPARE) /* the most it may hold */
 uint8_t forth_execute(uint16_t xt);
 uint8_t f_guard(void (*fn)(void));
 __attribute__((noreturn)) void f_abort(uint8_t err);

@@ -115,7 +115,11 @@
                            move by themselves: the games module (phase C,
                            2026-12-26); its primitives' entries are in
                            BANK_WHEN (when.c), through far.c tiles_op */
+#if defined(LOGO_FORTH)
+#define CODE_BANKS 32   /* with Forth's core (make LOGO_FORTH=1): its code in 26-32 (src/forth) */
+#else
 #define CODE_BANKS 25   /* banks 1..CODE_BANKS come from LOGO.BNK */
+#endif
 /* Not a bank: in prims.def's table, a primitive run once per told
    turtle (TRT), from BANK_TURTLE; prim_call does that (far.c). Bank 0
    is the KERNAL's, so no primitive's function is there: in the table

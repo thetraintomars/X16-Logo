@@ -18,10 +18,10 @@
 #include "fsys.h"
 
 /* kernel.s: what the compiler calls */
-extern char w_do[], w_qdo[], w_ploop[];
-extern char w_fetch[], w_store[], w_cfetch[], w_cstore[], w_eq[], w_ne[],
-    w_lt[], w_gt[], w_ult[], w_0eq[], w_0lt[], w_0ne[], w_pstore[];
-extern char w_over_end[], w_eq_end[], w_drop_end[], w_over[], w_drop[];
+extern char fk_do[], fk_qdo[], fk_ploop[];
+extern char fk_fetch[], fk_store[], fk_cfetch[], fk_cstore[], fk_eq[], fk_ne[],
+    fk_lt[], fk_gt[], fk_ult[], fk_0eq[], fk_0lt[], fk_0ne[], fk_pstore[];
+extern char fk_over_end[], fk_eq_end[], fk_drop_end[], fk_over[], fk_drop[];
 /* resident.s: @ ! C@ C! on a fixed data-bank address in Y (low) and A */
 extern char r_fetch_ya[], r_store_ya[], r_cfetch_ya[], r_cstore_ya[], r_pstore_ya[];
 extern char r_fetch_yap[], r_store_yap[], r_cfetch_yap[], r_cstore_yap[], r_pstore_yap[];
@@ -334,8 +334,8 @@ void c_call(uint16_t xt)
 #define K(w) ((uint16_t)(uintptr_t)(w))
 
 /* the comparisons, in C_ order, and the memory words */
-static char *const cmp_words[] = {w_eq, w_ne, w_lt, w_gt, w_ult, w_0eq, w_0lt, w_0ne};
-static char *const mem_words[] = {w_fetch, w_cfetch, w_store, w_cstore, w_pstore};
+static char *const cmp_words[] = {fk_eq, fk_ne, fk_lt, fk_gt, fk_ult, fk_0eq, fk_0lt, fk_0ne};
+static char *const mem_words[] = {fk_fetch, fk_cfetch, fk_store, fk_cstore, fk_pstore};
 static char *const mem_helpers[] = {r_fetch_ya, r_cfetch_ya, r_store_ya, r_cstore_ya, r_pstore_ya};
 static char *const mem_helpers_p[] = {r_fetch_yap, r_cfetch_yap, r_store_yap, r_cstore_yap, r_pstore_yap};
 
@@ -685,11 +685,11 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         cs_push(CS_CASE, 0);
         break;
     case S_OF:
-        c_kword(w_over, w_over_end);
-        c_kword(w_eq, w_eq_end);
+        c_kword(fk_over, fk_over_end);
+        c_kword(fk_eq, fk_eq_end);
         c_test(3);
         cs_push(CS_OF, c_jmp_fwd(0));
-        c_kword(w_drop, w_drop_end);
+        c_kword(fk_drop, fk_drop_end);
         break;
     case S_ENDOF:
         v = cs_pop(CS_OF);
@@ -699,7 +699,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         patch16(v, cp);
         break;
     case S_ENDCASE:
-        c_kword(w_drop, w_drop_end);
+        c_kword(fk_drop, fk_drop_end);
         for (v = cs_pop(CS_CASE); v;) {
             uint16_t next = peek16(v);
             patch16(v, cp);
@@ -756,13 +756,13 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
         break;
     case S_DO:
         c8(JSR);
-        c16((uint16_t)(uintptr_t)w_do);
+        c16((uint16_t)(uintptr_t)fk_do);
         cs_push(CS_DO, cp);
         break;
     case S_QDO: {
         uint16_t skip;
         c8(JSR);
-        c16((uint16_t)(uintptr_t)w_qdo);
+        c16((uint16_t)(uintptr_t)fk_qdo);
         c8(BNE);
         c8(3);
         skip = c_jmp_fwd(0);
@@ -796,7 +796,7 @@ BANKED_ENTRY void sys_dispatch(uint8_t id)
     case S_PLOOP:
         v = cs_pop(CS_DO);
         c8(JSR);
-        c16((uint16_t)(uintptr_t)w_ploop);
+        c16((uint16_t)(uintptr_t)fk_ploop);
         c8(BVS);
         c8(CHECK_LEN + 3);
         c_loop_end(v);

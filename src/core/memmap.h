@@ -49,7 +49,12 @@
                                modules need banks of their own): 30
                                heap banks on 512 KB with every module
                                loaded, 31 without 640x480 */
+#if defined(LOGO_FORTH)
+#include "forth/logo_forth_banks.h"   /* Forth's core in 26-41 (make LOGO_FORTH=1) */
+#define STACK_BANK0    FORTH_END_BANK                  /* 42 */
+#else
 #define STACK_BANK0    (CODE_BANK0 + CODE_BANKS_MAX)   /* 26 */
+#endif
 #define STACK_BANKS    8    /* evaluator stack: up to 32512 entries      */
 #define HEAP_BANK0     (STACK_BANK0 + STACK_BANKS)     /* 34 */
 #define HEAP_BANKS_MAX 32   /* 32 x 1024 nodes = 32768 handles (15 bits) */
