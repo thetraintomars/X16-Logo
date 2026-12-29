@@ -7,6 +7,21 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/turtle, step 2: sprites and several turtles.**
+turtle_sprite.c (from hal/x16/sprite.c: spr_set, spr_move,
+spr_load_images, the shapes' rows; resident; SPR_NOTE is Logo's
+WHEN [touching] note) with its PC stand-in (turtle_sprite_host.c, which
+hal_host.c's screenshots read); turtle_many.c (from turtles.c: the
+stored turtles, turtle_num, the swap, turtles_reset, turtles_home_all;
+TELL's told list stays Logo's); spr_turtle_image (the image from the
+heading and shape, from Logo's place_sprite, in bank 4 with Logo's
+udiv32). The images moved to x16-kit/turtle/sprites/ (make_sprites.py
+stays in tools/: it draws Logo's emblem). Logo: bank 4 8,087 (+3 over
+before the turtle module), bank 14 7,994 (+1); host 103, emulator 95
+(2 skipped); squares 1.18 s, circles 1.52, circle_st 1.12-1.15. The
+kit's flock test: three turtles' sprites read back from VERA on the
+X16 match the stand-in's on a PC. Next: step 3, Forth's words.
+
 **2026-12-28: x16-kit/turtle, step 1: the engine.** Tim's plan (the
 turtle README): the engine, then the sprite, then Forth's words (whole
 steps and degrees on the stack, one turtle to start), FILL after,

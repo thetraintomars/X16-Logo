@@ -291,33 +291,11 @@ bool joy_get(uint8_t n, uint16_t *held);
 
 
 /* ---- turtle sprites -------------------------------------------------- */
-/* Turtle n (1..SPR_TURTLES) is hardware sprite n; sprite 0 is the
-   mouse pointer. The HAL keeps no state per sprite: spr_set gives all
-   of it each time. */
-#define SPR_TURTLES 32
-/* sprite n centred on screen pixel (x, y), showing image k: the turtle
-   at heading 10*k (k < SPR_HEADINGS), the triangle at heading 20*(k -
-   SPR_IMG_TRIANGLE), or shape k - SPR_IMG_SHAPE + 1. Call
-   spr_load_images before showing a turtle or triangle (X16: until then
-   SELFTEST.PRG shows a plain arrow, LOGO.PRG nothing useful). */
-#define SPR_HEADINGS     36
-#define SPR_TRI_HEADINGS 18
-#define SPR_IMG_TRIANGLE 36
-#define SPR_IMG_SHAPE    64
-#define SPR_SHAPES       32   /* PUTSH shapes 1..32, 16x16, 8 bpp */
-void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible);
-/* sprite n's centre to pixel (x, y), image and visibility as they are
-   (the motion task: services/motion.h; on the X16 x16/motion.s writes
-   the same registers itself) */
-void spr_move(uint8_t n, int16_t x, int16_t y);
-/* Copy the turtle's 36 images then the triangle's 18 (4 bpp, 128 bytes
-   each; tools/make_sprites.py) from a banked-RAM data bank into VRAM
-   and use them from then on. Restores the RAM bank. (Shapes are made
-   blank by the caller: turtles_init, with spr_shape_put_row.) */
-void spr_load_images(uint8_t bank);
-/* row r (0..15) of shape s (1..SPR_SHAPES): 16 colours, 0 transparent */
-void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px);
-void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px);
+/* x16-kit/turtle's (its turtle_sprite.h has the calls and what they do;
+   Logo's VRAM places and WHEN [touching]'s note: src/turtle_config.h).
+   X16: resident (x16/sprite.c starts them, with SELFTEST.PRG's arrow).
+   Host: the kit's stand-in, which the screenshots read (hal_host.c). */
+#include "turtle_sprite.h"
 
 /* ---- sound (VERA PSG) ------------------------------------------------
  * x16-kit/psg (its psg.h has the routines and what they do): snd_tone,

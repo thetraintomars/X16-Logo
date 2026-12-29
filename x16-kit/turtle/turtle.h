@@ -83,6 +83,22 @@ extern fix16 turtle_xy[2];
 extern int16_t turtle_wox, turtle_woy;
 #endif
 
+/* Several turtles (turtle_many.c, in TURTLE_MANY_BANK): 1..TURTLE_COUNT,
+   turtle n shown as sprite n (turtle_sprite.h). The engine works on the
+   current one, turtle_cur; the others wait in TURTLE_MANY_BANK.
+   turtles_reset: turtle 1 current; the others home, heading 0, pen down
+   in colour 1, hidden; every shape blank. turtle_swap_in: turtle n
+   current (the current one stored). turtle_slot: turtle n's stored state
+   (not the current one's; from TURTLE_MANY_BANK only). turtles_home_all:
+   every turtle home, heading 0, its sprite there (after a screen mode
+   change: pens and shapes stay). */
+#define TURTLE_COUNT 32
+extern uint8_t turtle_num; /* the current turtle (resident) */
+void turtles_reset(void);
+void turtle_swap_in(uint8_t n);
+struct turtle_state *turtle_slot(uint8_t n);
+void turtles_home_all(void);
+
 /* In TURTLE_LINES_BANK: a line from pixel (x0, y0), on the screen, to
    (x1, y1) past an edge, in colour c (XOR if gfx_xor), wrapped around
    the edges or clipped to them; and a trail, as the edge mode would

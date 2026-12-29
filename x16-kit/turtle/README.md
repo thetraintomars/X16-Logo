@@ -3,10 +3,11 @@
 **Status (2026-12-28): the plan Tim chose** (steps 1-3 in that order,
 FILL after, motion later; Forth's numbers whole steps and degrees on
 the stack, the engine keeping its fractions inside; one turtle in Forth
-to start, TELL with the sprite step later). **Step 1 done:** the engine
-and its lines are here, and X16 Logo builds from them (its settings and
-hooks: `../../src/turtle_config.h`) with every test, picture checksum
-and benchmark as before. Step 2 (the sprite) is next. MODULES.md item 9,
+to start, TELL with the sprite step later). **Steps 1 and 2 done:** the
+engine and its lines, the turtles' sprites and several turtles' states
+are here, and X16 Logo builds from them (its settings and hooks:
+`../../src/turtle_config.h`) with every test, picture checksum and
+benchmark as before. Step 3 (X16 Forth's words) is next. MODULES.md item 9,
 the last of phase 3's modules before sprites: X16 Logo's turtle, so that
 X16 Forth draws with the same code (FORWARD, RIGHT, PENUP ...), and
 anyone else can. Logo would build from it with every test, picture
@@ -77,16 +78,36 @@ the program's `turtle_config.h`, as gfx's `GFX_ON_MODE` is.
 | `turtle_edge_line(...)`, `turtle_trail_line(...)` | the lines past the edges, wrapped or clipped (`TURTLE_LINES_BANK`) |
 | `turtle_cur`, `turtle_mode_now` | the turtle's state (a program with several swaps others in) and the edge mode |
 
+## Sprites and several turtles (turtle_sprite.h, turtle.h; step 2)
+
+| | |
+|---|---|
+| `spr_init()`, `spr_shutdown()` | sprites on, every turtle's hidden; hidden and off (back to BASIC) |
+| `spr_load_images(bank)` | the turtle's 36 images and the triangle's 18 (`sprites/TURTLES.BIN`, 6,912 bytes, which the program puts in a RAM bank) into VRAM; resident |
+| `spr_set(n, x, y, k, shown)`, `spr_move(n, x, y)` | sprite n (1-32) centred on a pixel, showing image k |
+| `spr_turtle_image()` | the current turtle's image, from its heading and shape: for a `TURTLE_PLACE` hook, `spr_set(turtle_num, turtle_px(turtle_cur.x), turtle_py(turtle_cur.y), spr_turtle_image(), true)` |
+| `spr_shape_put_row(s, r, px)`, `spr_shape_get_row(...)` | the program's own shapes (1-32, 16x16, 256 colours, 0 transparent); `turtle_cur.shape` = s shows one, `SPR_SHAPE_TRIANGLE` the triangle |
+| `turtles_reset()`, `turtle_swap_in(n)`, `turtle_slot(n)`, `turtle_num` | several turtles (1-32): the others home and hidden, shapes blank; turtle n current; a stored one's state; the current one's number |
+| `turtles_home_all()` | every turtle home, its sprite there (after a screen mode change) |
+| `spr_host[]`, `spr_host_shapes` | on a PC: each sprite as last set, and the shapes, for a program's screenshots |
+
+The images are this project's turtle, made by X16 Logo's
+`tools/make_sprites.py` (from its emblem); another program may make its
+own in the same layout (4 bpp, 128 bytes each).
+
 ## Settings and hooks (turtle_config.h, optional)
 
 `TURTLE_BANK`, `TURTLE_LINES_BANK` and `TURTLE_LINE` (where the code
 goes, and how the engine reaches the lines); the hooks `TURTLE_PULL`,
 `TURTLE_PUSH`, `TURTLE_NOTE`, `TURTLE_TURNED`, `TURTLE_PLACE`,
 `TURTLE_HIDE`, `TURTLE_ON_DRAW`, `TURTLE_ON_POINT`, `TURTLE_ON_EDGE`,
-`TURTLE_ON_INIT`, `TURTLE_CS_CLEANS`, a scale (`TURTLE_SCALED`,
+`TURTLE_ON_INIT`, `TURTLE_CS_CLEANS`, `TURTLE_ON_HOME_ALL`, a scale (`TURTLE_SCALED`,
 `TURTLE_SCALE_IN`, `TURTLE_SCALE_OUT`, `TURTLE_XY`), the wrap offsets
 (`TURTLE_WOX`, `TURTLE_WOY`), and the program's arithmetic
-(`TURTLE_SMOD32`, `TURTLE_SDIV32`, `TURTLE_UDIV16`). `turtle_place.h`
+(`TURTLE_SMOD32`, `TURTLE_SDIV32`, `TURTLE_UDIV16`, `TURTLE_UDIV32`);
+`TURTLE_MANY_BANK`; and the sprites' VRAM (`SPR_VRAM_TURTLE`,
+`SPR_VRAM_TRIANGLE`, `SPR_VRAM_SHAPES_A`, `SPR_VRAM_SHAPES_B`,
+`SPR_SHAPES_IN_A`) and `SPR_NOTE` (after each `spr_set`). `turtle_place.h`
 says when each is called; a program that sets none gets one turtle that
 draws. X16 Logo's are its moving turtles, SETSCRUNCH, FILLED and the
 sprite, all macros, so the engine is as fast as before.
@@ -98,8 +119,12 @@ sprite, all macros, so the engine is as fast as before.
 | `turtle.h`, `turtle_place.h` | the API; the settings and hooks |
 | `turtle.c` | the engine (X16 and PC) |
 | `turtle_lines.c` | the lines past the edges (X16 and PC) |
+| `turtle_sprite.h`, `turtle_sprite.c`, `turtle_sprite_host.c` | the sprites (X16, resident), and their PC stand-in |
+| `turtle_many.c` | several turtles' states and the swap (X16 and PC) |
+| `sprites/TURTLES.BIN`, `sprites/turtles-sheet.png` | the turtle's and triangle's images, and a sheet of them to look at |
 | `example/walk.c`, `example/drawings.h` | six pictures by the turtle (a star and a closed circle of 360 steps, a spiral with fractional turns, WRAP across every edge, WINDOW clipped and FENCE refusing, PENREVERSE twice and PENERASE, a flower in 640x480): each one's checksum and where the turtle ended |
 | `test/test_turtle.c` | the same on a PC: both must print `example/tests/walk.expected` |
+| `example/flock.c`, `example/flock.h`, `example/images.s`, `example/many/turtle_config.h`, `test/test_flock.c` | three turtles' sprites (the turtle turning, the triangle, a shape of its own), swapped, sent home: the X16 reads each sprite back from VERA, the PC from the stand-in, and both must print `example/tests/flock.expected` |
 | `test.sh` | both (`make kit-test` in X16 Logo) |
 
 Needs x16-kit/gfx.

@@ -5,7 +5,8 @@
 #include <cx16.h>
 #include <stdint.h>
 
-/* VRAM layout (see docs/PLAN.md section 5):
+/* VRAM layout (see docs/PLAN.md section 5; the sprites' places are also
+   x16-kit/turtle's, set equal in src/turtle_config.h):
    $00000-$12BFF  the bitmap
    $13000-$130FF  the KERNAL's mouse pointer image (sprite 0's, mouse_config)
    $13100-$139FF  the triangle's 18 headings (4 bpp)

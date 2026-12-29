@@ -39,7 +39,23 @@
                         since the program last set them to 0 (default
                         its own turtle_wox, turtle_woy)
    And the program's own arithmetic, if it has some (else the kit's):
-     TURTLE_SMOD32(a, b), TURTLE_SDIV32(a, b), TURTLE_UDIV16(a, b) */
+     TURTLE_SMOD32(a, b), TURTLE_SDIV32(a, b), TURTLE_UDIV16(a, b),
+     TURTLE_UDIV32(a, b) (spr_turtle_image's heading / 10 degrees)
+
+   The sprites (turtle_sprite.c, resident):
+     SPR_VRAM_TURTLE, SPR_VRAM_TRIANGLE  VRAM for the turtle's 36 images
+                        and the triangle's 18 (4608 and 2304 bytes,
+                        32-byte aligned; defaults $18400 and $13100)
+     SPR_VRAM_SHAPES_A, SPR_VRAM_SHAPES_B, SPR_SHAPES_IN_A  the shapes, 256
+                        bytes each, in two places (256-byte aligned): the
+                        first SPR_SHAPES_IN_A in A, the rest in B
+                        (defaults $13A00, $19600, 9)
+     SPR_NOTE(n, x, y, visible)  after each spr_set (Logo: WHEN [touching])
+   Several turtles (turtle_many.c):
+     TURTLE_MANY_BANK   its bank, with the stored turtles (resident if not
+                        defined)
+     TURTLE_ON_HOME_ALL()  before turtles_home_all moves them (Logo: the
+                        moving turtles stopped) */
 #ifndef TURTLE_PLACE_H
 #define TURTLE_PLACE_H
 
@@ -103,10 +119,30 @@
 #define TURTLE_WO_OWN 1
 #endif
 
+#if !defined(SPR_VRAM_TURTLE)
+#define SPR_VRAM_TURTLE 0x18400UL
+#endif
+#if !defined(SPR_VRAM_TRIANGLE)
+#define SPR_VRAM_TRIANGLE 0x13100UL
+#endif
+#if !defined(SPR_VRAM_SHAPES_A)
+#define SPR_VRAM_SHAPES_A 0x13A00UL
+#define SPR_VRAM_SHAPES_B 0x19600UL
+#define SPR_SHAPES_IN_A 9
+#endif
+#if !defined(SPR_NOTE)
+#define SPR_NOTE(n, x, y, visible) ((void)0)
+#endif
+#if !defined(TURTLE_ON_HOME_ALL)
+#define TURTLE_ON_HOME_ALL() ((void)0)
+#endif
+
 #define TURTLE_STR_(x) #x
 #define TURTLE_STR(x) TURTLE_STR_(x)
 #define TURTLE_PRAGMA_(b)                                                     \
     _Pragma(TURTLE_STR(clang section text = TURTLE_STR(.bank##b.text) rodata = TURTLE_STR(.bank##b.rodata)))
 #define TURTLE_PLACE_IN(b) TURTLE_PRAGMA_(b)
+#define TURTLE_DATA_(b) __attribute__((section(TURTLE_STR(.bank##b.data.turtles))))
+#define TURTLE_DATA(b) TURTLE_DATA_(b)
 
 #endif

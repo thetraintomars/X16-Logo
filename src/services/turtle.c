@@ -98,9 +98,9 @@ __attribute__((noinline)) void motion_aim(void)
     motion_set(i, sc_xy[0], sc_xy[1], true);
 }
 
-/* the current turtle's sprite (TURTLE_PLACE): its place and image. The
-   turtle has an image every 10 degrees, the triangle every 20, and a
-   PUTSH shape one (it doesn't turn). Nothing for a hidden turtle
+/* the current turtle's sprite (TURTLE_PLACE): its place and image (the
+   kit's spr_turtle_image: an image every 10 degrees, the triangle every
+   20, a PUTSH shape one, as it doesn't turn). Nothing for a hidden turtle
    (turtle_show hides the sprite): moves stay as fast as with one
    turtle. */
 __attribute__((noinline)) void place_sprite(void)
@@ -108,21 +108,7 @@ __attribute__((noinline)) void place_sprite(void)
     if (!shown)
         return;
     motion_pull();
-    /* th is in [0, 360), so k is 0..36, and 36 is 0 again (a compare,
-       not a remainder) */
-    uint8_t k = (uint8_t)udiv32((uint32_t)(th + FIX16(5)), FIX16(10));
-    if (k == SPR_HEADINGS)
-        k = 0;
-    uint8_t s = turtle_cur.shape;
-    if (s == SHAPE_TRIANGLE) {
-        k = (uint8_t)((k + 1) >> 1);   /* nearest 20 degrees */
-        if (k == SPR_TRI_HEADINGS)
-            k = 0;
-        k += SPR_IMG_TRIANGLE;
-    } else if (s) {
-        k = (uint8_t)(SPR_IMG_SHAPE - 1 + s);
-    }
-    spr_set(turtle_num, turtle_px(tx), turtle_py(ty), k, true);
+    spr_set(turtle_num, turtle_px(tx), turtle_py(ty), spr_turtle_image(), true);
 }
 
 void turtle_hide_sprite(void) { spr_set(turtle_num, 0, 0, 0, false); }   /* TURTLE_HIDE */

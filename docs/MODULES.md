@@ -136,7 +136,8 @@ next after sound, before the turtle, as games want it; done 2026-12-28)
 
 **9. Turtle engine** (`x16-kit/turtle/`; Tim, 2026-12-28: the engine,
 then the sprite, then Forth's words, FILL after, motion later. Step 1,
-the engine and its lines: done 2026-12-28)
+the engine and its lines: done 2026-12-28; step 2, the sprites and
+several turtles' states: done 2026-12-29)
 - Fixed-point turtle maths, an exact sine table, WRAP/WINDOW/FENCE
   edges, line drawing that matches the host build.
 - Written to be language-neutral (a Forth or BASIC extension could use
@@ -148,7 +149,8 @@ the engine and its lines: done 2026-12-28)
 - Coupling: medium; written against hal.h's names.
 
 **11. Small, easy pieces**
-- `make_sprites.py`: pre-rotated sprite images, 4 bpp, 36 headings.
+- `make_sprites.py`: pre-rotated sprite images, 4 bpp, 36 headings (its
+  output is x16-kit/turtle's `sprites/` since 2026-12-29).
 - `make_label_font.py`: pulls the 8×8 ISO font out of `rom.bin`.
 - `spr_set`: sprite addressing in 32-byte units.
 - DOS helpers (`dos.h`, `dir.c`): drive status, the directory listing

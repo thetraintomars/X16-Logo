@@ -1,0 +1,12 @@
+turtle 1 image at 95 degrees: 10
+shape 5 row 7: 0 2 0
+after moving:
+  sprite 1: shown at 190 83 image 10
+  sprite 2: shown at 114 81 image 52
+  sprite 3: shown at 90 150 image 68
+turtle 1 back at 29 37
+turtle 2 stored at -46 38
+all home:
+  sprite 1: shown at 160 120 image 0
+  sprite 2: shown at 160 120 image 36
+  sprite 3: shown at 160 120 image 68

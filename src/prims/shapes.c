@@ -6,7 +6,7 @@
    0 is transparent), shown as a 16x16 8 bpp VERA sprite image. Shapes
    1-32 start blank and don't turn with the heading. Shape 0 is the
    turtle, and "triangle the classic Logo triangle; both turn (their
-   images are made by tools/make_sprites.py). Atari Logo's shapes are
+   images are made by tools/make_sprites.py, into x16-kit/turtle/sprites/). Atari Logo's shapes are
    8x16 bits: lib/LOGOLIB ATARI.SHAPE turns one into rows. */
 #if defined(HAL_X16)
 #pragma clang section text = ".bank14.text" rodata = ".bank14.rodata"

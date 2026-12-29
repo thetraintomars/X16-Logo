@@ -36,7 +36,7 @@ X16_TEST  := $(BUILD)/x16/SELFTEST.PRG
 X16_LD    := src/hal/x16/logo.ld
 X16_BANKS := 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25  # banks linked from the ELF
 # LOGO.BNK holds banks 1-25 in order; bank 5 (BANK_SPRITES) is the turtle
-# images (assets/sprites/TURTLES.BIN, included by x16/motion.s) and then the
+# images (x16-kit/turtle/sprites/TURTLES.BIN, included by x16/motion.s) and then the
 # motion task's code. CODE_BANKS in src/core/bank.h counts them all.
 X16_BNK_IMAGES = $(foreach b,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25,$(X16_DIR)/bank$(b).bin)
 HOST_BIN  := $(BUILD)/host/logo
@@ -47,7 +47,8 @@ COMMON_SRC := $(wildcard src/*.c src/core/*.c src/prims/*.c src/services/*.c src
 KIT_GFX    := $(wildcard x16-kit/gfx/*.c)
 KIT_PSG    := x16-kit/psg/psg.c x16-kit/psg/psg_res.c x16-kit/psg/psg_voices.c x16-kit/psg/psg_host.c
 KIT_FM     := x16-kit/fm/fm.c x16-kit/fm/fm_bgtext.c x16-kit/fm/fmv.c x16-kit/fm/fmv_lfo.c x16-kit/fm/fm_host.c
-KIT_TURTLE := x16-kit/turtle/turtle.c x16-kit/turtle/turtle_lines.c
+KIT_TURTLE := x16-kit/turtle/turtle.c x16-kit/turtle/turtle_lines.c x16-kit/turtle/turtle_many.c \
+              x16-kit/turtle/turtle_sprite.c x16-kit/turtle/turtle_sprite_host.c
 KIT_INPUT  := x16-kit/input/input.c x16-kit/input/input_host.c
 KIT_SONG   := x16-kit/song/song.c x16-kit/song/song_kit.c x16-kit/song/song_drums.c x16-kit/song/song_host.c
 KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX) x16-kit/vsync/vsync.S \
@@ -60,7 +61,7 @@ HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX) $(KIT_PSG) $
 ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h x16-kit/psg/*.h x16-kit/fm/*.h x16-kit/song/*.h x16-kit/input/*.h x16-kit/turtle/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
               x16-kit/emutest/emutest.h x16-kit/banks/pack_banks.py x16-kit/banks/check_banks.py \
               tools/banks_config.py Makefile \
-              assets/sprites/TURTLES.BIN
+              x16-kit/turtle/sprites/TURTLES.BIN
 LIB_LG     := $(wildcard lib/LOGOLIB/*.LG)
 LIB_INDEX  := lib/LOGOLIB/INDEX.TXT   # LIBRARY's list (tools/make_lib_index.py)
 LIB_HELP   := lib/LOGOLIB/HELP.TXT lib/LOGOLIB/HELP.IDX   # HELP's text (tools/make_help.py)

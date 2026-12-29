@@ -115,7 +115,7 @@ EVK_CLICK  = 5
 ; the turtle images, first in bank 5 ($A000; spr_load_images copies
 ; them to VRAM at start-up)
         .section .bank5.images,"a",@progbits
-        .incbin "assets/sprites/TURTLES.BIN"
+        .incbin "x16-kit/turtle/sprites/TURTLES.BIN"
 
         .section .bank5.text.motion,"ax",@progbits
 

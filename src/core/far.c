@@ -121,8 +121,7 @@ FARV_STUB(turtle_motion_push, (bool force), (force), BANK_TURTLE, turtle_motion_
 FARV_STUB(turtle_line, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c,
                                            uint8_t how), (x0, y0, x1, y1, c, how), BANK_LINES, turtle_edge_line)
 
-void turtle_select_impl(uint8_t n);
-FARV_STUB(turtle_select, (uint8_t n), (n), BANK_TURTLES, turtle_select_impl)
+FARV_STUB(turtle_select, (uint8_t n), (n), BANK_TURTLES, turtle_swap_in)   /* x16-kit/turtle */
 
 /* the first told turtle current, for code that uses "the" turtle
    (FILL, LABEL, FILLED) after a per-turtle primitive left another */

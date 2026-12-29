@@ -11,7 +11,8 @@ The second shape is the classic Logo triangle (SETSH "triangle, Step
 shows on dark and light backgrounds alike; 18 headings (every 20
 degrees) to save VRAM and banked RAM (docs/NEXT.md, 8c).
 
-Outputs (in assets/sprites/):
+Outputs (in x16-kit/turtle/sprites/: the turtle module's images, this
+project's turtle; another program may make its own the same way):
   TURTLES.BIN       36 turtle images then 18 triangle images, 128 bytes
                     each: 4 bpp VERA sprite data, left pixel in the high
                     nibble, index 0 = transparent; turtle image k faces
@@ -114,7 +115,7 @@ def render_triangle(heading):
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    outdir = os.path.join(root, "assets", "sprites")
+    outdir = os.path.join(root, "x16-kit", "turtle", "sprites")
     os.makedirs(outdir, exist_ok=True)
 
     scale = 0.5 / body_radius()   # fits every heading inside the 16x16 box
@@ -142,7 +143,7 @@ def main():
                     for dx in range(z):
                         sheet.putpixel((ox + x * z + dx, oy + y * z + dy), c)
     sheet.save(os.path.join(outdir, "turtles-sheet.png"))
-    print(f"wrote assets/sprites/TURTLES.BIN ({len(images) * N * N // 2} bytes), turtles-sheet.png")
+    print(f"wrote x16-kit/turtle/sprites/TURTLES.BIN ({len(images) * N * N // 2} bytes), turtles-sheet.png")
 
 
 if __name__ == "__main__":

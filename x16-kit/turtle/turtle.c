@@ -10,6 +10,7 @@ TURTLE_PLACE_IN(TURTLE_BANK)
 
 #include "gfx.h"
 #include "turtle.h"
+#include "turtle_sprite.h"
 
 #define ONE 65536L
 #define HALF 32768L
@@ -50,6 +51,9 @@ static int32_t smod(int32_t a, int32_t b)
     }
     return a < 0 ? -(int32_t)r : (int32_t)r;
 }
+#endif
+#if defined(TURTLE_UDIV32)
+#define udiv32 TURTLE_UDIV32
 #endif
 #if defined(TURTLE_UDIV16)
 #define udiv TURTLE_UDIV16
@@ -358,3 +362,33 @@ __attribute__((noinline)) void turtle_screen_size(void)
     TURTLE_ON_EDGE();
 }
 uint8_t turtle_mode(void) { return mode; }
+
+/* the sprite image for the turtle (turtle_sprite.h): its shape's, the
+   triangle's every 20 degrees, or the turtle's every 10 */
+uint8_t spr_turtle_image(void)
+{
+    /* the heading is in [0, 360), so k is 0..36, and 36 is 0 again (a
+       compare, not a remainder) */
+#if defined(udiv32)
+    uint8_t k = (uint8_t)udiv32((uint32_t)(th + FIX16(5)), FIX16(10));
+#else
+    uint16_t d = (uint16_t)((th + FIX16(5)) >> 16); /* whole degrees: the same floor */
+    uint8_t k = 0;
+    while (d >= 10) {
+        d = (uint16_t)(d - 10);
+        ++k;
+    }
+#endif
+    if (k == SPR_HEADINGS)
+        k = 0;
+    uint8_t s = turtle_cur.shape;
+    if (s == SPR_SHAPE_TRIANGLE) {
+        k = (uint8_t)((k + 1) >> 1); /* nearest 20 degrees */
+        if (k == SPR_TRI_HEADINGS)
+            k = 0;
+        k += SPR_IMG_TRIANGLE;
+    } else if (s) {
+        k = (uint8_t)(SPR_IMG_SHAPE - 1 + s);
+    }
+    return k;
+}

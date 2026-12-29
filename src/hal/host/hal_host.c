@@ -69,8 +69,9 @@ uint16_t gfx_host_pal[256] = {
     0xC6B, 0xF7D, 0x201, 0x413, 0x615, 0x826, 0xA28, 0xC3A,
     0xF3C, 0x201, 0x403, 0x604, 0x806, 0xA08, 0xC09, 0xF0B,
 };
-/* turtle sprites 1..SPR_TURTLES, for the PPM's markers */
-static struct { bool visible; int16_t x, y; uint8_t k; } spr[SPR_TURTLES + 1];
+/* turtle sprites 1..SPR_TURTLES, for the PPM's markers: x16-kit/turtle's
+   spr_host (turtle_sprite_host.c) */
+#define spr spr_host
 static bool trace_snd;
 
 /* Ctrl+C (SIGINT) asks the running program to stop, as the STOP key
@@ -117,9 +118,9 @@ void hal_init(void)
 
 /* sprite image k's pixel (sx, sy): its colour, 0 transparent, or -1
    with no images (a crude green cross instead). Turtle and triangle
-   images come from assets/sprites/TURTLES.BIN (tools/make_sprites.py;
+   images come from x16-kit/turtle/sprites/TURTLES.BIN (tools/make_sprites.py;
    LOGO_SPRITES names another), as the X16 loads them; shapes from PUTSH. */
-static uint8_t shapes[SPR_SHAPES][16][16];
+#define shapes spr_host_shapes   /* x16-kit/turtle's */
 static int spr_pixel(uint8_t k, int sx, int sy)
 {
     static uint8_t img[54 * 128];
@@ -128,7 +129,7 @@ static int spr_pixel(uint8_t k, int sx, int sy)
         return shapes[k - SPR_IMG_SHAPE][sy][sx];
     if (!loaded) {
         const char *p = getenv("LOGO_SPRITES");
-        FILE *f = fopen(p ? p : "assets/sprites/TURTLES.BIN", "rb");
+        FILE *f = fopen(p ? p : "x16-kit/turtle/sprites/TURTLES.BIN", "rb");
         loaded = f && fread(img, 1, sizeof img, f) == sizeof img ? 1 : -1;
         if (f)
             fclose(f);
@@ -684,28 +685,9 @@ bool con_set_cursor(uint16_t x, uint16_t y)
 }
 
 /* ---- sprite ---------------------------------------------------------- */
-/* shapes (above, by spr_pixel), so GETSH reads back what PUTSH wrote */
-void spr_load_images(uint8_t bank) { (void)bank; }
-void spr_shape_put_row(uint8_t s, uint8_t r, const uint8_t *px) { memcpy(shapes[s - 1][r], px, 16); }
-void spr_shape_get_row(uint8_t s, uint8_t r, uint8_t *px) { memcpy(px, shapes[s - 1][r], 16); }
-void spr_move(uint8_t n, int16_t x, int16_t y)
-{
-    if (n >= 1 && n <= SPR_TURTLES) {
-        spr[n].x = x;
-        spr[n].y = y;
-    }
-}
-
-void spr_set(uint8_t n, int16_t x, int16_t y, uint8_t k, bool visible)
-{
-    if (n >= 1 && n <= SPR_TURTLES) {
-        spr[n].visible = visible;
-        spr[n].k = k;
-        spr[n].x = x;
-        spr[n].y = y;
-    }
-    spr_note(n, x, y, visible);   /* for WHEN [touching ...] */
-}
+/* x16-kit/turtle's stand-in (turtle_sprite_host.c): spr_host and
+   spr_host_shapes, which the PPM reads (above); WHEN [touching]'s note
+   through its SPR_NOTE (src/turtle_config.h) */
 
 /* ---- sound ----------------------------------------------------------- */
 /* The PSG, BGTONE's queue and the sound checksum are x16-kit/psg's
