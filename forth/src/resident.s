@@ -211,45 +211,10 @@ f_sys:  stx mos8(f_dsp)
         ldx mos8(f_dsp)
         rts
 
-; Compiled code: lda #id / jsr f_x16, for the X16's own words (fsys.h's
-; second set of numbers): sys_dispatch6(id) in SYS6_BANK below X8_FIRST,
-; sys_dispatch8(id) in SYS8_BANK below X9_FIRST, sys_dispatch9(id) in
-; SYS9_BANK below XS_FIRST, sys_dispatch16(id) in SYS16_BANK below
-; X11_FIRST, sys_dispatch11(id) in SYS11_BANK from it,
-; with X saved in f_dsp.
-        .globl f_x16
-f_x16:  stx mos8(f_dsp)
-        tay
-        lda RAM_BANK
-        pha
-        tya
-        bmi 3f                  ; X9_FIRST is 128
-        cmp #X8_FIRST
-        bcs 1f
-        ldx #SYS6_BANK
-        stx RAM_BANK
-        jsr sys_dispatch6
-        bra 2b
-1:      ldx #SYS8_BANK
-        stx RAM_BANK
-        jsr sys_dispatch8
-        bra 2b
-3:      cmp #X11_FIRST
-        bcs 4f
-        cmp #XS_FIRST
-        bcs 5f
-        ldx #SYS9_BANK
-        stx RAM_BANK
-        jsr sys_dispatch9
-        bra 2b
-4:      ldx #SYS11_BANK
-        stx RAM_BANK
-        jsr sys_dispatch11
-        bra 2b
-5:      ldx #SYS16_BANK
-        stx RAM_BANK
-        jsr sys_dispatch16
-        bra 2b
+; Compiled code's X16 words (lda #id / jsr f_x16) are the program's:
+; FORTH.PRG's f_x16 is fx16.s's (2026-12-29: the core and X16 Logo
+; give their own). It returns with the caller's bank and X as they
+; were, as 2b above does.
 
 ; ---- CATCH ---------------------------------------------------------------
 ; CATCH ( xt -- 0 | n ), from the kernel's w_catch: runs xt under a frame

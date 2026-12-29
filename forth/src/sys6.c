@@ -101,9 +101,12 @@ static uint8_t colour(uint16_t c)
     return (uint8_t)c;
 }
 
-/* the X16's words' names and numbers, for sys2.c's start-up (fsys.h) */
+/* the X16's words' names and numbers, and how many words and constants
+   there are, for sys2.c's start-up (fsys.h: the program's table, in bank
+   X16_TABLE_BANK) */
 const char x16_names[] = X16WORDS(XW_NAME) X16CONSTS(XC_NAME); /* the constants' after */
 const uint8_t x16_ids[] = {X16WORDS(XW_ID)};
+const uint8_t x16_count[2] = {0 X16WORDS(XW_COUNT), 0 X16CONSTS(XC_COUNT)};
 
 BANKED_ENTRY void sys_dispatch6(uint8_t id)
 {

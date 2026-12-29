@@ -999,6 +999,25 @@ every figure was run twice.
   Resident RAM 690 bytes less ($710F -> $6E5D, test build). Inside
   Logo Forth's core would still need about 4.0 KB resident against
   Logo's 3.0. 30 tests at 2 MB and 512 KB, the 2012 suite: no errors.
+- **Phase 4, step 3a and 3b: Forth's core apart from FORTH.PRG
+  (2026-12-29).** 3a: the core's sources name their own sections
+  (.fsys1-5, .fhdr, .ffar, .fkernel; forth.ld puts them in banks 1-5,
+  18, 17, 19) and its bank numbers come from forth.h and forth.inc, or
+  from logo_forth_banks.h/.inc in a build with FORTH_IN_LOGO: FORTH.PRG
+  and FORTH.BNK came out byte for byte the same. 3b: main.c split into
+  fcore.c (the core's resident part: tib, the bank helpers, the
+  headers' fronts, the stubs into the core's banks, push and pop,
+  data_take, REFILL) and fmain.c (FORTH.PRG's program: the prompt's
+  loop, reading lines, the fast area, the stubs into the X16 words'
+  banks and engines); f_x16 moved from resident.s to fx16.s; the X16
+  words' table (sys6.c), its count and EDIT's prelude are the
+  program's, read by the core as data (fsys.h "the program's part");
+  far memory's (FAR-ALLOT) and FAR-UNUSED became core words (bank 5's
+  numbers, far17.c in FAR_BANK). The core linked alone with a
+  stand-in main needs only f_putc, forth_read_line, fast_mem, f_x16,
+  forth_x16_word, the X16 table, forth_preludes, the trails hook and
+  x16-kit/console's con_readline. Resident RAM 16 bytes more (two
+  stubs). 30 tests at 2 MB and 512 KB, the 2012 suite: no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

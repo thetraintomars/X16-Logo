@@ -8,7 +8,7 @@
    in another code bank, jsr r_farcall with the bank and address after
    it), small primitives are copied inline, and numbers, constants and
    variables compile as code that pushes the value. */
-#pragma clang section text = ".bank1.text" rodata = ".bank1.rodata"
+#pragma clang section text = ".fsys1.text" rodata = ".fsys1.rodata"
 
 #include <cbm.h>
 #include <stdint.h>
@@ -99,7 +99,7 @@ uint16_t cr_rts;
 enum { CS_IF, CS_BEGIN, CS_DO, CS_CASE, CS_OF };
 uint8_t cs_n;
 /* (in this bank's data, not resident RAM: only this file uses them) */
-#define BANK1_DATA __attribute__((section(".bank1.data.cs")))
+#define BANK1_DATA __attribute__((section(".fsys1.data.cs")))
 static uint8_t cs_kind[CS_MAX] BANK1_DATA;
 static uint16_t cs_a[CS_MAX] BANK1_DATA;   /* a jmp operand to patch, or a target */
 static uint16_t cs_leave[CS_MAX] BANK1_DATA; /* DO: the LEAVE operands, linked */
@@ -890,16 +890,7 @@ BANKED_ENTRY void interp_line(void)
                 uint8_t id = (uint8_t)hd.val;
                 if (hd.val >= X16_ID) { /* the X16's words (f_x16's) */
                     pk_clear();
-                    if (id >= X11_FIRST)
-                        sys11_far(id);
-                    else if (id >= XS_FIRST)
-                        sys16_far(id);
-                    else if (id >= X9_FIRST)
-                        sys9_far(id);
-                    else if (id >= X8_FIRST)
-                        sys8_far(id);
-                    else
-                        sys6_far(id);
+                    forth_x16_word(id); /* the program's (FORTH.PRG: fmain.c) */
                 } else if (id >= S5_FIRST) {
                     pk_clear();
                     sys5_far(id);

@@ -2,7 +2,7 @@
    kernel's and the C words' headers), number printing, WORDS and the
    error messages. Reached from bank 1 and main.c through main.c's FAR
    wrappers. */
-#pragma clang section text = ".bank2.text" rodata = ".bank2.rodata"
+#pragma clang section text = ".fsys2.text" rodata = ".fsys2.rodata"
 
 #include <cbm.h>
 #include <stdint.h>
@@ -153,6 +153,8 @@ BANKED_ENTRY void words(void)
     X("unused", S_UNUSED, 0) \
     X("fast", S_FAST, 0) \
     X("banked", S_BANKED, 0) \
+    X("(far-allot)", S_FARALLOT, 0) \
+    X("far-unused", S_FARUNUSED, 0) \
     X("parse", S_PARSE, 0) \
     X("parse-name", S_PARSENAME, 0) \
     X("source-id", S_SOURCEID, 0) \
@@ -361,7 +363,7 @@ static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
 #define KW_FLAGS(n, c, e, f) f,
 /* the kernel words' names: in bank 1, where there is room (bank 2 is
    full), read a byte at a time at start-up */
-__attribute__((section(".bank1.rodata.kw_names"))) const char kw_names[] = KWORDS(KW_NAME);
+__attribute__((section(".fsys1.rodata.kw_names"))) const char kw_names[] = KWORDS(KW_NAME);
 static char *const kw_code[] = {KWORDS(KW_CODE)};
 static char *const kw_end[] = {KWORDS(KW_END)};
 static const uint8_t kw_flags[] = {KWORDS(KW_FLAGS)};
@@ -418,7 +420,6 @@ static void add_stub(const char *n, uint8_t len, uint8_t id, uint8_t flags, char
 
 /* the X16's words' names and numbers are bank 6's (sys6.c: bank 2 has
    no room), copied out a name at a time */
-enum { X16_N = 0 X16WORDS(XW_COUNT), X16_NC = 0 X16CONSTS(XC_COUNT) };
 static void add_const(const char *name, uint16_t v); /* below */
 
 static void add_sys(void)
@@ -427,23 +428,26 @@ static void add_sys(void)
     uint16_t a = (uint16_t)(uintptr_t)x16_names;
     uint8_t k;
     char buf[32];
+    uint8_t nw = cb_peek(X16_TABLE_BANK, (uint16_t)(uintptr_t)&x16_count[0]),
+            nc = cb_peek(X16_TABLE_BANK, (uint16_t)(uintptr_t)&x16_count[1]);
     for (k = 0; k < sizeof sys_ids; k++) {
         uint8_t len = name_len(n);
         add_stub(n, len, sys_ids[k], sys_flags[k], f_sys, 0);
         n += len + 1;
     }
-    /* then the X16's constants (fsys.h X16CONSTS), whose names follow
-       the words' in bank 6: JOYSTICK's bits, in bit order, so each is
-       1 << its place */
-    for (k = 0; k < X16_N + X16_NC; k++) {
+    /* then the program's X16 words (f_x16's) and constants, from its
+       table in bank X16_TABLE_BANK (fsys.h): nw words, then nc constants,
+       whose names follow the words' (FORTH.PRG's: JOYSTICK's bits, in bit
+       order, so each is 1 << its place) */
+    for (k = 0; k < nw + nc; k++) {
         uint8_t len = 0;
-        while ((buf[len] = (char)cb_peek(SYS6_BANK, a++)) != 0)
+        while ((buf[len] = (char)cb_peek(X16_TABLE_BANK, a++)) != 0)
             len++;
-        if (k < X16_N)
-            add_stub(buf, len, cb_peek(SYS6_BANK, (uint16_t)(uintptr_t)&x16_ids[k]), 0, f_x16,
+        if (k < nw)
+            add_stub(buf, len, cb_peek(X16_TABLE_BANK, (uint16_t)(uintptr_t)&x16_ids[k]), 0, f_x16,
                      X16_ID);
         else
-            add_const(buf, (uint16_t)(1u << (k - X16_N)));
+            add_const(buf, (uint16_t)(1u << (k - nw)));
     }
 }
 
@@ -532,8 +536,9 @@ BANKED_ENTRY void sys_init(void)
     add_const(BSTR("w/o"), 2);
     add_const(BSTR("r/w"), 3);
     run_prelude(SYS2_BANK, (uint16_t)(uintptr_t)prelude);
-    run_prelude(SYS9_BANK, (uint16_t)(uintptr_t)edit_prelude);
-    run_prelude(FILES_BANK, (uint16_t)(uintptr_t)far_prelude);
+    run_prelude(FAR_BANK, (uint16_t)(uintptr_t)far_prelude);
+    for (b = 0; b < forth_npreludes; b++) /* the program's (FORTH.PRG: EDIT's, fmain.c) */
+        run_prelude(forth_preludes[b].bank, (uint16_t)(uintptr_t)forth_preludes[b].text);
 }
 
 /* ---- INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE ------------------

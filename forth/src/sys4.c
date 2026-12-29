@@ -6,7 +6,7 @@
    main.c's b1_* stubs (FAR_STUB): compiling isn't time-critical, and a
    stub is 6 resident bytes. Compiled code reaches these words through
    f_sys, the interpreter through main.c's sys4_far. */
-#pragma clang section text = ".bank4.text" rodata = ".bank4.rodata"
+#pragma clang section text = ".fsys4.text" rodata = ".fsys4.rodata"
 
 #include <cbm.h>
 #include <stdint.h>

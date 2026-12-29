@@ -9,7 +9,10 @@
    fill side (flood, text, polygons) and the turtles' store, 16 the sprite
    words with x16-kit/sprite's motion and the moving turtles, 17 the file
    system's words with x16-kit/dos, 18 EDIT's words, 19 the kernel
-   (the first code bank). Based on x16-kit/banks's
+   (the first code bank). Forth's core, which X16 Logo will link too,
+   names its own sections (.fsys1-5 for sys.c-sys5.c, .fhdr for hdr18.c,
+   .ffar for far17.c, .fkernel for kernel.s), so each program's script
+   puts them in its banks: here 1-5, 18, 17 and 19. Based on x16-kit/banks's
    example.ld. */
 
 __basic_zp_start = 0x0002;
@@ -24,11 +27,11 @@ INCLUDE commodore.ld
 
 SECTIONS {
     OVERLAY 0xA000 : AT (0x10000) {
-        .bank1 { *(.bank1.text .bank1.text.* .bank1.rodata .bank1.rodata.* .bank1.data .bank1.data.*) }
-        .bank2 { *(.bank2.text .bank2.text.* .bank2.rodata .bank2.rodata.* .bank2.data .bank2.data.*) }
-        .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.* .bank3.data .bank3.data.*) }
-        .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.* .bank4.data .bank4.data.*) }
-        .bank5 { *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.* .bank5.data .bank5.data.*) }
+        .bank1 { *(.bank1.text .bank1.text.* .bank1.rodata .bank1.rodata.* .bank1.data .bank1.data.* .fsys1.text .fsys1.text.* .fsys1.rodata .fsys1.rodata.* .fsys1.data .fsys1.data.*) }
+        .bank2 { *(.bank2.text .bank2.text.* .bank2.rodata .bank2.rodata.* .bank2.data .bank2.data.* .fsys2.text .fsys2.text.* .fsys2.rodata .fsys2.rodata.* .fsys2.data .fsys2.data.*) }
+        .bank3 { *(.bank3.text .bank3.text.* .bank3.rodata .bank3.rodata.* .bank3.data .bank3.data.* .fsys3.text .fsys3.text.* .fsys3.rodata .fsys3.rodata.* .fsys3.data .fsys3.data.*) }
+        .bank4 { *(.bank4.text .bank4.text.* .bank4.rodata .bank4.rodata.* .bank4.data .bank4.data.* .fsys4.text .fsys4.text.* .fsys4.rodata .fsys4.rodata.* .fsys4.data .fsys4.data.*) }
+        .bank5 { *(.bank5.text .bank5.text.* .bank5.rodata .bank5.rodata.* .bank5.data .bank5.data.* .fsys5.text .fsys5.text.* .fsys5.rodata .fsys5.rodata.* .fsys5.data .fsys5.data.*) }
         .bank6 { *(.bank6.text .bank6.text.* .bank6.rodata .bank6.rodata.* .bank6.data .bank6.data.*) }
         .bank7 { *(.bank7.text .bank7.text.* .bank7.rodata .bank7.rodata.* .bank7.data .bank7.data.*) }
         .bank8 { *(.bank8.text .bank8.text.* .bank8.rodata .bank8.rodata.* .bank8.data .bank8.data.*) }
@@ -40,9 +43,9 @@ SECTIONS {
         .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
         .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.* .bank15.data .bank15.data.*) }
         .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.* .bank16.data .bank16.data.*) }
-        .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.* .bank17.data .bank17.data.*) }
-        .bank18 { *(.bank18.text .bank18.text.* .bank18.rodata .bank18.rodata.* .bank18.data .bank18.data.*) }
-        .bank19 { *(.bank19.text .bank19.text.* .bank19.rodata .bank19.rodata.*) }
+        .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.* .bank17.data .bank17.data.* .ffar.text .ffar.text.* .ffar.rodata .ffar.rodata.* .ffar.data .ffar.data.*) }
+        .bank18 { *(.bank18.text .bank18.text.* .bank18.rodata .bank18.rodata.* .bank18.data .bank18.data.* .fhdr.text .fhdr.text.* .fhdr.rodata .fhdr.rodata.* .fhdr.data .fhdr.data.*) }
+        .bank19 { *(.bank19.text .bank19.text.* .bank19.rodata .bank19.rodata.* .fkernel.text .fkernel.text.* .fkernel.rodata .fkernel.rodata.*) }
     } >bankwin
 }
 

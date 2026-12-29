@@ -34,7 +34,7 @@
      is closed and the calling input put back before the error goes on.
      SOURCE-ID is the fileid meanwhile, and REFILL reads its next line
      (main.c's refill, through file_refill here). */
-#pragma clang section text = ".bank5.text" rodata = ".bank5.rodata"
+#pragma clang section text = ".fsys5.text" rodata = ".fsys5.rodata"
 
 #include <cbm.h>
 #include <stdint.h>
@@ -55,13 +55,13 @@
 
 /* what each open file is (index h: fileid - FIRST_LFN) */
 uint8_t f_open[NFILES]; /* resident: sys2.c's INCLUDE closes files too */
-static uint8_t f_eof[NFILES] __attribute__((section(".bank5.data"))), f_cr[NFILES] __attribute__((section(".bank5.data"))),
-    f_fam[NFILES] __attribute__((section(".bank5.data"))); /* (this bank's data: only this file uses them) */
+static uint8_t f_eof[NFILES] __attribute__((section(".fsys5.data"))), f_cr[NFILES] __attribute__((section(".fsys5.data"))),
+    f_fam[NFILES] __attribute__((section(".fsys5.data"))); /* (this bank's data: only this file uses them) */
 /* each file's position, counted as it is read (so SAVE-INPUT needs no
    drive command); set by opening and seeking */
-static uint32_t f_pos[NFILES] __attribute__((section(".bank5.data")));
+static uint32_t f_pos[NFILES] __attribute__((section(".fsys5.data")));
 uint32_t line_pos; /* where the line being included starts (sys2.c keeps it) */
-static char f_name[NFILES][FNAME_MAX + 1] __attribute__((section(".bank5.data")));
+static char f_name[NFILES][FNAME_MAX + 1] __attribute__((section(".fsys5.data")));
 
 static void d_poke16(uint16_t a, uint16_t v)
 {
@@ -500,6 +500,10 @@ BANKED_ENTRY void sys_dispatch5(uint8_t id)
     uint16_t v, a, u;
     uint32_t pos, size;
     switch (id) {
+    case S_FARALLOT: /* far memory's (far17.c) */
+    case S_FARUNUSED:
+        b_far_word(id);
+        break;
     case S_FAST:   /* data from here on in the fast area (ordinary RAM) */
     case S_BANKED: /* ... or back in data space */
         if (dp_fast != (id == S_FAST)) {

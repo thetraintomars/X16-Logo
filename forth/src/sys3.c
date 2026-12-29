@@ -3,7 +3,7 @@
    WORDS, ...), numbered from S3_FIRST. Compiled code reaches them
    through f_sys, the interpreter through main.c's sys3_far. New words
    that only work on the stacks and memory belong here. */
-#pragma clang section text = ".bank3.text" rodata = ".bank3.rodata"
+#pragma clang section text = ".fsys3.text" rodata = ".fsys3.rodata"
 
 #include <cbm.h>
 #include <cx16.h>
@@ -552,7 +552,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         cp_idx = d_peek(v + 6);
         dp_other = d_peek16(v + 7); /* the other place, and which was in use */
         dp_fast = d_peek(v + 9);
-        b17_far_back(d_peek(v + 12), d_peek16(v + 10)); /* far memory's banks since */
+        b_far_back(d_peek(v + 12), d_peek16(v + 10)); /* far memory's banks since */
         dp = v; /* the kept cells go too */
         cr_word = NO_WORD;
         while (since(sub_head)) /* REPLACES's names made since (sys4.c) */

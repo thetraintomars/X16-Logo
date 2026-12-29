@@ -232,10 +232,6 @@ static void list(const char *path, const char *pattern, uint8_t want)
 BANKED_ENTRY void dos_word(uint8_t id)
 {
     char s[DOS_CMD_MAX + 1];
-    if (id >= X_FARALLOT) {
-        far_word(id); /* far memory's words (far17.c, in this bank) */
-        return;
-    }
     switch (id) {
     case X_DIR:
         list("", "", 3);

@@ -1,6 +1,7 @@
-/* far17.c — X16 Forth's far memory words, in bank 17 (FILES_BANK) with
-   the file system's: f_x16's numbers from X_FARALLOT (fsys.h), which
-   dos17.c's dos_word passes here. Tim, 2026-12-29: "if someone is using
+/* far17.c — X16 Forth's far memory words, part of Forth's core: in bank
+   FAR_BANK (17 in FORTH.PRG, with the file system's words; its sections
+   are .ffar, forth.ld), reached from bank 5's dispatch (S_FARALLOT,
+   S_FARUNUSED: fcore.c's b_far_word) and from MARKER (b_far_back). Tim, 2026-12-29: "if someone is using
    the 2MB machine they will want to have all of it and not just through
    assembly routines".
 
@@ -30,7 +31,7 @@
    a time (FMOVE about 70 cycles a byte); the handing out is here: far memory starts at bank
    FIXED_BANKS, offset 0 (fbank.c's bank_init). Note: Forth 2012's Floating-Point word set has F@
    and F! too (for floats); this Forth has no floats. */
-#pragma clang section text = ".bank17.text" rodata = ".bank17.rodata"
+#pragma clang section text = ".ffar.text" rodata = ".ffar.rodata"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -39,7 +40,7 @@
 #include "forth.h"
 #include "fsys.h"
 
-__attribute__((section(".bank17.rodata.far_prelude"))) const char far_prelude[] =
+__attribute__((section(".ffar.rodata.far_prelude"))) const char far_prelude[] =
     ": far-buffer: (far-allot) 2constant ;\n";
 
 /* bank_used's bits (fbank.c): bank b taken, or set it */
@@ -72,7 +73,7 @@ static uint8_t far_allot(uint16_t n)
 }
 
 /* far memory back to bank hb offset ho (MARKER's, from bank 3:
-   main.c's b17_far_back), the banks past it given back */
+   fcore.c's b_far_back), the banks past it given back */
 BANKED_ENTRY void far_back(uint8_t hb, uint16_t ho)
 {
     if (hb > far_hb || (hb == far_hb && ho >= far_ho))
@@ -105,7 +106,7 @@ BANKED_ENTRY void far_word(uint8_t id)
 {
     uint16_t v;
     switch (id) {
-    case X_FARALLOT: { /* ( u -- fa ) */
+    case S_FARALLOT: { /* ( u -- fa ) */
         uint8_t hb = far_hb;
         v = far_ho;
         if (!far_allot(pop()))
@@ -114,7 +115,7 @@ BANKED_ENTRY void far_word(uint8_t id)
         push(hb >> 3);
         break;
     }
-    case X_FARUNUSED:
+    case S_FARUNUSED:
         push_d(((uint32_t)far_room() << 13) - far_ho);
         break;
     }

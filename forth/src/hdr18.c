@@ -19,7 +19,7 @@
    The table: the fields in HDR_BANK, as struct htab (parallel arrays,
    so r_find reaches a word's flags and name offset by its index), the
    names in NAME_BANK (each its length, then its characters, as given). */
-#pragma clang section text = ".bank18.text" rodata = ".bank18.rodata"
+#pragma clang section text = ".fhdr.text" rodata = ".fhdr.rodata"
 
 #include <stddef.h>
 #include <stdint.h>

@@ -5,6 +5,15 @@
 
 #include <stdint.h>
 
+/* The banks. Forth's core (the interpreter, the compiler, the C words,
+   the headers' routines, the kernel, data space, the headers) has the
+   numbers below in FORTH.PRG; X16 Logo's build (FORTH_IN_LOGO) has its
+   own, from logo_forth_banks.h (forth.inc likewise). The core's code
+   names its own sections (.fsys1 ..., forth.ld), so the linker script
+   puts it in these banks. */
+#if defined(FORTH_IN_LOGO)
+#include "logo_forth_banks.h"
+#else
 #define SYS_BANK 1      /* the interpreter and compiler */
 #define SYS2_BANK 2     /* start-up, number printing, error messages */
 #define SYS3_BANK 3     /* the words written in C that don't compile */
@@ -22,7 +31,8 @@
 #define EDIT_BANK_ 14   /* x16-kit/edit: the editor and its screen (edit_config.h) */
 #define GFX2_BANK 15    /* x16-kit/gfx's fill side (flood, text, polygons, rectangles) */
 #define FILES_BANK 17   /* the file system's words with x16-kit/dos (dos17.c); several turtles (x16-kit/turtle) */
-#define SYS18_BANK 18   /* EDIT's words (edit18.c), over x16-kit/edit in bank 14 */
+#define SYS18_BANK 18   /* EDIT's words (edit18.c), over x16-kit/edit in bank 14; the headers' routines (hdr18.c) */
+#define FAR_BANK 17     /* far memory's words (far17.c, with FILES_BANK's) */
 #define DICT0 19        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
 #define DATA_BANK 27    /* data space, $A000-$FFFF: banks 27-29, a page of 8 KB each */
@@ -31,6 +41,7 @@
 #define HASH_BANK 32    /* and the names' hash: bucket heads, each word's next (hdr18.c) */
 #define FIXED_BANKS 33  /* banks 0-32 are these; the rest are handed out (fbank.c) */
 #define NBANKS 19       /* banks 1-19 come from FORTH.BNK (19: the kernel) */
+#endif
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -167,7 +178,7 @@ uint8_t forth_edit_bank(void);
 extern uint8_t far_hb, far_end; /* the next free byte: bank far_hb, offset far_ho */
 extern uint16_t far_ho;
 extern uint8_t bank_used[32];
-void b17_far_back(uint8_t hb, uint16_t ho); /* MARKER's: far memory back to there */
+void b_far_back(uint8_t hb, uint16_t ho); /* MARKER's: far memory back to there (fcore.c's stub) */
 void user_line(void);
 void forth_con_init(void);
 extern char tib[TIBMAX];

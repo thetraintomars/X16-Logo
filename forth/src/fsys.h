@@ -130,9 +130,10 @@ enum { TM_PULL, TM_PUSH, TM_NOTE, TM_TURNED, TM_EDGE, TM_STOPALL, TM_CURRENT };
 extern uint8_t forth_tm_cur; /* tmotion.c: the current turtle moves (1), by SETSPEED (2) */
 void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE ... */
 void b13_gfx_word(uint8_t id); /* gfx13.c: SETXOR FILLRECT LABELAT FILLPOLY */
-void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE, and far17.c's */
-void far_back(uint8_t hb, uint16_t ho); /* far17.c: MARKER's (b17_far_back) */
-void far_word(uint8_t id);     /* far17.c (bank 17): FAR-BUFFER: FAR-UNUSED (F@ and the rest: kernel.s) */
+void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE */
+void far_back(uint8_t hb, uint16_t ho); /* far17.c: MARKER's (b_far_back) */
+void far_word(uint8_t id);     /* far17.c (FAR_BANK): (FAR-ALLOT) FAR-UNUSED (F@ and the rest: kernel.s) */
+void b_far_word(uint8_t id);   /* fcore.c's stub into it */
 extern const char far_prelude[]; /* far17.c, in bank 17: FAR-BUFFER:, in Forth */
 void b16_tm(uint8_t op);
 void forth_trails(void);
@@ -204,6 +205,7 @@ extern uint8_t cs_n; /* control structures open while compiling */
 
 /* main.c: REFILL and SOURCE-ID */
 uint8_t refill(void);
+uint8_t forth_read_line(void); /* the program's: the next line typed into tib (tlen), 0 at the input's end (FORTH.PRG: fmain.c) */
 extern uint16_t src_id, src_addr;
 extern uint16_t sub_head; /* REPLACES's newest name, in data space (sys4.c) */
 extern uint16_t inc_head; /* INCLUDED's newest name, likewise (sys5.c) */
@@ -245,6 +247,7 @@ enum {
     S_WRITEFILE, S_WRITELINE, S_FILEPOSITION, S_FILESIZE, S_REPOSITIONFILE,
     S_RESIZEFILE, S_DELETEFILE, S_RENAMEFILE, S_FILESTATUS, S_FLUSHFILE,
     S_FAST, S_BANKED, /* (bank 3 is full: these are bank 5's, sys5.c) */
+    S_FARALLOT, S_FARUNUSED, /* far memory's: far17.c, in FAR_BANK */
     S5_END_
 };
 _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
@@ -268,7 +271,6 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("setxor", X_SETXOR) X("fillrect", X_FILLRECT) X("labelat", X_LABELAT) \
     X("fillpoly", X_FILLPOLY) X("dir", X_DIR) X("files", X_FILES) X("dirs", X_DIRS) X("(dir)", X_PDIR) X("(cd)", X_PCD) \
     X("dos", X_DOS) X("dos-status", X_DOSSTATUS) X("dos-message", X_DOSMESSAGE) X("screen-checksum", X_SCREENSUM) \
-    X("(far-allot)", X_FARALLOT) X("far-unused", X_FARUNUSED) \
     X("mousepos", X_MOUSEPOS) X("clickpos", X_CLICKPOS) X("button?", X_BUTTONQ) \
     X("button", X_BUTTON) X("joystick", X_JOYSTICK) X("joystick?", X_JOYSTICKQ) \
     X("fillat", X_FILLAT) \
@@ -320,8 +322,38 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
 #define XW_NAME(n, id) n "\0"
 #define XW_ID(n, id) id,
 #define XW_COUNT(n, id) +1
+/* ---- the program's part (phase 4, 2026-12-29): what Forth's core needs
+   from the program around it (FORTH.PRG's: fmain.c, fx16.s, fcon.c,
+   sys6.c, tmotion.c; X16 Logo has its own):
+     f_putc (forth.h)        a character printed
+     forth_read_line         the next line typed into tib (fsys.h, above)
+     fast_mem, FAST_SIZE     the fast area (FAST)
+     f_x16, forth_x16_word   an X16 word, by its number: from compiled
+                             code (lda #id / jsr f_x16; the caller's bank
+                             and X kept) and from the interpreter
+     x16_names, x16_ids,     the X16 words' table, in bank
+     x16_count               X16_TABLE_BANK: their names (each NUL-ended,
+                             the constants' after the words'), the words'
+                             numbers, and how many words and constants
+     forth_preludes          Forth source to compile at start-up, after
+                             the core's own: a bank and an address each
+     forth_trail_any,        while a word waits (MS, KEY), something to
+     forth_trails            do now and then: FORTH.PRG draws the moving
+                             turtles' trails
+     con_readline            x16-kit/console's line editor, for ACCEPT
+   Linking the core with only these (and a main) is how to check the
+   list: anything else undefined is a new dependency. */
 extern const char x16_names[];
 extern const uint8_t x16_ids[];
+extern const uint8_t x16_count[2];
+#define X16_TABLE_BANK SYS6_BANK /* FORTH.PRG's (sys6.c) */
+void forth_x16_word(uint8_t id);
+struct forth_prelude {
+    uint8_t bank;
+    const char *text;
+};
+extern const struct forth_prelude forth_preludes[];
+extern const uint8_t forth_npreludes;
 /* the X16's constants, their names in bank 6 after the words' (sys6.c
    x16_names), made at start-up with them: JOYSTICK's bits (x16-kit/input's JOY_*), Forth-style
    names, in bit order: each is 1 << its place in the list (sys2.c) */
@@ -338,8 +370,6 @@ enum {
     X_SETXOR, X_FILLRECT, X_LABELAT, X_FILLPOLY,
     /* from X_DIR: the file system's (dos17.c, bank 17) */
     X_DIR, X_FILES, X_DIRS, X_PDIR, X_PCD, X_DOS, X_DOSSTATUS, X_DOSMESSAGE,
-    /* from X_FARALLOT: far memory's (far17.c, bank 17 too) */
-    X_FARALLOT, X_FARUNUSED,
     X6_END_
 };
 #define X8_FIRST 64
