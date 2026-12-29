@@ -978,8 +978,18 @@ every figure was run twice.
   over the banks Logo's heap doesn't take (66 and up on 2 MB; what
   left-out modules free on 512 KB). 1 MB or more is the recommended
   machine for Logo with Forth; 512 KB works, with little room for Forth
-  to grow. First: which of Logo's engines Forth's words share (its
-  turtle, graphics, sound, sprites, EDIT, console, files), which sets
-  the core's real size.
+  to grow. The engines (survey, 2026-12-29): Forth's words use Logo's
+  (one screen, sound chip, sprite table, mouse, 60 Hz hook): free where
+  Logo's entry is resident (graphics, the console, sprites' VERA side,
+  most of sound), one more far call (about 13 µs) where it is banked
+  (turtles about +3% a word, input, songs, sprite motion); Forth's File
+  Access words share Logo's table of open files (both use 4-9). EDIT:
+  Logo's, its F-keys running Logo's EDIT.Fn procedures (Tim: "Use
+  Logo's for now"); FORTHLOAD the file after. FAST inside Logo: a 1 KB
+  fast area to start, from Logo's spare C stack, more if Logo's rarely
+  used resident code moves to a new bank (Tim, 2026-12-29). The aim:
+  "the focus should be on 1mb+ machines, with 512KB able to run at
+  least one language or the other" (on 512 KB, Logo with `leave forth`,
+  or FORTH.PRG alone).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo
   procedure into Forth.
