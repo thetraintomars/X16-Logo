@@ -98,9 +98,11 @@ uint16_t cr_rts;
    resolves an IF from outside the loop. */
 enum { CS_IF, CS_BEGIN, CS_DO, CS_CASE, CS_OF };
 uint8_t cs_n;
-static uint8_t cs_kind[CS_MAX];
-static uint16_t cs_a[CS_MAX];   /* a jmp operand to patch, or a target */
-static uint16_t cs_leave[CS_MAX]; /* DO: the LEAVE operands, linked */
+/* (in this bank's data, not resident RAM: only this file uses them) */
+#define BANK1_DATA __attribute__((section(".bank1.data.cs")))
+static uint8_t cs_kind[CS_MAX] BANK1_DATA;
+static uint16_t cs_a[CS_MAX] BANK1_DATA;   /* a jmp operand to patch, or a target */
+static uint16_t cs_leave[CS_MAX] BANK1_DATA; /* DO: the LEAVE operands, linked */
 
 /* ---- the data stack, from C ------------------------------------------- */
 

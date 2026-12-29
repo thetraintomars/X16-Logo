@@ -50,9 +50,20 @@ static uint8_t nbank[NAME_BANKS], ibank; /* (0: none) */
 static uint8_t at_k;   /* packing: bank nbank[at_k], */
 static uint16_t at_o;  /*   offset at_o */
 
-/* resident: the answer kept (DOS-MESSAGE gives Forth its address) */
-static char dos_msg[48];
+/* the drive's last answer: its code (resident), and its text at the top
+   of data space (forth.h DOSMSG_ADDR: DOS-MESSAGE gives Forth its
+   address), NUL-ended */
 static uint8_t dos_code, dos_kept;
+
+/* the answer's text into data space */
+static void keep_msg(const char *m)
+{
+    uint8_t k = 0;
+    do
+        d_poke((uint16_t)(DOSMSG_ADDR + k), (uint8_t)m[k]);
+    while (m[k++] && k < DOSMSG_MAX);
+    d_poke((uint16_t)(DOSMSG_ADDR + DOSMSG_MAX - 1), 0);
+}
 
 /* a Forth string into a C one (NUL-ended, at most n - 1 characters) */
 static void take(uint16_t a, uint16_t u, char *s, uint8_t n)
@@ -258,23 +269,28 @@ BANKED_ENTRY void dos_word(uint8_t id)
             s[k++] = ':';
         }
         take(a, u, s + k, (uint8_t)(sizeof s - k));
-        dos_code = dos_command_msg(s, dos_msg, sizeof dos_msg);
+        char m[DOSMSG_MAX];
+        dos_code = dos_command_msg(s, m, sizeof m);
+        keep_msg(m);
         dos_kept = 1;
         if (id == X_PCD && dos_code >= 20)
             f_abort(ERR_NOFILE);
         break;
     }
     case X_DOSSTATUS:
-        if (!dos_kept)
-            dos_code = dos_status(dos_msg, sizeof dos_msg);
+        if (!dos_kept) {
+            char m[DOSMSG_MAX];
+            dos_code = dos_status(m, sizeof m);
+            keep_msg(m);
+        }
         dos_kept = 0;
         push(dos_code);
         break;
     case X_DOSMESSAGE: {
         uint8_t n = 0;
-        while (dos_msg[n])
+        while (n < DOSMSG_MAX && d_peek((uint16_t)(DOSMSG_ADDR + n)))
             n++;
-        push((uint16_t)(uintptr_t)dos_msg);
+        push(DOSMSG_ADDR);
         push(n);
         break;
     }

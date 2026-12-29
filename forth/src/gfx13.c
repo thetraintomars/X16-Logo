@@ -48,7 +48,7 @@ BANKED_ENTRY void gfx_word13(uint8_t id)
         break;
     }
     case X_LABELAT: {
-        static char text[80]; /* (resident: bank 15 reads it) */
+        char text[80]; /* (on the C stack, resident: bank 15 reads it) */
         uint8_t c = colour(pop());
         int16_t y = (int16_t)pop(), x = (int16_t)pop();
         uint16_t u = pop(), s = pop();

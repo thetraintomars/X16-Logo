@@ -52,9 +52,11 @@ uint8_t fm_chosen; /* INSTRUMENT (or the piano) loaded for PLAY (resident) */
 /* each PSG voice's settings, from which its envelope is worked out
    (as Logo's prims/voices.c); resident, as all sys*.c data */
 #define V16(x) {x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x}
-static uint8_t vs_wave[VOICES], vs_width[VOICES] = V16(63), vs_vol[VOICES] = V16(63),
-                                vs_sus[VOICES] = V16(63);
-static uint16_t vs_att[VOICES], vs_dec[VOICES], vs_rel[VOICES];
+/* (in this bank's data, not resident RAM: only this file uses them) */
+#define BANK8_DATA __attribute__((section(".bank8.data.vs")))
+static uint8_t vs_wave[VOICES] BANK8_DATA, vs_width[VOICES] BANK8_DATA = V16(63),
+                                vs_vol[VOICES] BANK8_DATA = V16(63), vs_sus[VOICES] BANK8_DATA = V16(63);
+static uint16_t vs_att[VOICES] BANK8_DATA, vs_dec[VOICES] BANK8_DATA, vs_rel[VOICES] BANK8_DATA;
 
 /* PSG frequency words of C8 .. B8; lower octaves halve them. Named into
    this bank: sys9.c has the same table, and LTO merges equal constants

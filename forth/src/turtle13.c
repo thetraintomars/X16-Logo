@@ -67,7 +67,7 @@ BANKED_ENTRY void turtle_word13(uint8_t id)
     switch (id) {
     case X_LABEL: { /* ( addr u -- ) */
         uint16_t u = pop(), a = pop();
-        static char text[80]; /* (resident: bank 15 reads it) */
+        char text[80]; /* (on the C stack, resident: bank 15 reads it) */
         uint8_t n = u < sizeof text ? (uint8_t)u : (uint8_t)sizeof text;
         for (uint8_t k = 0; k < n; k++)
             text[k] = (char)d_peek((uint16_t)(a + k));

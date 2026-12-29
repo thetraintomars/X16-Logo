@@ -55,10 +55,11 @@
 
 /* what each open file is (index h: fileid - FIRST_LFN) */
 uint8_t f_open[NFILES]; /* resident: sys2.c's INCLUDE closes files too */
-static uint8_t f_eof[NFILES], f_cr[NFILES], f_fam[NFILES];
+static uint8_t f_eof[NFILES] __attribute__((section(".bank5.data"))), f_cr[NFILES] __attribute__((section(".bank5.data"))),
+    f_fam[NFILES] __attribute__((section(".bank5.data"))); /* (this bank's data: only this file uses them) */
 /* each file's position, counted as it is read (so SAVE-INPUT needs no
    drive command); set by opening and seeking */
-static uint32_t f_pos[NFILES];
+static uint32_t f_pos[NFILES] __attribute__((section(".bank5.data")));
 uint32_t line_pos; /* where the line being included starts (sys2.c keeps it) */
 static char f_name[NFILES][FNAME_MAX + 1] __attribute__((section(".bank5.data")));
 

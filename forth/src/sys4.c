@@ -128,10 +128,8 @@ static void c_does(void)
    then for ." TYPE, for ABORT" (abort"), which tests the flag under
    them; C" keeps the length in the string's first byte and pushes only
    its address. ." and .( typed at the prompt print it; S" puts it in one
-   of two resident buffers (Forth 2012's File word set: at least two),
-   and pushes that. */
-#define SBUF 80
-static char sbuf[2][SBUF];
+   of two buffers at the top of data space (forth.h SBUF_ADDR; Forth
+   2012's File word set: at least two), and pushes that. */
 static uint8_t sbuf_n;
 
 /* S\" : the string up to the next unescaped ", its escapes (Forth
@@ -212,8 +210,8 @@ __attribute__((noinline)) static void string_word(uint8_t id)
         f_abort(ERR_STRLONG);
     sbuf_n ^= 1;
     for (k = 0; k < len; k++)
-        sbuf[sbuf_n][k] = s[k];
-    push((uint16_t)(uintptr_t)sbuf[sbuf_n]);
+        d_poke((uint16_t)(SBUF_ADDR(sbuf_n) + k), (uint8_t)s[k]);
+    push(SBUF_ADDR(sbuf_n));
     push(len);
 }
 

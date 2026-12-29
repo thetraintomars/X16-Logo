@@ -65,17 +65,16 @@ static void do_does(uint16_t d)
 }
 
 /* ---- pictured numbers: <# # #S #> HOLD HOLDS SIGN, and . U. D. .R U.R .S
-   The digits are made right to left, from hold_buf's end down to hld.
-   Forth 2012 asks for room for at least 2 * 16 + 2 characters. */
-#define HOLD_MAX 40
-static char hold_buf[HOLD_MAX];
+   The digits are made right to left, from the buffer's end down to hld;
+   the buffer is data space's, at HOLD_ADDR (forth.h), as <# #> gives
+   Forth its address. */
 static uint8_t hld = HOLD_MAX;
 
 static void hold(char c)
 {
     if (!hld)
         f_abort(ERR_PICTURE);
-    hold_buf[--hld] = c;
+    d_poke((uint16_t)(HOLD_ADDR + --hld), (uint8_t)c);
 }
 
 /* ud's last digit in BASE into the picture; returns ud / BASE. Short
@@ -123,7 +122,7 @@ static void show(uint32_t u, uint8_t neg, uint8_t w, uint8_t sp)
     for (k = HOLD_MAX - hld; k < w; k++)
         emit(' ');
     for (k = hld; k < HOLD_MAX; k++)
-        emit(hold_buf[k]);
+        emit((char)d_peek((uint16_t)(HOLD_ADDR + k)));
     if (sp)
         emit(' ');
 }
@@ -486,7 +485,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         break;
     }
     case S_PAD: /* fixed, at the top of data space: the user's alone */
-        push(DATA_TOP);
+        push(PAD_ADDR);
         break;
     case S_UNUSED: /* in the place in use */
         push(DP_TOP - dp);
@@ -599,7 +598,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     }
     case S_NUMGT:
         pop_ud();
-        push((uint16_t)(uintptr_t)&hold_buf[hld]);
+        push((uint16_t)(HOLD_ADDR + hld));
         push(HOLD_MAX - hld);
         break;
     case S_HOLD:

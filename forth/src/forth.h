@@ -103,10 +103,22 @@ extern uint8_t data_low[8192];
 #define NAMES (CODE_END - 0xA000)
 #define NAMEMAX 31      /* the longest name (Forth 2012: at least 31) */
 #define TIBMAX 160
-/* PAD: the last PAD_SIZE bytes of data space, which ALLOT and the rest
-   never reach (Forth 2012 asks for at least 84) */
+/* The top of data space, which ALLOT and the rest never reach: PAD
+   (PAD_SIZE bytes; Forth 2012 asks for at least 84), from DATA_TOP, so
+   PAD is HERE + UNUSED; then, to the end, the system's transient
+   buffers, whose addresses Forth is given (so they are data space's,
+   read with d_peek; in resident RAM until 2026-12-29, room for Forth
+   inside Logo): S"'s two at the prompt (sys4.c), the pictured number
+   (sys3.c), DOS-MESSAGE's text (dos17.c). */
 #define PAD_SIZE 84
-#define DATA_TOP ((uint16_t)(DATA_END - PAD_SIZE))
+#define SBUF 80         /* each S" buffer */
+#define HOLD_MAX 40     /* the pictured number (Forth 2012: at least 2 * 16 + 2) */
+#define DOSMSG_MAX 48
+#define DOSMSG_ADDR ((uint16_t)(DATA_END - DOSMSG_MAX))
+#define HOLD_ADDR ((uint16_t)(DOSMSG_ADDR - HOLD_MAX))
+#define SBUF_ADDR(n) ((uint16_t)(HOLD_ADDR - 2 * SBUF + (n) * SBUF))
+#define PAD_ADDR ((uint16_t)(SBUF_ADDR(0) - PAD_SIZE))
+#define DATA_TOP PAD_ADDR
 
 /* resident.s */
 extern uint8_t f_stack[72];

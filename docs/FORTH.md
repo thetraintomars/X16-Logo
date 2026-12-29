@@ -987,6 +987,18 @@ every figure was run twice.
   faster: the check is in a word now, at 200 ms. 29 tests at 2 MB and
   512 KB, the 2012 suite: no errors; whileloop 5.28 s, fib 2.14 s.
   Found: 300 such definitions fill code space ("Code space full").
+- **Phase 4, step 2: the system banks' resident variables (2026-12-29).**
+  Into their own banks' data (only their file uses them): the control
+  structures' stack (bank 1), the voices' settings (8), the file tables
+  (5). Into data space, above PAD (Forth is given their addresses):
+  S"'s two buffers, the pictured number, DOS-MESSAGE's text; ALLOT
+  never reaches them, so data space is 248 bytes smaller and PAD is
+  still HERE + UNUSED (coreext2.fs); data24.fs's PAD and highest HERE
+  moved down by those 248 bytes. The label texts are C locals. Kept:
+  the songs' pattern names (bank 10 reads them), CURRENTPATTERN's text.
+  Resident RAM 690 bytes less ($710F -> $6E5D, test build). Inside
+  Logo Forth's core would still need about 4.0 KB resident against
+  Logo's 3.0. 30 tests at 2 MB and 512 KB, the 2012 suite: no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
