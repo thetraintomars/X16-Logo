@@ -966,6 +966,20 @@ every figure was run twice.
   mouse and joysticks (done), the turtle (done, with PENREVERSE and
   FILL as FLOOD), then sprites (done); the editor (done, 2026-12-29).
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
-  `FORTHDEFINE`).
+  `FORTHDEFINE`). Banks (Tim, 2026-12-29: option 3; "There is only so
+  many features that fit into 512kb and a 1MB recommendation isn't an
+  undue burden"): Forth's core (about 10 banks: the interpreter and
+  compiler, the kernel, a code bank, data space, the headers) is a Logo
+  module, reserved at start-up unless LOGO.CFG says `leave forth` (then
+  its banks go to the heap, as the other modules' do); on 512 KB it
+  comes out of the heap (about 30 banks to 20), on 2 MB from above it.
+  What grows (more code banks, data pages, far memory, EDIT's and DIR's
+  scratch) comes from one allocator, fbank.c's moved into x16-kit/banks,
+  over the banks Logo's heap doesn't take (66 and up on 2 MB; what
+  left-out modules free on 512 KB). 1 MB or more is the recommended
+  machine for Logo with Forth; 512 KB works, with little room for Forth
+  to grow. First: which of Logo's engines Forth's words share (its
+  turtle, graphics, sound, sprites, EDIT, console, files), which sets
+  the core's real size.
 - **Phase 5:** the docs, and a guide section on moving a slow Logo
   procedure into Forth.

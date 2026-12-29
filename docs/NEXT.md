@@ -12,6 +12,12 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-29: phase 4's banks decided** (Tim: option 3, a 1 MB
+recommendation is fine): Forth's core a Logo module reserved at
+start-up (LOGO.CFG `leave forth`), its growth through one allocator in
+x16-kit/banks over the banks Logo's heap doesn't take. FORTH.md Phase
+4 has the details. Next: which of Logo's engines Forth's words share.
+
 **2026-12-29: bank 8's room** (Tim: a new system bank). EDIT's words
 moved from bank 8 (full) to a new bank 18 (edit18.c); the kernel and
 code banks are now 19-26, data space 27-29, headers 30-31, far memory
