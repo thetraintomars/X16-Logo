@@ -101,10 +101,11 @@ void sys8_far(uint8_t id);                     /* into bank 8 */
 void sys9_far(uint8_t id);                     /* into bank 9 */
 void sys11_far(uint8_t id);                    /* into bank 11 */
 void sys16_far(uint8_t id);                    /* into bank 16 */
-/* x16-kit/edit in bank 14 (main.c's stubs), from EDIT's words (edit8.c) */
+/* x16-kit/edit in bank 14 (main.c's stubs), from EDIT's words (edit18.c) */
+void edit_word(uint8_t id); /* edit18.c (bank 18): EDIT's words, from sys8.c through b18_edit_word */
 int b14_ed_op(uint8_t op, char *p, uint16_t n);
 void b14_ed_screen(_Bool on);
-extern const char edit_prelude[]; /* edit8.c, in bank 9: EDIT, in Forth */
+extern const char edit_prelude[]; /* edit18.c, in bank 9: EDIT, in Forth */
 void sys9s_far(uint8_t id); /* bank 16's sprite words that don't move sprites, into bank 9 */
 void b16_sprite_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 16 */
 extern uint8_t sprites_up; /* sys16.c: x16-kit/sprite started (by the turtle or the sprite words) */
@@ -347,7 +348,7 @@ enum {
     X_VOICEQ, X_VOICELEVEL, X_MIDI, X_SETWAVE, X_SETPULSE, X_SETVOLUME,
     X_SETPAN, X_SETENVELOPE, X_SOUNDSUM, X_PLAY, X_BGPLAY, X_INSTRUMENT,
     X_SETINSTRUMENT, X_SETPATCH, X_SETWOBBLE, X_SETVIBRATO, X_SETTREMOLO,
-    /* EDIT's (edit8.c, in bank 8 too): from here on */
+    /* EDIT's (edit18.c, in bank 18): from here on */
     X_EDITOPEN, X_EDITRUN, X_EDITDONEQ, X_EDITSAVE, X_EDITDONE, X_EDITFILE, X_EDITRENAME,
     X_EDITMESSAGE, X_EDITLINE, X_EDITHELP, X_EDITNOUSE, X_EDITASK,
     X8_END_

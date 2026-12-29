@@ -228,14 +228,14 @@ static uint8_t play_text(void)
     return (uint8_t)u;
 }
 
-void edit_word(uint8_t id); /* edit8.c, in this bank */
+void b18_edit_word(uint8_t id); /* edit18.c, in bank 18 (main.c's stub) */
 
 BANKED_ENTRY void sys_dispatch8(uint8_t id)
 {
     uint16_t a, b;
     uint8_t v;
     if (id >= X_EDITOPEN) {
-        edit_word(id); /* EDIT's words */
+        b18_edit_word(id); /* EDIT's words */
         return;
     }
     switch (id) {

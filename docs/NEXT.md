@@ -12,6 +12,15 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-29: bank 8's room** (Tim: a new system bank). EDIT's words
+moved from bank 8 (full) to a new bank 18 (edit18.c); the kernel and
+code banks are now 19-26, data space 27-29, headers 30-31, far memory
+from 32. Bank 8 has 1.6-1.8 KB free, bank 18 6.5 KB. Check both builds
+for room: the ordinary build puts x16-kit/console's line editor in
+bank 6 (2.2 KB) and the test build doesn't. Forth 29 tests at 2 MB and
+512 KB, 2012 suite no errors. Next: phase 4 (Forth inside Logo),
+starting with how its banks come from Logo's.
+
 **2026-12-29: Forth's memory** (Tim: an allocator behind the scenes, 24
 KB of data space, an 8 KB fast area, the far words): fbank.c's
 allocator (scratch from the top, far memory up from bank 31); data

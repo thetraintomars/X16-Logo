@@ -39,7 +39,7 @@ x16-kit/emutest's tools.
 | Bank 5 (`sys5.c`, C) | the File Access word set |
 | Bank 6 (`sys6.c`, C) | the X16's own words: graphics, with x16-kit/gfx's 320x240 lines; the X16 words' names |
 | Bank 7 | the sound engines: x16-kit/psg's and fm's voices, x16-kit/song's drum kit and mailbox reader |
-| Bank 8 (`sys8.c`, `edit8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue; EDIT's words |
+| Bank 8 (`sys8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue |
 | Bank 9 (`sys9.c`, `sprite9.c`, C) | the song words, with x16-kit/song's drum names; the sprite words that don't move sprites; EDIT's Forth source (its prelude) |
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
 | Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine and its hooks (its lines past the edges are in bank 7) |
@@ -49,12 +49,13 @@ x16-kit/emutest's tools.
 | Bank 15 | x16-kit/gfx's fill side (its helpers, the flood, the text, the polygons, the rectangles) |
 | Bank 16 (`sys16.c`, `tmotion.c`, C) | the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task); the moving turtles (their hooks, trails) |
 | Bank 17 (`dos17.c`, `far17.c`, C) | the file system's words, with x16-kit/dos; far memory's FAR-BUFFER: and FAR-UNUSED; x16-kit/turtle's stored turtles (TELL) |
-| Bank 18 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 19-25 | more code banks: each starts with a copy of the kernel |
-| Banks 26-28 | data space, 24 KB at $A000-$FFFF (a page of 8 KB each): variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 29 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 30 | the words' names: 8,188 bytes |
-| From bank 31 up | far memory (FAR-BUFFER:), as it is asked for |
+| Bank 18 (`edit18.c`, C) | EDIT's words (over x16-kit/edit in bank 14); room to grow (6.5 KB free) |
+| Bank 19 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 20-26 | more code banks: each starts with a copy of the kernel |
+| Banks 27-29 | data space, 24 KB at $A000-$FFFF (a page of 8 KB each): variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 30 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 31 | the words' names: 8,188 bytes |
+| From bank 32 up | far memory (FAR-BUFFER:), as it is asked for |
 | The highest free banks | handed out by the allocator (fbank.c) while they're needed: the prompt's history (1 bank, the last 32 lines), EDIT's text and clipboard (5, from the first EDIT), the sprite images while EDIT's screen is up (2: it uses their VRAM, $14400-$183FF, as X16 Logo's does), a listing's names while DIR sorts them (2-5) |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
@@ -78,7 +79,7 @@ x16-kit/emutest's tools.
   the next bank when fewer than 1 KB are left.
 - **Data space is in separate banks.** Code runs in the $A000 window, so
   a variable can't sit beside it. Data space is 24 KB at $A000-$FFFF,
-  three pages of 8 KB in banks 26-28 (a page table: $A000-$BFFF is page
+  three pages of 8 KB in banks 27-29 (a page table: $A000-$BFFF is page
   0, $C000 page 1, $E000 page 2), so data space addresses are ordinary
   16-bit cells. `@` and `!` on an address from $A000 up map its page's
   bank briefly, from resident code; page 0 has the shortest path. A
@@ -106,15 +107,15 @@ x16-kit/emutest's tools.
   )`. A far address past the machine's banks (on 512 KB, bank 64 and up
   would be bank 0's again, the KERNAL's), or an ordinary run past $FFFF,
   is -9 "No such far address", before a byte is touched. Far addresses
-  below bank 31 reach the system's own banks: reading is harmless,
+  below bank 32 reach the system's own banks: reading is harmless,
   writing breaks Forth. MARKER gives far memory back. The bytes are resident assembly
   (resident.s r_ffetch ...: kernel words call them, as they map other
   banks): a loop of 10,000 `F@ F!` pairs with its address arithmetic
   takes 1.27 s, and FMOVE about 14 µs a byte. F@ and F! are also
   Floating-Point names in Forth 2012; this Forth has no floats.
 - **The bank allocator** (fbank.c, resident): the banks past the fixed
-  ones (to 30) are handed out and given back. Far memory grows up from
-  bank 31; the system's scratch takes the highest free run, so the two
+  ones (to 31) are handed out and given back. Far memory grows up from
+  bank 32; the system's scratch takes the highest free run, so the two
   meet only when the machine is full. 64 banks on 512 KB, 255 on 2 MB.
 - **The peephole** (`sys.c`) remembers the last two things compiled and
   rewrites them when the next word allows:
@@ -131,9 +132,9 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
-- **The word headers** are in two banks: bank 29 has parallel arrays
+- **The word headers** are in two banks: bank 30 has parallel arrays
   (xt, value, flags, inline length, name offset: `struct htab`, main.c),
-  bank 30 the names, each a length byte then the characters. `find`
+  bank 31 the names, each a length byte then the characters. `find`
   maps the fields' bank and then the names' for each word it looks at. Only four resident
   routines map that bank: `find`, `add_header`, `hdr_flags` and
   `hdr_name`, and each puts the caller's bank back. `find` and
@@ -943,6 +944,19 @@ every figure was run twice.
   and left: a cell at $FFFF (past PAD) takes its high byte from $0000,
   harmless; DIR's garbage looked like the directory stream losing its
   place (names ending in /), not the sort.
+- **Bank 8's room (2026-12-29; Tim: a new system bank).** Bank 8 was
+  full to the byte (the sound words and EDIT's). EDIT's words (1.7 KB)
+  fit no other bank in both builds: the ordinary build keeps
+  x16-kit/console's line editor (2.2 KB) in bank 6, which the test
+  build leaves out (it reads TEST.IN), so bank 6 looked roomy only
+  there. They moved to a new bank 18 (edit18.c), and the rest moved up
+  one: the kernel 19, code banks 19-26, data space 27-29, headers 30-31,
+  far memory from 32 (8 KB less of it). Bank 8: 6,619 bytes in the test
+  build, 6,407 in the ordinary one (1.6-1.8 KB free); bank 18 1,690.
+  Resident RAM 6 bytes more (a stub). Lesson: check bank room in both
+  builds (`forth/build.sh OUT` without -DFORTH_TEST_FILE too). 29
+  tests at 2 MB and 512 KB, the 2012 suite: no errors; whileloop, fib,
+  arrayloop as before.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

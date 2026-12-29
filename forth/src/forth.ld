@@ -1,5 +1,5 @@
 /* forth.ld — the Forth prototype: llvm-mos's cx16 PRG layout plus
-   eighteen banks run at $A000: 1-6 the interpreter, the compiler and the
+   nineteen banks run at $A000: 1-6 the interpreter, the compiler and the
    words written in C (6 with x16-kit/gfx), 7 the sound engines (x16-kit/
    psg's and fm's voices, song's drum kit), 8 the sound words with psg's
    tones and fm's PLAY, 9 the song words, 10 x16-kit/song's player and
@@ -8,8 +8,8 @@
    640x480 (9 has some sprite words), 14 x16-kit/edit (EDIT's editor), 15 x16-kit/gfx's
    fill side (flood, text, polygons) and the turtles' store, 16 the sprite
    words with x16-kit/sprite's motion and the moving turtles, 17 the file
-   system's words with x16-kit/dos, 18 the kernel (the first code
-   bank). Based on x16-kit/banks's
+   system's words with x16-kit/dos, 18 EDIT's words, 19 the kernel
+   (the first code bank). Based on x16-kit/banks's
    example.ld. */
 
 __basic_zp_start = 0x0002;
@@ -41,7 +41,8 @@ SECTIONS {
         .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.* .bank15.data .bank15.data.*) }
         .bank16 { *(.bank16.text .bank16.text.* .bank16.rodata .bank16.rodata.* .bank16.data .bank16.data.*) }
         .bank17 { *(.bank17.text .bank17.text.* .bank17.rodata .bank17.rodata.* .bank17.data .bank17.data.*) }
-        .bank18 { *(.bank18.text .bank18.text.* .bank18.rodata .bank18.rodata.*) }
+        .bank18 { *(.bank18.text .bank18.text.* .bank18.rodata .bank18.rodata.* .bank18.data .bank18.data.*) }
+        .bank19 { *(.bank19.text .bank19.text.* .bank19.rodata .bank19.rodata.*) }
     } >bankwin
 }
 
@@ -62,6 +63,7 @@ ASSERT(SIZEOF(.bank15) <= 0x1ffc, "bank 15 is full")
 ASSERT(SIZEOF(.bank16) <= 0x1ffc, "bank 16 is full")
 ASSERT(SIZEOF(.bank17) <= 0x1ffc, "bank 17 is full")
 ASSERT(SIZEOF(.bank18) <= 0x1ffc, "bank 18 is full")
+ASSERT(SIZEOF(.bank19) <= 0x1ffc, "bank 19 is full")
 
 /* x16-kit/song's pattern store: the rest of bank 10 (song_config.h) */
 __song_store = ADDR(.bank10) + SIZEOF(.bank10);

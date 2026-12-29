@@ -1,7 +1,9 @@
-/* edit8.c — X16 Forth's EDIT, over x16-kit/edit (the editor and its
-   screen in bank 14, edit_config.h), in bank 8 (SYS8_BANK, with the
-   sound words, where there was room): f_x16's numbers from X_EDITOPEN
-   (fsys.h), which sys_dispatch8 passes here. Tim's plan (2026-12-29):
+/* edit18.c — X16 Forth's EDIT, over x16-kit/edit (the editor and its
+   screen in bank 14, edit_config.h, through main.c's b14_* stubs), in
+   bank 18 (SYS18_BANK, its own: bank 8, where it was, had filled to the
+   byte, and no other had room in both builds; 2026-12-29): f_x16's
+   numbers from X_EDITOPEN (fsys.h), which sys_dispatch8 passes here
+   (main.c's b18_edit_word). Tim's plan (2026-12-29):
    EDIT edits files; F1 F7 F8 F9 run the DEFER words EDIT-F1 ... EDIT-F9.
 
      EDIT name ( -- )   the file name into the editor (a new file if
@@ -27,9 +29,9 @@
    (the editor's result: 0 quit, 255 saved, or the function key) and
    (EDIT-DONE?) ( -- flag ), with F1's and F7's first actions in C
    ((EDIT-HELP), (EDIT-NOUSE), and F9's question (EDIT-ASK): their text stays here, not in data
-   space). The text lives in banks 26-30 while EDIT
-   runs (forth.h EDIT_TEXT); file 3 reads and writes it. */
-#pragma clang section text = ".bank8.text" rodata = ".bank8.rodata"
+   space). The text lives in 5 banks from the allocator (fbank.c, at the
+   first EDIT); file 3 reads and writes it. */
+#pragma clang section text = ".bank18.text" rodata = ".bank18.rodata"
 
 #include <cbm.h>
 #include <stdint.h>
@@ -161,7 +163,7 @@ static const char m_help[] = "\x93" "EDIT's keys\r\r"
                              "A key: back to the text";
 static const char m_full[] = " The file is too long: its end was left out";
 
-void edit_word(uint8_t id)
+BANKED_ENTRY void edit_word(uint8_t id)
 {
     switch (id) {
     case X_EDITOPEN: { /* ( addr u -- ): the file into a new text */

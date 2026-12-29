@@ -2,7 +2,7 @@
 \ (a far address is a double: bank * 8192 + offset; high cell 0: near)
 100000. far-unused d< . cr
 20000 far-buffer: big  100 far-buffer: small
-\ the first buffer starts at bank 31; small follows big
+\ the first buffer starts at bank 32 (forth.h FIXED_BANKS); small follows big
 big d. small big d- d. cr
 1234 big f! big f@ . 65 big 1 m+ fc! big 1 m+ fc@ . big fc@ . cr
 \ a cell across a bank's end, and a byte past the first bank

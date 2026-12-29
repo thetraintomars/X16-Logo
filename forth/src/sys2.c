@@ -491,7 +491,7 @@ static const char prelude[] =
     ": dump base @ >r hex 0 ?do i 8 mod 0= if cr dup i + 4 u.r [char] : emit then"
     " dup i + c@ 3 u.r loop drop cr r> base ! ;\n";
 
-/* a prelude in a bank (bank 2's, or bank 8's EDIT: edit8.c), a line at
+/* a prelude in a bank (bank 2's, or bank 9's EDIT: edit18.c), a line at
    a time */
 static void run_prelude(uint8_t bank, uint16_t p)
 {

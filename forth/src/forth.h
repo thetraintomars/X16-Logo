@@ -22,13 +22,14 @@
 #define EDIT_BANK_ 14   /* x16-kit/edit: the editor and its screen (edit_config.h) */
 #define GFX2_BANK 15    /* x16-kit/gfx's fill side (flood, text, polygons, rectangles) */
 #define FILES_BANK 17   /* the file system's words with x16-kit/dos (dos17.c); several turtles (x16-kit/turtle) */
-#define DICT0 18        /* the first code bank: xt bank index 0 */
+#define SYS18_BANK 18   /* EDIT's words (edit18.c), over x16-kit/edit in bank 14 */
+#define DICT0 19        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 26    /* data space, $A000-$FFFF: banks 26-28, a page of 8 KB each */
-#define HDR_BANK 29     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 30    /* and their names */
-#define FIXED_BANKS 31  /* banks 0-30 are these; the rest are handed out (fbank.c) */
-#define NBANKS 18       /* banks 1-18 come from FORTH.BNK (18: the kernel) */
+#define DATA_BANK 27    /* data space, $A000-$FFFF: banks 27-29, a page of 8 KB each */
+#define HDR_BANK 30     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 31    /* and their names */
+#define FIXED_BANKS 32  /* banks 0-31 are these; the rest are handed out (fbank.c) */
+#define NBANKS 19       /* banks 1-19 come from FORTH.BNK (19: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK

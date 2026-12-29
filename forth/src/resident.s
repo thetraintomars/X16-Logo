@@ -817,7 +817,7 @@ r_pstore:
 ; machine's banks (bank_top: on 512 KB banks 64 and up would be bank
 ; 0's again, the KERNAL's), or an ordinary one run on past $FFFF, is
 ; error -9 (r_ferr), before its byte is touched. Far addresses below
-; bank 31 reach the system's own banks (code, data space, headers):
+; bank 32 reach the system's own banks (code, data space, headers):
 ; reading is harmless, writing there breaks Forth.
         .section .bss.forth,"aw",@nobits
 fp_b:   .zero 1         ; r_fplace's bank, and its address's kind:

@@ -19,7 +19,7 @@
 #include "song.h"
 #include "input.h"   /* x16-kit/input: ms_on, for stop_tasks */
 #include "sprite.h" /* x16-kit/sprite: sprite_shutdown */
-#include "edit.h"   /* x16-kit/edit: ed_op, ed_screen (EDIT, edit8.c) */
+#include "edit.h"   /* x16-kit/edit: ed_op, ed_screen (EDIT, edit18.c) */
 #include "console.h" /* x16-kit/console: the prompt (fcon.c) */
 #include "turtle.h"
 #include <cx16.h>
@@ -238,6 +238,7 @@ FARV_STUB(b11_turtle_resize, (void), (), SYS11_BANK, turtle_resize)
 FARV_STUB(sys16_far, (uint8_t id), (id), SYS16_BANK, sys_dispatch16)
 FAR_STUB(int, b14_ed_op, (uint8_t op, char *p, uint16_t n), (op, p, n), EDIT_BANK_, ed_op)
 FARV_STUB(b14_ed_screen, (bool on), (on), EDIT_BANK_, ed_screen)
+FARV_STUB(b18_edit_word, (uint8_t id), (id), SYS18_BANK, edit_word) /* EDIT's words (edit18.c) */
 void sprite_dispatch9(uint8_t id); /* sprite9.c */
 FARV_STUB(sys9s_far, (uint8_t id), (id), SYS9_BANK, sprite_dispatch9)
 void sprite_resize(void); /* sys16.c */
