@@ -7,6 +7,19 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: Forth's memory** (Tim: an allocator behind the scenes, 24
+KB of data space, an 8 KB fast area, the far words): fbank.c's
+allocator (scratch from the top, far memory up from bank 31); data
+space 24 KB by a page table (whileloop as before, arrayloop ~3%
+slower); FAST and BANKED (whileloop's variables there: 2.23 s against
+5.38 s); FAR-BUFFER: F@ F! FC@ FC! FMOVE FFILL FAR-UNUSED (double-cell
+far addresses, high cell 0 an ordinary one; the bytes in resident
+assembly, ~500 bytes); DIR's names packed and heapsorted, 4,096 not
+200. New tests fast.fs, data24.fs, far.fs, dirmany.fs; Forth 29 at 2
+MB and 512 KB, 2012 suite no errors. dirmany.fs failed once (garbage
+names) and not again in 14 runs: watch it. Next: Tim's (the same
+allocator for Logo was discussed, not decided).
+
 **2026-12-29: Forth's fast graphics words** (Tim: x16-kit/gfx's parts
 Forth lacked, without slowing anything): SETXOR, FILLRECT (new kit
 gfx_rect), LABELAT, FILLPOLY, in bank 13 (gfx13.c; bank 6 was full);

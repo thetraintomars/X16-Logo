@@ -238,7 +238,7 @@ static bool pitch_step(uint8_t v, uint8_t *lo, uint8_t *hi)
    track only once it has all been read: a mistake leaves it out) */
 static void put(uint8_t b)
 {
-    if (pt_w >= DATA_TOP)
+    if (pt_w >= DP_TOP)
         f_abort(ERR_DATAFULL);
     d_poke(pt_w++, b);
 }

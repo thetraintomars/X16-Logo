@@ -29,6 +29,8 @@ char tib[TIBMAX];
 uint8_t tlen;
 uint8_t bye_flag;
 char err_name[32];
+/* FAST's 8 KB of ordinary RAM (fsys.h) */
+uint8_t fast_mem[FAST_SIZE];
 #if defined(FORTH_DATA_LOW)
 uint8_t data_low[8192];
 #endif
@@ -63,15 +65,20 @@ FAR_WRAPPER void cb_copy(uint8_t to, uint8_t from, uint16_t a, uint16_t n)
     RAM_BANK = old;
 }
 
+/* data space's page for address a ($A000-$FFFF): its bank, and a as
+   seen in the window at $A000 */
+#define D_BANK(a) ((uint8_t)(DATA_BANK + ((a) >> 13) - 5))
+#define D_WIN(a) ((uint16_t)(((a) & 0x1FFF) | 0xA000))
+
 FAR_WRAPPER uint8_t d_peek(uint16_t a)
 {
-    return a >= 0xA000 ? cb_peek(DATA_BANK, a) : *(volatile uint8_t *)a;
+    return a >= 0xA000 ? cb_peek(D_BANK(a), D_WIN(a)) : *(volatile uint8_t *)a;
 }
 
 FAR_WRAPPER void d_poke(uint16_t a, uint8_t v)
 {
     if (a >= 0xA000)
-        cb_poke(DATA_BANK, a, v);
+        cb_poke(D_BANK(a), D_WIN(a), v);
     else
         *(volatile uint8_t *)a = v;
 }
@@ -257,6 +264,7 @@ void gfx_word13(uint8_t id); /* gfx13.c */
 FARV_STUB(b13_gfx_word, (uint8_t id), (id), HIRES_BANK, gfx_word13)
 void dos_word(uint8_t id); /* dos17.c */
 FARV_STUB(b17_dos_word, (uint8_t id), (id), FILES_BANK, dos_word)
+FARV_STUB(b17_far_back, (uint8_t hb, uint16_t ho), (hb, ho), FILES_BANK, far_back)
 FARV_STUB(b16_tm, (uint8_t op), (op), SYS16_BANK, tm_op)
 FARV_STUB(forth_trails, (void), (), SYS16_BANK, tm_trails)
 FARV_STUB(b11_turtle_aim_xy, (int32_t s), (s), SYS11_BANK, turtle_aim_xy)
@@ -380,7 +388,7 @@ __attribute__((noinline)) uint16_t pop(void)
 __attribute__((noinline)) uint16_t data_take(uint16_t n)
 {
     uint16_t a = dp;
-    if ((uint32_t)dp + n > DATA_TOP)
+    if ((uint32_t)dp + n > DP_TOP)
         f_abort(ERR_DATAFULL);
     dp += n;
     return a;
@@ -451,6 +459,7 @@ int main(void)
     uint8_t r;
     emutest_fill();
     cbm_k_chrout(0x0F); /* ISO mode: plain ASCII */
+    bank_init();        /* the bank allocator (fbank.c) */
     forth_con_init();   /* x16-kit/console: Forth's screen from here (fcon.c) */
     if (!bank_load("FORTH.BNK", 8, 1, NBANKS, "FO")) {
         say("Can't load FORTH.BNK\r");

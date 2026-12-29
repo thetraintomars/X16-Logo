@@ -204,10 +204,18 @@ static uint8_t scan(uint8_t d, uint8_t skip, uint8_t *start)
     return n;
 }
 
+/* after MARKER put the places back: was a (in either) made since? */
+static bool since(uint16_t a)
+{
+    bool fast = a >= FAST_START && a < FAST_TOP;
+    uint16_t next = fast == (bool)dp_fast ? dp : dp_other;
+    return a && a >= next;
+}
+
 static uint16_t word(uint8_t d)
 {
     uint8_t start, n = scan(d, 1, &start), k;
-    if ((uint32_t)dp + n + 1 > DATA_TOP)
+    if ((uint32_t)dp + n + 1 > DP_TOP)
         f_abort(ERR_DATAFULL);
     d_poke(dp, n);
     for (k = 0; k < n; k++)
@@ -480,8 +488,8 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     case S_PAD: /* fixed, at the top of data space: the user's alone */
         push(DATA_TOP);
         break;
-    case S_UNUSED:
-        push(DATA_TOP - dp);
+    case S_UNUSED: /* in the place in use */
+        push(DP_TOP - dp);
         break;
     case S_PARSE:      /* ( char -- addr u ) */
     case S_PARSENAME: { /* ( -- addr u ) */
@@ -542,11 +550,14 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         nnames = d_peek16(v + 2);
         cp = d_peek16(v + 4);
         cp_idx = d_peek(v + 6);
+        dp_other = d_peek16(v + 7); /* the other place, and which was in use */
+        dp_fast = d_peek(v + 9);
+        b17_far_back(d_peek(v + 12), d_peek16(v + 10)); /* far memory's banks since */
         dp = v; /* the kept cells go too */
         cr_word = NO_WORD;
-        while (sub_head >= dp) /* REPLACES's names made since (sys4.c) */
+        while (since(sub_head)) /* REPLACES's names made since (sys4.c) */
             sub_head = d_peek16(sub_head);
-        while (inc_head >= dp) /* and INCLUDED's (sys5.c) */
+        while (since(inc_head)) /* and INCLUDED's (sys5.c) */
             inc_head = d_peek16(inc_head);
         break;
     }
@@ -621,7 +632,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         v = pop();
         if ((int16_t)v >= 0)
             data_take(v);
-        else if (dp - DATA_START < (uint16_t)-(int16_t)v)
+        else if (dp - DP_START < (uint16_t)-(int16_t)v)
             f_abort(ERR_DATAUNDER); /* more than was ever taken */
         else
             dp += v;

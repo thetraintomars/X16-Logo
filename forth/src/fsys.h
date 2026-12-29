@@ -7,6 +7,17 @@
 extern uint16_t state, tin; /* cells: STATE and >IN give their addresses */
 extern uint8_t cp_idx, def_idx;
 extern uint16_t nwords, nnames, cp, kernel_top, dp, base_addr;
+/* two places for data (sys.c, 2026-12-29): data space (banked, 24 KB)
+   and the fast area (8 KB of ordinary RAM, fast_mem); dp is the one in
+   use (FAST, BANKED), dp_other the other's next byte */
+extern uint16_t dp_other;
+extern uint8_t dp_fast;
+extern uint8_t fast_mem[];
+#define FAST_SIZE 8192u
+#define FAST_START ((uint16_t)(uintptr_t)fast_mem)
+#define FAST_TOP ((uint16_t)(FAST_START + FAST_SIZE))
+#define DP_TOP (dp_fast ? FAST_TOP : DATA_TOP)
+#define DP_START (dp_fast ? FAST_START : DATA_START)
 extern uint16_t def_word, def_xt, def_cp, def_nnames;
 /* CREATE's newest word, for DOES>: its index (NO_WORD if the newest
    word isn't CREATE's), its code bank (an xt's index) and its rts */
@@ -118,7 +129,10 @@ enum { TM_PULL, TM_PUSH, TM_NOTE, TM_TURNED, TM_EDGE, TM_STOPALL, TM_CURRENT };
 extern uint8_t forth_tm_cur; /* tmotion.c: the current turtle moves (1), by SETSPEED (2) */
 void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE ... */
 void b13_gfx_word(uint8_t id); /* gfx13.c: SETXOR FILLRECT LABELAT FILLPOLY */
-void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE */
+void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE, and far17.c's */
+void far_back(uint8_t hb, uint16_t ho); /* far17.c: MARKER's (b17_far_back) */
+void far_word(uint8_t id);     /* far17.c (bank 17): FAR-BUFFER: FAR-UNUSED (F@ and the rest: kernel.s) */
+extern const char far_prelude[]; /* far17.c, in bank 17: FAR-BUFFER:, in Forth */
 void b16_tm(uint8_t op);
 void forth_trails(void);
 extern uint32_t forth_moving, forth_follow;
@@ -229,6 +243,7 @@ enum {
     S_OPENFILE = S5_FIRST, S_CREATEFILE, S_CLOSEFILE, S_READFILE, S_READLINE,
     S_WRITEFILE, S_WRITELINE, S_FILEPOSITION, S_FILESIZE, S_REPOSITIONFILE,
     S_RESIZEFILE, S_DELETEFILE, S_RENAMEFILE, S_FILESTATUS, S_FLUSHFILE,
+    S_FAST, S_BANKED, /* (bank 3 is full: these are bank 5's, sys5.c) */
     S5_END_
 };
 _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
@@ -252,6 +267,7 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("setxor", X_SETXOR) X("fillrect", X_FILLRECT) X("labelat", X_LABELAT) \
     X("fillpoly", X_FILLPOLY) X("dir", X_DIR) X("files", X_FILES) X("dirs", X_DIRS) X("(dir)", X_PDIR) X("(cd)", X_PCD) \
     X("dos", X_DOS) X("dos-status", X_DOSSTATUS) X("dos-message", X_DOSMESSAGE) X("screen-checksum", X_SCREENSUM) \
+    X("(far-allot)", X_FARALLOT) X("far-unused", X_FARUNUSED) \
     X("mousepos", X_MOUSEPOS) X("clickpos", X_CLICKPOS) X("button?", X_BUTTONQ) \
     X("button", X_BUTTON) X("joystick", X_JOYSTICK) X("joystick?", X_JOYSTICKQ) \
     X("fillat", X_FILLAT) \
@@ -321,6 +337,8 @@ enum {
     X_SETXOR, X_FILLRECT, X_LABELAT, X_FILLPOLY,
     /* from X_DIR: the file system's (dos17.c, bank 17) */
     X_DIR, X_FILES, X_DIRS, X_PDIR, X_PCD, X_DOS, X_DOSSTATUS, X_DOSMESSAGE,
+    /* from X_FARALLOT: far memory's (far17.c, bank 17 too) */
+    X_FARALLOT, X_FARUNUSED,
     X6_END_
 };
 #define X8_FIRST 64

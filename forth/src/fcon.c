@@ -47,13 +47,15 @@ void forth_con_frame(void)
         ;
 }
 
-/* the history: slot k at k * HIST_LEN in bank HIST_BANK; hist_new the
-   next slot to write, hist_n how many are kept */
-static uint8_t hist_new, hist_n;
+/* the history: slot k at k * HIST_LEN in bank hist_bank (the
+   allocator's, at the start; 0: none, no history); hist_new the next
+   slot to write, hist_n how many are kept */
+static uint8_t hist_bank, hist_new, hist_n;
+#define HIST_BANK hist_bank
 
 static void hist_add(const char *s, uint8_t n)
 {
-    if (!n)
+    if (!n || !hist_bank)
         return;
     if (hist_n) { /* not a repeat of the last */
         uint16_t last = (uint16_t)(0xA000 + ((hist_new + HIST_N - 1) % HIST_N) * HIST_LEN);
@@ -100,7 +102,30 @@ __attribute__((noinline)) void user_line(void)
 /* the console at the start: the KERNAL's text screen, 80 x 60 */
 void forth_con_init(void)
 {
+    hist_bank = bank_alloc(1);
     cx16_k_screen_mode_set(0);
     con_init();
     con_resize(true);
+}
+
+/* EDIT's screen uses the VRAM of Forth's sprite images ($14400-$183FF,
+   16 KB): they go to 2 banks from the allocator while it is up, and
+   back (x16-kit/edit's EDIT_ON_SCREEN: edit_config.h). No banks free:
+   they aren't kept (the editor's text covers them). */
+void sprite_save_bank(uint32_t vram, uint8_t bank, uint16_t n);
+void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n);
+extern uint8_t sprites_up; /* sys16.c */
+void forth_park(bool on)
+{
+    static uint8_t b;
+    if (!sprites_up)
+        return;
+    if (on) {
+        if ((b = bank_alloc(2)) != 0)
+            sprite_save_bank(0x14400UL, b, 0x4000);
+    } else if (b) {
+        sprite_load_bank(0x14400UL, b, 0, 0x4000);
+        bank_free(b, 2);
+        b = 0;
+    }
 }

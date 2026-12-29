@@ -19,7 +19,7 @@ K(2drop); K(qdup); K(plus); K(minus); K(1plus); K(1minus); K(2star);
 K(2slash); K(and); K(or); K(xor); K(invert); K(negate); K(abs); K(eq);
 K(ne); K(lt); K(gt); K(ult); K(0eq); K(0lt); K(0ne); K(fetch); K(store);
 K(cfetch); K(cstore); K(pstore); K(tor); K(rfrom); K(rfetch); K(i); K(j);
-K(unloop); K(mplus); K(0gt); K(ugt); K(stod); K(max); K(min); K(lshift);
+K(unloop); K(mplus); K(ffetch); K(fstore); K(fcfetch); K(fcstore); K(fmove); K(ffill); K(0gt); K(ugt); K(stod); K(max); K(min); K(lshift);
 K(rshift); K(2swap); K(2over); K(cellplus); K(noop); K(2tor); K(2rfrom);
 K(2rfetch); K(within); K(slstring);
 K(dplus); K(dminus); K(dnegate); K(dabs); K(d2star); K(d2slash); K(d0lt); K(d0eq); K(deq); K(dlt); K(dult); K(dtos); K(dmax); K(dmin); K(2rot);
@@ -151,6 +151,8 @@ BANKED_ENTRY void words(void)
     X("roll", S_ROLL, 0) \
     X("pad", S_PAD, 0) \
     X("unused", S_UNUSED, 0) \
+    X("fast", S_FAST, 0) \
+    X("banked", S_BANKED, 0) \
     X("parse", S_PARSE, 0) \
     X("parse-name", S_PARSENAME, 0) \
     X("source-id", S_SOURCEID, 0) \
@@ -292,6 +294,12 @@ static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
     X("j", w_j, w_j_end, F_INLINE) \
     X("unloop", w_unloop, w_unloop_end, F_INLINE) \
     X("m+", w_mplus, w_mplus_end, F_INLINE) \
+    X("f@", w_ffetch, w_ffetch_end, F_INLINE) /* far memory (resident.s) */ \
+    X("f!", w_fstore, w_fstore_end, F_INLINE) \
+    X("fc@", w_fcfetch, w_fcfetch_end, F_INLINE) \
+    X("fc!", w_fcstore, w_fcstore_end, F_INLINE) \
+    X("fmove", w_fmove, w_fmove_end, F_INLINE) \
+    X("ffill", w_ffill, w_ffill_end, F_INLINE) \
     X("cells", w_2star, w_2star_end, F_INLINE) \
     X(">r", w_tor, w_tor_end, F_INLINE | F_CONLY) \
     X("r>", w_rfrom, w_rfrom_end, F_INLINE | F_CONLY) \
@@ -508,6 +516,7 @@ BANKED_ENTRY void sys_init(void)
     for (b = 1; b < NDICT; b++)
         cb_copy(DICT0 + b, DICT0, 0xA000, kernel_top - 0xA000);
     dp = DATA_START;
+    dp_other = FAST_START; /* the fast area, while BANKED is in use */
     base_addr = dp; /* BASE: the first cell of data space */
     dp += 2;
     d_poke(base_addr, 10);
@@ -523,6 +532,7 @@ BANKED_ENTRY void sys_init(void)
     add_const(BSTR("r/w"), 3);
     run_prelude(SYS2_BANK, (uint16_t)(uintptr_t)prelude);
     run_prelude(SYS9_BANK, (uint16_t)(uintptr_t)edit_prelude);
+    run_prelude(FILES_BANK, (uint16_t)(uintptr_t)far_prelude);
 }
 
 /* ---- INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE ------------------

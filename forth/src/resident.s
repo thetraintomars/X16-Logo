@@ -34,6 +34,8 @@ f_throw: .zero 2        ; with ERR_THROW: the number THROW was given
 f_t:    .zero 1
 f_tmpx: .zero 1
 f_savb: .zero 1
+        .globl f_pg
+f_pg:   .zero 1         ; data space pages 1-2: the bank compiled code asks for
 f_sav_s: .zero 1        ; the innermost frame: the 6502 stack pointer
 f_sav_sp: .zero 2       ; and the C soft stack pointer
 
@@ -486,13 +488,22 @@ r_ds_err:
 1:      lda #ERR_DSOVER
         jmp f_abort
 
-; ---- the data bank -------------------------------------------------------
-; ---- @ ! C@ C! +! on a data-bank address fixed when compiled: the address
-; comes in Y (low) and A (high). The compiler uses these for a variable
-; or other literal address followed by the word.
-        .globl r_fetch_ya, r_store_ya, r_cfetch_ya, r_cstore_ya, r_pstore_ya
-r_fetch_ya:
-        jsr r_ya_map
+; ---- data space ------------------------------------------------------------
+; 24 KB, $A000-$FFFF (2026-12-29): three pages of 8 KB, banks DATA_BANK
+; (page 0, $A000-$BFFF) to DATA_BANK + 2, each seen in the window at
+; $A000. Page 0 costs what the one data bank did; pages 1 and 2 have
+; their bank and window address worked out (r_page), and a cell at a
+; page's last byte, its two bytes in two banks, goes a byte at a time.
+
+; ---- @ ! C@ C! +! on an address fixed when compiled: the address in Y
+; (low) and A (high). Page 0's (r_*_ya) map DATA_BANK; pages 1 and 2's
+; (r_*_yap) the bank the compiled code put in f_pg first, A then already
+; the window's high byte (sys.c c_mem_fused works both out). A split
+; cell is never compiled so.
+        .macro ya_helpers sfx, map
+        .globl r_fetch_ya\sfx, r_store_ya\sfx, r_cfetch_ya\sfx, r_cstore_ya\sfx, r_pstore_ya\sfx
+r_fetch_ya\sfx:
+        jsr \map
         dex
         dex
         lda (mos8(f_tmp))
@@ -500,10 +511,9 @@ r_fetch_ya:
         ldy #1
         lda (mos8(f_tmp)),y
         sta 1,x
-        bra r_ya_unmap
-
-r_store_ya:
-        jsr r_ya_map
+        jmp r_ya_unmap
+r_store_ya\sfx:
+        jsr \map
         lda 0,x
         sta (mos8(f_tmp))
         ldy #1
@@ -511,19 +521,17 @@ r_store_ya:
         sta (mos8(f_tmp)),y
         inx
         inx
-        bra r_ya_unmap
-
-r_cfetch_ya:
-        jsr r_ya_map
+        jmp r_ya_unmap
+r_cfetch_ya\sfx:
+        jsr \map
         dex
         dex
         lda (mos8(f_tmp))
         sta 0,x
         stz 1,x
-        bra r_ya_unmap
-
-r_pstore_ya:
-        jsr r_ya_map
+        jmp r_ya_unmap
+r_pstore_ya\sfx:
+        jsr \map
         clc
         lda (mos8(f_tmp))
         adc 0,x
@@ -534,20 +542,25 @@ r_pstore_ya:
         sta (mos8(f_tmp)),y
         inx
         inx
-        bra r_ya_unmap
-
-r_cstore_ya:
-        jsr r_ya_map
+        jmp r_ya_unmap
+r_cstore_ya\sfx:
+        jsr \map
         lda 0,x
         sta (mos8(f_tmp))
         inx
         inx
+        jmp r_ya_unmap
+        .endm
+
+        ya_helpers , r_ya_map
+        ya_helpers p, r_ya_mapp
+
 r_ya_unmap:
         lda f_savb
         sta RAM_BANK
         rts
 
-r_ya_map:
+r_ya_map:                       ; page 0
         sty mos8(f_tmp)
         sta mos8(f_tmp+1)
         lda RAM_BANK
@@ -556,84 +569,552 @@ r_ya_map:
         sta RAM_BANK
         rts
 
-        .globl r_fetch_far, r_store_far, r_cfetch_far, r_cstore_far, r_pstore
-r_fetch_far:
+r_ya_mapp:                      ; pages 1 and 2: the bank in f_pg
+        sty mos8(f_tmp)
+        sta mos8(f_tmp+1)
         lda RAM_BANK
+        sta f_savb
+        lda f_pg
+        sta RAM_BANK
+        rts
+
+; r_page: for an address whose high byte is in A ($A0-$FF), its page's
+; bank mapped, and A its high byte in the window ($A0-$BF). Keeps X, Y.
+r_page: pha
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr                     ; 5, 6, 7 for $A0, $C0, $E0
+        clc
+        adc #DATA_BANK - 5
+        sta RAM_BANK
+        pla
+        and #$1F
+        ora #$A0
+        rts
+
+; ---- @ ! C@ C! +! with the address on the stack (0,x), $A000 and up:
+; from the kernel's words. Page 0 below $BF00 takes the one-bank path
+; at once; the rest finds out which case it is.
+        .globl r_fetch_far, r_store_far, r_cfetch_far, r_cstore_far, r_pstore
+
+; r_where: for a cell at 0,x: carry clear for page 0's plain path; else Z
+; set if the cell is split (its low byte $FF, at a page's last), clear
+; for a paged one
+r_where:
+        lda 1,x
+        cmp #$BF
+        bcc 9f                  ; page 0, not its last 256 bytes: plain
+        bne 1f                  ; $C0 and up: pages 1 and 2
+        lda 0,x                 ; $BFxx: split at $BFFF, else plain
+        cmp #$FF
+        beq 8f
+        clc
+9:      rts
+1:      and #$1F                ; pages 1, 2: split at $DFFF, $FFFF
+        cmp #$1F
+        bne 7f
+        lda 0,x
+        cmp #$FF
+        beq 8f
+7:      lda #1                  ; Z clear: paged
+8:      sec
+        rts
+
+r_fetch_far:                    ; (A: the address's high byte, as the kernel has it)
+        cmp #$BF                ; page 0 below $BF00: at once
+        bcc 0f
+        jsr r_where
+        bcc 0f
+        beq 5f
+        lda RAM_BANK            ; a page's: its bank and window address
+        sta f_savb
+        lda 1,x
+        jsr r_page
+        sta 1,x
+        bra 1f
+0:      lda RAM_BANK            ; page 0, as the one data bank was
         sta f_savb
         lda #DATA_BANK
         sta RAM_BANK
-        lda (0,x)
+1:      lda (0,x)
         tay
         inc 0,x
-        bne 1f
+        bne 2f
         inc 1,x
-1:      lda (0,x)
+2:      lda (0,x)
         sta 1,x
         sty 0,x
         lda f_savb
         sta RAM_BANK
         rts
+5:      lda 1,x                 ; split: the high byte from the next page
+        inc a                   ;   (high byte + 1, low byte 0)
+        sta mos8(f_tmp+1)
+        jsr r_cfetch_far        ; 0,x: the low byte
+        lda 0,x
+        sta mos8(f_tmp)
+        stz 0,x
+        lda mos8(f_tmp+1)
+        sta 1,x
+        jsr r_cfetch_far        ; 0,x: the high byte
+        lda 0,x
+        sta 1,x
+        lda mos8(f_tmp)
+        sta 0,x
+        rts
 
-r_store_far:
+r_store_far:                    ; (A: the address's high byte, as the kernel has it)
+        cmp #$BF                ; page 0 below $BF00: at once
+        bcc 0f
+        jsr r_where
+        bcc 0f
+        beq 5f
         lda RAM_BANK
+        sta f_savb
+        lda 1,x
+        jsr r_page
+        sta 1,x
+        bra 1f
+0:      lda RAM_BANK
         sta f_savb
         lda #DATA_BANK
         sta RAM_BANK
-        lda 2,x
+1:      lda 2,x
         sta (0,x)
         inc 0,x
-        bne 1f
+        bne 2f
         inc 1,x
-1:      lda 3,x
+2:      lda 3,x
         sta (0,x)
         lda f_savb
         sta RAM_BANK
         rts
+5:      jsr r_cstore_far        ; split: the low byte (2,x) here ...
+        inc 1,x                 ; ... the high byte at the next page's first
+        stz 0,x
+        lda 3,x
+        sta 2,x
+        jmp r_cstore_far
 
 r_cfetch_far:
         lda RAM_BANK
         sta f_savb
-        lda #DATA_BANK
+        lda 1,x
+        cmp #$C0
+        bcs 1f
+        lda #DATA_BANK          ; page 0
         sta RAM_BANK
-        lda (0,x)
+        bra 2f
+1:      jsr r_page
+        sta 1,x
+2:      lda (0,x)
         sta 0,x
         stz 1,x
         lda f_savb
         sta RAM_BANK
         rts
 
-r_cstore_far:
+r_cstore_far:                   ; (the address on the stack kept)
         lda RAM_BANK
         sta f_savb
-        lda #DATA_BANK
+        lda 1,x
+        cmp #$C0
+        bcs 1f
+        lda #DATA_BANK          ; page 0
         sta RAM_BANK
         lda 2,x
         sta (0,x)
-        lda f_savb
+        bra 2f
+1:      pha
+        jsr r_page
+        sta 1,x
+        lda 2,x
+        sta (0,x)
+        pla
+        sta 1,x
+2:      lda f_savb
         sta RAM_BANK
         rts
 
-; +! ( n addr -- ), near or far; the kernel drops the two cells.
+; +! ( n addr -- ), near or far; the kernel drops the two cells. A split
+; cell: as @, + and ! (the stack one cell deeper meanwhile).
 r_pstore:
         lda 1,x
         cmp #$a0
-        bcc 2f
+        bcc 3f                  ; ordinary RAM
+        cmp #$BF                ; page 0 below $BF00: at once
+        bcc 0f
+        jsr r_where
+        bcc 0f
+        beq 6f
         lda RAM_BANK
+        sta f_savb
+        lda 1,x
+        jsr r_page
+        sta 1,x
+        bra 1f
+0:      lda RAM_BANK
         sta f_savb
         lda #DATA_BANK
         sta RAM_BANK
-        jsr 2f
+1:      jsr 3f
         lda f_savb
         sta RAM_BANK
         rts
-2:      clc
+6:      dex                     ; ( n addr addr )
+        dex
+        lda 2,x
+        sta 0,x
+        lda 3,x
+        sta 1,x                 ; (A: its high byte, for r_fetch_far)
+        jsr r_fetch_far         ; ( n addr old )
+        clc
+        lda 0,x
+        adc 4,x
+        sta 4,x                 ; ( new addr old ): the sum in n's place
+        lda 1,x
+        adc 5,x
+        sta 5,x
+        lda 2,x                 ; ( new addr addr )
+        sta 0,x
+        lda 3,x
+        sta 1,x
+        lda 4,x                 ; ( new new addr ): the order ! takes
+        sta 2,x
+        lda 5,x
+        sta 3,x
+        lda 1,x                 ; (r_store_far wants the high byte in A)
+        jsr r_store_far
+        inx                     ; ( n addr ), for the kernel to drop
+        inx
+        rts
+3:      clc
         lda (0,x)
         adc 2,x
         sta (0,x)
         inc 0,x                 ; inc and bne keep the carry
-        bne 3f
+        bne 4f
         inc 1,x
-3:      lda (0,x)
+4:      lda (0,x)
         adc 3,x
         sta (0,x)
         rts
+
+; ---- far memory (2026-12-29) -------------------------------------------
+; F@ F! FC@ FC! FMOVE FFILL (kernel.s's words call these; far17.c has
+; FAR-BUFFER: and FAR-UNUSED). A far address is a double, its high cell
+; on top: byte offset o of RAM bank b is b * 8192 + o, so the bank is
+; the high cell * 8 + the low cell's top 3 bits, seen at $A000 + the
+; low 13. A high cell of 0 is an ordinary address instead: below $A000
+; as it is (any bank mapped), from $A000 data space's banks (as d_peek).
+; Each byte maps its own bank, so a far run crosses from one bank's
+; $BFFF to the next one's $A000, and an ordinary one from $9FFF into
+; data space's first bank. f_tmp holds the pointers, f_savb the bank
+; that was mapped (put back at the end).
+        .section .bss.forth,"aw",@nobits
+fp_b:   .zero 1         ; r_fplace's bank, and its address's kind:
+fp_n:   .zero 1         ;   1 an ordinary one (high cell 0), 0 far
+fm_sb:  .zero 1         ; FMOVE's source bank and kind
+fm_sn:  .zero 1
+fm_back: .zero 1        ; FMOVE: 1 from the last byte back
+fm_c:   .zero 1         ; FFILL's byte
+
+        .section .text.forth_res,"ax",@progbits
+
+; the far address at 0-3,x (not popped) -> fp_b, fp_n; its pointer in
+; Y (low) and A (high). f_savb must hold the bank mapped now (an
+; ordinary address below $A000 keeps it).
+r_fplace:
+        stz fp_n
+        lda 0,x
+        ora 1,x
+        bne 2f
+        inc fp_n                ; high cell 0: an ordinary address
+        lda 3,x
+        cmp #$A0
+        bcs 1f
+        lda f_savb              ; below $A000: any bank will do
+        sta fp_b
+        ldy 2,x
+        lda 3,x
+        rts
+1:      lsr a                   ; data space: page (hi >> 5) - 5
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #DATA_BANK-5
+        bra 3f
+2:      lda 3,x                 ; far: high cell * 8 + the top 3 bits
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta fp_b
+        lda 0,x
+        asl a
+        asl a
+        asl a
+        ora fp_b
+3:      sta fp_b
+        ldy 2,x
+        lda 3,x
+        and #$1F
+        ora #$A0
+        rts
+
+; on a byte, pointer p (zero page) in bank bk: past $BFFF into the next
+; bank's $A000; an ordinary address past $9FFF into data space
+.macro fstep p, bk
+        inc \p
+        bne 9f
+        inc \p+1
+        lda \p+1
+        cmp #$C0
+        bne 8f
+        lda #$A0
+        sta \p+1
+        inc \bk
+        bra 9f
+8:      cmp #$A0
+        bne 9f
+        lda #DATA_BANK
+        sta \bk
+9:
+.endm
+
+; back a byte: below $A000 into the bank before's $BFFF, except an
+; ordinary address in data space's first bank, which goes on to $9FFF
+.macro fback p, bk, kind
+        lda \p
+        bne 9f
+        dec \p+1
+        lda \p+1
+        cmp #$9F
+        bne 9f
+        lda \kind
+        beq 8f
+        lda \bk
+        cmp #DATA_BANK
+        beq 9f
+8:      lda #$BF
+        sta \p+1
+        dec \bk
+9:      dec \p
+.endm
+
+; the far address on the stack popped, its bank mapped, its pointer in
+; f_tmp
+r_fat:
+        lda RAM_BANK
+        sta f_savb
+        jsr r_fplace
+        sty f_tmp
+        sta f_tmp+1
+        lda fp_b
+        sta RAM_BANK
+        inx                     ; (a double: 4 bytes)
+        inx
+        inx
+        inx
+        rts
+
+r_fdone:
+        lda f_savb
+        sta RAM_BANK
+        rts
+
+        .globl r_ffetch, r_fcfetch, r_fstore, r_fcstore, r_fmove, r_ffill
+r_ffetch:                       ; F@ ( fa -- x )
+        jsr r_fat
+        dex                     ; the cell
+        dex
+        lda (f_tmp)
+        sta 0,x
+        fstep f_tmp, fp_b
+        lda fp_b
+        sta RAM_BANK
+        lda (f_tmp)
+        sta 1,x
+        jmp r_fdone
+
+r_fcfetch:                      ; FC@ ( fa -- c )
+        jsr r_fat
+        dex
+        dex
+        lda (f_tmp)
+        sta 0,x
+        stz 1,x
+        jmp r_fdone
+
+r_fstore:                       ; F! ( x fa -- )
+        jsr r_fat
+        lda 0,x
+        sta (f_tmp)
+        fstep f_tmp, fp_b
+        lda fp_b
+        sta RAM_BANK
+        lda 1,x
+        sta (f_tmp)
+        inx
+        inx
+        jmp r_fdone
+
+r_fcstore:                      ; FC! ( c fa -- )
+        jsr r_fat
+        lda 0,x
+        sta (f_tmp)
+        inx
+        inx
+        jmp r_fdone
+
+; FMOVE ( fa1 fa2 u -- ): u bytes from fa1 to fa2, as MOVE: from the
+; last byte back when fa2 is above fa1 (compared as 32-bit numbers;
+; an ordinary address and a far one never overlap, either way does).
+; f_tmp the source, f_tmp+2 the destination, f_tmp+4 the count.
+r_fmove:
+        lda RAM_BANK
+        sta f_savb
+        lda 0,x
+        sta f_tmp+4
+        lda 1,x
+        sta f_tmp+5
+        ora f_tmp+4
+        bne 0f
+        jmp 7f                  ; nothing to move
+0:      stz fm_back
+        sec                     ; fa1 - fa2: a borrow, fa2 is above
+        lda 8,x
+        sbc 4,x
+        lda 9,x
+        sbc 5,x
+        lda 6,x
+        sbc 2,x
+        lda 7,x
+        sbc 3,x
+        bcs 1f
+        inc fm_back             ; then both from their last byte: + u - 1
+        lda 0,x
+        bne 2f
+        dec 1,x
+2:      dec 0,x
+        clc
+        lda 4,x
+        adc 0,x
+        sta 4,x
+        lda 5,x
+        adc 1,x
+        sta 5,x
+        bcc 2f
+        inc 2,x
+        bne 2f
+        inc 3,x
+2:      clc
+        lda 8,x
+        adc 0,x
+        sta 8,x
+        lda 9,x
+        adc 1,x
+        sta 9,x
+        bcc 1f
+        inc 6,x
+        bne 1f
+        inc 7,x
+1:      inx                     ; fa2: the destination
+        inx
+        jsr r_fplace
+        sty f_tmp+2
+        sta f_tmp+3
+        lda fp_b
+        pha
+        lda fp_n
+        pha
+        inx                     ; fa1: the source
+        inx
+        inx
+        inx
+        jsr r_fplace
+        sty f_tmp
+        sta f_tmp+1
+        lda fp_b
+        sta fm_sb
+        lda fp_n
+        sta fm_sn
+        pla                     ; fp_b, fp_n: the destination's from here
+        sta fp_n
+        pla
+        sta fp_b
+        dex                     ; (dropped with the rest at the end)
+        dex
+        dex
+        dex
+        dex
+        dex
+3:      lda fm_sb               ; a byte
+        sta RAM_BANK
+        lda (f_tmp)
+        ldy fp_b
+        sty RAM_BANK
+        sta (f_tmp+2)
+        lda fm_back
+        bne 4f
+        fstep f_tmp, fm_sb
+        fstep f_tmp+2, fp_b
+        bra 5f
+4:      fback f_tmp, fm_sb, fm_sn
+        fback f_tmp+2, fp_b, fp_n
+5:      lda f_tmp+4
+        bne 6f
+        dec f_tmp+5
+6:      dec f_tmp+4
+        lda f_tmp+4
+        ora f_tmp+5
+        beq 7f
+        jmp 3b
+7:      txa                     ; drop fa1 fa2 u
+        clc
+        adc #10
+        tax
+        jmp r_fdone
+
+; FFILL ( fa u c -- ): u bytes at fa set to c
+r_ffill:
+        lda RAM_BANK
+        sta f_savb
+        lda 0,x
+        sta fm_c
+        lda 2,x
+        sta f_tmp+4
+        lda 3,x
+        sta f_tmp+5
+        inx                     ; fa
+        inx
+        inx
+        inx
+        lda f_tmp+4
+        ora f_tmp+5
+        beq 7f
+        jsr r_fplace
+        sty f_tmp
+        sta f_tmp+1
+1:      lda fp_b
+        sta RAM_BANK
+        lda fm_c
+        sta (f_tmp)
+        fstep f_tmp, fp_b
+        lda f_tmp+4
+        bne 6f
+        dec f_tmp+5
+6:      dec f_tmp+4
+        lda f_tmp+4
+        ora f_tmp+5
+        bne 1b
+7:      inx
+        inx
+        inx
+        inx
+        jmp r_fdone

@@ -22,7 +22,7 @@ dos="$here/../x16-kit/dos"
 L="${LLVM_MOS:-$HOME/opt/llvm-mos}/bin"
 mkdir -p "$OUT"
 "$L/mos-cx16-clang" -Os -flto -mreserve-zp=82 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" -I "$input" -I "$turtle" -I "$sprite" -I "$edit" -I "$console" -I "$dos" "$@" -T "$here/src/forth.ld" \
-    -o "$OUT/FORTH.PRG" "$here/src/main.c" "$here/src/sys.c" "$here/src/sys2.c" "$here/src/sys3.c" "$here/src/sys4.c" "$here/src/sys5.c" "$here/src/sys6.c" "$here/src/sys8.c" "$here/src/sys9.c" "$here/src/sys11.c" "$here/src/sys16.c" "$here/src/tmotion.c" "$here/src/turtle13.c" "$here/src/dos17.c" "$here/src/gfx13.c" "$here/src/sprite9.c" "$here/src/edit8.c" \
+    -o "$OUT/FORTH.PRG" "$here/src/main.c" "$here/src/sys.c" "$here/src/sys2.c" "$here/src/sys3.c" "$here/src/sys4.c" "$here/src/sys5.c" "$here/src/sys6.c" "$here/src/sys8.c" "$here/src/sys9.c" "$here/src/sys11.c" "$here/src/sys16.c" "$here/src/tmotion.c" "$here/src/turtle13.c" "$here/src/dos17.c" "$here/src/far17.c" "$here/src/gfx13.c" "$here/src/sprite9.c" "$here/src/edit8.c" \
     "$gfx/gfx.c" "$gfx/gfx_lores.c" "$gfx/gfx_xor.c" "$gfx/gfx_fill.c" "$gfx/gfx_flood.c" "$gfx/gfx_text.c" "$gfx/gfx_poly.c" "$gfx/gfx_hires.c" \
     "$psg/psg.c" "$psg/psg_res.c" "$psg/psg_voices.c" "$psg/psg_task.S" "$psg/psg_vtask.S" \
     "$fm/fm.c" "$fm/fm_bgtext.c" "$fm/fmv.c" "$fm/fmv_lfo.c" "$fm/fm_rom.S" "$fm/fm_task.S" \
@@ -32,7 +32,7 @@ mkdir -p "$OUT"
     "$turtle/turtle.c" "$turtle/turtle_lines.c" "$turtle/turtle_sprite.c" "$turtle/turtle_many.c" "$sprite/sprite.c" \
     "$sprite/sprite_task.S" "$sprite/sprite_motion.c" "$sprite/sprite_motion.S" \
     "$edit/edit.c" "$edit/edit_buf.c" "$edit/edit_screen.c" \
-    "$console/console.c" "$console/console_text.c" "$here/src/fcon.c" "$dos/dos.c" \
+    "$console/console.c" "$console/console_text.c" "$here/src/fcon.c" "$here/src/fbank.c" "$dos/dos.c" \
     "$here/src/resident.s" "$here/src/kernel.s" "$here/../x16-kit/banks/far_tramp.s"
 for b in 1 2 3 4 5 6 7 8 9 10 11 13 14 15 16 17 18; do
     "$L/llvm-objcopy" -O binary --only-section=.bank$b "$OUT/FORTH.PRG.elf" "$OUT/bank$b.bin"

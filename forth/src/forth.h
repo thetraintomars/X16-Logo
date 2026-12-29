@@ -24,13 +24,10 @@
 #define FILES_BANK 17   /* the file system's words with x16-kit/dos (dos17.c); several turtles (x16-kit/turtle) */
 #define DICT0 18        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 26    /* data space, $A000-$BFFF */
-#define HDR_BANK 27     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 28    /* and their names */
-#define EDIT_TEXT 29    /* 29-33: EDIT's text and clipboard, while it edits */
-#define SPRITE_PARK 34  /* 34-35: the sprite images while EDIT's screen is up */
-#define HIST_BANK 36    /* the prompt's history (fcon.c) */
-#define DIR_NAMES_BANK 37 /* a listing's names, while they are sorted (dos17.c) */
+#define DATA_BANK 26    /* data space, $A000-$FFFF: banks 26-28, a page of 8 KB each */
+#define HDR_BANK 29     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 30    /* and their names */
+#define FIXED_BANKS 31  /* banks 0-30 are these; the rest are handed out (fbank.c) */
 #define NBANKS 18       /* banks 1-18 come from FORTH.BNK (18: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
@@ -90,8 +87,10 @@ extern uint8_t data_low[8192];
 #define DATA_START ((uint16_t)(uintptr_t)data_low)
 #define DATA_END (DATA_START + 8192u)
 #else
+/* 24 KB, $A000-$FFFF: page p (0-2, address bits 15-13 less 5) is bank
+   DATA_BANK + p, seen at $A000 (resident.s r_page, main.c d_peek) */
 #define DATA_START 0xA000u
-#define DATA_END 0xC000u
+#define DATA_END 0x10000UL
 #endif
 
 /* the header banks: MAXW words' fields in HDR_BANK, NAMES bytes of
@@ -104,7 +103,7 @@ extern uint8_t data_low[8192];
 /* PAD: the last PAD_SIZE bytes of data space, which ALLOT and the rest
    never reach (Forth 2012 asks for at least 84) */
 #define PAD_SIZE 84
-#define DATA_TOP (DATA_END - PAD_SIZE)
+#define DATA_TOP ((uint16_t)(DATA_END - PAD_SIZE))
 
 /* resident.s */
 extern uint8_t f_stack[72];
@@ -132,6 +131,20 @@ extern char hname[NAMEMAX + 1]; /* a name, for find(), hdr_name() */
 /* fcon.c (resident): every character printed, through x16-kit/console;
    the prompt's line into tib; the console at the start */
 void f_putc(uint8_t c);
+/* fbank.c (resident): the bank allocator; bank_alloc gives the first of
+   n free banks in a row, 0 if there aren't */
+extern uint8_t bank_top;
+void bank_init(void);
+uint8_t bank_alloc(uint8_t n);
+void bank_free(uint8_t first, uint8_t n);
+uint8_t banks_free(void);
+uint8_t forth_edit_bank(void);
+/* and far memory: FAR-BUFFER:'s bytes, a far address b * 8192 + offset
+   (bank b), or with its high 16 bits 0 an ordinary address (far17.c) */
+extern uint8_t far_hb, far_end; /* the next free byte: bank far_hb, offset far_ho */
+extern uint16_t far_ho;
+extern uint8_t bank_used[32];
+void b17_far_back(uint8_t hb, uint16_t ho); /* MARKER's: far memory back to there */
 void user_line(void);
 void forth_con_init(void);
 extern char tib[TIBMAX];

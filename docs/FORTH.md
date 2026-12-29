@@ -31,7 +31,7 @@ x16-kit/emutest's tools.
 
 | Where | What |
 |---|---|
-| Resident (`main.c`, `resident.s`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers |
+| Resident (`main.c`, `resident.s`, `fbank.c`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers, the far memory bytes (F@ ... FFILL), the bank allocator; the fast area (8 KB) |
 | Bank 1 (`sys.c`, C) | the outer interpreter, the code-making helpers and the peephole, control structures |
 | Bank 2 (`sys2.c`, C) | start-up, `WORDS`, error messages, `INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE` |
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
@@ -48,16 +48,14 @@ x16-kit/emutest's tools.
 | Bank 14 | x16-kit/edit: EDIT's editor and its screen |
 | Bank 15 | x16-kit/gfx's fill side (its helpers, the flood, the text, the polygons, the rectangles) |
 | Bank 16 (`sys16.c`, `tmotion.c`, C) | the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task); the moving turtles (their hooks, trails) |
-| Bank 17 (`dos17.c`, C) | the file system's words, with x16-kit/dos; x16-kit/turtle's stored turtles (TELL) |
+| Bank 17 (`dos17.c`, `far17.c`, C) | the file system's words, with x16-kit/dos; far memory's FAR-BUFFER: and FAR-UNUSED; x16-kit/turtle's stored turtles (TELL) |
 | Bank 18 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
 | Banks 19-25 | more code banks: each starts with a copy of the kernel |
-| Bank 26 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 27 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 28 | the words' names: 8,188 bytes |
-| Banks 29-33 | EDIT's text (32 KB) and clipboard, while it edits |
-| Banks 34-35 | the sprite images (VRAM $14400-$183FF) while EDIT's screen, which uses that VRAM as X16 Logo's does, is up |
-| Bank 36 | the prompt's history (the last 32 lines) |
-| Bank 37 | a listing's names, while DIR sorts them |
+| Banks 26-28 | data space, 24 KB at $A000-$FFFF (a page of 8 KB each): variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 29 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 30 | the words' names: 8,188 bytes |
+| From bank 31 up | far memory (FAR-BUFFER:), as it is asked for |
+| The highest free banks | handed out by the allocator (fbank.c) while they're needed: the prompt's history (1 bank, the last 32 lines), EDIT's text and clipboard (5, from the first EDIT), the sprite images while EDIT's screen is up (2: it uses their VRAM, $14400-$183FF, as X16 Logo's does), a listing's names while DIR sorts them (2-5) |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -78,10 +76,42 @@ x16-kit/emutest's tools.
   a word in another code bank is `jsr r_farcall` with the bank and
   address after it. A definition always fits in one bank: `:` moves to
   the next bank when fewer than 1 KB are left.
-- **Data space is a separate bank.** Code runs in the $A000 window, so
-  a variable can't sit beside it. `@` and `!` on an address from $A000
-  up switch to the data bank briefly, from resident code. Addresses
-  below $A000 are ordinary RAM.
+- **Data space is in separate banks.** Code runs in the $A000 window, so
+  a variable can't sit beside it. Data space is 24 KB at $A000-$FFFF,
+  three pages of 8 KB in banks 26-28 (a page table: $A000-$BFFF is page
+  0, $C000 page 1, $E000 page 2), so data space addresses are ordinary
+  16-bit cells. `@` and `!` on an address from $A000 up map its page's
+  bank briefly, from resident code; page 0 has the shortest path. A
+  cell at a page's last byte ($BFFF, $DFFF, $FFFF) goes a byte at a
+  time. Addresses below $A000 are ordinary RAM.
+- **The fast area** (Tim, 2026-12-29: "keep some important things
+  close"): 8 KB of ordinary resident RAM. `FAST` sends what `HERE`,
+  `ALLOT`, `,`, `VARIABLE`, `CREATE` and the rest make there, `BANKED`
+  back to data space (the start); each place keeps its own `HERE`, and
+  `UNUSED` is the current one's room. A variable there is a plain
+  `lda`/`sta` when compiled: whileloop with its two variables in the
+  fast area (bench/fastloop.fs) takes 2.23 s against 5.38 s. MARKER puts
+  both places back, and which was in use.
+- **Far memory** (Tim, 2026-12-29: "if someone is using the 2MB machine
+  they will want to have all of it"): every RAM bank the system isn't
+  using, about 1.8 MB on 2 MB and 200 KB on 512 KB. A far address is a
+  double cell, bank * 8192 + offset, so `M+` and `D+` step through
+  it across the banks; one with a high cell of 0 is an ordinary address
+  (data space, the fast area, RAM below $A000), so the words below move
+  between all three. `FAR-BUFFER: ( u "name" -- )` makes u bytes (not
+  cleared), name gives their far address, each buffer after the last;
+  -8 when there's no room. `F@ F! FC@ FC!` (a cell low byte first, as
+  `@`; one across a bank's end is fine), `FMOVE ( fa1 fa2 u -- )` (as
+  MOVE: overlapping is fine), `FFILL ( fa u c -- )`, `FAR-UNUSED ( -- ud
+  )`. MARKER gives far memory back. The bytes are resident assembly
+  (resident.s r_ffetch ...: kernel words call them, as they map other
+  banks): a loop of 10,000 `F@ F!` pairs with its address arithmetic
+  takes 1.27 s, and FMOVE about 14 µs a byte. F@ and F! are also
+  Floating-Point names in Forth 2012; this Forth has no floats.
+- **The bank allocator** (fbank.c, resident): the banks past the fixed
+  ones (to 30) are handed out and given back. Far memory grows up from
+  bank 31; the system's scratch takes the highest free run, so the two
+  meet only when the machine is full. 64 banks on 512 KB, 255 on 2 MB.
 - **The peephole** (`sys.c`) remembers the last two things compiled and
   rewrites them when the next word allows:
   - **A literal followed by `@ ! C@ C! +!`** (a variable, or a constant
@@ -97,9 +127,9 @@ x16-kit/emutest's tools.
   - **Branch targets are never rewritten:** every word that marks or
     patches one (`THEN`, `BEGIN`, `DO`, ...) clears the record first.
     `forth/tests/peephole.fs` checks each case against the plain words.
-- **The word headers** are in two banks: bank 18 has parallel arrays
+- **The word headers** are in two banks: bank 29 has parallel arrays
   (xt, value, flags, inline length, name offset: `struct htab`, main.c),
-  bank 19 the names, each a length byte then the characters. `find`
+  bank 30 the names, each a length byte then the characters. `find`
   maps the fields' bank and then the names' for each word it looks at. Only four resident
   routines map that bank: `find`, `add_header`, `hdr_flags` and
   `hdr_name`, and each puts the caller's bank back. `find` and
@@ -504,7 +534,9 @@ x16-kit/emutest's tools.
   RD:GAMES"` (empty first), as are erasing (`DOS" S:OLD.FS"`; also
   Forth's DELETE-FILE), renaming (`DOS" R:NEW.FS=OLD.FS"`; RENAME-FILE)
   and copying (`DOS" C:COPY.FS=OLD.FS"`). x16emu's PC folder erases only
-  the first match of `S:` with a pattern.
+  the first match of `S:` with a pattern. A listing's names are packed
+  in banks from the allocator and heapsorted: up to 4,096 of them (40
+  characters each at most), with a last line "(and n more)" past that.
 - **EDIT** (Tim, 2026-12-29: files; the function keys DEFER words; the
   editor's map where X16 Logo's is): `EDIT name` opens the file (a new
   one if there is none) in x16-kit/edit, X16 Logo's full-screen editor
@@ -520,9 +552,10 @@ x16-kit/emutest's tools.
   addr u )` (on the status line when it comes back), `EDIT-LINE ( -- n
   )`. EDIT itself is a line of Forth compiled at start-up (bank 9) over
   `(EDIT-OPEN) (EDIT-RUN) (EDIT-DONE?)`; the texts the first actions
-  show are C's, so EDIT takes no data space. The text is 32 KB (banks
-  26-30); the editor's screen uses VRAM $14400-$183FF, as Logo's, so
-  Forth's sprite images there go to banks 31-32 while it is up.
+  show are C's, so EDIT takes no data space. The text is 32 KB (5 banks
+  from the allocator, at the first EDIT); the editor's screen uses VRAM
+  $14400-$183FF, as Logo's, so Forth's sprite images there go to 2 more
+  banks from the allocator while it is up.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 
@@ -877,6 +910,29 @@ every figure was run twice.
   command, a missing folder, the clean-up; it leaves the card as it
   found it, run after run. 24 tests at 2 MB and 512 KB; the 2012 suite:
   no errors.
+- **Phase 3: Forth's memory (2026-12-29; Tim: an allocator behind the
+  scenes, 24 KB of data space, an 8 KB fast area, far memory, "The
+  names sound good").** In five steps:
+  1. The bank allocator (fbank.c): EDIT's text, the parked sprite
+     images, the history and DIR's names ask for banks instead of
+     owning numbers.
+  2. 24 KB of data space by a page table (banks 26-28; headers to
+     29-30). The first try made whileloop 37% slower (5.42 s -> 7.40
+     s); page 0's own path and the page chosen when compiling brought it
+     back (5.40 s). arrayloop (bench/arrayloop.fs, data across the
+     pages) stays about 3% slower (1.61-1.63 s -> 1.68-1.69 s).
+  3. FAST and BANKED, with MARKER (forth/tests/fast.fs).
+  4. The far words (forth/tests/far.fs: across bank ends, both ways of
+     an overlapping FMOVE, to and from data space, MARKER, -8 when
+     full). In C the bytes cost 1 KB resident and ran 3-4 times slower
+     (4.10 s for bench/farloop's F@ F! loop, 4.44 s for its FMOVEs):
+     in assembly 500 bytes, 1.27 s and 1.14 s.
+  5. DIR's names packed in banks, heapsorted: 4,096 names, not 200
+     (forth/tests/dirmany.fs: 300 files).
+  29 tests at 2 MB and 512 KB, the 2012 suite: no errors; deeprec, fib,
+  forloop and whileloop as before. dirmany.fs once printed a few
+  garbage names in place of five real ones and then passed 14 times
+  running; not explained.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

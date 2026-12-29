@@ -24,8 +24,10 @@
                             command since, its status now
      DOS-MESSAGE ( -- addr u )  that answer in full: "62,FILE NOT FOUND,00,00"
 
-   The listings are sorted with their names in RAM bank NAMES_BANK, up
-   to MAX_NAMES of them, each cut to NAME_LEN characters. */
+   The listings are sorted (heapsort) with their names packed in RAM
+   banks from the allocator (fbank.c), given back after: up to MAX_NAMES
+   (4096) of them, each cut to NAME_LEN characters, a last line saying
+   how many more there were. */
 #pragma clang section text = ".bank17.text" rodata = ".bank17.rodata"
 
 #include <stdint.h>
@@ -35,15 +37,22 @@
 #include "forth.h"
 #include "fsys.h"
 
-#define NAMES_BANK DIR_NAMES_BANK /* forth.h */
 #define NAME_LEN 40
-#define MAX_NAMES 200
-#define SLOT(i) ((uint16_t)(0xA000u + (uint16_t)(i) * (NAME_LEN + 2)))
+/* a listing's names, packed as they come (a byte, 1 for a folder, then
+   the name and its NUL; none across a bank's end) in up to NAME_BANKS
+   banks from the allocator, and an index of them in one more: a word a
+   name, bank k (0-3) * 8192 + the offset there, so up to MAX_NAMES
+   names. All given back after; a listing an error or Stop cut short
+   leaves them, so the next gives those back first. */
+#define NAME_BANKS 4
+#define MAX_NAMES 4096
+static uint8_t nbank[NAME_BANKS], ibank; /* (0: none) */
+static uint8_t at_k;   /* packing: bank nbank[at_k], */
+static uint16_t at_o;  /*   offset at_o */
 
 /* resident: the answer kept (DOS-MESSAGE gives Forth its address) */
 static char dos_msg[48];
 static uint8_t dos_code, dos_kept;
-static uint8_t order[MAX_NAMES] __attribute__((section(".bank17.data.dos17")));
 
 /* a Forth string into a C one (NUL-ended, at most n - 1 characters) */
 static void take(uint16_t a, uint16_t u, char *s, uint8_t n)
@@ -54,63 +63,168 @@ static void take(uint16_t a, uint16_t u, char *s, uint8_t n)
     s[k] = 0;
 }
 
-/* names a and b (slots), compared as strcmp would */
-static int8_t cmp(uint8_t a, uint8_t b)
+static void give_back(void)
 {
-    for (uint8_t k = 0;; k++) {
-        uint8_t x = cb_peek(NAMES_BANK, (uint16_t)(SLOT(a) + 1 + k)), y = cb_peek(NAMES_BANK, (uint16_t)(SLOT(b) + 1 + k));
+    for (uint8_t k = 0; k < NAME_BANKS; k++)
+        if (nbank[k]) {
+            bank_free(nbank[k], 1);
+            nbank[k] = 0;
+        }
+    if (ibank)
+        bank_free(ibank, 1);
+    ibank = 0;
+}
+
+/* name e's byte k (0: its folder byte) */
+static uint8_t nbyte(uint16_t e, uint8_t k)
+{
+    return cb_peek(nbank[e >> 13], (uint16_t)((0xA000u | (e & 0x1FFF)) + k));
+}
+
+/* the index's entry i */
+static uint16_t idx(uint16_t i)
+{
+    uint16_t a = (uint16_t)(0xA000u + 2 * i);
+    return (uint16_t)(cb_peek(ibank, a) | cb_peek(ibank, (uint16_t)(a + 1)) << 8);
+}
+
+static void set_idx(uint16_t i, uint16_t v)
+{
+    uint16_t a = (uint16_t)(0xA000u + 2 * i);
+    cb_poke(ibank, a, (uint8_t)v);
+    cb_poke(ibank, (uint16_t)(a + 1), (uint8_t)(v >> 8));
+}
+
+/* name a sorts before name b: folders first, then as strcmp would */
+static bool before(uint16_t a, uint16_t b)
+{
+    uint8_t x = nbyte(a, 0), y = nbyte(b, 0);
+    if (x != y)
+        return x > y;
+    for (uint8_t k = 1;; k++) {
+        x = nbyte(a, k);
+        y = nbyte(b, k);
         if (x != y)
-            return x < y ? -1 : 1;
+            return x < y;
         if (!x)
-            return 0;
+            return false;
     }
 }
 
+/* heapsort's sift: entry i down into its place in the heap of n */
+static void sift(uint16_t i, uint16_t n)
+{
+    uint16_t v = idx(i);
+    for (;;) {
+        uint16_t c = (uint16_t)(2 * i + 1);
+        if (c >= n)
+            break;
+        uint16_t cv = idx(c);
+        if (c + 1 < n) {
+            uint16_t r = idx((uint16_t)(c + 1));
+            if (before(cv, r)) {
+                c++;
+                cv = r;
+            }
+        }
+        if (!before(v, cv))
+            break;
+        set_idx(i, cv);
+        i = c;
+    }
+    set_idx(i, v);
+}
+
+/* the name packed: its entry, or 0xFFFF if there's no room (the banks
+   are full, or the allocator has none) */
+static uint16_t pack(const char *name, bool d)
+{
+    uint8_t len = 0;
+    while (name[len])
+        len++;
+    if (at_o + len + 2 > 0x2000u) { /* on into another bank */
+        if (at_k + 1 >= NAME_BANKS || !(nbank[at_k + 1] = bank_alloc(1)))
+            return 0xFFFF;
+        at_k++;
+        at_o = 0;
+    }
+    uint16_t e = (uint16_t)((uint16_t)at_k << 13 | at_o), w = (uint16_t)(0xA000u | at_o);
+    cb_poke(nbank[at_k], w, d);
+    for (uint8_t k = 0; k <= len; k++)
+        cb_poke(nbank[at_k], (uint16_t)(w + 1 + k), (uint8_t)name[k]);
+    at_o = (uint16_t)(at_o + len + 2);
+    return e;
+}
+
 /* a listing (want: 1 files, 2 folders, 3 both: folders first), sorted,
-   one a line */
+   one a line; past MAX_NAMES (or the banks' room) a last line says how
+   many more there were */
 static void list(const char *path, const char *pattern, uint8_t want)
 {
     char name[NAME_LEN + 1];
     bool d;
-    uint8_t n = 0;
-    if (!dos_dir_open(path, pattern, want == 2))
+    uint16_t n = 0, more = 0;
+    give_back();
+    if (!(ibank = bank_alloc(1)) || !(nbank[0] = bank_alloc(1))) {
+        give_back();
+        f_abort(ERR_DATAFULL);
+    }
+    at_k = 0;
+    at_o = 0;
+    if (!dos_dir_open(path, pattern, want == 2)) {
+        give_back();
         f_abort(ERR_NOFILE);
+    }
     while (dos_dir_next(name, sizeof name, &d))
-        if (n < MAX_NAMES && (want == 3 || d == (want == 2))) {
-            uint16_t s = SLOT(n);
-            cb_poke(NAMES_BANK, s, d); /* a folder? then the name */
-            uint8_t k = 0;
-            do
-                cb_poke(NAMES_BANK, (uint16_t)(s + 1 + k), (uint8_t)name[k]);
-            while (name[k++]);
-            order[n] = n;
-            n++;
+        if (want == 3 || d == (want == 2)) {
+            uint16_t e = n < MAX_NAMES ? pack(name, d) : 0xFFFF;
+            if (e == 0xFFFF)
+                more++;
+            else
+                set_idx(n++, e);
         }
     dos_dir_close();
-    /* insertion sort: folders first, then by name */
-    for (uint8_t i = 1; i < n; i++)
-        for (uint8_t j = i; j > 0; j--) {
-            uint8_t a = order[j - 1], b = order[j];
-            uint8_t da = cb_peek(NAMES_BANK, SLOT(a)), db = cb_peek(NAMES_BANK, SLOT(b));
-            if (da > db || (da == db && cmp(a, b) <= 0))
-                break;
-            order[j - 1] = b;
-            order[j] = a;
-        }
-    for (uint8_t i = 0; i < n; i++) {
-        uint16_t s = SLOT(order[i]);
+    /* heapsort: folders first, then by name */
+    for (uint16_t i = n / 2; i-- > 0;)
+        sift(i, n);
+    for (uint16_t m = n; m-- > 1;) {
+        uint16_t t = idx(0);
+        set_idx(0, idx(m));
+        set_idx(m, t);
+        sift(0, m);
+    }
+    for (uint16_t i = 0; i < n; i++) {
+        uint16_t e = idx(i);
         uint8_t c;
-        for (uint8_t k = 0; (c = cb_peek(NAMES_BANK, (uint16_t)(s + 1 + k))) != 0; k++)
+        for (uint8_t k = 1; (c = nbyte(e, k)) != 0; k++)
             f_putc(c);
-        if (cb_peek(NAMES_BANK, s))
+        if (nbyte(e, 0))
             f_putc('/');
         f_putc(0x0D);
     }
+    if (more) { /* "(and 12 more)" */
+        char t[6];
+        uint8_t k = 0;
+        do
+            t[k++] = (char)('0' + more % 10);
+        while ((more /= 10) != 0);
+        for (const char *p = "(and "; *p; p++)
+            f_putc((uint8_t)*p);
+        while (k)
+            f_putc((uint8_t)t[--k]);
+        for (const char *p = " more)\r"; *p; p++)
+            f_putc((uint8_t)*p);
+    }
+    give_back();
 }
 
 BANKED_ENTRY void dos_word(uint8_t id)
 {
     char s[DOS_CMD_MAX + 1];
+    if (id >= X_FARALLOT) {
+        far_word(id); /* far memory's words (far17.c, in this bank) */
+        return;
+    }
     switch (id) {
     case X_DIR:
         list("", "", 3);

@@ -1,8 +1,8 @@
 /* edit_config.h — X16 Forth's settings for x16-kit/edit (its
    edit_place.h says what each means): the editor and its screen in bank
-   14 (forth.h), its text in banks 29-33 (forth.h EDIT_TEXT), its map at $14400
-   as X16 Logo's, where Forth keeps its sprite images: those go to banks
-   34-35 (SPRITE_PARK) while the editor's screen is up (Tim, 2026-12-29).
+   14 (forth.h), its text in 5 banks from the allocator (fbank.c), its map at $14400
+   as X16 Logo's, where Forth keeps its sprite images: those go to 2 banks
+   from the allocator while the editor's screen is up (Tim, 2026-12-29).
    The keys are the KERNAL's, but in the test build the next bytes of
    TEST.IN (raw key codes, as Logo's edit test), so the tests type them.
    Files: sys8.c's EDIT words open file 3 for reading (CHKIN) or writing
@@ -18,7 +18,7 @@
 #include "forth.h" /* the banks */
 
 #define EDIT_BANK 14
-#define EDIT_TEXT_BANK0 EDIT_TEXT /* forth.h */
+#define EDIT_TEXT_BANK0 forth_edit_bank() /* fbank.c: 5 banks, at the first EDIT */
 #define EDIT_KEYS " F1 Help F2 Save F3 Cut F4 Copy F5 Paste F6 Find F8 Load F9 Save as F10 Quit"
 
 extern uint8_t forth_ed_eof; /* sys8.c: the file being loaded has ended */
@@ -59,14 +59,7 @@ static inline int forth_ed_key(void)
 void sprite_save_bank(uint32_t vram, uint8_t bank, uint16_t n);
 void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n);
 extern uint8_t sprites_up; /* sys16.c */
-#define EDIT_ON_SCREEN(on)                                                                         \
-    do {                                                                                           \
-        if (sprites_up) {                                                                          \
-            if (on)                                                                                \
-                sprite_save_bank(0x14400UL, SPRITE_PARK, 0x4000);                                           \
-            else                                                                                   \
-                sprite_load_bank(0x14400UL, SPRITE_PARK, 0, 0x4000);                                        \
-        }                                                                                          \
-    } while (0)
+void forth_park(bool on); /* fcon.c: the images into 2 banks from the allocator, and back */
+#define EDIT_ON_SCREEN(on) forth_park(on)
 
 #endif

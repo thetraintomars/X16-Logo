@@ -24,6 +24,8 @@ extern char w_fetch[], w_store[], w_cfetch[], w_cstore[], w_eq[], w_ne[],
 extern char w_over_end[], w_eq_end[], w_drop_end[], w_over[], w_drop[];
 /* resident.s: @ ! C@ C! on a fixed data-bank address in Y (low) and A */
 extern char r_fetch_ya[], r_store_ya[], r_cfetch_ya[], r_cstore_ya[], r_pstore_ya[];
+extern char r_fetch_yap[], r_store_yap[], r_cfetch_yap[], r_cstore_yap[], r_pstore_yap[];
+extern uint8_t f_pg[]; /* resident.s: the bank for r_*_yap */
 
 /* opcodes */
 #define DEX 0xCA
@@ -70,7 +72,9 @@ uint16_t nwords, nnames;
 uint8_t cp_idx;          /* the code bank being compiled into */
 uint16_t cp;             /* the next byte there */
 uint16_t kernel_top;     /* the kernel and stubs: in every bank */
-uint16_t dp;             /* data space's next byte */
+uint16_t dp;             /* data's next byte, in the place in use (fsys.h) */
+uint16_t dp_other;       /* the other place's */
+uint8_t dp_fast;         /* 1: FAST, the fast area in use */
 uint16_t base_addr;      /* BASE's cell */
 uint16_t def_word;       /* the word being defined */
 uint16_t def_xt;         /* its xt, for RECURSE */
@@ -331,6 +335,7 @@ void c_call(uint16_t xt)
 static char *const cmp_words[] = {w_eq, w_ne, w_lt, w_gt, w_ult, w_0eq, w_0lt, w_0ne};
 static char *const mem_words[] = {w_fetch, w_cfetch, w_store, w_cstore, w_pstore};
 static char *const mem_helpers[] = {r_fetch_ya, r_cfetch_ya, r_store_ya, r_cstore_ya, r_pstore_ya};
+static char *const mem_helpers_p[] = {r_fetch_yap, r_cfetch_yap, r_store_yap, r_cstore_yap, r_pstore_yap};
 
 /* `lit @` etc. below $A000: the code, with $FF k standing for the
    address plus k */
@@ -366,8 +371,23 @@ __attribute__((noinline)) static uint8_t c_mem_fused(uint16_t a)
     if (!k || !pk_last(PK_LIT))
         return 0;
     k--;
+    if (v >= 0xA000 && (v & 0x1FFF) == 0x1FFF && k != 1 && k != 3)
+        return 0; /* a cell split across two pages: the word itself (r_split) */
     cp = pk_at;
-    if (v >= 0xA000) {
+    if (v >= 0xC000) {
+        /* data space's pages 1 and 2: the bank into f_pg, then the
+           address as the window at $A000 shows it */
+        c8(LDA_I);
+        c8((uint8_t)(DATA_BANK + (v >> 13) - 5));
+        c8(STA_A);
+        c16(K(f_pg));
+        c8(LDY_I);
+        c8((uint8_t)v);
+        c8(LDA_I);
+        c8((uint8_t)(((v >> 8) & 0x1F) | 0xA0));
+        c8(JSR);
+        c16(K(mem_helpers_p[k]));
+    } else if (v >= 0xA000) { /* page 0: the one bank, as always */
         c8(LDY_I);
         c8((uint8_t)v);
         c8(LDA_I);

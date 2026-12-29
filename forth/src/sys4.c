@@ -537,7 +537,7 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
         len = need_name(&s);
         cr_word = NO_WORD;
         code_room(16);
-        a = data_take(7);
+        a = data_take(13);
         d_poke(a, (uint8_t)nw);
         d_poke(a + 1, (uint8_t)(nw >> 8));
         d_poke(a + 2, (uint8_t)nn);
@@ -545,6 +545,12 @@ BANKED_ENTRY void sys_dispatch4(uint8_t id)
         d_poke(a + 4, (uint8_t)cp);
         d_poke(a + 5, (uint8_t)(cp >> 8));
         d_poke(a + 6, cp_idx);
+        d_poke(a + 7, (uint8_t)dp_other); /* the other place for data, and */
+        d_poke(a + 8, (uint8_t)(dp_other >> 8)); /* which is in use */
+        d_poke(a + 9, dp_fast);
+        d_poke(a + 10, (uint8_t)far_ho); /* far memory's next byte */
+        d_poke(a + 11, (uint8_t)(far_ho >> 8));
+        d_poke(a + 12, far_hb);
         xt = xt_of(cp_idx, cp);
         c_lit(a);
         c_sys(S_MARKER_RT);

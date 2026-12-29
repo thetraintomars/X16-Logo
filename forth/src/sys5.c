@@ -499,6 +499,15 @@ BANKED_ENTRY void sys_dispatch5(uint8_t id)
     uint16_t v, a, u;
     uint32_t pos, size;
     switch (id) {
+    case S_FAST:   /* data from here on in the fast area (ordinary RAM) */
+    case S_BANKED: /* ... or back in data space */
+        if (dp_fast != (id == S_FAST)) {
+            v = dp;
+            dp = dp_other;
+            dp_other = v;
+            dp_fast = id == S_FAST;
+        }
+        break;
     case S_OPENFILE:
     case S_CREATEFILE:
         open_file(id == S_CREATEFILE);

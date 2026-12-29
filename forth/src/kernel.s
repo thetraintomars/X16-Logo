@@ -1595,6 +1595,39 @@ w_mplus:
         rts
 w_mplus_end:
 
+; ---- far memory: resident.s does the work (it maps the banks; this code
+; runs in a bank) ------------------------------------------------------
+        .globl w_ffetch, w_ffetch_end   ; F@ ( fa -- x ) INLINE
+w_ffetch:
+        jsr r_ffetch
+        rts
+w_ffetch_end:
+        .globl w_fstore, w_fstore_end   ; F! ( x fa -- ) INLINE
+w_fstore:
+        jsr r_fstore
+        rts
+w_fstore_end:
+        .globl w_fcfetch, w_fcfetch_end ; FC@ ( fa -- c ) INLINE
+w_fcfetch:
+        jsr r_fcfetch
+        rts
+w_fcfetch_end:
+        .globl w_fcstore, w_fcstore_end ; FC! ( c fa -- ) INLINE
+w_fcstore:
+        jsr r_fcstore
+        rts
+w_fcstore_end:
+        .globl w_fmove, w_fmove_end     ; FMOVE ( fa1 fa2 u -- ) INLINE
+w_fmove:
+        jsr r_fmove
+        rts
+w_fmove_end:
+        .globl w_ffill, w_ffill_end     ; FFILL ( fa u c -- ) INLINE
+w_ffill:
+        jsr r_ffill
+        rts
+w_ffill_end:
+
 ; ---- the rest ----------------------------------------------------------
 
         .globl w_execute                ; EXECUTE ( xt -- )
