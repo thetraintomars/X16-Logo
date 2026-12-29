@@ -14,7 +14,7 @@ uint8_t err_bank;
 
 #define ERR_MAX 120
 char err_msg[ERR_MAX + 1];
-static uint8_t err_len;
+ZEROPAGE static uint8_t err_len;
 uint8_t err_code;
 bool err_catchable;
 uint8_t err_base;

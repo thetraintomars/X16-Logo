@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "core/word.h"
+#include "hal/hal.h"   /* ZEROPAGE */
 #include "core/error.h"
 #include "core/heap.h"
 #include "core/number.h"
@@ -19,8 +20,9 @@ static obj obarray[OBHASH];
 
 obj word_bucket(uint8_t i) { return obarray[i]; }
 
-obj w_true, w_false, w_lparen, w_rparen, w_to, w_macro, w_end, w_uminus;
-obj w_plus, w_minus, w_star, w_slash, w_eq, w_lt, w_gt, w_le, w_ge, w_ne;
+ZEROPAGE obj w_true, w_uminus, w_minus;   /* the evaluator's busiest (hal.h) */
+obj w_false, w_lparen, w_rparen, w_to, w_macro, w_end;
+obj w_plus, w_star, w_slash, w_eq, w_lt, w_gt, w_le, w_ge, w_ne;
 
 /* ---- strings --------------------------------------------------------- */
 

@@ -48,6 +48,16 @@
 #endif
 #endif
 
+/* CON_ZP, CON_ZP_DATA: placed before the busiest variables (the map
+   row's stride; the rows, which starts at 30), e.g. zero page sections
+   (.zp.bss, .zp.data), so they stay there whatever else a program puts
+   in zero page; nothing if not given */
+#if !defined(CON_ZP)
+#define CON_ZP
+#endif
+#if !defined(CON_ZP_DATA)
+#define CON_ZP_DATA
+#endif
 #if !defined(CON_PROMPT_EVENT)
 #define CON_PROMPT_EVENT() 0
 #endif

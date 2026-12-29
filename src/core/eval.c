@@ -32,6 +32,7 @@
  * Every stack entry is a handle or a fixnum, so the GC can scan it blindly.
  */
 #include "core/eval.h"
+#include "hal/hal.h"   /* ZEROPAGE */
 #include "core/evalint.h"
 #include "core/error.h"
 #include "core/heap.h"
@@ -68,17 +69,18 @@
 
 /* continuation codes and frame layout: core/evalint.h */
 
-static obj expr, val;
+ZEROPAGE static obj expr, val;
 static uint8_t stop_count;   /* steps until the next STOP key check */
-uint16_t eval_fp = NONE, eval_rp = NONE;   /* evalint.h */
+ZEROPAGE_DATA uint16_t eval_fp = NONE;   /* evalint.h */
+uint16_t eval_rp = NONE;
 #define fp eval_fp
 #define rp eval_rp
-static bool eval_mode;
+ZEROPAGE static bool eval_mode;
 
 obj pargs[ARGS_MAX];
-uint8_t pargc;
-uint16_t cur_prim;   /* the running primitive: more than 256 of them */
-uint8_t cur_infix;   /* cur_prim (an operator) was written as one */
+ZEROPAGE uint8_t pargc;
+ZEROPAGE uint16_t cur_prim;   /* the running primitive: more than 256 of them */
+ZEROPAGE uint8_t cur_infix;   /* cur_prim (an operator) was written as one */
 uint8_t dbg_on;      /* TRACE or STEP used: call debug.c's hooks */
 uint16_t pause_at;   /* the innermost PAUSE's frame, or 0 (debug.c) */
 

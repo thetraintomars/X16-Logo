@@ -20,6 +20,8 @@
 #define CON_KERNAL_ONLY 1
 #else
 #define CON_LAYOUT_BANK 15      /* core/bank.h BANK_LAYOUT */
+#define CON_ZP __attribute__((section(".zp.bss")))        /* stride (hal.h ZEROPAGE) */
+#define CON_ZP_DATA __attribute__((section(".zp.data")))  /* ROWS */
 #define CON_LINEEDIT_BANK 20    /* BANK_LINEEDIT */
 #define CON_SPLIT_SECTION .bank14.text
 #define CON_RESIZE_SECTION .bank25.text

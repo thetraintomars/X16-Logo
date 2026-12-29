@@ -41,7 +41,8 @@ static uint8_t con_lazy, lazy_x, lazy_y;
 
 /* 40x30 with 5 rows of text under the graphics; 80x60 and 10 (con_resize:
    640x480, or 80 columns of text only) */
-static uint8_t COLS = 40, ROWS = 30, SPLIT_ROWS = 5;
+static uint8_t COLS = 40, SPLIT_ROWS = 5;
+CON_ZP_DATA static uint8_t ROWS = 30;
 static uint8_t split_n = 5;   /* SETSPLIT's rows, for 320x240 */
 /* Whole-row work (clearing, colouring, copying) always does 80 cells:
    constants keep that code small, and in 40 columns the other 40 are
@@ -51,7 +52,7 @@ static uint8_t split_n = 5;   /* SETSPLIT's rows, for 320x240 */
 #define ATTR_CLEAR 0x01   /* white on colour 0 (transparent) */
 
 static uint32_t map;      /* VRAM address of the text map */
-static uint16_t stride;   /* bytes per map row */
+CON_ZP static uint16_t stride;   /* bytes per map row */
 static uint8_t top;       /* first row of the text window */
 static uint8_t cx, cy;    /* cursor column, row (absolute) */
 static uint8_t mode = SCREEN_TEXT;

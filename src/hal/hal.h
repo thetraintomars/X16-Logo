@@ -175,11 +175,19 @@ void     mem_bank_set(uint8_t bank);
 uint8_t  mem_bank_get(void);
 
 /* ZEROPAGE: place a variable in zero page on the X16 (hand-written
-   assembly addresses it with 2-byte zero-page instructions) */
+   assembly addresses it with 2-byte zero-page instructions, or it is
+   one of the evaluator's busiest); ZEROPAGE_DATA the same for one with
+   a starting value. 2026-12-29: every variable Logo keeps there is
+   named so, not left to the compiler, so Forth's core (make
+   LOGO_FORTH=1, 58 bytes of zero page) can't push any out; with the
+   kits' GFX_ZP and CON_ZP (gfx_config.h, console_config.h) they are
+   32 bytes. */
 #if defined(HAL_X16)
 #define ZEROPAGE __attribute__((section(".zp.bss")))
+#define ZEROPAGE_DATA __attribute__((section(".zp.data")))
 #else
 #define ZEROPAGE
+#define ZEROPAGE_DATA
 #endif
 
 #if defined(HAL_X16)

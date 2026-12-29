@@ -93,6 +93,12 @@
 #define GFX_OUT_HIRES
 #endif
 
+/* GFX_ZP: placed before gfx_m and gfx_xor (the mode and the XOR flag,
+   read by every plot), e.g. a zero page section, so they stay there
+   whatever else a program puts in zero page; nothing if not given */
+#if !defined(GFX_ZP)
+#define GFX_ZP
+#endif
 #if !defined(GFX_ON_MODE)
 #define GFX_ON_MODE(m) ((void)0)
 #endif

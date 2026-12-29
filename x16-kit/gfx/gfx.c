@@ -11,8 +11,8 @@
 #include "gfx_int.h"
 #include "gfx_io.h"
 
-uint8_t gfx_m;   /* GFX_LORES / GFX_HIRES */
-uint8_t gfx_xor; /* GFX_XOR, GFX_XOR_TAIL */
+GFX_ZP uint8_t gfx_m;   /* GFX_LORES / GFX_HIRES */
+GFX_ZP uint8_t gfx_xor; /* GFX_XOR, GFX_XOR_TAIL */
 
 void gfx_clear(uint8_t color)
 {

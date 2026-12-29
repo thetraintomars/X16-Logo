@@ -12,6 +12,17 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-29: Logo's zero page pinned; Forth's stack inside Logo.**
+Every variable Logo keeps in zero page is now named so (hal.h
+ZEROPAGE, ZEROPAGE_DATA; the kits' new GFX_ZP, CON_ZP, CON_ZP_DATA):
+ordinary Logo byte for byte as before. Found: -mreserve-zp shrinks the
+compiler's room for locals; up to 30 bytes costs Logo nothing (+300
+bytes of code, fib circles foreach buildlist within 1-2%), 36+ makes
+banks 9 and 10 overflow, 58 four banks. So (Tim: option 2) inside Logo
+Forth's data stack moves out of zero page (absolute indexed, a page of
+ordinary RAM), FORTH.PRG keeping its own; Forth needs about 10 bytes of
+zero page there.
+
 **2026-12-29: fast PIXEL and SETPIXEL** (fx16.s; FORTH.md): 110 us ->
 20 us a call; sand3.fs 1.69 s -> 1.12 s (0.95 s FAST); Logo 16.8 s.
 demos/sand/README.md has the table. Next: phase 4's narrowed scope.

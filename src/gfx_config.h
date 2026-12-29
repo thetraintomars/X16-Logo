@@ -15,6 +15,7 @@
 #else
 #define GFX_FILL 1
 #if defined(HAL_X16)
+#define GFX_ZP __attribute__((section(".zp.bss")))   /* gfx_m, gfx_xor (hal.h ZEROPAGE) */
 #define GFX_LORES_BANK 15
 #define GFX_XOR_BANK 20
 #define GFX_FILL_BANK 13
