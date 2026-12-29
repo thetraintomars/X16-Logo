@@ -29,3 +29,7 @@ far-unused marker gone 30000 far-buffer: huge gone far-unused d= . cr
 \ too much: -8 (all of it taken, 60000 bytes at a time), then given back
 far-unused marker all-far : grab begin 60000 (far-allot) 2drop again ;
 ' grab catch . far-unused 60000. d< . all-far far-unused d= . cr
+\ no such far address (-9): a high cell past 31, bank 255 (past the
+\ allocator's on 2 MB, past the machine on 512 KB), an ordinary run past $FFFF
+0 32 ' f@ catch . 2drop  57344 31 ' fc@ catch . 2drop
+:noname 65530 0 pad 0 10 fmove ; catch . cr

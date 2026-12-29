@@ -1,9 +1,14 @@
 # Next steps
 
 Working log of what to do next; the roadmap and history are in
-[PLAN.md](PLAN.md) §8. Updated 2026-12-18: Steps 1-8 complete; Step 9
-(games) has its demo games and its audit; the city builder is still to
-be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
+[PLAN.md](PLAN.md) §8, Forth's in [FORTH.md](FORTH.md). Updated
+2026-12-29: Logo's Steps 1-8 complete; Step 9 (games) has its demo
+games and its audit; the city builder is still to be discussed. X16
+Forth (forth/): phases 1-3 done (Forth 2012 word sets; graphics,
+sound, songs, input, turtles, sprites, EDIT, the console, the file
+system, the memory system); next an audit of the memory work, then
+phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
+512 KB.
 
 ## Resume here
 

@@ -354,6 +354,7 @@ err_std:
         .byte -21               ; 30 ERR_SONG: unsupported operation (no room)
         .byte -11               ; 31 ERR_FENCE: result out of range (the turtle)
         .byte -21               ; 32 ERR_SPRITE: unsupported operation (no room)
+        .byte -9                ; 33 ERR_FARADDR: invalid memory address
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.
@@ -812,7 +813,12 @@ r_pstore:
 ; Each byte maps its own bank, so a far run crosses from one bank's
 ; $BFFF to the next one's $A000, and an ordinary one from $9FFF into
 ; data space's first bank. f_tmp holds the pointers, f_savb the bank
-; that was mapped (put back at the end).
+; that was mapped (put back at the end). A far address past the
+; machine's banks (bank_top: on 512 KB banks 64 and up would be bank
+; 0's again, the KERNAL's), or an ordinary one run on past $FFFF, is
+; error -9 (r_ferr), before its byte is touched. Far addresses below
+; bank 31 reach the system's own banks (code, data space, headers):
+; reading is harmless, writing there breaks Forth.
         .section .bss.forth,"aw",@nobits
 fp_b:   .zero 1         ; r_fplace's bank, and its address's kind:
 fp_n:   .zero 1         ;   1 an ordinary one (high cell 0), 0 far
@@ -823,9 +829,27 @@ fm_c:   .zero 1         ; FFILL's byte
 
         .section .text.forth_res,"ax",@progbits
 
+; no such far address: the bank put back, then the error
+r_ferr: lda f_savb
+        sta RAM_BANK
+        lda #ERR_FARADDR
+        jmp f_abort
+
+; a cursor's new bank (A) after a bank's end, checked: Y its kind (0 far:
+; below bank_top; 1 ordinary: within data space's three)
+r_fbank:
+        cpy #0
+        bne 1f
+        cmp bank_top
+        bcs r_ferr
+        rts
+1:      cmp #DATA_BANK+3
+        bcs r_ferr
+        rts
+
 ; the far address at 0-3,x (not popped) -> fp_b, fp_n; its pointer in
-; Y (low) and A (high). f_savb must hold the bank mapped now (an
-; ordinary address below $A000 keeps it).
+; Y (low) and A (high); -9 if there's no such bank. f_savb must hold
+; the bank mapped now (an ordinary address below $A000 keeps it).
 r_fplace:
         stz fp_n
         lda 0,x
@@ -848,7 +872,12 @@ r_fplace:
         clc
         adc #DATA_BANK-5
         bra 3f
-2:      lda 3,x                 ; far: high cell * 8 + the top 3 bits
+2:      lda 1,x                 ; far: a high cell of 32 and up is past bank 255
+        bne r_ferr
+        lda 0,x
+        cmp #32
+        bcs r_ferr
+        lda 3,x                 ; high cell * 8 + the top 3 bits
         lsr a
         lsr a
         lsr a
@@ -860,6 +889,8 @@ r_fplace:
         asl a
         asl a
         ora fp_b
+        cmp bank_top
+        bcs r_ferr
 3:      sta fp_b
         ldy 2,x
         lda 3,x
@@ -867,9 +898,10 @@ r_fplace:
         ora #$A0
         rts
 
-; on a byte, pointer p (zero page) in bank bk: past $BFFF into the next
-; bank's $A000; an ordinary address past $9FFF into data space
-.macro fstep p, bk
+; on a byte, pointer p (zero page) in bank bk, of kind kind (fp_n's):
+; past $BFFF into the next bank's $A000 (checked: r_fbank; uses Y); an
+; ordinary address past $9FFF into data space
+.macro fstep p, bk, kind
         inc \p
         bne 9f
         inc \p+1
@@ -879,6 +911,9 @@ r_fplace:
         lda #$A0
         sta \p+1
         inc \bk
+        lda \bk
+        ldy \kind
+        jsr r_fbank
         bra 9f
 8:      cmp #$A0
         bne 9f
@@ -935,7 +970,7 @@ r_ffetch:                       ; F@ ( fa -- x )
         dex
         lda (f_tmp)
         sta 0,x
-        fstep f_tmp, fp_b
+        fstep f_tmp, fp_b, fp_n
         lda fp_b
         sta RAM_BANK
         lda (f_tmp)
@@ -955,7 +990,7 @@ r_fstore:                       ; F! ( x fa -- )
         jsr r_fat
         lda 0,x
         sta (f_tmp)
-        fstep f_tmp, fp_b
+        fstep f_tmp, fp_b, fp_n
         lda fp_b
         sta RAM_BANK
         lda 1,x
@@ -1062,8 +1097,8 @@ r_fmove:
         sta (f_tmp+2)
         lda fm_back
         bne 4f
-        fstep f_tmp, fm_sb
-        fstep f_tmp+2, fp_b
+        fstep f_tmp, fm_sb, fm_sn
+        fstep f_tmp+2, fp_b, fp_n
         bra 5f
 4:      fback f_tmp, fm_sb, fm_sn
         fback f_tmp+2, fp_b, fp_n
@@ -1105,7 +1140,7 @@ r_ffill:
         sta RAM_BANK
         lda fm_c
         sta (f_tmp)
-        fstep f_tmp, fp_b
+        fstep f_tmp, fp_b, fp_n
         lda f_tmp+4
         bne 6f
         dec f_tmp+5

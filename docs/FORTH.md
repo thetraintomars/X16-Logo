@@ -103,7 +103,11 @@ x16-kit/emutest's tools.
   -8 when there's no room. `F@ F! FC@ FC!` (a cell low byte first, as
   `@`; one across a bank's end is fine), `FMOVE ( fa1 fa2 u -- )` (as
   MOVE: overlapping is fine), `FFILL ( fa u c -- )`, `FAR-UNUSED ( -- ud
-  )`. MARKER gives far memory back. The bytes are resident assembly
+  )`. A far address past the machine's banks (on 512 KB, bank 64 and up
+  would be bank 0's again, the KERNAL's), or an ordinary run past $FFFF,
+  is -9 "No such far address", before a byte is touched. Far addresses
+  below bank 31 reach the system's own banks: reading is harmless,
+  writing breaks Forth. MARKER gives far memory back. The bytes are resident assembly
   (resident.s r_ffetch ...: kernel words call them, as they map other
   banks): a loop of 10,000 `F@ F!` pairs with its address arithmetic
   takes 1.27 s, and FMOVE about 14 µs a byte. F@ and F! are also
@@ -933,6 +937,12 @@ every figure was run twice.
   forloop and whileloop as before. dirmany.fs once printed a few
   garbage names in place of five real ones and then passed 14 times
   running; not explained.
+  The audit after it (2026-12-29): far addresses are now checked (-9:
+  past bank_top, a high cell past 31, an ordinary run past $FFFF;
+  far.fs); EDIT's parked sprite images can't leak their 2 banks. Checked
+  and left: a cell at $FFFF (past PAD) takes its high byte from $0000,
+  harmless; DIR's garbage looked like the directory stream losing its
+  place (names ending in /), not the sort.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

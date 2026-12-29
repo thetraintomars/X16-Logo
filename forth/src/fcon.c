@@ -117,14 +117,13 @@ void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n);
 extern uint8_t sprites_up; /* sys16.c */
 void forth_park(bool on)
 {
-    static uint8_t b;
-    if (!sprites_up)
-        return;
+    static uint8_t b; /* the 2 banks, while the images are parked */
     if (on) {
-        if ((b = bank_alloc(2)) != 0)
+        if (sprites_up && !b && (b = bank_alloc(2)) != 0)
             sprite_save_bank(0x14400UL, b, 0x4000);
-    } else if (b) {
-        sprite_load_bank(0x14400UL, b, 0, 0x4000);
+    } else if (b) { /* (given back even if a word the editor ran reset the sprites) */
+        if (sprites_up)
+            sprite_load_bank(0x14400UL, b, 0, 0x4000);
         bank_free(b, 2);
         b = 0;
     }
