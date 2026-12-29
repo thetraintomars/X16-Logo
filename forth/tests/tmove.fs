@@ -18,7 +18,12 @@ cs wrap 100 setspeed 90 rt velocity . . speed . 0 setspeed speed . cr
 0 100 setvelocity 90 rt velocity . . speed . 0 0 setvelocity cr
 \ two turtles: the second moves, the first stays
 cs fence 2 tell 600 setspeed 1 tell speed . 2 tell stopped pos . . 1 tell pos . . cr
+\ dots: 5 SETTRAIL puts one every 5 frames (50 steps): at x 210, 260,
+\ 310, where SETPIXEL puts the same three pixels
+cs fence 90 seth 5 settrail 600 setspeed stopped screen-checksum 2dup ud.
+cs 0 settrail 210 120 1 setpixel 260 120 1 setpixel 310 120 1 setpixel
+screen-checksum 2dup ud. d= . cr
 \ too fast
 : try ( xt -- ) catch . ;
-:noname 7621 setspeed ; try :noname 0 -8000 setvelocity ; try cr
+:noname 7621 setspeed ; try :noname 0 -8000 setvelocity ; try :noname 256 settrail ; try cr
 wrap textscreen cr

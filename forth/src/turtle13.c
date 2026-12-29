@@ -15,7 +15,7 @@
                               turtle words move
      DISTANCE ( x y -- n )    from the turtle to (x, y), rounded
    and the moving words' stack and answers, SETSPEED SETVELOCITY SPEED
-   VELOCITY (tmotion.c says what they do; it moves the turtles). */
+   VELOCITY SETTRAIL (tmotion.c says what they do; it moves the turtles). */
 #pragma clang section text = ".bank13.text" rodata = ".bank13.rodata"
 
 #include <stdint.h>
@@ -144,6 +144,14 @@ BANKED_ENTRY void turtle_word13(uint8_t id)
         bool m = forth_tm_cur & 1;
         push(m ? (uint16_t)whole(b16_tm_get(0)) : 0);
         push(m ? (uint16_t)whole(b16_tm_get(1)) : 0);
+        break;
+    }
+    case X_SETTRAIL: { /* ( n -- ): 0 a line, 1-255 a dot every n frames */
+        uint16_t n = pop();
+        if (n > 255)
+            f_abort(ERR_RANGE);
+        forth_dotn[turtle_num - 1] = (uint8_t)n;
+        forth_dotc[turtle_num - 1] = 0;
         break;
     }
     case X_DISTANCE: {

@@ -9,6 +9,9 @@
      SETVELOCITY ( vx vy -- ) vx steps a second right and vy up, whatever
                               the heading (space games)
      SPEED ( -- n ), VELOCITY ( -- vx vy )  (0 when still)
+     SETTRAIL ( n -- )        what a moving turtle leaves with its pen
+                              down: 0 a line (to start with), 1-255 a dot
+                              every n frames, so the gaps show its speed
    0 SETSPEED or 0 0 SETVELOCITY stops the turtle.
 
    The model, as X16 Logo's. Turtle n moves as slot n - 1 of the sprite
@@ -48,13 +51,19 @@
 uint32_t forth_moving, forth_follow; /* bit n - 1: turtle n moving; by SETSPEED */
 uint8_t forth_tm_cur; /* the current turtle's bits: 1 moving, 2 by SETSPEED (the hooks test it) */
 volatile uint8_t forth_trail_any;    /* a trail is due (the task sets it) */
+/* SETTRAIL's dots (sprite_config.h's hook, the task's: resident): every
+   forth_dotn[i] frames (0: a line), counted in forth_dotc[i]; the dots'
+   ring, written at its head by the task and read at its tail here */
+uint8_t forth_dotn[TURTLE_COUNT], forth_dotc[TURTLE_COUNT];
+uint8_t forth_rb_n[32], forth_rb_xl[32], forth_rb_xh[32], forth_rb_yl[32], forth_rb_yh[32];
+volatile uint8_t forth_ring_head, forth_ring_tail;
 
 /* the velocity as set, steps a second, and SETSPEED's (resident: bank
    16 had no room) */
 static fix16 set_v[TURTLE_COUNT][2];
 static fix16 set_s[TURTLE_COUNT];
-static BANK16_DATA int16_t tr_x[TURTLE_COUNT], tr_y[TURTLE_COUNT]; /* the trail drawn to here */
-static BANK16_DATA uint8_t tr_c[TURTLE_COUNT];   /* its colour */
+static int16_t tr_x[TURTLE_COUNT], tr_y[TURTLE_COUNT]; /* the trail drawn to here (resident) */
+static uint8_t tr_c[TURTLE_COUNT];   /* its colour */
 
 /* the turtle's pixel (turtle_px, turtle_py: bank 11's), and its slot's
    top left in 16.16 */
@@ -168,6 +177,18 @@ BANKED_ENTRY void tm_trails(void)
     for (uint8_t i = 0; i < TURTLE_COUNT; i++)
         if (forth_moving & bit(i))
             draw_trail(i);
+    /* the dots, from the ring's tail (ours) up to its head (the task's) */
+    for (uint8_t t = forth_ring_tail; t != forth_ring_head; t = (uint8_t)((t + 1) & 31)) {
+        uint8_t i = forth_rb_n[t];
+        int16_t x = (int16_t)(forth_rb_xl[t] | forth_rb_xh[t] << 8);
+        int16_t y = (int16_t)(forth_rb_yl[t] | forth_rb_yh[t] << 8);
+        if (x >= 0 && y >= 0 && x < (int16_t)gfx_width() && y < (int16_t)gfx_height()) {
+            gfx_xor = sprite_motion_flags(i, 0, 0) & FM_XOR ? GFX_XOR_TAIL : 0;
+            gfx_plot(x, y, tr_c[i]);
+            gfx_xor = 0;
+        }
+        forth_ring_tail = (uint8_t)((t + 1) & 31);
+    }
 }
 
 /* the engine's hooks (turtle_config.h), for the current turtle */

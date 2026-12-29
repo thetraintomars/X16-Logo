@@ -120,6 +120,7 @@ void b16_tm(uint8_t op);
 void forth_trails(void);
 extern uint32_t forth_moving, forth_follow;
 extern volatile uint8_t forth_trail_any;
+extern uint8_t forth_dotn[], forth_dotc[]; /* tmotion.c: SETTRAIL's dots */
 void sprites_start(void);          /* sys16.c: the sprite words' start (motion's table) */
 void sprite_edge(uint8_t mode);    /* sys16.c: the moving sprites' edge mode */
 /* and back: bank 11's aim (x16-kit/turtle turtle_aim_xy), bank 7's trail */
@@ -282,7 +283,7 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("setshape", X_SETSHAPE) X("setsh", X_SETSHAPE) X("shape", X_SHAPE) X("putsh", X_PUTSH) \
     X("getsh", X_GETSH) X("label", X_LABEL) X("filled", X_FILLED) X("tell", X_TELL) \
     X("who", X_WHO) X("setspeed", X_SETSPEED) X("setvelocity", X_SETVELOCITY) \
-    X("speed", X_SPEED) X("velocity", X_VELOCITY) \
+    X("speed", X_SPEED) X("velocity", X_VELOCITY) X("settrail", X_SETTRAIL) \
     X("sprite-load", X_SPRLOAD) X("sprite-reset", X_SPRRESET) X("sprite", X_SPRITE) \
     X("sprite-image", X_SPRIMAGE) X("sprite-bpp", X_SPRBPP) X("sprite-size", X_SPRSIZE) \
     X("sprite-at", X_SPRAT) X("sprite-pos", X_SPRPOS) X("sprite-show", X_SPRSHOW) \
@@ -351,7 +352,7 @@ enum {
     X_HIDETURTLE, X_SHOWNQ, X_CLEARSCREEN, X_WRAP, X_WINDOW, X_FENCE, X_TOWARDS, X_DISTANCE,
     X_FILL, X_SETSHAPE, X_SHAPE, X_PUTSH, X_GETSH, /* from X_LABEL: bank 13's (turtle13.c, with DISTANCE), from X_SETSPEED
        bank 16's (tmotion.c): bank 11 had no room */
-    X_LABEL, X_FILLED, X_TELL, X_WHO, X_SETSPEED, X_SETVELOCITY, X_SPEED, X_VELOCITY,
+    X_LABEL, X_FILLED, X_TELL, X_WHO, X_SETSPEED, X_SETVELOCITY, X_SPEED, X_VELOCITY, X_SETTRAIL,
     X11_END_
 };
 _Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");

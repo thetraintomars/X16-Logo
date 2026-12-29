@@ -7,6 +7,13 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: SETTRAIL ( n -- ) in Forth** (Tim's form): 0 a line, 1-255
+a dot every n frames; the task's hook counts the frames and puts each
+dot in a resident ring of 32, drawn with the line trails (tmove.fs).
+Forth 23 tests at 2 MB and 512 KB, 2012 suite no errors. EDIT's F1 help
+tried by Tim: works. Next (Tim): the text console over the bitmap, then
+the small pieces (the file system's first), both to discuss.
+
 **2026-12-29: the turtles and graphics finished (Tim: FILLED ( colour
 xt -- ); moving turtles with trails; one edge mode for turtles and
 sprites).** x16-kit/gfx gained gfx_text (LABEL, with the font moved

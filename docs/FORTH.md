@@ -419,7 +419,10 @@ x16-kit/emutest's tools.
   `SETSPEED ( n )` (steps a second along the heading; turning turns the
   motion), `SETVELOCITY ( vx vy )` (steps a second right and up, whatever
   the heading), `SPEED ( -- n )`, `VELOCITY ( -- vx vy )`, 0 still, up
-  to 7620. A moving turtle is slot n - 1 of the sprite motion (its
+  to 7620; `SETTRAIL ( n )` (Tim: what a moving turtle leaves with its
+  pen down: 0 a line, as it starts, 1-255 a dot every n frames, so the
+  gaps show its speed: Logo's SETTRAIL [dots n]; the task keeps the
+  counts and a ring of 32 dots, resident, and a full ring drops a dot). A moving turtle is slot n - 1 of the sprite motion (its
   sprite's top left, y down); the engine's hooks keep the two in step
   (its place before a word reads it, after a move, the pen, a turn).
   With the pen down the task notes its trail as due and Forth draws it
@@ -793,7 +796,11 @@ every figure was run twice.
   11 7,170, 13 6,552, 15 7,805, 16 7,906, 17 2,114; resident RAM ends at
   $430B (FILLED's points and the polygon's arrays, 1.3 KB; the moving
   turtles' set velocities). 23 tests at 2 MB and 512 KB; the 2012 suite:
-  no errors.
+  no errors. Then SETTRAIL's dots (tmove.fs: a fenced turtle's dots
+  every 5 frames are the pixels SETPIXEL puts at 50-step gaps); bank 16
+  had 5 bytes left with them, so the trails' places and colours went
+  resident: bank 16 8,023, resident RAM ends at $448F. EDIT's F1 help:
+  tried by Tim on 2026-12-29, works.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

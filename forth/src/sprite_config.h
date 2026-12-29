@@ -22,7 +22,10 @@
 #define SPRITE_MOTION_DATA_SECTION .bank16.data.sprite_motion
 
 /* the moving turtles' trails (tmotion.c): their places noted across
-   WRAP's edges, and the task marks a pen-down turtle's trail as due */
+   WRAP's edges, and the task marks a pen-down turtle's line trail as
+   due, or (SETTRAIL n, n > 0: forth_dotn) every n frames puts a dot's
+   pixel into a ring of 32 (full: the dot is dropped, a gap); the
+   counters and the ring are resident */
 #define SPRITE_MOTION_WRAP_NOTES 1
 #if defined(__ASSEMBLER__)
 #define SPRITE_MOTION_MOVED 1
@@ -30,10 +33,43 @@
         lda FLAGS,x
         and #$04                /* tmotion.c FM_PEN */
         beq 9f
+        lda forth_dotn,x        /* 0: a line */
+        bne 5f
         lda FLAGS,x
         ora #$10                /* FM_DUE */
         sta FLAGS,x
-        lda #1
+        bra 6f
+5:      inc forth_dotc,x        /* a dot every n frames */
+        lda forth_dotc,x
+        cmp forth_dotn,x
+        bcc 9f
+        stz forth_dotc,x
+        ldy forth_ring_head     /* room? head + 1 == tail: full */
+        tya
+        inc a
+        and #31
+        cmp forth_ring_tail
+        beq 9f
+        pha                     /* the new head, kept until the entry is in */
+        txa
+        sta forth_rb_n,y
+        clc                     /* the turtle: the sprite top left + 8 */
+        lda SM_PX
+        adc #8
+        sta forth_rb_xl,y
+        lda SM_PX+1
+        adc #0
+        sta forth_rb_xh,y
+        clc
+        lda SM_PY
+        adc #8
+        sta forth_rb_yl,y
+        lda SM_PY+1
+        adc #0
+        sta forth_rb_yh,y
+        pla
+        sta forth_ring_head     /* last: C reads up to the head */
+6:      lda #1
         sta forth_trail_any     /* (resident) */
 9:
 .endm
