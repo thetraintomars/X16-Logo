@@ -1,0 +1,15 @@
+off: 0
+wrap start: at 01360000,00e60000 v 00038000,00025555 flags 03 sprite 310,230
+wrap 3: at 00008000,00ecffff v 00038000,00025555 flags 03 sprite 1,237
+wrap 7: at 000e8000,00065553 v 00038000,00025555 flags 03 sprite 15,6
+wrap back 5: at 01358000,00e00000 v fffb0000,fffb8889 flags 03 sprite 310,224
+wrap stopped: at 01358000,00e00000 v 00000000,00000000 flags 02 sprite 310,224
+stop 3: at 00010001,00646666 v fffeaaab,00002222 flags 03 sprite 1,100
+stop 6: at ffffaaac,00648888 v fffeaaab,00002222 flags 22 sprite 0,101
+limit 1: x 1fa40000 flags 01
+limit 3: x 1fa40000 flags 20
+bounce 4: at 013e0000,00000001 v fffa0000,00035555 flags 83 sprite 318,0
+bounce 8: at 01260000,000d5555 v fffa0000,00035555 flags 03 sprite 294,13
+coming in: at fff40000,00780000 v 00040000,00000000 flags 03 sprite 1012,120
+together 3: at 011b0000,0013ffff v 00010000,00000000 flags 03 sprite 283,20
+hidden 4: at fff80000,00780000 v 00040000,00000000 flags 01 sprite 1012,120

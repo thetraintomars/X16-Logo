@@ -19,7 +19,7 @@ always the same code.
 | [fm](fm/README.md) | The YM2151 through the ROM: FMPLAY note strings, the ROM's instruments, a background queue of notes, and 8 voices with instruments of their own and the LFO |
 | [input](input/README.md) | The mouse, sampled by a 60 Hz task so no press is lost, and the joysticks |
 | [turtle](turtle/README.md) | Turtle graphics on gfx: fixed-point moves and turns (exact at whole degrees), WRAP/WINDOW/FENCE, pen modes, hooks for a program's own turtles |
-| [sprite](sprite/README.md) | VERA's 128 sprites: attributes whole or one at a time, images into VRAM, a VRAM allocator; collisions and motion to come |
+| [sprite](sprite/README.md) | VERA's 128 sprites: attributes whole or one at a time, images into VRAM, a VRAM allocator; collisions (VERA's and by boxes); sprites that move by themselves (a 60 Hz task: velocities, wrap, stop or bounce at the edges) |
 | [song](song/README.md) | Songs: patterns of steps played in the background on psg's and fm's voices, and a drum kit (the ROM's FM drums, or any voice) |
 
 More are planned: the cartridge kit, once it has been tried on a real

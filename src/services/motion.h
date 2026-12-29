@@ -7,8 +7,13 @@
  * turtle's position, applies the edge mode (WRAP moves it to the other
  * side, FENCE stops it, WINDOW lets it go up to TURTLE_LIMIT), moves its
  * sprite, and notes the trail it should leave. The task is the 60 Hz
- * interrupt on the X16 (x16/motion.s, run by vsync.s) and plain C on the
- * host (motion_tick in services/motion_res.c, run once per WAIT tick).
+ * interrupt on the X16 (x16/motion.s, run by vstasks.s) and plain C on
+ * the host (motion_tick in services/motion_res.c, run once per WAIT
+ * tick). The moving itself is x16-kit/sprite's (sprite_motion.S, and its
+ * C twin sprite_motion.c on the host), over this table, set up by
+ * src/sprite_config.h: its fields FLAGS, X, Y, U, VX, VY and the
+ * screen's G_WL..G_MODE are the kit's; the rest are Logo's, which the
+ * kit's hooks (the trails, the sprite's place for TOUCHING) write.
  * The interrupt never draws: it only notes what to draw, and the Logo
  * side draws it between instructions and while WAIT waits
  * (motion_drain, services/motion.c), the way Tim proposed (NEXT.md).

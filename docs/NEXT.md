@@ -7,6 +7,22 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/sprite, step 3: motion.** Logo's motion task's
+moving part is now the kit's sprite_motion.S (sprite_motion_frame):
+a velocity per slot (8.16 a frame), the edges (WRAP, LIMIT, STOP, and
+new, BOUNCE), the sprite placed; settings for the table's places, y up,
+the origin, the sprite's offset, the wrap notes; two assembler hooks
+(Logo's: WHEN [touching]'s notes and the trails, src/sprite_config.h).
+Logo's motion.s keeps the gate and WHEN's checks; the bytes of the
+moving code are the same instructions as before (compared with the old
+bank 5), resident RAM the same (C stack 3,402), bank 5 3 bytes more.
+sprite_motion.c: the C API (place, velocity, where, flags, screen) and
+the PC's task in C, with C hooks; Logo's host motion_tick uses it. The
+kit's test (example/move.h) is built twice, the kit's defaults and
+Logo's way (y up, centred), and both print the same in screen pixels,
+on the PC and in x16emu. Logo: host 103, x16emu 95 (2 skipped); Forth
+19; kit-test all. Next: step 4, Forth's sprite words.
+
 **2026-12-29: x16-kit/sprite, step 2: collisions.** VERA's: each frame
 it ANDs the collision masks of sprites whose pixels overlap into ISR
 bits 7-4 with SPRCOL (set every frame they overlap, the interrupt

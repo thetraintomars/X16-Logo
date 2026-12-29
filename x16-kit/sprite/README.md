@@ -8,14 +8,18 @@ X16 Forth gets the full set. **Step 1 done:** the sprite layer, and
 x16-kit/turtle's sprites built on it (Logo: the same tests, resident
 RAM 3 bytes more, circle_st's speed the same). **Step 2 done:**
 collisions, VERA's (gathered by a 60 Hz task) and by boxes; Logo
-unchanged (its WHEN [touching] stays its own). Step 3, motion, is next.
+unchanged (its WHEN [touching] stays its own). **Step 3 done:** motion,
+a 60 Hz task moving sprites by their velocities, with wrap, stop, a
+limit or bounce at the edges; Logo's moving turtles are its first user
+(the same instructions as before, its trails and WHEN [touching] notes
+as hooks; resident RAM the same). Step 4, Forth's words, is next.
 
 ## What exists now
 
 | Part | Where | What it does |
 |---|---|---|
 | The turtles' sprites | x16-kit/turtle `turtle_sprite.c` | sprites 1-32, 16x16 only: the turtle's 36 images (4 bpp), the triangle's 18, 32 shapes (8 bpp, 256 bytes each) at fixed VRAM places; `spr_set` writes all 8 attribute bytes |
-| Turtles that move by themselves | Logo `services/motion.c`, `motion_res.c`, `x16/motion.s` (611 lines) | a velocity per turtle (8.16 steps a frame), the 60 Hz task moving them and their sprites, WRAP/WINDOW/FENCE, trails noted for Logo to draw; its table in RAM bank 5, shared with WHEN's events and each sprite's place (TOUCHING) |
+| Turtles that move by themselves | Logo `services/motion.c`, `motion_res.c`, `x16/motion.s`, `src/sprite_config.h` | on this module's motion (step 3): Logo's table in RAM bank 5 with its own fields between the kit's, SETSPEED's steps a second, trails drawn by Logo from the hooks' notes, WHEN's checks after each frame |
 | Collisions | Logo `services/when.c`, `motion.s` | WHEN [touching a b] by distance between sprite centres, checked by the task |
 
 VERA has more: 128 sprites, 8 to 64 pixels each way, 4 or 8 bpp, images
@@ -83,6 +87,46 @@ which. VERA sets the bits again every frame the sprites still overlap,
 whether or not its sprite-collision interrupt is enabled (seen in
 x16emu, which the task relies on).
 
+## Motion (sprite_motion.h; step 3)
+
+Slots 0 to `SPRITE_MOTION_N - 1` (at most 32) are sprites
+`SPRITE_MOTION_FIRST` on. Each has a position (16.16), a velocity (8.16
+a frame) and flags; once a frame the task adds the velocity to each
+moving one, works out its pixel (rounded, from the origin), deals with
+the edges, and places its sprite if shown (`SM_SHOWN`).
+
+| | |
+|---|---|
+| `sprite_motion_init()` | the table cleared, the task off, the screen 320 x 240 from the top left, WRAP |
+| `sprite_motion_screen(w, h, ox, oy, mode)` | the screen in pixels, the origin's pixel, the edge mode: `SPRITE_MOTION_WRAP` (on at the other side), `SPRITE_MOTION_STOP` (stops where it was, `SM_STOPPED`), `SPRITE_MOTION_LIMIT` (anywhere, stops past +-8191 units), `SPRITE_MOTION_BOUNCE_MODE` (the velocity that way turns round, `SM_BOUNCED`) |
+| `sprite_motion_place(i, x, y)`, `sprite_motion_where(i, &x, &y)` | a slot's position (`SPRITE_MOTION_FIX(n)` for whole n); where it is now |
+| `sprite_motion_velocity(i, vx, vy)`, `sprite_motion_get_velocity` | 8.16 a frame (+-127 a frame at most); zero stops it, anything else starts it (and the task) |
+| `sprite_motion_flags(i, clr, set)` | `SM_MOVING SM_SHOWN SM_STOPPED SM_BOUNCED`; bits 2, 3, 4 and 6 are the program's |
+| `sprite_motion_task()`, `sprite_motion_on` | the 60 Hz task, for the program's `vs_tasks`, while `sprite_motion_on` is set |
+| `sprite_motion_frame()` | one frame now (a program with its own task, as Logo, or a test counting frames) |
+
+The edges look at the pixel, so W and H (with the origin and
+`SPRITE_MOTION_OFFSET`) say which point of a sprite must stay inside: a
+16x16 sprite placed by its top left bounces off the right edge of a
+320-pixel screen with W = 304.
+
+Settings (sprite_config.h, optional; sprite_motion.h has the defaults):
+`SPRITE_MOTION_N`, `SPRITE_MOTION_FIRST`, `SPRITE_MOTION_OFFSET` (the
+pixel less this is the sprite's top left: 8 centres a 16x16 one),
+`SPRITE_MOTION_Y_UP` (y up the screen), `SPRITE_MOTION_WRAP_NOTES` (UX,
+UY: pixels wrapped by, for trails), `SPRITE_MOTION_BOUNCE` (0 leaves the
+bounce out); where things are: `SPRITE_MOTION_TABLE`, `_BANK` (the table
+in a RAM bank: the program's `vs_tasks` maps it for the task),
+`_TEMP` (12 bytes), `_ON`, the fields (`SPRITE_MOTION_F_FLAGS` ...
+`_FIELDS`), the screen (`SPRITE_MOTION_G_OFFSET` or `_GLOBALS`), the
+sections. Hooks: assembler macros `sprite_motion_placed` and
+`sprite_motion_moved` (under `__ASSEMBLER__`, with
+`SPRITE_MOTION_PLACED` and `SPRITE_MOTION_MOVED` set; X the slot,
+`SM_PX`, `SM_PY` its pixel), and on a PC their C twins
+`SPRITE_MOTION_PLACED_C(i, px, py)`, `SPRITE_MOTION_MOVED_C`, and
+`SPRITE_MOTION_PUT_C(n, px, py)` (the sprite placed). X16 Logo's
+`src/sprite_config.h` uses them all.
+
 ## Files
 
 | File | What |
@@ -90,8 +134,11 @@ x16emu, which the task relies on).
 | `sprite.h`, `sprite_place.h` | the API; the settings |
 | `sprite.c` | the sprites (X16 and PC: the same logic, VERA's bytes or the arrays), collisions by boxes |
 | `sprite_task.S` | the 60 Hz task gathering VERA's collisions (X16) |
+| `sprite_motion.h`, `sprite_motion.S`, `sprite_motion.c` | motion: the API and settings; the task (X16); the API's C (X16 and PC) and the task in C (PC) |
+| `example/move.h`, `example/move.c`, `test/test_motion.c` | motion's test: every edge mode, wraps both ways, a hidden slot, the task off then on; built with the defaults and with `MOVE_UP` (Logo's way), the moves given and printed in screen pixels, so all four (PC and X16, each way) print `example/tests/move.expected` |
 | `example/show.c`, `example/show.h`, `example/sprite_config.h`, `example/tasks.s` | images allocated and loaded, sprites set whole and a thing at a time, then every sprite's attributes and the images read back; then collisions: overlapping, apart, masks that share no bit, a sprite off |
 | `test/test_sprite.c` | the same on a PC: both must print `example/tests/show.expected` |
 | `test.sh` | both (`make kit-test` in X16 Logo) |
 
-Needs x16-kit/vsync on the X16 for the collisions' task.
+Needs x16-kit/vsync on the X16 for the collisions' and motion's tasks
+(motion uses its `vera_save` and `vera_restore`).
