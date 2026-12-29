@@ -35,7 +35,8 @@
    colours are set with the KERNAL's control codes (a colour, $01 to
    swap the two, white, $93 to clear), so text printed later has them. */
 uint8_t gfx_on; /* resident: sys11.c reads it */
-uint8_t xor_on; /* SETXOR's (gfx13.c): GFX_XOR or 0; resident */
+uint8_t xor_on; /* SETXOR's (gfx13.c): GFX_XOR or 0; resident (fx16.s reads it too) */
+_Static_assert(X_SETPIXEL == 5 && X_PIXEL == 6, "forth.inc's X_SETPIXEL, X_PIXEL (fx16.s)");
 #define in_gfx gfx_on
 
 /* the console after a screen mode change (x16-kit/console, fcon.c): on

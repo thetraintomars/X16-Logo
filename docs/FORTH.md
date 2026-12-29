@@ -1018,6 +1018,22 @@ every figure was run twice.
   forth_x16_word, the X16 table, forth_preludes, the trails hook and
   x16-kit/console's con_readline. Resident RAM 16 bytes more (two
   stubs). 30 tests at 2 MB and 512 KB, the 2012 suite: no errors.
+- **Fast PIXEL and SETPIXEL (2026-12-29, Tim: the pixel speed-up
+  first).** demos/sand's all-Forth version was only 10x Logo's: each
+  PIXEL or SETPIXEL went from compiled code through f_x16 and the C
+  (about 110 us). fx16.s's f_x16 now takes them first: in the 320x240
+  mode, SETXOR off and (SETPIXEL) a colour below 256, the pixel's VRAM
+  byte is y * 320 + x, set or read through VERA's port 0, off-screen
+  pixels left alone (PIXEL 0 there); anything else goes the usual way,
+  which also reports the errors. About 20 us a call; 140 resident
+  bytes; every other X16 word two compares more. The interpreter's
+  calls stay the C's, so forth/tests/fastpixel.fs checks each against
+  the other (x 0, 255, 256, 319; rows 0-3 and 237-239; off the screen;
+  a bad colour; SETXOR). First try: the two LSRs making the address's
+  middle byte lost the low byte's carry (PIXEL found grains at x
+  256-319). sand3.fs, 10 grains: 1.69 s -> 1.12 s (0.95 s with its
+  variables FAST), against Logo's 16.8 s. 31 tests at 2 MB and 512
+  KB, the 2012 suite: no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

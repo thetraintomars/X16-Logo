@@ -12,6 +12,10 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-29: fast PIXEL and SETPIXEL** (fx16.s; FORTH.md): 110 us ->
+20 us a call; sand3.fs 1.69 s -> 1.12 s (0.95 s FAST); Logo 16.8 s.
+demos/sand/README.md has the table. Next: phase 4's narrowed scope.
+
 **2026-12-29: phase 4 step 3c started; the sand comparison.** `make x16
 LOGO_FORTH=1 X16_DIR=build/x16forth` links Forth's core into Logo
 (src/forth/: banks 26-41, Logo's side of the hooks, a first FORTH):
