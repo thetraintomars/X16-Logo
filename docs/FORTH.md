@@ -957,6 +957,24 @@ every figure was run twice.
   builds (`forth/build.sh OUT` without -DFORTH_TEST_FILE too). 29
   tests at 2 MB and 512 KB, the 2012 suite: no errors; whileloop, fib,
   arrayloop as before.
+- **Phase 4, step 1: the headers out of resident RAM (2026-12-29; Tim:
+  option A, shrink Forth's resident part so it fits inside Logo).**
+  Measured first: Forth's core inside Logo would need about 6 KB
+  resident (main.c 2.9, resident.s 2.2, the system banks' variables
+  1.0) where Logo has about 3 KB, and 82 bytes of zero page where Logo
+  has 58 ($46-$7F; a 20-cell data stack with 4 spare bytes each end
+  fits). find's scan is now resident.s's r_find (assembly); find and
+  add_header keep small resident fronts that copy the name; hdr_get,
+  hdr_flags, hdr_name and add_header's writing are hdr18.c's (bank 18,
+  through cb_peek/cb_poke). Resident RAM 734 bytes less ($73A7 ->
+  $70C9, test build). Compiling got faster, not slower: a lookup takes
+  12 ms, not 23 (bench/compile.fs, 150 definitions: 33.6 s -> 19.6 s);
+  it is still a scan of the whole dictionary, newest first, so a hash
+  would be the next gain. songs.fs checked a voice 60 ms after
+  PLAYSONG plus the line's interpreting, and failed once that got
+  faster: the check is in a word now, at 200 ms. 29 tests at 2 MB and
+  512 KB, the 2012 suite: no errors; whileloop 5.28 s, fib 2.14 s.
+  Found: 300 such definitions fill code space ("Code space full").
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

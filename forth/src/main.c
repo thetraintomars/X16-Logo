@@ -85,77 +85,39 @@ FAR_WRAPPER void d_poke(uint16_t a, uint8_t v)
 
 /* ---- the headers: in their own banks, HDR_BANK and NAME_BANK ---------------
 
-   The table lives in banks HDR_BANK and NAME_BANK, so it takes no
-   resident RAM. Only these routines map that bank; they are resident
-   because the callers run in banks 1-4, and each puts the caller's bank
-   back before returning. A name passed in may be in the caller's bank
-   (bank 2's start-up table), so it is copied to hname first, while that
-   bank is still mapped. Results come back in resident variables: hd for
-   a word's fields, hname for its name. They call no bank, so they
-   aren't in banks_config.py's ALLOWED. */
-
-/* Two banks: the fields in HDR_BANK (struct htab), the names in
-   NAME_BANK (each its length, then its characters). find switches
-   between them for each word it looks at: a few cycles, and only while
-   compiling. */
-struct htab {
-    uint16_t xt[MAXW], val[MAXW], name[MAXW]; /* name: offset in the names */
-    uint8_t flags[MAXW], ilen[MAXW];
-};
-#define HT ((struct htab *)0xA000)
-#define HN ((char *)0xA000)
-_Static_assert(sizeof(struct htab) <= CODE_END - 0xA000, "the header fields don't fit a bank");
+   The table lives in banks HDR_BANK (the fields: hdr18.c's struct htab)
+   and NAME_BANK (the names), so it takes no resident RAM. Resident here
+   only what must be (2026-12-29: room for Forth inside Logo): find's
+   front, which copies the name into hname while the caller's bank is
+   still mapped (a name may be in it: bank 2's start-up table), then
+   scans with resident.s's r_find; and add_header's front, the same.
+   The rest is hdr18.c's, in bank 18, reached through stubs: hdr_get
+   (a word's fields into hd), hdr_flags, hdr_name (into hname), and
+   add_header's writing. Results come back in resident variables: hd
+   for a word's fields, hname for its name. */
 
 struct hdr hd;
 char hname[NAMEMAX + 1];
 
-static uint8_t lower(uint8_t c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
-
-/* copy a name into hname (the caller's bank is still mapped) */
-static void take_name(const char *s, uint8_t len)
-{
-    uint8_t k;
-    for (k = 0; k < len; k++)
-        hname[k] = (char)lower((uint8_t)s[k]);
-}
-
-/* word i's fields into hd (HDR_BANK is mapped) */
-static void fill_hd(uint16_t i)
-{
-    hd.xt = HT->xt[i];
-    hd.val = HT->val[i];
-    hd.flags = HT->flags[i];
-    hd.ilen = HT->ilen[i];
-}
+int16_t r_find(uint8_t len); /* resident.s */
+FARV_STUB(hdr_get, (uint16_t i), (i), SYS18_BANK, hdr_get_b)
+FARV_STUB(hdr_flags, (uint16_t i, uint8_t set, uint8_t clear), (i, set, clear), SYS18_BANK, hdr_flags_b)
+FAR_STUB(uint8_t, hdr_name, (uint16_t i), (i), SYS18_BANK, hdr_name_b)
+FAR_STUB(uint16_t, b18_add_header, (uint8_t len, uint16_t xt, uint8_t flags, uint16_t val, uint8_t ilen),
+         (len, xt, flags, val, ilen), SYS18_BANK, add_header_b)
 
 /* The newest visible word called s (any case), into hd; -1 if none */
 FAR_WRAPPER int16_t find(const char *s, uint8_t len)
 {
-    uint8_t old = RAM_BANK;
-    int16_t i;
     if (len > NAMEMAX)
         return -1;
-    take_name(s, len);
-    for (i = (int16_t)nwords - 1; i >= 0; i--) {
-        const char *n;
-        uint8_t k;
-        RAM_BANK = HDR_BANK;
-        if (HT->flags[i] & F_HIDDEN)
-            continue;
-        n = &HN[HT->name[i]];
-        RAM_BANK = NAME_BANK;
-        if ((uint8_t)n[0] != len)
-            continue;
-        for (k = 0; k < len; k++)
-            if (lower((uint8_t)n[k + 1]) != (uint8_t)hname[k])
-                break;
-        if (k == len) {
-            RAM_BANK = HDR_BANK;
-            fill_hd((uint16_t)i);
-            break;
-        }
+    for (uint8_t k = 0; k < len; k++) {
+        uint8_t c = (uint8_t)s[k];
+        hname[k] = (char)(c >= 'A' && c <= 'Z' ? c + 32 : c);
     }
-    RAM_BANK = old;
+    int16_t i = r_find(len);
+    if (i >= 0)
+        hdr_get((uint16_t)i);
     return i;
 }
 
@@ -164,61 +126,11 @@ FAR_WRAPPER int16_t find(const char *s, uint8_t len)
 FAR_WRAPPER uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t flags,
                                 uint16_t val, uint8_t ilen)
 {
-    uint8_t old = RAM_BANK, k;
     if (len > NAMEMAX)
         f_abort(ERR_NAMELONG);
-    if (nwords >= MAXW || nnames + len + 1 > NAMES)
-        f_abort(ERR_DICTFULL);
-    for (k = 0; k < len; k++)
+    for (uint8_t k = 0; k < len; k++)
         hname[k] = s[k];
-    RAM_BANK = HDR_BANK;
-    HT->name[nwords] = nnames;
-    HT->xt[nwords] = xt;
-    HT->flags[nwords] = flags;
-    HT->val[nwords] = val;
-    HT->ilen[nwords] = ilen;
-    RAM_BANK = NAME_BANK;
-    HN[nnames++] = (char)len;
-    for (k = 0; k < len; k++)
-        HN[nnames++] = hname[k];
-    RAM_BANK = old;
-    return nwords++;
-}
-
-/* word i's fields into hd */
-FAR_WRAPPER void hdr_get(uint16_t i)
-{
-    uint8_t old = RAM_BANK;
-    RAM_BANK = HDR_BANK;
-    fill_hd(i);
-    RAM_BANK = old;
-}
-
-/* word i's flags: set these, then clear those */
-FAR_WRAPPER void hdr_flags(uint16_t i, uint8_t set, uint8_t clear)
-{
-    uint8_t old = RAM_BANK;
-    RAM_BANK = HDR_BANK;
-    HT->flags[i] = (HT->flags[i] | set) & (uint8_t)~clear;
-    RAM_BANK = old;
-}
-
-/* word i's name into hname (not 0-terminated); returns its length, or
-   0 for a hidden word */
-FAR_WRAPPER uint8_t hdr_name(uint16_t i)
-{
-    uint8_t old = RAM_BANK, len = 0, k;
-    const char *n;
-    RAM_BANK = HDR_BANK;
-    if (!(HT->flags[i] & F_HIDDEN)) {
-        n = &HN[HT->name[i]];
-        RAM_BANK = NAME_BANK;
-        len = (uint8_t)n[0];
-        for (k = 0; k < len; k++)
-            hname[k] = n[k + 1];
-    }
-    RAM_BANK = old;
-    return len;
+    return b18_add_header(len, xt, flags, val, ilen);
 }
 
 /* ---- into bank 2 ----------------------------------------------------------- */

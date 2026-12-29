@@ -13,8 +13,11 @@ pattern Chorus
   18 track: 262 - - - a3 - - -
 end-pattern
 \ a song: its first pattern, a note sounding, then the end (tempo 120:
-\ a second a pattern)
-s" verse chorus" playsong song? . currentpattern type space 60 ms 1 voice-level 0> . 17 voice? . cr
+\ a second a pattern, 125 ms a step). In a word, so the line's lookups
+\ are done before it plays: at 200 ms voice 1 holds e4 and track 17's
+\ c3 (step 0) has ended, however fast the interpreter is.
+: first-steps playsong song? . currentpattern type space 200 ms 1 voice-level 0> . 17 voice? . cr ;
+s" verse chorus" first-steps
 2500 ms song? . currentpattern . drop beatnumber . cr
 \ looped, faster, with drums: still playing; then stopped
 drum kick . drum snare . drum drum40 . cr
