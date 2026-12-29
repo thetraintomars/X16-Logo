@@ -27,7 +27,7 @@
 #pragma clang section rodata = ".bank11.rodata"
 #endif
 
-#include "dos.h"
+#include "drive.h"
 #include "file.h"
 
 /* what each handle was opened as, to open it again */
@@ -118,7 +118,7 @@ static BANKED bool reopen(int8_t h)
     nm[k] = 0;
     cbm_k_setnam(nm);
     cbm_k_setlfs(lfn, DRIVE, lfn);
-    if (cbm_k_open() || dos_status() >= 20) {
+    if (cbm_k_open() || drive_status() >= 20) {
         cbm_k_close(lfn);
         return false;
     }

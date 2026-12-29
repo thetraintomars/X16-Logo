@@ -12,7 +12,7 @@
 #pragma clang section rodata = ".bank19.rodata"
 #endif
 
-#include "dos.h"
+#include "drive.h"
 
 #define DIR_LFN 11   /* as dir.c: the two never run at once */
 
@@ -37,7 +37,7 @@ static BANKED void room_read_b(void)
     hal_room_kb = HAL_ROOM_ANY_KB;
     cbm_k_setnam("$:ZQXJ*");
     cbm_k_setlfs(DIR_LFN, DRIVE, 0);
-    if (cbm_k_open() || dos_status() >= 20) {
+    if (cbm_k_open() || drive_status() >= 20) {
         cbm_k_close(DIR_LFN);
         return;
     }
@@ -69,7 +69,7 @@ static BANKED void room_read_b(void)
     }
     cbm_k_clrch();
     cbm_k_close(DIR_LFN);
-    (void)dos_status();   /* as dir_close_b */
+    (void)drive_status();   /* as dir_close_b */
     if (shift == 0xFF)
         return;
     /* in KB, then pages (4 to a KB); 16 MB or more: HAL_ROOM_MAX */

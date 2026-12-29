@@ -29,7 +29,7 @@ extern char w_do[], w_qdo[], w_ploop[], w_umstar[], w_star[], w_ummod[],
 extern char w_atxy[], w_ms[], w_ntor[], w_ntor_end[], w_nrfrom[], w_nrfrom_end[];
 
 
-static void emit(char c) { cbm_k_chrout((uint8_t)c); }
+__attribute__((noinline)) static void emit(char c) { f_putc((uint8_t)c); } /* (fcon.c: the console) */
 
 static void say(const char *s)
 {
@@ -351,7 +351,9 @@ static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
 #define KW_CODE(n, c, e, f) c,
 #define KW_END(n, c, e, f) e,
 #define KW_FLAGS(n, c, e, f) f,
-static const char kw_names[] = KWORDS(KW_NAME);
+/* the kernel words' names: in bank 1, where there is room (bank 2 is
+   full), read a byte at a time at start-up */
+__attribute__((section(".bank1.rodata.kw_names"))) const char kw_names[] = KWORDS(KW_NAME);
 static char *const kw_code[] = {KWORDS(KW_CODE)};
 static char *const kw_end[] = {KWORDS(KW_END)};
 static const uint8_t kw_flags[] = {KWORDS(KW_FLAGS)};
@@ -378,14 +380,16 @@ static uint8_t name_len(const char *n)
 
 static void add_kernel(void)
 {
-    const char *n = kw_names;
+    uint16_t a = (uint16_t)(uintptr_t)kw_names;
     uint8_t k;
+    char buf[32];
     for (k = 0; k < sizeof kw_flags; k++) {
-        uint8_t len = name_len(n), ilen = 0;
+        uint8_t len = 0, ilen = 0;
+        while ((buf[len] = (char)cb_peek(SYS_BANK, a++)) != 0)
+            len++;
         if (kw_end[k])
             ilen = (uint8_t)(kw_end[k] - kw_code[k] - 1); /* without the rts */
-        add_header(n, len, xt_of(0, (uint16_t)(uintptr_t)kw_code[k]), kw_flags[k], 0, ilen);
-        n += len + 1;
+        add_header(buf, len, xt_of(0, (uint16_t)(uintptr_t)kw_code[k]), kw_flags[k], 0, ilen);
     }
 }
 

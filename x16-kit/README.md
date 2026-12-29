@@ -21,6 +21,8 @@ always the same code.
 | [turtle](turtle/README.md) | Turtle graphics on gfx: fixed-point moves and turns (exact at whole degrees), WRAP/WINDOW/FENCE, pen modes, hooks for a program's own turtles |
 | [sprite](sprite/README.md) | VERA's 128 sprites: attributes whole or one at a time, images into VRAM, a VRAM allocator; collisions (VERA's and by boxes); sprites that move by themselves (a 60 Hz task: velocities, wrap, stop or bounce at the edges) |
 | [edit](edit/README.md) | A full-screen text editor: 80×60 characters, nano-style keys, a 32 KB gap buffer in RAM banks, cut, copy, paste and find |
+| [console](console/README.md) | A text console over the bitmap: the whole screen or a strip under the graphics, 80×60 or 40×30, a line editor with history, a pager |
+| [dos](dos/README.md) | The drive: its status, CMDR-DOS commands, directory listings by folder and pattern |
 | [song](song/README.md) | Songs: patterns of steps played in the background on psg's and fm's voices, and a drum kit (the ROM's FM drums, or any voice) |
 
 More are planned: the cartridge kit, once it has been tried on a real

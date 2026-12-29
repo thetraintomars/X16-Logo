@@ -1,8 +1,9 @@
-/* dos.h — the drive's status, for file.c and dir.c: each includes this
-   after defining BANKED (its code bank), so each bank has its own copy
-   (banks can't call each other). */
-#ifndef X16_DOS_H
-#define X16_DOS_H
+/* drive.h — the drive's status, for file.c (its own copy, in its bank:
+   banks can't call each other; x16-kit/dos's dos_status is bank 18's,
+   with the listings: dir.c). Each includer defines BANKED (its code bank)
+   first. */
+#ifndef X16_DRIVE_H
+#define X16_DRIVE_H
 
 #include <cbm.h>
 #include <stdint.h>
@@ -11,7 +12,7 @@
 #define DRIVE   8
 
 /* the drive's status code (00 = OK, 62 = file not found, ...) */
-static BANKED __attribute__((unused)) uint8_t dos_status(void)
+static BANKED __attribute__((unused)) uint8_t drive_status(void)
 {
     cbm_k_setnam("");
     cbm_k_setlfs(CMD_LFN, DRIVE, 15);

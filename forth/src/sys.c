@@ -106,7 +106,7 @@ static uint16_t cs_leave[CS_MAX]; /* DO: the LEAVE operands, linked */
 
 static uint8_t base(void) { return d_peek(base_addr); }
 
-static void emit(char c) { cbm_k_chrout((uint8_t)c); }
+static void emit(char c) { f_putc((uint8_t)c); } /* (fcon.c: the console) */
 
 static void say(const char *s)
 {

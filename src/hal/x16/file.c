@@ -41,7 +41,7 @@
 #pragma clang section rodata = ".bank15.rodata"
 #endif
 
-#include "dos.h"
+#include "drive.h"
 #include "file.h"
 
 /* in_use: 0 free, IN_DRIVE a file on the drive, IN_CART one in the
@@ -203,7 +203,7 @@ static BANKED int8_t fopen_b(const char *name, char mode)
     uint8_t where = IN_DRIVE;
     if (cbm_k_open())
         where = 0;
-    else if (dos_status() >= 20) {   /* 00-19 are OK messages */
+    else if (drive_status() >= 20) {   /* 00-19 are OK messages */
         cbm_k_close(lfn);
         where = 0;
     }

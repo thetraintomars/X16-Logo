@@ -1,0 +1,16 @@
+start 0
+cd list 0
+all: A.TXT B1.TXT B22.TXT C.FS D.FS GONE.TXT SUB/
+fs: A.TXT B1.TXT B22.TXT C.FS D.FS GONE.TXT SUB/
+b?: B1.TXT
+dirs: SUB/
+md new 0
+with new: NEW/ SUB/
+rd new 0
+cd .. 0
+path: INNER.TXT
+after path: LIST/
+cd missing 62
+bad 30
+erase 1
+erased:

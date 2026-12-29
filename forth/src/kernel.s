@@ -22,7 +22,7 @@ RAM_BANK = $00
 
         .include "forth.inc"
 
-        .section .bank17.text,"ax",@progbits
+        .section .bank18.text,"ax",@progbits
         .globl k_start
 k_start:
 
@@ -1606,11 +1606,11 @@ w_catch:
         jmp r_catch
 
         .globl w_emit                   ; EMIT ( c -- )
-w_emit: lda 0,x
+w_emit: lda 0,x                         ; (fcon.c f_putc: the console)
         inx
         inx
         phx
-        jsr CHROUT
+        jsr f_putc
         plx
         rts
 

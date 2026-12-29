@@ -1,0 +1,21 @@
+scrolled 0 61 |line 3|
+scrolled 57 61 |line 60|
+scrolled 58 61 |line 61|
+scrolled 59 61 ||
+split: mode 1 cursor 0,9
+split 49 01 ||
+split 50 61 |line 53|
+line 5 [>abXc]
+recalled 5 [newer]
+stopped -4
+typed 56 61 |>abXc|
+typed 57 61 |newer|
+typed 58 61 |zz|
+typed 59 61 ||
+more stopped 1
+more 57 61 |117|
+more 58 61 |-- more --|
+more 59 61 ||
+forty 0 61 |forty columns: the 41st character goes o|
+forty 1 61 |n the next row!|
+set cursor 1 0

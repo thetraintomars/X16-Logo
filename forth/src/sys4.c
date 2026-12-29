@@ -46,7 +46,7 @@ static void c16(uint16_t w)
     c8((uint8_t)(w >> 8));
 }
 
-static void emit(char c) { cbm_k_chrout((uint8_t)c); }
+static void emit(char c) { f_putc((uint8_t)c); } /* (fcon.c: the console) */
 
 static void d_poke16(uint16_t a, uint16_t v)
 {

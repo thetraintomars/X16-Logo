@@ -154,12 +154,15 @@ x16-kit/gfx): done 2026-12-29; motion later)
 - Written to be language-neutral (a Forth or BASIC extension could use
   it); only FILLED's point list touches Logo's heap.
 
-**10. Text console over the bitmap** (`con.c`, `x16/console.c`)
+**10. Text console over the bitmap** (`x16-kit/console/`, 2026-12-29:
+Logo's console as the module, with 80 x 60 text; X16 Forth's prompt on
+it: done)
 - Split and full screen, a line editor with history, the MORE pager, the
   cursor window.
 - Coupling: medium; written against hal.h's names.
 
-**11. Small, easy pieces**
+**11. Small, easy pieces** (the DOS helpers are x16-kit/dos since
+2026-12-29, with X16 Forth's DIR FILES DIRS CD DOS")
 - `make_sprites.py`: pre-rotated sprite images, 4 bpp, 36 headings (its
   output is x16-kit/turtle's `sprites/` since 2026-12-29).
 - `make_label_font.py`: pulls the 8×8 ISO font out of `rom.bin`.

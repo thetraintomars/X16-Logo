@@ -21,14 +21,17 @@
 #define SYS16_BANK 16   /* the sprite words, x16-kit/sprite's motion and the moving turtles (sys16.c, tmotion.c) */
 #define EDIT_BANK_ 14   /* x16-kit/edit: the editor and its screen (edit_config.h) */
 #define GFX2_BANK 15    /* x16-kit/gfx's fill side (flood, text, polygons), several turtles */
-#define DICT0 17        /* the first code bank: xt bank index 0 */
+#define FILES_BANK 17   /* the file system's words with x16-kit/dos (dos17.c) */
+#define DICT0 18        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 25    /* data space, $A000-$BFFF */
-#define HDR_BANK 26     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 27    /* and their names */
-#define EDIT_TEXT 28    /* 28-32: EDIT's text and clipboard, while it edits */
-#define SPRITE_PARK 33  /* 33-34: the sprite images while EDIT's screen is up */
-#define NBANKS 17       /* banks 1-17 come from FORTH.BNK (17: the kernel) */
+#define DATA_BANK 26    /* data space, $A000-$BFFF */
+#define HDR_BANK 27     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 28    /* and their names */
+#define EDIT_TEXT 29    /* 29-33: EDIT's text and clipboard, while it edits */
+#define SPRITE_PARK 34  /* 34-35: the sprite images while EDIT's screen is up */
+#define HIST_BANK 36    /* the prompt's history (fcon.c) */
+#define DIR_NAMES_BANK 37 /* a listing's names, while they are sorted (dos17.c) */
+#define NBANKS 18       /* banks 1-18 come from FORTH.BNK (18: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -126,6 +129,11 @@ struct hdr {            /* one word's header, as find() gives it */
 };
 extern struct hdr hd;
 extern char hname[NAMEMAX + 1]; /* a name, for find(), hdr_name() */
+/* fcon.c (resident): every character printed, through x16-kit/console;
+   the prompt's line into tib; the console at the start */
+void f_putc(uint8_t c);
+void user_line(void);
+void forth_con_init(void);
 extern char tib[TIBMAX];
 extern uint8_t tlen;
 extern uint8_t bye_flag;

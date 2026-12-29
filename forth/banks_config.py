@@ -16,4 +16,6 @@ ALLOWED = {"forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute",
            "words_far", "init_far",
            "on_error_far", "sys3_far",
            # main.c's helpers that reach the code and data banks
-           "cb_peek", "cb_poke", "cb_copy", "d_peek", "d_poke"}
+           "cb_peek", "cb_poke", "cb_copy", "d_peek", "d_poke",
+           # x16-kit/console's ways into its line editor and layouts (bank 6)
+           "con_readline", "screen_set"}

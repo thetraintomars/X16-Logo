@@ -7,6 +7,32 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/dos; Forth's file words.** Logo's DOS helpers
+(status, commands, the listing with its CD into a folder) are
+x16-kit/dos, with a PC stand-in matched to what CMDR-DOS answered in
+x16emu (a bad command 30; * ends a pattern). Logo builds from it (host
+103, x16emu 95, the self-test). Forth: DIR FILES DIRS (sorted, folders
+first), DIR" pattern", CD name, DOS" command", DOS-STATUS, DOS-MESSAGE
+in a new bank 17 (kernel 18, data 26 ...); MD and RD by DOS" (and the
+other commands), documented in FORTH.md and the kit's README.
+forth/tests/dos.fs. Forth 24 tests at 2 MB and 512 KB, 2012 suite no
+errors; kit-test all (14). Found: x16emu's PC folder erases only the
+first match of S:pattern. Next: Tim's.
+
+**2026-12-29: x16-kit/console; Forth's prompt on it** (Tim: Logo's
+modern line editor, not the screen editor; 80 columns). Logo's console
+(x16/console.c's drawing, layouts, line editor; con.c's MORE, recall,
+puts) is x16-kit/console with an io layer (VERA or a PC's array) and
+hooks; Logo builds from it (host 103, x16emu 95, the self-test;
+resident 3 bytes more). The kit's test (talk.h: scrolling, the strip,
+editing, history, STOP, MORE, 40 columns) agrees on the PC and in
+x16emu. Forth: fcon.c (f_putc for all output, the prompt and ACCEPT
+on con_readline, a 32-line history in bank 35, trails while waiting),
+SPLITSCREEN FULLSCREEN, 80 x 60 text, strips under LORES and HIRES;
+its tests' expected output loses the KERNAL colour codes TEXTSCREEN
+printed. Forth 23 tests at 2 MB. Next: the file system words (DIR,
+FILES, CD, DOS", DOS-STATUS; MD and RD by DOS" for now, documented).
+
 **2026-12-29: SETTRAIL ( n -- ) in Forth** (Tim's form): 0 a line, 1-255
 a dot every n frames; the task's hook counts the frames and puts each
 dot in a resident ring of 32, drawn with the line trails (tmove.fs).

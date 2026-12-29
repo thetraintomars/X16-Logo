@@ -48,13 +48,16 @@ x16-kit/emutest's tools.
 | Bank 14 | x16-kit/edit: EDIT's editor and its screen |
 | Bank 15 | x16-kit/gfx's fill side (its helpers, the flood, LABEL's text, FILLED's polygons); x16-kit/turtle's stored turtles (TELL) |
 | Bank 16 (`sys16.c`, `tmotion.c`, C) | the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task); the moving turtles (their hooks, trails) |
-| Bank 17 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 18-24 | more code banks: each starts with a copy of the kernel |
-| Bank 25 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 26 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 27 | the words' names: 8,188 bytes |
-| Banks 28-32 | EDIT's text (32 KB) and clipboard, while it edits |
-| Banks 33-34 | the sprite images (VRAM $14400-$183FF) while EDIT's screen, which uses that VRAM as X16 Logo's does, is up |
+| Bank 17 (`dos17.c`, C) | the file system's words, with x16-kit/dos |
+| Bank 18 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 19-25 | more code banks: each starts with a copy of the kernel |
+| Bank 26 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 27 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 28 | the words' names: 8,188 bytes |
+| Banks 29-33 | EDIT's text (32 KB) and clipboard, while it edits |
+| Banks 34-35 | the sprite images (VRAM $14400-$183FF) while EDIT's screen, which uses that VRAM as X16 Logo's does, is up |
+| Bank 36 | the prompt's history (the last 32 lines) |
+| Bank 37 | a listing's names, while DIR sorts them |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -458,6 +461,38 @@ x16-kit/emutest's tools.
   (640x480). The first sprite word turns sprites on; motion, masks and
   SPRITE-HITS install the 60 Hz tasks (VERA's collisions and the motion,
   both in bank 13).
+- **The console** (Tim, 2026-12-29: Logo's console and its modern line
+  editor, not the KERNAL's screen editor): x16-kit/console draws Forth's
+  text and reads its lines (fcon.c). The prompt's line is edited in
+  place (Left Right Home End, Ctrl+A Ctrl+E, Backspace Del), Up and Down
+  bring back the last 32 lines (kept in bank 35), STOP abandons a line;
+  while it waits, moving turtles' trails are drawn. ACCEPT edits the
+  same way. Text alone is 80 x 60 (the start, TEXTSCREEN); LORES puts it
+  in a strip of 5 rows of 40 under the picture, HIRES 10 rows of 80;
+  `SPLITSCREEN` and `FULLSCREEN` (the picture alone; the strip back at
+  the next prompt) as Logo's. Every character printed goes through
+  fcon.c's f_putc: a CR a new line, PAGE ($93) clears the text, other
+  control codes are dropped. The test build reads TEST.IN as before and
+  also prints through the KERNAL's CHROUT, so the tests see the same
+  output (but for the KERNAL colour codes TEXTSCREEN, LORES and HIRES
+  printed before, which are gone). At BYE the KERNAL's screen comes
+  back, cleared.
+- **The file system** (bank 17, dos17.c, over x16-kit/dos; Tim,
+  2026-12-29: Logo's listings, a CD, DOS commands for the rest): `DIR`
+  (the folders, each with a /, then the files, each sorted, one a
+  line), `FILES`, `DIRS`; `DIR" pattern"` (? any one character, * ends
+  the pattern; it may start with a folder: `DIR" LIB/B?.FS"`); `CD name`
+  (`CD ..` up, `CD //` the top; "No such file" if there is none);
+  `DOS" command"` (any CMDR-DOS command); `DOS-STATUS ( -- n )` (the
+  answer to the last command: 0 OK, 1 files erased, 20 and up an error;
+  with none since, the drive's status now), `DOS-MESSAGE ( -- addr u )`
+  (it in full). DIR" and DOS" work in definitions too; the words under
+  them take strings: `(DIR) DOS (CD) ( addr u -- )`. Folders are made
+  and removed with DOS commands for now: `DOS" MD:GAMES"`, `DOS"
+  RD:GAMES"` (empty first), as are erasing (`DOS" S:OLD.FS"`; also
+  Forth's DELETE-FILE), renaming (`DOS" R:NEW.FS=OLD.FS"`; RENAME-FILE)
+  and copying (`DOS" C:COPY.FS=OLD.FS"`). x16emu's PC folder erases only
+  the first match of `S:` with a pattern.
 - **EDIT** (Tim, 2026-12-29: files; the function keys DEFER words; the
   editor's map where X16 Logo's is): `EDIT name` opens the file (a new
   one if there is none) in x16-kit/edit, X16 Logo's full-screen editor
@@ -801,6 +836,35 @@ every figure was run twice.
   had 5 bytes left with them, so the trails' places and colours went
   resident: bank 16 8,023, resident RAM ends at $448F. EDIT's F1 help:
   tried by Tim on 2026-12-29, works.
+- **Phase 3: the console over x16-kit/console (2026-12-29).** X16 Logo's
+  console (its text over the bitmap, the layouts, the line editor,
+  MORE) became x16-kit/console, with an io layer so its test runs on a
+  PC too; Logo builds from it (every test as before, resident RAM 3
+  bytes more). Forth's prompt and ACCEPT on it, as above. The line
+  editor and layouts are in bank 6 (7,663); resident RAM ends at $4D4B
+  (the rest of the console, the history's code). Bank 2 had no room for
+  the calls to a C f_putc (the KERNAL's CHROUT keeps its registers, a C
+  function doesn't, so each caller saves more), so the kernel words'
+  names moved to bank 1 and are read across at start-up. A dummy echo
+  file in the test build, as Logo's, took a drive channel files.fs
+  needs (-37): the test build prints through CHROUT as before instead.
+  23 tests at 2 MB; typed in x16emu (-bas): the 80 x 60 prompt, Up's
+  recall, a moving turtle's trail growing while the prompt waits, in
+  LORES's strip.
+- **Phase 3: the file system's words over x16-kit/dos (2026-12-29).** X16
+  Logo's DOS helpers (the status, commands, the listing and its CD
+  around a folder) became x16-kit/dos, with a PC stand-in that answers
+  as CMDR-DOS does (its codes, and its patterns: a * ends one, as the
+  emulator showed); Logo builds from it (every test as before; its own
+  status copy for bank 15 renamed drive.h). Forth's words above, in a
+  new bank 17 (13 was 1.7 KB short): the kernel moved to 18, data to
+  26, headers 27-28, EDIT 29-35, the history 36, DIR's names 37
+  (FORTH.BNK holds 1-18; the banks are all named in forth.h now).
+  `forth/tests/dos.fs`: a folder made, three files and a folder in it,
+  DIR FILES DIRS, a pattern, a path and pattern, DIR" in a word, a bad
+  command, a missing folder, the clean-up; it leaves the card as it
+  found it, run after run. 24 tests at 2 MB and 512 KB; the 2012 suite:
+  no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

@@ -20,6 +20,7 @@
 #include "input.h"   /* x16-kit/input: ms_on, for stop_tasks */
 #include "sprite.h" /* x16-kit/sprite: sprite_shutdown */
 #include "edit.h"   /* x16-kit/edit: ed_op, ed_screen (EDIT, edit8.c) */
+#include "console.h" /* x16-kit/console: the prompt (fcon.c) */
 #include "turtle.h"
 #include <cx16.h>
 #include "fsys.h"
@@ -250,6 +251,8 @@ FARV_STUB(b16_tm_set, (int32_t vx, int32_t vy, int32_t s, bool f), (vx, vy, s, f
 FAR_STUB(int32_t, b16_tm_get, (uint8_t k), (k), SYS16_BANK, tm_get)
 void turtle_word13(uint8_t id); /* turtle13.c */
 FARV_STUB(b13_turtle_word, (uint8_t id), (id), HIRES_BANK, turtle_word13)
+void dos_word(uint8_t id); /* dos17.c */
+FARV_STUB(b17_dos_word, (uint8_t id), (id), FILES_BANK, dos_word)
 FARV_STUB(b16_tm, (uint8_t op), (op), SYS16_BANK, tm_op)
 FARV_STUB(forth_trails, (void), (), SYS16_BANK, tm_trails)
 FARV_STUB(b11_turtle_aim_xy, (int32_t s), (s), SYS11_BANK, turtle_aim_xy)
@@ -382,7 +385,7 @@ __attribute__((noinline)) uint16_t data_take(uint16_t n)
 static void say(const char *s)
 {
     while (*s)
-        cbm_k_chrout((uint8_t)*s++);
+        f_putc((uint8_t)*s++);
 }
 
 /* One line into tib, from the open input channel. Returns 0 at the end
@@ -432,8 +435,8 @@ uint8_t refill(void)
     r = read_line();
     cbm_k_clrch(); /* print to the screen again */
 #else
-    r = read_line();
-    cbm_k_chrout(' ');
+    user_line(); /* (fcon.c: the console's line editor) */
+    r = 1;
 #endif
     tin = 0;
     return r;
@@ -444,6 +447,7 @@ int main(void)
     uint8_t r;
     emutest_fill();
     cbm_k_chrout(0x0F); /* ISO mode: plain ASCII */
+    forth_con_init();   /* x16-kit/console: Forth's screen from here (fcon.c) */
     if (!bank_load("FORTH.BNK", 8, 1, NBANKS, "FO")) {
         say("Can't load FORTH.BNK\r");
         return 1;
@@ -474,10 +478,8 @@ int main(void)
 #else
     say("X16 Forth prototype\r");
     while (!bye_flag) {
-        if (forth_trail_any)
-            forth_trails(); /* the moving turtles' trails, before the line */
-        read_line(); /* the screen editor's line, from the keyboard */
-        cbm_k_chrout(' ');
+        con_more_end();
+        user_line(); /* the console's line editor (trails drawn as it waits) */
         r = f_guard(interp_line);
         if (r)
             on_error_far();
@@ -485,6 +487,8 @@ int main(void)
             say("ok\r");
     }
     stop_tasks();
+    cx16_k_screen_mode_set(0); /* the KERNAL's screen back, cleared */
+    cbm_k_chrout(0x93);
 #endif
     return 0;
 }

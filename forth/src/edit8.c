@@ -69,7 +69,11 @@ __attribute__((section(".bank9.rodata.edit_prelude"))) const char edit_prelude[]
     ": (edit-key) dup 1 = if drop edit-f1 exit then dup 7 = if drop edit-f7 exit then"
     " 8 = if edit-f8 exit then edit-f9 ;\n"
     ": edit parse-name (edit-open) begin (edit-run) dup 1 10 within"
-    " if (edit-key) (edit-done?) else drop true then until ;\n";
+    " if (edit-key) (edit-done?) else drop true then until ;\n"
+    /* the file system's parsing words (dos17.c has the rest) */
+    ": dir\" [char] \" parse state @ if postpone sliteral postpone (dir) else (dir) then ; immediate\n"
+    ": dos\" [char] \" parse state @ if postpone sliteral postpone dos else dos then ; immediate\n"
+    ": cd parse-name (cd) ;\n";
 
 /* the drive's status code (00 OK, 62 file not found; 99 no drive) */
 static uint8_t dos_status(void)
@@ -218,13 +222,13 @@ void edit_word(uint8_t id)
     }
     case X_EDITHELP:
         for (const char *s = m_help; *s; s++)
-            cbm_k_chrout((uint8_t)*s);
+            f_putc((uint8_t)*s);
         while (!cbm_k_getin())
             ;
         break;
     case X_EDITASK: /* (EDIT-ASK): F9's question */
         for (const char *s = m_ask; *s; s++)
-            cbm_k_chrout((uint8_t)*s);
+            f_putc((uint8_t)*s);
         break;
     case X_EDITNOUSE:
         message(m_nouse, sizeof m_nouse - 1);

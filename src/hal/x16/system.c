@@ -20,9 +20,8 @@ static uint8_t saved_bank;
    RAM, no LOGO.BNK) the banks may hold no code, and hal_shutdown must
    not call into them (from PR #1 by baxtr) */
 bool logo_started;
-void con_init_x16(void);    /* console.c */
+/* x16-kit/console (console.h, through hal.h): con_init, con_test_open */
 #if defined(LOGO_TEST_FILE)
-void con_test_open(void);
 #endif
 
 void hal_init(void)
@@ -51,7 +50,7 @@ void hal_init(void)
 
     cbm_k_chrout(0x0F);   /* ISO character set: real [ ] \ | ~ */
 
-    con_init_x16();       /* our own console on layer 1 (console.c) */
+    con_init();           /* our own console on layer 1 (x16-kit/console) */
     gfx_clear(0);
     spr_init_x16();
 #if defined(LOGO_TEST_FILE)

@@ -18,6 +18,7 @@
 #include "../../x16-kit/banks/banks.h"
 #include "forth.h"
 #include "fsys.h"
+#include "console.h" /* x16-kit/console: the screens' text */
 #include "gfx.h"
 #include "gfx_io.h"
 #include "input.h"
@@ -36,12 +37,13 @@
 uint8_t gfx_on; /* resident: sys11.c reads it */
 #define in_gfx gfx_on
 
-static void text_colours(uint8_t bg)
+/* the console after a screen mode change (x16-kit/console, fcon.c): on
+   the KERNAL's text map again, 80 x 60 or 40 x 30, the layout given */
+static void console_for(bool wide, uint8_t layout)
 {
-    cbm_k_chrout(bg);   /* the background's colour, as the foreground... */
-    cbm_k_chrout(0x01); /* ... swapped into the background */
-    cbm_k_chrout(0x05); /* white text */
-    cbm_k_chrout(0x93); /* clear the text */
+    con_init();
+    con_resize(wide);
+    screen_set(layout);
 }
 
 /* the mouse's range: the screen's 8-pixel cells (x16-kit/input), so
@@ -64,13 +66,14 @@ static void graphics(uint8_t m)
     }
     if (m == GFX_HIRES) {
         cx16_k_screen_mode_set(0x00);
-        text_colours(0x90); /* black: transparent */
         gfx_set_mode(GFX_HIRES);
         VERA.display.video |= 0x10; /* layer 0 on */
+        console_for(true, SCREEN_SPLIT); /* 10 rows of 80 under the picture */
     } else {
         if (gfx_m == GFX_HIRES)
             cx16_k_screen_mode_set(0x80);
         gfx_set_mode(GFX_LORES);
+        console_for(false, SCREEN_SPLIT); /* 5 rows of 40 */
     }
     if (ms_on)
         mouse_range(); /* the pointer's range follows */
@@ -103,6 +106,10 @@ const uint8_t x16_ids[] = {X16WORDS(XW_ID)};
 
 BANKED_ENTRY void sys_dispatch6(uint8_t id)
 {
+    if (id >= X_DIR) {
+        b17_dos_word(id); /* the file system's words: bank 17 (dos17.c) */
+        return;
+    }
     uint16_t a, b, c, d;
     switch (id) {
     case X_LORES:
@@ -181,11 +188,16 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
     case X_SETDITHER:
         gfx_dither(pop() != 0);
         break;
+    case X_SPLITSCREEN: /* the picture with a strip of text under it */
+    case X_FULLSCREEN:  /* the picture alone (the strip back at the prompt) */
+        if (in_gfx)
+            screen_set(id == X_SPLITSCREEN ? SCREEN_SPLIT : SCREEN_FULL);
+        break;
     case X_TEXTSCREEN:
         if (in_gfx) {
             gfx_set_mode(GFX_LORES); /* the four colours given back */
             cx16_k_screen_mode_set(0x00);
-            text_colours(0x1F); /* blue, as at the start */
+            console_for(true, SCREEN_TEXT); /* 80 x 60, as at the start */
             in_gfx = 0;
             if (ms_on)
                 mouse_range();

@@ -53,16 +53,17 @@ KIT_TURTLE := x16-kit/turtle/turtle.c x16-kit/turtle/turtle_lines.c x16-kit/turt
               x16-kit/turtle/turtle_sprite.c x16-kit/turtle/turtle_sprite_host.c
 KIT_INPUT  := x16-kit/input/input.c x16-kit/input/input_host.c
 KIT_EDIT   := x16-kit/edit/edit.c x16-kit/edit/edit_buf.c
+KIT_CONSOLE := x16-kit/console/console_text.c   # (x16-kit/console/console.c: the X16's)
 KIT_SONG   := x16-kit/song/song.c x16-kit/song/song_kit.c x16-kit/song/song_drums.c x16-kit/song/song_host.c
 KIT_SRC    := x16-kit/float/float.c x16-kit/banks/far_tramp.s $(KIT_GFX) x16-kit/vsync/vsync.S \
               $(KIT_PSG) x16-kit/psg/psg_task.S x16-kit/psg/psg_vtask.S $(KIT_FM) x16-kit/fm/fm_rom.S \
               x16-kit/fm/fm_task.S x16-kit/fm/fmv_rom.S x16-kit/fm/fmv_task.S \
               $(KIT_SONG) x16-kit/song/song_task.S x16-kit/song/song_events.S \
               $(KIT_INPUT) x16-kit/input/input_task.S $(KIT_TURTLE) $(KIT_SPRITE) x16-kit/sprite/sprite_motion.S \
-              $(KIT_EDIT) x16-kit/edit/edit_screen.c
+              $(KIT_EDIT) x16-kit/edit/edit_screen.c $(KIT_CONSOLE) x16-kit/console/console.c x16-kit/dos/dos.c
 X16_SRC    := $(COMMON_SRC) $(wildcard src/core/*.s src/hal/x16/*.c src/hal/x16/*.s) $(KIT_SRC)
-HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX) $(KIT_PSG) $(KIT_FM) $(KIT_SONG) $(KIT_INPUT) $(KIT_TURTLE) $(KIT_SPRITE) $(KIT_SPRITE_HOST) $(KIT_EDIT) x16-kit/edit/edit_screen_host.c
-ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h x16-kit/psg/*.h x16-kit/fm/*.h x16-kit/song/*.h x16-kit/input/*.h x16-kit/turtle/*.h x16-kit/sprite/*.h x16-kit/edit/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
+HOST_SRC   := $(COMMON_SRC) $(wildcard src/hal/host/*.c) $(KIT_GFX) $(KIT_PSG) $(KIT_FM) $(KIT_SONG) $(KIT_INPUT) $(KIT_TURTLE) $(KIT_SPRITE) $(KIT_SPRITE_HOST) $(KIT_EDIT) x16-kit/edit/edit_screen_host.c $(KIT_CONSOLE)
+ALL_DEPS   := $(shell find src -type f) $(KIT_SRC) $(wildcard x16-kit/gfx/*.h x16-kit/vsync/*.h x16-kit/psg/*.h x16-kit/fm/*.h x16-kit/song/*.h x16-kit/input/*.h x16-kit/turtle/*.h x16-kit/sprite/*.h x16-kit/edit/*.h x16-kit/console/*.h x16-kit/dos/*.h) x16-kit/banks/banks.h x16-kit/banks/bankload.h \
               x16-kit/emutest/emutest.h x16-kit/banks/pack_banks.py x16-kit/banks/check_banks.py \
               tools/banks_config.py Makefile \
               x16-kit/turtle/sprites/TURTLES.BIN
@@ -74,10 +75,10 @@ LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
 WARN        := -Wall -Wextra
-X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -DHAL_X16 -Oz -flto $(X16_EXTRA)
+X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -Ix16-kit/console -Ix16-kit/dos -DHAL_X16 -Oz -flto $(X16_EXTRA)
 X16_LDFLAGS :=
 # -ffp-contract=off: no fused multiply-add, so floats round as on the X16
-HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -DHAL_HOST -O1 -g -ffp-contract=off \
+HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -Ix16-kit/console -Ix16-kit/dos -DHAL_HOST -O1 -g -ffp-contract=off \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 
 # a target whose recipe fails (a size or bank check) is deleted, so a
@@ -286,6 +287,8 @@ kit-test:
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/turtle/test.sh $(BUILD)/kit/turtle
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/sprite/test.sh $(BUILD)/kit/sprite
 	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/edit/test.sh $(BUILD)/kit/edit
+	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/console/test.sh $(BUILD)/kit/console
+	@LLVM_MOS=$(LLVM_MOS) X16EMU="$(X16EMU)" x16-kit/dos/test.sh $(BUILD)/kit/dos
 
 ucb-compare: $(HOST_BIN)
 	@UCBLOGO="$(UCBLOGO)" tools/ucb_compare.sh $(HOST_BIN)

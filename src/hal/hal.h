@@ -33,85 +33,26 @@
 void hal_init(void);
 void hal_shutdown(void);
 
-/* ---- console (ASCII; '\n' is newline) -------------------------------- */
-void con_putc(char c);
-void con_puts(const char *s);
-void con_putu(uint16_t v);        /* unsigned decimal */
-void con_puthex8(uint8_t v);
-/* The next character of the input stream - the keyboard, or the test
-   file in test builds, standard input on the host - not echoed; waits
-   for one. Return is '\n'. -1 at end of input. */
-int  con_getc(void);
-int  con_poll(void);              /* non-blocking; returns -1 if no key   */
-/* con_getc, but giving up after `ticks` 60ths of a second: CON_TIMEOUT
-   if no key came. Builds that read their input from a file (the host,
-   the X16 test build) just read the next character. */
-#define CON_TIMEOUT (-2)
-/* con_readline: a WHEN handler fired while the line was being typed
-   (when_poll); the text so far is in buf, its length in con_resume.
-   The caller runs the handlers, prompts again and calls con_readline
-   again, which starts from that text (con_resume, then 0). */
-#define CON_EVENT (-3)
-/* con_readline: the STOP key (Ctrl+C) abandoned the line */
-#define CON_STOP (-4)
-extern uint16_t con_resume;
-/* after a CON_EVENT's handlers: true if they wrote nothing on the screen,
-   so the line being typed is still where it was and the prompt needs no
-   printing again (the console starts the handlers' new line only when
-   they print: a handler for every beat mustn't scroll the screen) */
-bool con_event_quiet(void);
+/* ---- console (ASCII; '\n' is newline) --------------------------------
+ * x16-kit/console (console.h): output, keys, the line editor, the
+ * layouts (TEXTSCREEN SPLITSCREEN FULLSCREEN), MORE; Logo's settings in
+ * src/console_config.h. On the host, hal_host.c gives the same names
+ * (stdin, stdout), with the kit's console_text.c. The rest is Logo's: */
+#include "console.h"
 /* set by the REPL while it reads a line at the top level (nothing
    running): only then may con_readline return CON_EVENT */
 extern uint8_t con_wake;
-int  con_getc_wait(uint16_t ticks);
-bool con_keyp(void);              /* would con_getc have a character now? */
 /* Has the user asked to stop the running program (STOP key: Ctrl+C or
    Pause/Break on the X16; Ctrl+C on the host)? Clears the request and
    any keys typed. */
 bool hal_stop_key(void);
-/* Read one line of input (without the newline) into buf, NUL-terminated.
-   Returns its length, or -1 at end of input. Up and Down bring back the
-   lines typed before (con_recall), also in the test builds, which read
-   these key codes from their input. */
-int  con_readline(char *buf, uint16_t max);
-#define CON_KEY_UP   0x91
-#define CON_KEY_DOWN 0x11
 /* Command-line history: the line `back` lines ago (0: the last) into
    buf, NUL-ended (max must be at least 256; lines are kept up to 255
    characters); its length, or -1 if there aren't that many. Provided by
-   the core (core/history.c). */
+   the core (core/history.c): the console's CON_HISTORY. */
 int  con_history(uint8_t back, char *buf, uint16_t max);
-/* The line editors' Up and Down keys (hal/con.c): move *back (-1: the
-   line being typed) through the history and put that line in buf; Down
-   past the newest leaves an empty line. Returns buf's new length (len if
-   nothing changed). */
-uint16_t con_recall(int8_t *back, uint8_t key, char *buf, uint16_t max, uint16_t len);
-bool con_interactive(void);       /* show prompts? */
-
-/* Screen layout (UCBLogo TEXTSCREEN / SPLITSCREEN / FULLSCREEN): text
-   only, graphics with a few text lines at the bottom, or graphics only.
-   The host build only records the mode. */
-enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
-void    screen_set(uint8_t mode);
-uint8_t screen_get(void);
-/* SETSPLIT: SPLITSCREEN's rows of text, n in 320x240 (twice as many in
-   640x480); the layout shown is laid out again */
-void    screen_split_rows(uint8_t n);
-/* The text window: the whole screen in SCREEN_TEXT, the strip under
-   the graphics otherwise (40x30 / 40x5; 80x60 / 80x10 in GFX_HIRES).
-   CLEARTEXT, CURSOR, SETCURSOR (prims/screen.c). Positions are column,
-   row from its top left. con_set_cursor does nothing and gives false
-   if (x, y) is outside the window. The host keeps the same cursor as
-   the X16 would (from what con_putc prints), so tests agree. */
-void con_clear_text(void);
-/* the text layer's cell (x, y): character ch in colours attr
-   (background << 4 | foreground, 0 transparent), and character code
-   c's 8x8 shape (rows top first, bit 7 the left pixel): tiles
-   (services/tiles.c). The host keeps neither. */
-void con_cell(uint8_t x, uint8_t y, uint8_t ch, uint8_t attr);
-void con_glyph(uint8_t c, const uint8_t rows[8]);
-void con_cursor(uint8_t *x, uint8_t *y);
-bool con_set_cursor(uint16_t x, uint16_t y);
+#define CON_MORE_COLS con_more_cols
+#define CON_MORE_ROWS con_more_rows
 
 /* ---- files ------------------------------------------------------------
  * Text files, up to HAL_FILES open at once, each reading or writing.
@@ -185,14 +126,9 @@ void hal_dir_close(void);
    hal_stop_key say so once). Output to a file or the editor isn't
    paged. Shared by both platforms (hal/con.c): their con_putc asks
    con_more_pass first, their hal_stop_key con_more_stopped. */
-extern uint8_t con_more_cols;   /* 40; 80 in GFX_HIRES */
-extern uint8_t con_more_rows;   /* the text screen's rows less the prompt: 29, 59 */
-#define CON_MORE_COLS con_more_cols
-#define CON_MORE_ROWS con_more_rows
-void con_more_start(void);
-void con_more_end(void);    /* the REPL: at each prompt, after an error */
-bool con_more_pass(char c); /* false: drop c */
-bool con_more_stopped(void);
+/* (x16-kit/console: con_more_cols, con_more_rows: 40 x 29 or 80 x 59;
+   con_more_start, con_more_end (the REPL: at each prompt, after an
+   error), con_more_pass, con_more_stopped) */
 
 /* Console output to a file: while con_output is a handle, con_putc (and
    so PRINT, PO, ...) writes there instead of the screen; -1 is the

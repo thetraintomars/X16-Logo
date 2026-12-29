@@ -115,7 +115,8 @@ void b16_tm_set(int32_t vx, int32_t vy, int32_t s, _Bool follow);
 int32_t b16_tm_get(uint8_t k);
 enum { TM_PULL, TM_PUSH, TM_NOTE, TM_TURNED, TM_EDGE, TM_STOPALL, TM_CURRENT };
 extern uint8_t forth_tm_cur; /* tmotion.c: the current turtle moves (1), by SETSPEED (2) */
-void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE */
+void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE ... */
+void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE */
 void b16_tm(uint8_t op);
 void forth_trails(void);
 extern uint32_t forth_moving, forth_follow;
@@ -245,7 +246,9 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("clean", X_CLEAN) X("setpixel", X_SETPIXEL) X("pixel", X_PIXEL) X("line", X_LINE) \
     X("setpalette", X_SETPALETTE) X("palette", X_PALETTE) \
     X("sethirescolors", X_SETHIRESCOLORS) X("setdither", X_SETDITHER) \
-    X("textscreen", X_TEXTSCREEN) X("screen-checksum", X_SCREENSUM) \
+    X("textscreen", X_TEXTSCREEN) X("splitscreen", X_SPLITSCREEN) X("fullscreen", X_FULLSCREEN) \
+    X("dir", X_DIR) X("files", X_FILES) X("dirs", X_DIRS) X("(dir)", X_PDIR) X("(cd)", X_PCD) \
+    X("dos", X_DOS) X("dos-status", X_DOSSTATUS) X("dos-message", X_DOSMESSAGE) X("screen-checksum", X_SCREENSUM) \
     X("mousepos", X_MOUSEPOS) X("clickpos", X_CLICKPOS) X("button?", X_BUTTONQ) \
     X("button", X_BUTTON) X("joystick", X_JOYSTICK) X("joystick?", X_JOYSTICKQ) \
     X("fillat", X_FILLAT) \
@@ -311,7 +314,9 @@ enum {
     X_LORES, X_HIRES, X_SETRES, X_RES, X_CLEAN, X_SETPIXEL, X_PIXEL,
     X_LINE, X_SETPALETTE, X_PALETTE, X_SETHIRESCOLORS, X_SETDITHER,
     X_TEXTSCREEN, X_SCREENSUM, X_MOUSEPOS, X_CLICKPOS, X_BUTTONQ, X_BUTTON,
-    X_JOYSTICK, X_JOYSTICKQ, X_FILLAT,
+    X_JOYSTICK, X_JOYSTICKQ, X_FILLAT, X_SPLITSCREEN, X_FULLSCREEN,
+    /* from X_DIR: the file system's (dos17.c, bank 17) */
+    X_DIR, X_FILES, X_DIRS, X_PDIR, X_PCD, X_DOS, X_DOSSTATUS, X_DOSMESSAGE,
     X6_END_
 };
 #define X8_FIRST 64

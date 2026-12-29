@@ -12,8 +12,9 @@
 #include "../../x16-kit/banks/banks.h"
 #include "forth.h"
 #include "fsys.h"
+#include "console.h" /* x16-kit/console: ACCEPT's line */
 
-static void emit(char c) { cbm_k_chrout((uint8_t)c); }
+static void emit(char c) { f_putc((uint8_t)c); } /* (fcon.c: the console) */
 
 static void type(uint16_t a, uint16_t n)
 {
@@ -277,10 +278,12 @@ static uint16_t accept(uint16_t a, uint16_t max)
     }
     cbm_k_clrch();
 #else
-    while ((c = cbm_k_chrin()) != 13)
-        if (n < max)
-            d_poke(a + n++, c);
-    emit(' ');
+    {
+        static char line[TIBMAX]; /* the console's line editor (resident) */
+        int k = con_readline(line, (uint16_t)(max + 1 < TIBMAX ? max + 1 : TIBMAX));
+        for (c = 0; k > 0 && c < (uint8_t)k; c++)
+            d_poke(a + n++, (uint8_t)line[c]);
+    }
 #endif
     return n;
 }
