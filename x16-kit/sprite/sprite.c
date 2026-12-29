@@ -166,7 +166,32 @@ __attribute__((noinline)) void sprite_load_bank(uint32_t vram, uint8_t bank, uin
     }
     RAM_BANK = saved;
 }
+
+/* the other way: n bytes of VRAM from vram into RAM bank `bank` from
+   $A000 on, on into the next banks (a program keeping images while it
+   uses their VRAM for something else) */
+__attribute__((noinline)) void sprite_save_bank(uint32_t vram, uint8_t bank, uint16_t n)
+{
+    uint8_t saved = RAM_BANK;
+    volatile uint8_t *dst = (volatile uint8_t *)0xA000;
+    RAM_BANK = bank;
+    at(vram, true);
+    while (n--) {
+        *dst++ = GET();
+        if (dst == (volatile uint8_t *)0xC000) {
+            dst = (volatile uint8_t *)0xA000;
+            RAM_BANK++;
+        }
+    }
+    RAM_BANK = saved;
+}
 #else
+void sprite_save_bank(uint32_t vram, uint8_t bank, uint16_t n)
+{
+    (void)vram;
+    (void)bank;
+    (void)n;
+}
 void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n)
 {
     (void)vram;

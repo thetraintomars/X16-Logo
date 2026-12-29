@@ -1,0 +1,13 @@
+result 255, size 21
+[>alpha] 6
+[gamma] 5
+[beta!!] 6
+row 0 |>alpha|
+row 1 |gamma|
+row 2 |beta!!|
+row 3 ||
+row 4 ||
+status | F2 Save F3 Cut F4 Copy F5 Paste F6 Find F7 Format F8 Load F9 Save as F10 Quit|
+F8: 8, line 3 column 6, up 1 parked 1
+status | Working, please wait...|
+up 0

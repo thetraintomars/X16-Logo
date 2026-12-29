@@ -137,7 +137,8 @@ layer under x16-kit/turtle's sprites, step 2, collisions, and step 3,
 motion (Logo's moving turtles on the kit's task), and step 4, X16
 Forth's sprite words: done 2026-12-29)
 
-**8. Full-screen text editor** (`edbuf.c`, `editor.c`, `edscreen.c`)
+**8. Full-screen text editor** (`x16-kit/edit/`; Tim, 2026-12-29:
+Logo's editor as the module, and X16 Forth's EDIT on it: done)
 - An 80×60 nano-style editor on a gap buffer, about 600 lines.
 - Coupling: medium; needs a screen interface (the `ed_*` routines) and
   loses its bank attributes.

@@ -59,6 +59,9 @@ void sprite_palette(uint8_t n, uint8_t pal);
 void sprite_get(uint8_t n, uint8_t attr[8]);
 void sprite_load(uint32_t vram, const uint8_t *src, uint16_t n);
 void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n);
+/* and back: n bytes of VRAM from vram into RAM bank `bank` from $A000
+   on (resident) */
+void sprite_save_bank(uint32_t vram, uint8_t bank, uint16_t n);
 bool sprite_alloc(uint16_t bytes, uint16_t *image);
 void sprite_alloc_reset(void);
 

@@ -19,12 +19,15 @@
 #define IMAGES_BANK 12  /* data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) */
 #define HIRES_BANK 13   /* x16-kit/gfx's 640x480 (gfx_config.h) */
 #define SYS13_BANK 13   /* and the sprite words, with x16-kit/sprite's motion (sys13.c) */
-#define DICT0 14        /* the first code bank: xt bank index 0 */
+#define EDIT_BANK_ 14   /* x16-kit/edit: the editor and its screen (edit_config.h) */
+#define DICT0 15        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 22    /* data space, $A000-$BFFF */
-#define HDR_BANK 23     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 24    /* and their names */
-#define NBANKS 14       /* banks 1-14 come from FORTH.BNK (14: the kernel) */
+#define DATA_BANK 23    /* data space, $A000-$BFFF */
+#define HDR_BANK 24     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 25    /* and their names */
+#define EDIT_TEXT 26    /* 26-30: EDIT's text and clipboard, while it edits */
+#define SPRITE_PARK 31  /* 31-32: the sprite images while EDIT's screen is up */
+#define NBANKS 15       /* banks 1-15 come from FORTH.BNK (15: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK

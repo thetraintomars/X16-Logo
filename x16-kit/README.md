@@ -20,6 +20,7 @@ always the same code.
 | [input](input/README.md) | The mouse, sampled by a 60 Hz task so no press is lost, and the joysticks |
 | [turtle](turtle/README.md) | Turtle graphics on gfx: fixed-point moves and turns (exact at whole degrees), WRAP/WINDOW/FENCE, pen modes, hooks for a program's own turtles |
 | [sprite](sprite/README.md) | VERA's 128 sprites: attributes whole or one at a time, images into VRAM, a VRAM allocator; collisions (VERA's and by boxes); sprites that move by themselves (a 60 Hz task: velocities, wrap, stop or bounce at the edges) |
+| [edit](edit/README.md) | A full-screen text editor: 80×60 characters, nano-style keys, a 32 KB gap buffer in RAM banks, cut, copy, paste and find |
 | [song](song/README.md) | Songs: patterns of steps played in the background on psg's and fm's voices, and a drum kit (the ROM's FM drums, or any voice) |
 
 More are planned: the cartridge kit, once it has been tried on a real

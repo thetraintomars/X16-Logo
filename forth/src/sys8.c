@@ -228,10 +228,16 @@ static uint8_t play_text(void)
     return (uint8_t)u;
 }
 
+void edit_word(uint8_t id); /* edit8.c, in this bank */
+
 BANKED_ENTRY void sys_dispatch8(uint8_t id)
 {
     uint16_t a, b;
     uint8_t v;
+    if (id >= X_EDITOPEN) {
+        edit_word(id); /* EDIT's words */
+        return;
+    }
     switch (id) {
     case X_TONE: /* ( hz ticks -- ) */
         b = pop();

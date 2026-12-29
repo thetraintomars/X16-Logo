@@ -19,6 +19,7 @@
 #include "song.h"
 #include "input.h"   /* x16-kit/input: ms_on, for stop_tasks */
 #include "sprite.h" /* x16-kit/sprite: sprite_shutdown */
+#include "edit.h"   /* x16-kit/edit: ed_op, ed_screen (EDIT, edit8.c) */
 #include "turtle.h"
 #include <cx16.h>
 #include "fsys.h"
@@ -227,6 +228,8 @@ FARV_STUB(sys11_far, (uint8_t id), (id), SYS11_BANK, sys_dispatch11)
 void turtle_resize(void); /* sys11.c */
 FARV_STUB(b11_turtle_resize, (void), (), SYS11_BANK, turtle_resize)
 FARV_STUB(sys13_far, (uint8_t id), (id), SYS13_BANK, sys_dispatch13)
+FAR_STUB(int, b14_ed_op, (uint8_t op, char *p, uint16_t n), (op, p, n), EDIT_BANK_, ed_op)
+FARV_STUB(b14_ed_screen, (bool on), (on), EDIT_BANK_, ed_screen)
 void sprite_dispatch9(uint8_t id); /* sprite9.c */
 FARV_STUB(sys9s_far, (uint8_t id), (id), SYS9_BANK, sprite_dispatch9)
 void sprite_resize(void); /* sys13.c */
@@ -369,7 +372,7 @@ static void say(const char *s)
    and isn't read for the keyboard at all, which doesn't set it: it
    still holds the $40 (end of file) that LOAD"FORTH.PRG" left, and
    every line typed then came back empty. */
-static uint8_t at_eof;
+uint8_t at_eof; /* (edit_config.h: the test build types EDIT's keys from TEST.IN too) */
 
 static uint8_t read_line(void)
 {

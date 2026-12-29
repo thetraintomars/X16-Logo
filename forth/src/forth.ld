@@ -1,12 +1,12 @@
 /* forth.ld — the Forth prototype: llvm-mos's cx16 PRG layout plus
-   fourteen banks run at $A000: 1-6 the interpreter, the compiler and the
+   fifteen banks run at $A000: 1-6 the interpreter, the compiler and the
    words written in C (6 with x16-kit/gfx), 7 the sound engines (x16-kit/
    psg's and fm's voices, song's drum kit), 8 the sound words with psg's
    tones and fm's PLAY, 9 the song words, 10 x16-kit/song's player and
    its store, 11 the turtle words with x16-kit/turtle, 12 the turtle's
    images (data: build.sh packs TURTLES.BIN as it), 13 x16-kit/gfx's
    640x480 and the sprite words with x16-kit/sprite's motion (9 has the
-   other sprite words), 14 the kernel (the first code
+   other sprite words), 14 x16-kit/edit (EDIT's editor), 15 the kernel (the first code
    bank). Based on x16-kit/banks's
    example.ld. */
 
@@ -35,7 +35,8 @@ SECTIONS {
         .bank11 { *(.bank11.text .bank11.text.* .bank11.rodata .bank11.rodata.* .bank11.data .bank11.data.*) }
         /* (bank 12: no code, the turtle's images: build.sh packs them) */
         .bank13 { *(.bank13.text .bank13.text.* .bank13.rodata .bank13.rodata.* .bank13.data .bank13.data.*) }
-        .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.*) }
+        .bank14 { *(.bank14.text .bank14.text.* .bank14.rodata .bank14.rodata.* .bank14.data .bank14.data.*) }
+        .bank15 { *(.bank15.text .bank15.text.* .bank15.rodata .bank15.rodata.*) }
     } >bankwin
 }
 
@@ -52,6 +53,7 @@ ASSERT(SIZEOF(.bank10) <= 0x1ffc, "bank 10 is full")
 ASSERT(SIZEOF(.bank11) <= 0x1ffc, "bank 11 is full")
 ASSERT(SIZEOF(.bank13) <= 0x1ffc, "bank 13 is full")
 ASSERT(SIZEOF(.bank14) <= 0x1ffc, "bank 14 is full")
+ASSERT(SIZEOF(.bank15) <= 0x1ffc, "bank 15 is full")
 
 /* x16-kit/song's pattern store: the rest of bank 10 (song_config.h) */
 __song_store = ADDR(.bank10) + SIZEOF(.bank10);

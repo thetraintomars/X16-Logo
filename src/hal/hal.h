@@ -211,19 +211,9 @@ bool con_redirected(char c);
    (con_redirected) and every line typed (repl.c), or -1 */
 extern int8_t con_dribble;
 
-/* ---- the editor's screen (EDIT, services/editor.c) ---------------------
- * A full screen of ED_COLS x ED_ROWS text cells, separate from the
- * console: ed_screen(true) shows it, ed_screen(false) brings back the
- * console and the graphics as they were. ed_row draws row y: n characters
- * of s, then blanks to the end of the row (reverse colours for the status
- * line); ed_cursor shows or hides the cursor at a cell. Keys come from
- * con_getc. X16: code bank 11 (call from there). Host: an in-memory
- * screen, ed_screen_text gives row y of it (tests). */
-#define ED_COLS 80
-#define ED_ROWS 60
-void ed_screen(bool on);
-void ed_row(uint8_t y, const char *s, uint8_t n, bool reverse);
-void ed_cursor(uint8_t x, uint8_t y, bool on);
+/* ---- the editor's screen (EDIT): x16-kit/edit's ed_screen, ed_row,
+ * ed_cursor (edit.h, included at the end; Logo's settings in
+ * src/edit_config.h). X16: code bank 21 (call from there). */
 
 /* ---- timing ---------------------------------------------------------- */
 #define HAL_TICKS_PER_SEC 60
@@ -364,5 +354,9 @@ bool voices_busy(void);
 const char *hal_platform_name(void);
 /* VERA firmware version, or 0.0.0 on host; returns true if FX available */
 bool hal_vera_version(uint8_t *major, uint8_t *minor, uint8_t *patch);
+
+/* x16-kit/edit: the editor (EDIT, EDITFILE) and its screen; last, as its
+   settings (edit_config.h) use this file's names */
+#include "edit.h"
 
 #endif /* HAL_H */

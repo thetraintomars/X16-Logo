@@ -39,17 +39,20 @@ x16-kit/emutest's tools.
 | Bank 5 (`sys5.c`, C) | the File Access word set |
 | Bank 6 (`sys6.c`, C) | the X16's own words: graphics (later the turtle), with all of x16-kit/gfx; the X16 words' names |
 | Bank 7 | the sound engines: x16-kit/psg's and fm's voices, x16-kit/song's drum kit and mailbox reader |
-| Bank 8 (`sys8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue |
-| Bank 9 (`sys9.c`, `sprite9.c`, C) | the song words, with x16-kit/song's drum names; the sprite words that don't move sprites |
+| Bank 8 (`sys8.c`, `edit8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue; EDIT's words |
+| Bank 9 (`sys9.c`, `sprite9.c`, C) | the song words, with x16-kit/song's drum names; the sprite words that don't move sprites; EDIT's Forth source (its prelude) |
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
 | Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine (its lines past the edges are in bank 7) |
 | Bank 12 | data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) |
 | Bank 13 (`sys13.c`, C) | x16-kit/gfx's 640x480; the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task) |
-| Bank 14 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 15-21 | more code banks: each starts with a copy of the kernel |
-| Bank 22 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 23 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 24 | the words' names: 8,188 bytes |
+| Bank 14 | x16-kit/edit: EDIT's editor and its screen |
+| Bank 15 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 16-22 | more code banks: each starts with a copy of the kernel |
+| Bank 23 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 24 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 25 | the words' names: 8,188 bytes |
+| Banks 26-30 | EDIT's text (32 KB) and clipboard, while it edits |
+| Banks 31-32 | the sprite images (VRAM $14400-$183FF) while EDIT's screen, which uses that VRAM as X16 Logo's does, is up |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -430,6 +433,24 @@ x16-kit/emutest's tools.
   (640x480). The first sprite word turns sprites on; motion, masks and
   SPRITE-HITS install the 60 Hz tasks (VERA's collisions and the motion,
   both in bank 13).
+- **EDIT** (Tim, 2026-12-29: files; the function keys DEFER words; the
+  editor's map where X16 Logo's is): `EDIT name` opens the file (a new
+  one if there is none) in x16-kit/edit, X16 Logo's full-screen editor
+  (80x60, nano-style keys: F2 save and leave, F10 or Esc leave without
+  saving, F3 F4 F5 cut, copy and paste lines, F6 find; its README has
+  them all). F1 F7 F8 F9 put the editor's screen away and run the DEFER
+  words `EDIT-F1 EDIT-F7 EDIT-F8 EDIT-F9`, then the editor comes back
+  where it was, unless the word ran `EDIT-DONE`. Their first actions:
+  F1 the keys, F7 "no use yet", F8 saves, leaves and INCLUDEs the file,
+  F9 asks for a name and saves under it; `IS` replaces them, as Logo's
+  EDIT.Fn procedures can be. For such words: `EDIT-SAVE`, `EDIT-DONE`,
+  `EDIT-FILE ( -- addr u )`, `EDIT-RENAME ( addr u )`, `EDIT-MESSAGE (
+  addr u )` (on the status line when it comes back), `EDIT-LINE ( -- n
+  )`. EDIT itself is a line of Forth compiled at start-up (bank 9) over
+  `(EDIT-OPEN) (EDIT-RUN) (EDIT-DONE?)`; the texts the first actions
+  show are C's, so EDIT takes no data space. The text is 32 KB (banks
+  26-30); the editor's screen uses VRAM $14400-$183FF, as Logo's, so
+  Forth's sprite images there go to banks 31-32 while it is up.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 
@@ -712,14 +733,27 @@ every figure was run twice.
   resident RAM ends at $3729 (x16-kit/sprite's own code, resident, now
   used: 700 bytes). 20 tests at 2 MB and 512 KB; the 2012 suite: no
   errors.
+- **Phase 3: EDIT over x16-kit/edit (2026-12-29).** X16 Logo's editor
+  became x16-kit/edit (Logo builds from it, every test as before,
+  resident RAM 57 bytes smaller); Forth's EDIT above, with
+  `forth/tests/edit.fs` (made by `make_edit_test.py`: its keys are raw
+  key codes between the lines, which the test build's editor reads from
+  TEST.IN): a new file typed and saved, F8's save and INCLUDE, F10
+  throwing changes away, F7's message, a word of one's own on F9, F9's
+  save as, a name too long. The editor needed a bank of its own: it is
+  14, the kernel 15, code banks 15-22, data 23, headers 24-25 (FORTH.BNK
+  holds 1-15). Built with -Os the editor was 800 bytes over; it is now
+  built for size whatever the program's -O (Logo's -Oz build is the
+  same). Bank 8 7,763, 9 7,717, 14 7,099; resident RAM ends at $393E.
+  21 tests at 2 MB and 512 KB; the 2012 suite: no errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
-  existing C services, the new hardware (MIDI), and the editor. Order
+  existing C services, the new hardware (MIDI), and the editor (done). Order
   (Tim, 2026-12-28): graphics (done), sound and songs (done), the
   mouse and joysticks (done), the turtle (done, with PENREVERSE and
-  FILL as FLOOD), then sprites (done).
+  FILL as FLOOD), then sprites (done); the editor (done, 2026-12-29).
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
   `FORTHDEFINE`).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo

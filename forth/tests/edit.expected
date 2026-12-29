@@ -1,0 +1,9 @@
+: sq dup * ;49 
+: sq dup * ;: cube dup sq * ;27 
+8 
+3 T1.FS
+
+Save as: : sq dup * ;: cube dup sq * ;64 
+0 
+-11 
+0 

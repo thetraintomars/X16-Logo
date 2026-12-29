@@ -1,7 +1,8 @@
 /*
- * editor.c — the full-screen text editor behind EDIT. Code bank
- * BANK_FILES2 (21; in 11 until F6 Find, 2026-12-20), with the X16
- * editor screen (hal/x16/edscreen.c).
+ * edit.c — x16-kit/edit's full-screen text editor (edit.h), in
+ * EDIT_BANK with its screen (edit_screen.c). Part of x16-kit (MIT
+ * licence; see README.md). From X16 Logo's services/editor.c, the
+ * editor behind its EDIT and EDITFILE (and now X16 Forth's EDIT).
  *
  * The text is a gap buffer (edbuf.c); the cursor is always at the gap,
  * so typing and deleting cost nothing and moving the cursor moves the
@@ -20,9 +21,10 @@
  *   (in numeric order, related keys together; F2 and F10 kept: Tim,
  *   2026-12-18)
  *   F1 F7 F8 F9  help, format, load, save as: leave the editor with
- *                the key's number; EDIT (lib/LOGOLIB/LIB.EDLOOP.LG) runs
- *                the Logo procedure EDIT.F1, F7, F8 or F9 on the text and
- *                opens it again with the cursor on the same line
+ *                the key's number, for the program to act on the text
+ *                and open it again with the cursor on the same line (X16
+ *                Logo runs the procedure EDIT.F1 ... EDIT.F9, X16 Forth
+ *                the DEFER word EDIT-F1 ... EDIT-F9)
  *   F2           save: keep the changes and leave
  *   F3           cut the cursor's line into the clipboard; again at
  *                once: add the next line too (several lines at a time)
@@ -49,17 +51,73 @@
  * Only what changed is drawn again: the cursor's line after typing in
  * it, the whole screen after anything that moves lines or the view.
  */
-#if defined(HAL_X16)
-#pragma clang section text = ".bank21.text" rodata = ".bank21.rodata"
+#include "edit.h"
+
+#if defined(EDIT_BANK)
+EDIT_PLACE(EDIT_BANK)
+#endif
+/* an editor waits for keys: built for size, whatever the program's -O */
+#pragma clang attribute push(__attribute__((minsize)), apply_to = function)
+
+/* the keys, waiting and files: the program's hooks (edit_place.h), else
+   the KERNAL's */
+#if !defined(EDIT_GETKEY) || !defined(EDIT_GETKEY_WAIT) || !defined(EDIT_KEYP) || !defined(EDIT_WAIT)
+#if defined(__mos__)
+#include <cbm.h>
+#include <cx16.h>
+static uint8_t clock(void) { return (uint8_t)cx16_k_rdtim(); }
+static int k_wait(uint16_t t) /* a key, or EDIT_TIMEOUT after t ticks */
+{
+    uint8_t last = clock();
+    for (;;) {
+        uint8_t c = cbm_k_getin();
+        if (c)
+            return c;
+        uint8_t now = clock();
+        if (now != last) {
+            last = now;
+            if (t != 0xFFFF && t-- == 0)
+                return EDIT_TIMEOUT;
+        }
+    }
+}
+static bool k_waiting(void)
+{
+    unsigned char i;
+    return cx16_k_kbdbuf_peek(&i) != 0;
+}
+static void k_ticks(uint16_t t)
+{
+    uint8_t last = clock();
+    while (t) {
+        uint8_t now = clock();
+        if (now != last) {
+            last = now;
+            --t;
+        }
+    }
+}
+#else
+static int k_wait(uint16_t t) { (void)t; return -1; } /* a PC: no keyboard but the program's */
+static bool k_waiting(void) { return false; }
+static void k_ticks(uint16_t t) { (void)t; }
+#endif
+#endif
+#if !defined(EDIT_GETKEY)
+#define EDIT_GETKEY() k_wait(0xFFFF)
+#endif
+#if !defined(EDIT_GETKEY_WAIT)
+#define EDIT_GETKEY_WAIT(t) k_wait(t)
+#endif
+#if !defined(EDIT_KEYP)
+#define EDIT_KEYP() k_waiting()
+#endif
+#if !defined(EDIT_WAIT)
+#define EDIT_WAIT(t) k_ticks(t)
 #endif
 
-#include "core/bank.h"
-#include "hal/hal.h"
-#include "services/edbuf.h"
-#include "services/editor.h"
-
 #define TEXT_ROWS (ED_ROWS - 1)   /* the last row is the status line */
-#define MSG_TICKS (3 * HAL_TICKS_PER_SEC)   /* how long a message stays */
+#define MSG_TICKS (3 * 60)   /* how long a message stays */
 
 #define K_STOP   0x03
 #define K_CTRL_A 0x01   /* start of line, for keyboards without Home */
@@ -93,11 +151,10 @@
 
 /* The status line's texts. Named arrays, not string literals: the
    compiler puts literals in resident memory whatever this file's
-   section pragma says, while named constants follow it into bank 21. */
+   section pragma says, while named constants follow it into EDIT_BANK. */
 /* F1 Help joins the list when it is done (single spaces: the full list
    is close to the screen's 80 columns, Tim 2026-12-20) */
-static const char st_keys[] =
-    " F2 Save F3 Cut F4 Copy F5 Paste F6 Find F7 Format F8 Load F9 Save as F10 Quit";
+static const char st_keys[] = EDIT_KEYS;
 static const char st_clipfull[] = " The clipboard is full (8 KB)";
 #define FIND_MAX 40
 static const char st_noroom[] = " No room to paste";
@@ -307,7 +364,7 @@ static void find_bar(void)
     for (;;) {
         draw_bar(st_find, true, note);
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
-        int k = pending >= 0 ? pending : con_getc();
+        int k = pending >= 0 ? pending : EDIT_GETKEY();
         pending = -1;
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, false);
         note = 0;
@@ -321,9 +378,9 @@ static void find_bar(void)
                 /* held down: about 8 matches a second, and the keys the
                    repeat queued meanwhile are dropped, so it stops when
                    the key is let go (Tim: too fast) */
-                hal_wait_ticks(7);
-                while (con_keyp()) {
-                    int k2 = con_getc();
+                EDIT_WAIT(7);
+                while (EDIT_KEYP()) {
+                    int k2 = EDIT_GETKEY();
                     if (k2 != k) {
                         pending = k2;
                         break;
@@ -403,14 +460,13 @@ static void down_lines(uint8_t n)
 
 static uint16_t req_line;   /* the cursor's line (from 1) when F1/F7/F8 left */
 static uint16_t req_col;    /* and its column (from 0), for F1 */
-/* F1/F7/F8/F9 left the editor screen up while Logo works: the X16
-   console (con_putc, con_poll) brings the console back if Logo prints
-   or reads a key. Only then: the editor reads its keys there too. */
+/* F1/F7/F8/F9 left the editor screen up while the program works (X16
+   Logo's console brings its screen back if Logo prints or reads a key) */
 uint8_t ed_parked;
 
 static uint8_t ed_run(const char *msg)
 {
-    ed_parked = 0;   /* back from Logo, or a new edit */
+    ed_parked = 0;   /* back from the program, or a new edit */
     ed_screen(true);
     top = left = 0;
     place();
@@ -420,9 +476,9 @@ static uint8_t ed_run(const char *msg)
     bool flash = false;
     for (;;) {
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, true);
-        int k = msg || flash ? con_getc_wait(MSG_TICKS) : con_getc();
+        int k = msg || flash ? EDIT_GETKEY_WAIT(MSG_TICKS) : EDIT_GETKEY();
         ed_cursor((uint8_t)(ed_gs - line_start(ed_gs) - left), cur_row, false);
-        if (k == CON_TIMEOUT) {   /* the message has been up long enough */
+        if (k == EDIT_TIMEOUT) {   /* the message has been up long enough */
             msg = 0;
             flash = false;
             draw_status(0);
@@ -440,14 +496,13 @@ static uint8_t ed_run(const char *msg)
             result = ED_QUIT;
             break;
         }
-        if (k == K_F1 || k == K_F7 || k == K_F8 || k == K_F9) {   /* Logo's turn */
+        if (k == K_F1 || k == K_F7 || k == K_F8 || k == K_F9) {   /* the program's turn */
             result = k == K_F1 ? 1 : k == K_F7 ? 7 : k == K_F8 ? 8 : 9;
             req_line = 1;
             req_col = (uint16_t)(ed_gs - line_start(ed_gs));
             for (uint16_t p = 0; p < ed_gs; ++p)
                 req_line += ch(p) == '\n';
-            /* the editor stays up while Logo works, saying so; the
-               console comes back if Logo prints or reads a key */
+            /* the editor stays up while the program works, saying so */
             draw_status(st_working);
             ed_parked = 1;
             return result;
@@ -582,7 +637,7 @@ static void ed_goto_line(uint16_t n)
     }
 }
 
-/* ---- reading the text back (repl.c, through far.c) --------------------
+/* ---- reading the text back ---------------------------------------------
    One line at a time from the start, as a file is read. */
 static uint16_t rpos;
 
@@ -609,11 +664,12 @@ static int ed_readline(char *buf, uint16_t max)
 /* EDITFILE: the rest of the open file h into the text (what doesn't fit
    is dropped: ed_room then says so); lines may end "\r\n" or "\r" (a
    file from a PC), made '\n' here */
+#if defined(EDIT_FGETC)
 static void ed_load(int8_t h)
 {
     int c;
     bool cr = false;
-    while (ed_gs < ed_ge && (c = hal_fgetc(h)) >= 0) {
+    while (ed_gs < ed_ge && (c = EDIT_FGETC(h)) >= 0) {
         if (c == '\n' && cr) {
             cr = false;
             continue;
@@ -622,17 +678,24 @@ static void ed_load(int8_t h)
         eb_set(ed_gs++, cr ? '\n' : (uint8_t)c);
     }
 }
+#else
+static void ed_load(int8_t h) { (void)h; }
+#endif
 
 /* EDITFILE: the whole text into the open file h, ending with a new line;
    false if writing failed */
+#if defined(EDIT_FPUTC)
 static bool ed_save(int8_t h)
 {
     uint16_t n = length();
     for (uint16_t p = 0; p < n; ++p)
-        if (!hal_fputc(h, (char)ch(p)))
+        if (!EDIT_FPUTC(h, (char)ch(p)))
             return false;
-    return n == 0 || ch(n - 1) == '\n' || hal_fputc(h, '\n');
+    return n == 0 || ch(n - 1) == '\n' || EDIT_FPUTC(h, '\n');
 }
+#else
+static bool ed_save(int8_t h) { (void)h; return false; }
+#endif
 
 /* the cursor to the start of the text (after EDIT has filled it) */
 static void ed_start(void)
@@ -647,8 +710,8 @@ static void ed_start(void)
 /* room for more text: false when the buffer is (nearly) full */
 static bool ed_room(void) { return ed_ge - ed_gs > 256; }
 
-/* the one entry from other banks (editor.h) */
-BANKED_ENTRY int ed_op(uint8_t op, char *p, uint16_t n)
+/* the one entry from other banks (edit.h) */
+__attribute__((noinline)) int ed_op(uint8_t op, char *p, uint16_t n)
 {
     switch (op) {
     case ED_OP_RUN: return ed_run(p);
@@ -665,3 +728,5 @@ BANKED_ENTRY int ed_op(uint8_t op, char *p, uint16_t n)
     }
     return 0;
 }
+
+#pragma clang attribute pop

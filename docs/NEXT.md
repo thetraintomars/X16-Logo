@@ -7,6 +7,26 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/edit and Forth's EDIT.** Logo's full-screen editor
+(editor.c, edbuf.c, edscreen.c and the host's screen) is x16-kit/edit,
+with hooks for keys, waiting, files, the screen coming up and going,
+the key list; Logo builds from it (src/edit_config.h), every test as
+before, resident RAM 57 bytes smaller, bank 21 the same. The kit's test
+types a script of keys (cut, paste, find, a message, F2, F8) on the PC
+and in x16emu, reading the screen back from VERA. Forth (Tim: files,
+DEFER function keys, Logo's map with the sprite images parked in banks
+31-32): `EDIT name`, EDIT-F1/F7/F8/F9 with first actions (keys, no use,
+save and INCLUDE, save as), EDIT-SAVE EDIT-DONE EDIT-FILE EDIT-RENAME
+EDIT-MESSAGE EDIT-LINE. Banks: the editor 14, kernel 15, data 23,
+headers 24-25, the text 26-30. x16-kit/sprite gained sprite_save_bank.
+Forth 21 tests at 2 MB and 512 KB (edit.fs new, from
+make_edit_test.py), 2012 suite no errors; Logo host 103, x16emu 95, the
+self-test; kit-test all. By hand in x16emu (typed with -bas; F2 is
+`\X89`): the real keyboard's EDIT typing and saving a file, and a
+sprite's image intact after EDIT and F10 in LORES.
+Next (Tim): the turtles and graphics (TELL, moving turtles, FILLED,
+LABEL).
+
 **2026-12-29: x16-kit/sprite, step 4: Forth's sprite words.** SPRITE-LOAD
 (images from data space into 16 KB of VRAM, $14400-$183FF), SPRITE,
 SPRITE-IMAGE -BPP -SIZE -AT -POS -SHOW -HIDE -DEPTH -FLIP -PALETTE -MASK,

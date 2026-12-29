@@ -479,14 +479,15 @@ static const char prelude[] =
     ": dump base @ >r hex 0 ?do i 8 mod 0= if cr dup i + 4 u.r [char] : emit then"
     " dup i + c@ 3 u.r loop drop cr r> base ! ;\n";
 
-static void run_prelude(void)
+/* a prelude in a bank (bank 2's, or bank 8's EDIT: edit8.c), a line at
+   a time */
+static void run_prelude(uint8_t bank, uint16_t p)
 {
-    const char *p = prelude;
-    while (*p) {
+    char c;
+    while ((c = (char)cb_peek(bank, p)) != 0) {
         tlen = 0;
-        while (*p != '\n')
-            tib[tlen++] = *p++;
-        p++;
+        while ((c = (char)cb_peek(bank, p++)) != '\n')
+            tib[tlen++] = c;
         if (f_guard(interp_line))
             on_error(); /* a mistake in the prelude: say so */
     }
@@ -516,7 +517,8 @@ BANKED_ENTRY void sys_init(void)
     add_const(BSTR("r/o"), 1); /* sys5.c's file access methods */
     add_const(BSTR("w/o"), 2);
     add_const(BSTR("r/w"), 3);
-    run_prelude();
+    run_prelude(SYS2_BANK, (uint16_t)(uintptr_t)prelude);
+    run_prelude(SYS9_BANK, (uint16_t)(uintptr_t)edit_prelude);
 }
 
 /* ---- INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE ------------------
