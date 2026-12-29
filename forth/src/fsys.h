@@ -90,6 +90,7 @@ void sys8_far(uint8_t id);                     /* into bank 8 */
 void sys9_far(uint8_t id);                     /* into bank 9 */
 void sys11_far(uint8_t id);                    /* into bank 11 */
 void b11_turtle_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 11 */
+void b6_gfx_flood(int16_t x, int16_t y, uint8_t pen); /* main.c: x16-kit/gfx's flood, for FILL */
 extern uint8_t turtle_on;      /* sys11.c: a turtle word has been used (resident) */
 extern uint8_t gfx_on;         /* sys6.c: the graphics screen is on (resident) */
 /* main.c: the sound engines in bank 7 (VOICE_BANK) from the sound and
@@ -206,6 +207,7 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("textscreen", X_TEXTSCREEN) X("screen-checksum", X_SCREENSUM) \
     X("mousepos", X_MOUSEPOS) X("clickpos", X_CLICKPOS) X("button?", X_BUTTONQ) \
     X("button", X_BUTTON) X("joystick", X_JOYSTICK) X("joystick?", X_JOYSTICKQ) \
+    X("fillat", X_FILLAT) \
     X("tone", X_TONE) X("bgtone", X_BGTONE) X("quiet", X_QUIET) X("sound?", X_SOUNDQ) \
     X("note", X_NOTE) X("noteon", X_NOTEON) X("noteoff", X_NOTEOFF) X("voice?", X_VOICEQ) \
     X("voice-level", X_VOICELEVEL) X("midi", X_MIDI) X("setwave", X_SETWAVE) \
@@ -232,7 +234,7 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("showturtle", X_SHOWTURTLE) X("st", X_SHOWTURTLE) X("hideturtle", X_HIDETURTLE) \
     X("ht", X_HIDETURTLE) X("shown?", X_SHOWNQ) X("clearscreen", X_CLEARSCREEN) \
     X("cs", X_CLEARSCREEN) X("wrap", X_WRAP) X("window", X_WINDOW) X("fence", X_FENCE) \
-    X("towards", X_TOWARDS) X("distance", X_DISTANCE)
+    X("towards", X_TOWARDS) X("distance", X_DISTANCE) X("flood", X_FILL) /* not FILL: Core's */
 #define XW_NAME(n, id) n "\0"
 #define XW_ID(n, id) id,
 #define XW_COUNT(n, id) +1
@@ -250,7 +252,7 @@ enum {
     X_LORES, X_HIRES, X_SETRES, X_RES, X_CLEAN, X_SETPIXEL, X_PIXEL,
     X_LINE, X_SETPALETTE, X_PALETTE, X_SETHIRESCOLORS, X_SETDITHER,
     X_TEXTSCREEN, X_SCREENSUM, X_MOUSEPOS, X_CLICKPOS, X_BUTTONQ, X_BUTTON,
-    X_JOYSTICK, X_JOYSTICKQ,
+    X_JOYSTICK, X_JOYSTICKQ, X_FILLAT,
     X6_END_
 };
 #define X8_FIRST 64
@@ -275,6 +277,7 @@ enum {
     X_SETHEADING, X_XCOR, X_YCOR, X_POS, X_HEADING, X_PENUP, X_PENDOWN, X_PENDOWNQ,
     X_SETPENCOLOR, X_PENCOLOR, X_PENPAINT, X_PENERASE, X_PENREVERSE, X_SHOWTURTLE,
     X_HIDETURTLE, X_SHOWNQ, X_CLEARSCREEN, X_WRAP, X_WINDOW, X_FENCE, X_TOWARDS, X_DISTANCE,
+    X_FILL,
     X11_END_
 };
 _Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");

@@ -9,7 +9,11 @@
 
 #include "gfx_io.h"
 
+#if defined(GFX_FILL)
+#define N_PICTURES 6
+#else
 #define N_PICTURES 4
+#endif
 
 /* the same palette on both, as 640x480's dithering depends on it: a
    colour cube of sorts, 12-bit 0xRGB */
@@ -64,6 +68,24 @@ static void picture(uint8_t n)
         gfx_line(639, 479, 0, 479, 241);
         gfx_xor = 0;
         break;
+#if defined(GFX_FILL)
+    case 4: /* 320x240: the flood fill, inside a box with a wall across */
+        gfx_set_mode(GFX_LORES);
+        gfx_line(40, 40, 200, 40, 9);
+        gfx_line(200, 40, 200, 180, 9);
+        gfx_line(200, 180, 40, 180, 9);
+        gfx_line(40, 180, 40, 40, 9);
+        gfx_line(40, 100, 150, 120, 9); /* a wall, with a gap at the right */
+        gfx_flood(100, 60, 77);         /* above it, and through the gap below */
+        gfx_flood(250, 200, 3);         /* outside the box */
+        break;
+    case 5: /* 640x480: a dithered fill over a colour its pattern has */
+        gfx_set_mode(GFX_HIRES);
+        for (i = 0; i < 6; i++)
+            gfx_line((int16_t)(100 + i * 60), 50, (int16_t)(130 + i * 60), 400, 243);
+        gfx_flood(320, 240, 100); /* a mix of solid colours */
+        break;
+#endif
     }
 }
 

@@ -11,7 +11,9 @@
      PENUP PU PENDOWN PD, PENDOWN? ( -- flag ), SETPENCOLOR SETPC
      ( colour -- ), PENCOLOR ( -- colour ), PENPAINT PENERASE PENREVERSE,
      SHOWTURTLE ST HIDETURTLE HT, SHOWN? ( -- flag ), CLEARSCREEN CS,
-     WRAP WINDOW FENCE, TOWARDS ( x y -- heading ), DISTANCE ( x y -- n )
+     WRAP WINDOW FENCE, TOWARDS ( x y -- heading ), DISTANCE ( x y -- n ),
+     FLOOD (Logo's FILL: x16-kit/gfx's flood fill from the turtle's pixel
+     in its pen colour; FILL is Forth's Core word, which fills memory)
 
    The first turtle word starts the turtle: 320x240 graphics if they
    aren't on (LORES), the sprites and their images (bank 12), the turtle
@@ -227,6 +229,12 @@ BANKED_ENTRY void sys_dispatch11(uint8_t id)
     case X_FENCE:
         turtle_setmode((uint8_t)(TURTLE_WRAP + (id - X_WRAP)));
         break;
+    case X_FILL: { /* FLOOD: the region the turtle is in, in its pen colour (Logo's FILL) */
+        int16_t x = turtle_px(turtle_cur.x), y = turtle_py(turtle_cur.y);
+        if (turtle_on_screen())
+            b6_gfx_flood(x, y, turtle_cur.color);
+        break;
+    }
     case X_TOWARDS:
     case X_DISTANCE: {
         int32_t dx, dy;

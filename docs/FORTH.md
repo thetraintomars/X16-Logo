@@ -44,11 +44,12 @@ x16-kit/emutest's tools.
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
 | Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine (its lines past the edges are in bank 7) |
 | Bank 12 | data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) |
-| Bank 13 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 14-20 | more code banks: each starts with a copy of the kernel |
-| Bank 21 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 22 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 23 | the words' names: 8,188 bytes |
+| Bank 13 | x16-kit/gfx's 640x480 |
+| Bank 14 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 15-21 | more code banks: each starts with a copy of the kernel |
+| Bank 22 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 23 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 24 | the words' names: 8,188 bytes |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -153,8 +154,8 @@ x16-kit/emutest's tools.
   or bank 5 and `sys_dispatch5` (192-255). The X16's own words have a
   second set of numbers, with stubs of their own (`jsr f_x16`; their
   headers' value is 256 + the number): `f_x16` maps bank 6 for 0-63
-  (graphics), bank 8 for 64-127 (sound), bank 9 for 128-191 (songs)
-  and bank 11 for 192-255 (the turtle).
+  (graphics; and FILLAT), bank 8 for 64-127 (sound), bank 9 for 128-191
+  (songs) and bank 11 for 192-255 (the turtle).
   Banks 8 and 9 reach the sound engines (bank 7) and the song player
   (bank 10) through `b7_` and `b10_` FAR stubs in main.c.
   Their names are kept in bank 6, which start-up copies out a name at a
@@ -390,8 +391,13 @@ x16-kit/emutest's tools.
   if they aren't on, loads the turtle's images (bank 12) and shows it at
   home, without clearing the screen; LORES, HIRES and SETRES send it home
   at the new size, TEXTSCREEN hides it. A move FENCE (or the 8191-step
-  limit) refuses is "Turtle out of bounds" (error 31). One turtle (Tim:
-  TELL later); not yet: FILL (next), SETSHAPE, moving turtles.
+  limit) refuses is "Turtle out of bounds" (error 31). `FLOOD` is Logo's
+  FILL (the region the turtle is in, in its pen colour): FILL is Core's
+  memory word, which a turtle FILL hid (core.fs caught it). `FILLAT ( x
+  y colour )` (bank 6, with SETPIXEL) floods from any pixel. Both are
+  x16-kit/gfx's gfx_flood, with its default arrays (256 pixels waiting,
+  256 runs). One turtle (Tim: TELL later); not yet: SETSHAPE, moving
+  turtles, FILLED.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 
@@ -652,14 +658,22 @@ every figure was run twice.
   it has no section there. Bank 6 7,251 (the turtle words' names), 7
   6,926, 11 6,462; resident RAM ends at $2A24. The 2012 suite: no
   errors.
+- **Phase 3: FLOOD and FILLAT (turtle step 4, 2026-12-29).** Logo's
+  flood fill became x16-kit/gfx's gfx_flood; Forth's FLOOD (not FILL:
+  that is Core's) and FILLAT, whose pictures have Logo's checksums
+  (turtle.lg). gfx's fill helpers and their 640x480 halves, unused until
+  now, came in with it: bank 6 was 2.4 KB over, so 640x480 moved to a new
+  bank 13 and the kernel to 14 (data 22, headers 23-24; FORTH.BNK holds
+  1-14). Bank 6 6,716, 11 6,710, 13 3,889; resident RAM ends at $3486
+  (the flood's arrays, 2.5 KB).
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
   existing C services, the new hardware (MIDI), and the editor. Order
   (Tim, 2026-12-28): graphics (done), sound and songs (done), the
-  mouse and joysticks (done), the turtle (done, with PENREVERSE), then
-  FILL, then sprites.
+  mouse and joysticks (done), the turtle (done, with PENREVERSE and
+  FILL as FLOOD), then sprites.
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
   `FORTHDEFINE`).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo

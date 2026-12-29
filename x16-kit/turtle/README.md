@@ -9,7 +9,9 @@ are here; X16 Logo builds from them (its settings and hooks:
 `../../src/turtle_config.h`) with every test, picture checksum and
 benchmark as before, and X16 Forth's turtle words are built on them
 (`../../forth/src/turtle_config.h`), drawing the same pictures with the
-same checksums. FILL (step 4) is next. MODULES.md item 9,
+same checksums. Step 4, FILL, is x16-kit/gfx's `gfx_flood` (it needs
+only gfx), which both Logo's FILL and FILLAT and Forth's FLOOD and FILLAT
+use. Later: turtles that move by themselves. MODULES.md item 9,
 the last of phase 3's modules before sprites: X16 Logo's turtle, so that
 X16 Forth draws with the same code (FORWARD, RIGHT, PENUP ...), and
 anyone else can. Logo would build from it with every test, picture

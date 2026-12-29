@@ -92,5 +92,13 @@ uint16_t gfx_scan(int16_t x, int16_t end, int16_t y, uint8_t color, bool want);
    old, solid always.) */
 bool gfx_leaves(uint8_t color, uint8_t old);
 bool gfx_solid(uint8_t color);
+/* the flood fill (gfx_flood.c, with GFX_FILL, in GFX_FILL_BANK): from
+   pixel x, y (on the screen), every pixel of its colour joined to it
+   across, up or down painted in pen (a dither pattern in 640x480 for a
+   pen that isn't one of the four). The pixels waiting are the program's
+   store (GFX_FLOOD_PUSH ..., gfx_place.h) or arrays of GFX_FLOOD_PIXELS
+   pixels and GFX_FLOOD_RUNS runs (256 each by default): a fill that
+   would need more leaves the rest unpainted. */
+void gfx_flood(int16_t x, int16_t y, uint8_t pen);
 
 #endif

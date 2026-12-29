@@ -45,7 +45,16 @@ uint32_t gfx_checksum(void);             /* of every pixel; 0 for a blank screen
 ```
 
 `gfx_span`, `gfx_scan`, `gfx_leaves` and `gfx_solid` are what a flood
-fill needs (Logo's FILL); a program that doesn't fill leaves them out.
+fill needs; `gfx_flood(x, y, pen)` is the flood fill itself (Logo's FILL
+and FILLAT, 2026-12-29: `gfx_flood.c`), a row at a time, from a pixel
+over every pixel of its colour joined to it. In 640x480 a dithered pen
+whose pattern holds the colour being filled over floods in a solid
+colour first and paints the pattern over just those runs. Its pixels
+waiting and those runs are the program's own store (`GFX_FLOOD_PUSH`
+... in `gfx_config.h`: X16 Logo's evaluator stack and heap) or arrays
+of `GFX_FLOOD_PIXELS` and `GFX_FLOOD_RUNS` (256 each; a fill that would
+need more leaves the rest unpainted). A program that doesn't fill
+leaves all of them out (no `GFX_FILL`).
 
 ## Files
 
@@ -56,10 +65,11 @@ fill needs (Logo's FILL); a program that doesn't fill leaves them out.
 | `gfx.c` | mode dispatch, clear, checksum; the resident entry points |
 | `gfx_lores.c` | 320×240 drawing, through `gfx_io.h` |
 | `gfx_hires.c` | 640×480 drawing and dithering, through `gfx_io.h` (Logo's hires.c as it is) |
+| `gfx_flood.c` | the flood fill (with `GFX_FILL`), from Logo's prims/fill.c |
 | `gfx_x16.c` | VERA's display set-up for each mode (Logo's x16/screen.c) |
 | `gfx_place.h` | where each part goes, from the program's `gfx_config.h` |
 | `gfx_host.c` | VRAM as an array, for testing on a PC (the program supplies `gfx_host_pal[256]`, its starting palette) |
-| `example/draw.c`, `example/pictures.h` | an X16 program that draws four pictures in both modes and prints their checksums |
+| `example/draw.c`, `example/pictures.h` | an X16 program that draws six pictures in both modes (two of them flood fills: a box with a wall, and a dithered fill over a colour its pattern has) and prints their checksums |
 | `test/test_gfx.c` | the same pictures on a PC, whose checksums must be the X16's, and checks of XOR, read, scan and clipping |
 | `test.sh` | builds and runs both (`make kit-test` in X16 Logo runs it) |
 

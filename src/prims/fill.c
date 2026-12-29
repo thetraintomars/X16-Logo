@@ -9,11 +9,10 @@
  * (fill_at_impl). Bitmap and procedural fills are for later
  * (docs/NEXT.md).
  *
- * The fill works a row at a time: from a pixel, widen to the run of
- * that colour on its row, paint the run (gfx_span), then look along the
- * rows above and below it and remember where each run of the colour
- * starts. The remembered pixels wait on the evaluator stack (two
- * fixnums each), so no other memory is needed and no recursion.
+ * The fill is x16-kit/gfx's gfx_flood (2026-12-29: it was this file's),
+ * a row at a time, its remembered pixels on the evaluator stack (two
+ * fixnums each: src/gfx_config.h), so no other memory is needed and no
+ * recursion.
  *
  * LABEL text (UCBLogo): the text, as PRINT shows it, drawn on the
  * graphics screen in the pen colour with the X16's own 8x8 ISO font
@@ -51,88 +50,15 @@
 
 #include "prims/font_iso.inc"
 
-/* remember pixel x, y for later (on the evaluator stack) */
-static void later(int16_t x, int16_t y)
-{
-    spush(mkfix(x));
-    spush(mkfix(y));
-}
-
-/* along row y from x0 to x1: remember the start of each run of colour
-   `old` */
-static void look(int16_t x0, int16_t x1, int16_t y, uint8_t old)
-{
-    if (y < 0 || y >= (int16_t)gfx_height())
-        return;
-    for (int16_t x = x0; x <= x1;) {
-        x += gfx_scan(x, x1, y, old, true);   /* to the next run's start */
-        if (x > x1)
-            break;
-        later(x, y);
-        x += gfx_scan(x, x1, y, old, false);   /* past the run */
-    }
-}
-
-/* The flood: from pixel x, y, every joined pixel of colour old painted
-   in pen, which must leave none of them reading as old (or it would
-   never end). With spans non-NULL, each run painted is also noted on
-   that list (y l r, newest first; the caller protects it). */
-static void flood(int16_t x, int16_t y, uint8_t old, uint8_t pen, obj *spans)
-{
-    uint16_t base = sp;
-    int16_t w = (int16_t)gfx_width();
-    later(x, y);
-    while (sp > base) {
-        y = (int16_t)fixval(spop());
-        x = (int16_t)fixval(spop());
-        if (gfx_read(x, y) != old)
-            continue;   /* painted since it was remembered */
-        /* widen to the whole run of the old colour on this row */
-        int16_t l = x + 1 - gfx_scan(x, 0, y, old, false);
-        int16_t r = x - 1 + gfx_scan(x, w - 1, y, old, false);
-        gfx_span(l, r, y, pen);
-        if (spans) {   /* one statement per allocation (GC: *spans is protected) */
-            *spans = cons(mkfix(r), *spans);
-            *spans = cons(mkfix(l), *spans);
-            *spans = cons(mkfix(y), *spans);
-        }
-        look(l, r, y - 1, old);
-        look(l, r, y + 1, old);
-    }
-}
+/* FILL's flood is x16-kit/gfx's gfx_flood (its gfx_flood.c, in this
+   bank: src/gfx_config.h, which keeps its pixels waiting on the
+   evaluator stack and a dithered pen's runs here, as this file did) */
+obj fill_runs = NIL;
 
 /* Fill from pixel x, y (on the screen) in colour pen: FILL at the
    turtle, FILLAT (prims/draw.c, bank 14, through fill_at in far.c) at
-   any pixel.
-
-   In the 640x480 mode a dithered pen leaves some pixels in some of the
-   four colours. If old is one of them (filling black with a dark red
-   that mixes red and black, say), painting the pattern would leave
-   pixels still reading as old and the flood would never end. Then:
-   flood in a solid colour that isn't old, noting the runs, and paint
-   the pattern over just those runs (a second flood over that colour
-   could spread into pixels that already had it). Lo-res pens are
-   always solid. */
-BANKED_ENTRY void fill_at_impl(int16_t x, int16_t y, uint8_t pen)
-{
-    uint8_t old = gfx_read(x, y);
-    if (!gfx_leaves(pen, old)) {
-        flood(x, y, old, pen, 0);
-        return;
-    }
-    if (gfx_solid(pen))
-        return;   /* already that colour: nothing to do */
-    uint8_t temp = 240;   /* hi-res: 240-243 are the four, solid */
-    while (gfx_leaves(temp, old))
-        ++temp;
-    obj spans = NIL;
-    PROTECT(spans);
-    flood(x, y, old, temp, &spans);
-    for (obj s = spans; s != NIL; s = cdr(cdr(cdr(s))))
-        gfx_span((int16_t)fixval(car(cdr(s))), (int16_t)fixval(car(cdr(cdr(s)))),
-                 (int16_t)fixval(car(s)), pen);
-    UNPROTECT(1);
-}
+   any pixel. */
+BANKED_ENTRY void fill_at_impl(int16_t x, int16_t y, uint8_t pen) { gfx_flood(x, y, pen); }
 
 obj p_fill(void)
 {

@@ -17,6 +17,15 @@
 
    Other settings:
      GFX_FILL           build the fill helpers (gfx_fill.c)
+     GFX_FLOOD_PIXELS, GFX_FLOOD_RUNS  the flood fill's arrays (gfx_flood.c,
+                        256 each), unless the program gives its own store:
+                        GFX_FLOOD_MARK (a statement marking the store's
+                        top), GFX_FLOOD_PUSH(x, y), GFX_FLOOD_MORE (pixels
+                        since the mark?), GFX_FLOOD_POP(x, y) (assigns),
+                        and for a dithered 640x480 pen GFX_FLOOD_RUNS_BEGIN(),
+                        GFX_FLOOD_SPAN(l, r, y), GFX_FLOOD_RUNS_PAINT(pen),
+                        GFX_FLOOD_RUNS_END() (X16 Logo: its evaluator
+                        stack and heap, src/gfx_config.h)
      GFX_NO_HIRES       320x240 only: no gfx_hires.c
      GFX_ON_MODE(m)     a statement run after each mode change, in
                         GFX_HIRES_BANK (Logo moves its console there)

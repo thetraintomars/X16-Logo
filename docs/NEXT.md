@@ -7,6 +7,20 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: turtle step 4: FILL.** Logo's flood fill (prims/fill.c's
+flood, look, fill_at_impl) is x16-kit/gfx's gfx_flood (gfx_flood.c, in
+GFX_FILL_BANK), its store hooks: Logo's evaluator stack for the pixels
+waiting and fill_runs on the heap for a dithered pen's runs (src/
+gfx_config.h), as before; other programs arrays of 256 each. gfx's test
+has two flood pictures (a box with a wall, a dithered 640x480 fill),
+the same on a PC and in x16emu. Logo: bank 13 7,895 (-99); host 103;
+a whole-screen and a star fill 2.03-2.04 s (2.05-2.06 before). Forth:
+FLOOD (Logo's FILL: Core's FILL fills memory, and a turtle FILL hid it:
+core.fs failed until renamed) and FILLAT ( x y colour ); 640x480 to a
+new bank 13 (bank 6 was 2.4 KB over with the fill helpers), the kernel
+to 14. turtle.fs's fills have Logo's checksums. Forth: 19 tests, 2012
+suite no errors. Next: Tim's (sprites, motion, TELL, or other).
+
 **2026-12-29: x16-kit/turtle, step 3: X16 Forth's turtle words.**
 FORWARD FD BACK BK RIGHT RT LEFT LT HOME SETXY SETX SETY SETHEADING
 SETH XCOR YCOR POS HEADING PENUP PU PENDOWN PD PENDOWN? SETPENCOLOR

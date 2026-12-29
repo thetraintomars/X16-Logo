@@ -88,7 +88,9 @@ with item 6's fill helpers; Tim chose proper modules over copying)
   and requires the same checksums.
 - The X16 community has little 640×480 bitmap code, so this fills a gap.
 
-**6. Fast flood fill and polygon fill** (`src/prims/fill.c`)
+**6. Fast flood fill and polygon fill** (`src/prims/fill.c`; the flood
+fill is x16-kit/gfx's `gfx_flood` since 2026-12-29, turtle step 4, its
+store a hook; the polygon fill and LABEL are still Logo's)
 - A row-at-a-time flood fill reading rows through VERA's auto-increment
   and auto-decrement (`gfx_scan`, 4.6× faster than pixel reads); an
   even-odd polygon fill; LABEL's run-length text drawing.
@@ -137,7 +139,8 @@ next after sound, before the turtle, as games want it; done 2026-12-28)
 **9. Turtle engine** (`x16-kit/turtle/`; Tim, 2026-12-28: the engine,
 then the sprite, then Forth's words, FILL after, motion later. Step 1,
 the engine and its lines: done 2026-12-28; step 2, the sprites and
-several turtles' states, and step 3, Forth's words: done 2026-12-29)
+several turtles' states, step 3, Forth's words, and step 4, FILL (in
+x16-kit/gfx): done 2026-12-29; motion later)
 - Fixed-point turtle maths, an exact sine table, WRAP/WINDOW/FENCE
   edges, line drawing that matches the host build.
 - Written to be language-neutral (a Forth or BASIC extension could use

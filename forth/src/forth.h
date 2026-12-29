@@ -17,12 +17,13 @@
 #define SONG_PLAYER_BANK 10 /* x16-kit/song's player, its task and the patterns' store */
 #define SYS11_BANK 11   /* the turtle words, with x16-kit/turtle's engine (sys11.c) */
 #define IMAGES_BANK 12  /* data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) */
-#define DICT0 13        /* the first code bank: xt bank index 0 */
+#define HIRES_BANK 13   /* x16-kit/gfx's 640x480 (gfx_config.h) */
+#define DICT0 14        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 21    /* data space, $A000-$BFFF */
-#define HDR_BANK 22     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 23    /* and their names */
-#define NBANKS 13       /* banks 1-13 come from FORTH.BNK (13: the kernel) */
+#define DATA_BANK 22    /* data space, $A000-$BFFF */
+#define HDR_BANK 23     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 24    /* and their names */
+#define NBANKS 14       /* banks 1-14 come from FORTH.BNK (14: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK

@@ -5,7 +5,8 @@
    LINE SETPALETTE PALETTE SETHIRESCOLORS SETDITHER, and TEXTSCREEN
    (back to the 80x60 text screen) and SCREEN-CHECKSUM (for tests); and
    the mouse and joysticks over x16-kit/input (input_config.h): MOUSEPOS
-   CLICKPOS BUTTON? BUTTON JOYSTICK JOYSTICK?.
+   CLICKPOS BUTTON? BUTTON JOYSTICK JOYSTICK?; FILLAT ( x y colour -- ),
+   x16-kit/gfx's flood fill.
    Compiled code reaches them through f_x16, the interpreter through
    main.c's sys6_far. Sound is sys7.c's, in bank 7. */
 #pragma clang section text = ".bank6.text" rodata = ".bank6.rodata"
@@ -124,6 +125,15 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         c = pop();
         b = pop();
         gfx_plot((int16_t)pop(), (int16_t)b, colour(c));
+        break;
+    case X_FILLAT: /* ( x y colour -- ): the flood fill from that pixel */
+        c = pop();
+        b = pop();
+        a = pop();
+        if ((int16_t)a >= 0 && (int16_t)b >= 0 && a < gfx_width() && b < gfx_height())
+            gfx_flood((int16_t)a, (int16_t)b, colour(c));
+        else
+            colour(c); /* (its mistake, even off the screen) */
         break;
     case X_PIXEL: /* ( x y -- colour ) */
         b = pop();

@@ -226,6 +226,7 @@ FARV_STUB(sys9_far, (uint8_t id), (id), SYS9_BANK, sys_dispatch9)
 FARV_STUB(sys11_far, (uint8_t id), (id), SYS11_BANK, sys_dispatch11)
 void turtle_resize(void); /* sys11.c */
 FARV_STUB(b11_turtle_resize, (void), (), SYS11_BANK, turtle_resize)
+FARV_STUB(b6_gfx_flood, (int16_t x, int16_t y, uint8_t p), (x, y, p), GFX_FILL_BANK, gfx_flood)
 
 /* at the end: the turtle's sprites put away; if a word put the 60 Hz
    tasks in (x16-kit/vsync), the

@@ -2,11 +2,14 @@
 ; (not a Logo test). Each picture is the lines up to it, run on the host
 ; with LOGO_SCREENSUM=1, whose "screen" line is the checksum turtle.fs
 ; prints (in decimal): 053b01be, 3ee8093e, 7c0a4987, 3c89065e, 0 (the
-; reversed octagons cancel), 5f44010e, 70003900.
+; reversed octagons cancel), 5f44010e, eaa0298c (FILL: Forth's FLOOD),
+; 9dc8b01f (FILLAT), f4000cc0.
 repeat 5 [fd 100 rt 144]
 cs setpc 7 repeat 360 [fd 1 rt 1]
 cs seth 30 repeat 8 [fd 400 rt 97]
 cs window setpc 5 seth 60 fd 500 rt 170 fd 700
 wrap cs pu setxy 50 50 pd setpc 9 penreverse repeat 16 [fd 50 rt 135]
 penpaint fd 60 penerase rt 180 fd 30
+cs penpaint setpc 4 repeat 4 [fd 80 rt 90] pu rt 45 fd 20 pd setpc 12 fill
+(fillat 10 10 77)
 penpaint setres 640 fd 100

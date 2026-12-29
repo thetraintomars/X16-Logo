@@ -28,6 +28,31 @@ void logo_gfx_mode(uint8_t m);
    SETRES 640 gives its error, LORES only clears the drawing */
 bool logo_gfx_allowed(uint8_t m);
 #define GFX_MODE_ALLOWED(m) logo_gfx_allowed(m)
+/* the flood fill's store (gfx_flood.c): the pixels waiting on the
+   evaluator stack, two fixnums each (it has room for 32,000), and a
+   dithered pen's runs on a list on the heap (prims/fill.c fill_runs, a
+   GC root while it is made), as FILL always kept them */
+#include "core/heap.h"
+#include "core/stack.h"
+extern obj fill_runs;
+#define GFX_FLOOD_MARK uint16_t fl_base = sp
+#define GFX_FLOOD_PUSH(x, y) (spush(mkfix(x)), spush(mkfix(y)))
+#define GFX_FLOOD_MORE (sp > fl_base)
+#define GFX_FLOOD_POP(x, y) ((y) = (int16_t)fixval(spop()), (x) = (int16_t)fixval(spop()))
+#define GFX_FLOOD_RUNS_BEGIN() (fill_runs = NIL, PROTECT(fill_runs))
+#define GFX_FLOOD_SPAN(l, r, y)                                                                    \
+    do { /* one allocation a statement (GC: fill_runs is protected) */                            \
+        fill_runs = cons(mkfix(r), fill_runs);                                                    \
+        fill_runs = cons(mkfix(l), fill_runs);                                                    \
+        fill_runs = cons(mkfix(y), fill_runs);                                                    \
+    } while (0)
+#define GFX_FLOOD_RUNS_PAINT(pen)                                                                  \
+    do {                                                                                           \
+        for (obj s_ = fill_runs; s_ != NIL; s_ = cdr(cdr(cdr(s_))))                                 \
+            gfx_span((int16_t)fixval(car(cdr(s_))), (int16_t)fixval(car(cdr(cdr(s_)))),             \
+                     (int16_t)fixval(car(s_)), (pen));                                             \
+    } while (0)
+#define GFX_FLOOD_RUNS_END() (UNPROTECT(1), fill_runs = NIL)
 #endif
 
 #endif

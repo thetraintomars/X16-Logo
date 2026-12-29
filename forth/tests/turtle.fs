@@ -19,6 +19,10 @@ penpaint 60 fd penerase 180 rt 30 fd screen-checksum ud. pendown? . pencolor . c
 home 0 100 towards . 100 0 towards . -100 -100 towards . 3 4 distance . -30 40 distance . cr
 \ the turtle shown and hidden
 shown? . ht shown? . st shown? . cr
+\ FLOOD (Logo's FILL: FILL is Core's): a square filled from inside;
+\ FILLAT outside it
+cs penpaint 4 setpc : sq 4 0 do 80 fd 90 rt loop ; sq pu 45 rt 20 fd pd 12 setpc flood screen-checksum ud.
+10 10 77 fillat screen-checksum ud. cr
 \ 640x480: the turtle home at the new size
 penpaint hires pos . . 100 fd screen-checksum ud. lores textscreen
 256 setpc
