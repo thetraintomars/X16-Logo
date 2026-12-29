@@ -1,0 +1,44 @@
+; snowfall1.lg — many snowflakes falling at once, all in Logo: every
+; frame each flake moves one pixel (down, else down and to the left,
+; else down and to the right); one that can't move settles, its pixel
+; left as snow, and a new flake starts somewhere along the top, so there
+; are always the same number falling. Try: snowfall 10 100
+; (10 flakes, 100 frames). snowfall3.fs is the same in Forth.
+
+; is the pixel at x y empty (and on the screen)?
+to free? :x :y
+if or :x < 0 :x > 319 [output "false]
+output 0 = pixel :x :y
+end
+
+; flake :i starts again at x along the top, at row y
+to start :i :x :y
+setitem :i :xs :x
+setitem :i :ys :y
+(setpixel :x :y 1)
+end
+
+; flake :i moves one pixel, or settles and a new one starts
+to fly :i
+localmake "x item :i :xs
+localmake "y item :i :ys
+if :y > 238 [start :i random 320 0 stop]
+localmake "nx :x
+if not free? :x :y + 1 [
+  ifelse free? :x - 1 :y + 1 [make "nx :x - 1] [
+    ifelse free? :x + 1 :y + 1 [make "nx :x + 1] [start :i random 320 0 stop]
+  ]
+]
+(setpixel :x :y 0)
+setitem :i :xs :nx
+setitem :i :ys :y + 1
+(setpixel :nx :y + 1 1)
+end
+
+; :n flakes for :frames frames (white, colour 1, on black)
+to snowfall :n :frames
+localmake "xs array :n
+localmake "ys array :n
+repeat :n [start repcount random 320 random 100]
+repeat :frames [repeat :n [fly repcount]]
+end
