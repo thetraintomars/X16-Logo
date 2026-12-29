@@ -7,6 +7,15 @@
 
 #include "../../emutest/emutest.h"
 #include "show.h"
+#include "vsync.h"
+
+/* a frame: the next tick of the KERNAL's clock, after the 60 Hz task */
+static void wait_frame(void)
+{
+    uint8_t t = (uint8_t)cx16_k_rdtim();
+    while ((uint8_t)cx16_k_rdtim() == t)
+        ;
+}
 
 static uint8_t vram_byte(uint32_t a)
 {
@@ -21,7 +30,9 @@ int main(void)
     emutest_fill();
     cbm_k_chrout(0x0F); /* ISO mode: plain ASCII */
     emutest_begin();
+    vs_install(); /* the 60 Hz task gathers VERA's collisions (tasks.s) */
     show();
+    vs_remove();
     emutest_report();
     emutest_end();
     return 0;

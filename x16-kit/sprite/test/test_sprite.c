@@ -4,6 +4,7 @@
 #include "../example/show.h"
 
 static uint8_t vram_byte(uint32_t a) { return sprite_host_vram[a]; }
+static void wait_frame(void) { sprite_host_frame(); }
 
 int main(void)
 {

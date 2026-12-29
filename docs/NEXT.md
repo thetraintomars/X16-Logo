@@ -7,6 +7,16 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/sprite, step 2: collisions.** VERA's: each frame
+it ANDs the collision masks of sprites whose pixels overlap into ISR
+bits 7-4 with SPRCOL (set every frame they overlap, the interrupt
+enabled or not: probed in x16emu first); sprite_task.S, a 60 Hz task,
+ORs them into spr_hits and clears SPRCOL; sprite_hits(take) reads them.
+By boxes: sprite_overlap, sprite_hit. The PC works a frame's collisions
+out by boxes (sprite_host_frame). The kit's test: overlapping, apart,
+masks sharing no bit, a sprite off: the X16 (by pixels, solid images)
+and the PC agree. Logo unchanged; Forth 19 tests. Next: step 3, motion.
+
 **2026-12-29: x16-kit/sprite, step 1: the sprite layer.** Tim: a full
 sprite module, with motion now (its README has the plan: 1 the layer,
 2 collisions, 3 motion, 4 Forth's words). sprite.c: all 128 sprites,

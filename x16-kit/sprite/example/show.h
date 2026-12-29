@@ -10,10 +10,47 @@
 
 #include "sprite.h"
 
-/* a byte of VRAM, as it is now */
+/* a byte of VRAM, as it is now; a frame (VERA's collisions checked) */
 static uint8_t vram_byte(uint32_t a);
+static void wait_frame(void);
 
 static uint16_t sum_add(uint16_t s, uint8_t b) { return (uint16_t)(s * 31 + b); }
+
+/* collisions: two solid 16x16 sprites (VERA compares pixels: these
+   have no transparent ones, so the PC's boxes give the same) */
+static void collide(void)
+{
+    static uint8_t solid[128];
+    uint16_t s;
+    for (uint8_t i = 0; i < 128; i++)
+        solid[i] = 0x11;
+    sprite_alloc(128, &s);
+    sprite_load((uint32_t)s << 5, solid, 128);
+    for (uint8_t n = 1; n < SPRITES; n++) /* only these two shown */
+        sprite_depth(n, SPR_OFF);
+    sprite_put(10, s, 100, 100, SPR_B6(3, SPR_FRONT, 0), SPR_B7(SPR_SIZE16, SPR_SIZE16, 0));
+    sprite_put(11, s, 108, 104, SPR_B6(6, SPR_FRONT, 0), SPR_B7(SPR_SIZE16, SPR_SIZE16, 0));
+    sprite_put(12, s, 140, 100, SPR_B6(8, SPR_FRONT, 0), SPR_B7(SPR_SIZE16, SPR_SIZE16, 0));
+    sprite_hits(true);
+    wait_frame();
+    wait_frame();
+    printf("overlapping: hits %u, 10-11 %u 10-12 %u, hit by 10: %u\n", sprite_hits(true),
+           sprite_overlap(10, 11), sprite_overlap(10, 12), sprite_hit(10, 1, 127));
+    sprite_move(11, 300, 200); /* apart */
+    wait_frame();
+    sprite_hits(true);
+    wait_frame();
+    wait_frame();
+    printf("apart: hits %u, hit by 10: %u\n", sprite_hits(true), sprite_hit(10, 1, 127));
+    sprite_move(12, 110, 110); /* 10 and 12 overlap, but their masks don't share a bit */
+    sprite_depth(11, SPR_OFF);
+    sprite_move(11, 100, 100); /* (off: not counted) */
+    wait_frame();
+    sprite_hits(true);
+    wait_frame();
+    printf("masks apart: hits %u, 10-12 %u, 10-11 %u\n", sprite_hits(true), sprite_overlap(10, 12),
+           sprite_overlap(10, 11));
+}
 
 static void show(void)
 {
@@ -69,6 +106,7 @@ static void show(void)
     for (i = 0; i < 100; i++)
         s = sum_add(s, vram_byte(((uint32_t)b << 5) + i));
     printf("images: %04X\n", s);
+    collide();
     sprite_shutdown();
     sprite_get(1, attr);
     printf("after shutdown: depth %u\n", (attr[6] >> 2) & 3);

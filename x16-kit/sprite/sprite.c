@@ -176,6 +176,77 @@ void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n)
 }
 #endif
 
+/* ---- collisions ---- */
+
+#if defined(__mos__)
+extern volatile uint8_t spr_hits; /* sprite_task.S */
+#else
+static uint8_t spr_hits;
+#endif
+
+uint8_t sprite_hits(bool take)
+{
+#if defined(__mos__)
+    __asm__ volatile("sei" ::: "memory");
+#endif
+    uint8_t h = spr_hits;
+    if (take)
+        spr_hits = 0;
+#if defined(__mos__)
+    __asm__ volatile("cli" ::: "memory");
+#endif
+    return h;
+}
+
+/* sprite n's box: its top-left pixel, size, and shown */
+static bool box(uint8_t n, int16_t *x, int16_t *y, int16_t *w, int16_t *h)
+{
+    uint8_t a[8];
+    sprite_get(n, a);
+    int16_t px = (int16_t)(a[2] | (a[3] & 3) << 8), py = (int16_t)(a[4] | (a[5] & 3) << 8);
+    *x = px >= 512 ? (int16_t)(px - 1024) : px; /* 10 bits, signed */
+    *y = py >= 512 ? (int16_t)(py - 1024) : py;
+    *w = (int16_t)(8 << ((a[7] >> 4) & 3));
+    *h = (int16_t)(8 << ((a[7] >> 6) & 3));
+    return (a[6] & 0x0C) != 0;
+}
+
+bool sprite_overlap(uint8_t a, uint8_t b)
+{
+    int16_t ax, ay, aw, ah, bx, by, bw, bh;
+    if (!box(a, &ax, &ay, &aw, &ah) || !box(b, &bx, &by, &bw, &bh))
+        return false;
+    return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+}
+
+uint8_t sprite_hit(uint8_t n, uint8_t first, uint8_t last)
+{
+    for (uint8_t m = first; m <= last && m < SPRITES; m++) {
+        if (m != n && sprite_overlap(n, m))
+            return m;
+        if (m == SPRITES - 1)
+            break;
+    }
+    return SPRITES;
+}
+
+#if !defined(__mos__)
+void sprite_host_frame(void)
+{
+    for (uint8_t a = 0; a < SPRITES; a++) {
+        uint8_t ma = (uint8_t)(sprite_host_attr[a][6] >> 4);
+        if (!ma)
+            continue;
+        for (uint8_t b = (uint8_t)(a + 1); b < SPRITES; b++) {
+            uint8_t m = (uint8_t)(ma & (sprite_host_attr[b][6] >> 4));
+            if (m && sprite_overlap(a, b))
+                spr_hits |= m;
+        }
+    }
+}
+void sprite_task(void) {}
+#endif
+
 #if defined(SPRITE_VRAM_FIRST)
 static uint32_t next_free = SPRITE_VRAM_FIRST;
 bool sprite_alloc(uint16_t bytes, uint16_t *image)

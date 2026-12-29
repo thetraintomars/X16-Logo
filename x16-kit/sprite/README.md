@@ -6,8 +6,9 @@ too). X16 Logo's turtles (x16-kit/turtle's sprites, Logo's motion task)
 move onto it with every test, picture checksum and benchmark as before;
 X16 Forth gets the full set. **Step 1 done:** the sprite layer, and
 x16-kit/turtle's sprites built on it (Logo: the same tests, resident
-RAM 3 bytes more, circle_st's speed the same). Step 2, collisions, is
-next.
+RAM 3 bytes more, circle_st's speed the same). **Step 2 done:**
+collisions, VERA's (gathered by a 60 Hz task) and by boxes; Logo
+unchanged (its WHEN [touching] stays its own). Step 3, motion, is next.
 
 ## What exists now
 
@@ -71,14 +72,26 @@ each frame and reports in its interrupt status.
 | `sprite_load(vram, src, n)`, `sprite_load_bank(vram, bank, from, n)` | images into VRAM, from RAM or a RAM bank (resident) |
 | `sprite_alloc(bytes, &image)`, `sprite_alloc_reset()` | VRAM the program set aside (`SPRITE_VRAM_FIRST`, `SPRITE_VRAM_END`), 32 bytes at a time |
 | `SPR_SIZE8 .. SPR_SIZE64`, `SPR_OFF SPR_BACK SPR_MIDDLE SPR_FRONT`, `SPR_FLIP_H SPR_FLIP_V` | |
-| `sprite_host_attr`, `sprite_host_vram` | on a PC: the same bytes, for tests |
+| `sprite_hits(take)` | VERA's collisions (step 2): the mask bits that collided since last taken; a 60 Hz task (`sprite_task`, for the program's `vs_tasks`) gathers them each frame from VERA's interrupt status |
+| `sprite_overlap(a, b)`, `sprite_hit(n, first, last)` | by boxes: two shown sprites' rectangles overlap; the first of a range that overlaps n (`SPRITES` if none) |
+| `sprite_host_attr`, `sprite_host_vram`, `sprite_host_frame()` | on a PC: the same bytes, for tests; a frame's collisions worked out by boxes |
+
+VERA compares pixels (transparent ones never collide) and reports only
+which mask bits met, not which sprites: give each kind of sprite its own
+bit (the player 1, enemies 2, shots 4 ...), then `sprite_hit` finds
+which. VERA sets the bits again every frame the sprites still overlap,
+whether or not its sprite-collision interrupt is enabled (seen in
+x16emu, which the task relies on).
 
 ## Files
 
 | File | What |
 |---|---|
 | `sprite.h`, `sprite_place.h` | the API; the settings |
-| `sprite.c` | the sprites (X16 and PC: the same logic, VERA's bytes or the arrays) |
-| `example/show.c`, `example/show.h`, `example/sprite_config.h` | images allocated and loaded, sprites set whole and a thing at a time, then every sprite's attributes and the images read back |
+| `sprite.c` | the sprites (X16 and PC: the same logic, VERA's bytes or the arrays), collisions by boxes |
+| `sprite_task.S` | the 60 Hz task gathering VERA's collisions (X16) |
+| `example/show.c`, `example/show.h`, `example/sprite_config.h`, `example/tasks.s` | images allocated and loaded, sprites set whole and a thing at a time, then every sprite's attributes and the images read back; then collisions: overlapping, apart, masks that share no bit, a sprite off |
 | `test/test_sprite.c` | the same on a PC: both must print `example/tests/show.expected` |
 | `test.sh` | both (`make kit-test` in X16 Logo) |
+
+Needs x16-kit/vsync on the X16 for the collisions' task.

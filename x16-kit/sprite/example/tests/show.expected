@@ -5,4 +5,7 @@ sprite 3: 04 08 00 00 00 00 00 00
 sprite 127: 00 08 FF 01 00 02 F7 9F
 depths: E20C
 images: 1AC1
+overlapping: hits 2, 10-11 1 10-12 0, hit by 10: 11
+apart: hits 0, hit by 10: 128
+masks apart: hits 0, 10-12 1, 10-11 0
 after shutdown: depth 0

@@ -58,10 +58,30 @@ void sprite_load_bank(uint32_t vram, uint8_t bank, uint16_t from, uint16_t n);
 bool sprite_alloc(uint16_t bytes, uint16_t *image);
 void sprite_alloc_reset(void);
 
+/* Collisions.
+   VERA's: each sprite has a 4-bit collision mask (SPR_B6, sprite_mask);
+   each frame VERA ANDs the masks of every two shown sprites whose
+   pixels overlap (not their transparent ones) and the 60 Hz task
+   (sprite_task.S, for the program's vs_tasks) gathers them.
+   sprite_hits: the mask bits that collided since they were last taken
+   (take: taken now), 0 if none. Which sprites: give each kind its own
+   bit (player 1, enemies 2, shots 4 ...).
+   By boxes (the program's call, any time): sprite_overlap, true if
+   sprites a and b are both shown and their rectangles (place and size)
+   overlap; sprite_hit, the first of sprites first..last (not n) that
+   overlaps n so, or SPRITES if none. */
+uint8_t sprite_hits(bool take);
+bool sprite_overlap(uint8_t a, uint8_t b);
+uint8_t sprite_hit(uint8_t n, uint8_t first, uint8_t last);
+void sprite_task(void);
+
 #if !defined(__mos__)
-/* sprite_host.c: the attribute bytes (as VERA's, 8 a sprite) and VRAM */
+/* on a PC: the attribute bytes (as VERA's, 8 a sprite) and VRAM; and a
+   frame of VERA's collisions, worked out by boxes (the PC has no
+   pixels: shown sprites whose rectangles overlap), into sprite_hits */
 extern uint8_t sprite_host_attr[SPRITES][8];
 extern uint8_t sprite_host_vram[0x20000];
+void sprite_host_frame(void);
 #endif
 
 #endif
