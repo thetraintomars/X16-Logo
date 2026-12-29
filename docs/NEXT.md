@@ -7,6 +7,17 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: Forth's fast graphics words** (Tim: x16-kit/gfx's parts
+Forth lacked, without slowing anything): SETXOR, FILLRECT (new kit
+gfx_rect), LABELAT, FILLPOLY, in bank 13 (gfx13.c; bank 6 was full);
+the stored turtles moved to bank 17 as bank 15 had filled to the byte.
+x16-kit/gfx's test gained two pictures (rectangles, text, a star; PC
+and X16 agree), so gfx_text and gfx_poly are covered there now.
+forth/tests/graphics2.fs. Forth 25 tests at 2 MB and 512 KB, 2012
+suite no errors; Logo host 103, x16emu 95; kit-test all. Next (Tim):
+talk about Forth's memory system (lower-level, more general ways than
+DIR's fixed slots).
+
 **2026-12-29: x16-kit/dos; Forth's file words.** Logo's DOS helpers
 (status, commands, the listing with its CD into a folder) are
 x16-kit/dos, with a PC stand-in matched to what CMDR-DOS answered in

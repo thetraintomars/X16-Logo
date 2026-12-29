@@ -115,7 +115,7 @@ BANKED_ENTRY void turtle_word13(uint8_t id)
         if (n < 1 || n > TURTLE_COUNT)
             f_abort(ERR_RANGE);
         if (n != turtle_num)
-            b15_turtle_swap_in((uint8_t)n);
+            b17_turtle_swap_in((uint8_t)n);
         b16_tm(TM_CURRENT); /* its motion bits, and where it is if it moves */
         break;
     }

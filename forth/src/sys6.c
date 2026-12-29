@@ -35,6 +35,7 @@
    colours are set with the KERNAL's control codes (a colour, $01 to
    swap the two, white, $93 to clear), so text printed later has them. */
 uint8_t gfx_on; /* resident: sys11.c reads it */
+uint8_t xor_on; /* SETXOR's (gfx13.c): GFX_XOR or 0; resident */
 #define in_gfx gfx_on
 
 /* the console after a screen mode change (x16-kit/console, fcon.c): on
@@ -110,6 +111,10 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         b17_dos_word(id); /* the file system's words: bank 17 (dos17.c) */
         return;
     }
+    if (id >= X_SETXOR) {
+        b13_gfx_word(id); /* SETXOR FILLRECT LABELAT FILLPOLY: bank 13 (gfx13.c) */
+        return;
+    }
     uint16_t a, b, c, d;
     switch (id) {
     case X_LORES:
@@ -133,7 +138,10 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
     case X_SETPIXEL: /* ( x y colour -- ) */
         c = pop();
         b = pop();
-        gfx_plot((int16_t)pop(), (int16_t)b, colour(c));
+        a = pop();
+        gfx_xor = xor_on; /* SETXOR's (the turtle sets and clears its own) */
+        gfx_plot((int16_t)a, (int16_t)b, colour(c));
+        gfx_xor = 0;
         break;
     case X_FILLAT: /* ( x y colour -- ): the flood fill from that pixel */
         c = pop();
@@ -153,7 +161,9 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
         d = pop();
         b = pop();
         a = pop();
+        gfx_xor = xor_on;
         gfx_line((int16_t)pop(), (int16_t)a, (int16_t)b, (int16_t)d, colour(c));
+        gfx_xor = 0;
         break;
     case X_SETPALETTE: { /* ( n r g b -- ), in percent */
         uint16_t rgb;

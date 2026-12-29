@@ -10,7 +10,7 @@
 #include "gfx_io.h"
 
 #if defined(GFX_FILL)
-#define N_PICTURES 6
+#define N_PICTURES 8
 #else
 #define N_PICTURES 4
 #endif
@@ -84,6 +84,24 @@ static void picture(uint8_t n)
         for (i = 0; i < 6; i++)
             gfx_line((int16_t)(100 + i * 60), 50, (int16_t)(130 + i * 60), 400, 243);
         gfx_flood(320, 240, 100); /* a mix of solid colours */
+        break;
+    case 6: /* 320x240: rectangles (corners either way, one off the
+               edge), text, and a star filled even-odd (its middle empty) */
+    case 7: /* 640x480: the same, dithered and in the four colours */
+        gfx_set_mode(n == 6 ? GFX_LORES : GFX_HIRES);
+        gfx_rect(10, 10, 60, 40, n == 6 ? 20 : 100);
+        gfx_rect(300, 230, 250, 200, n == 6 ? 40 : 242);
+        gfx_rect(-5, 100, 20, 260, n == 6 ? 7 : 241);
+        gfx_text(70, 30, "Hello, X16", 10, n == 6 ? 15 : 243);
+        gfx_text(310, 60, "edge", 4, n == 6 ? 15 : 243); /* off the right in 320 */
+        {
+            static const int16_t sx[5] = {160, 199, 96, 224, 121}, sy[5] = {80, 200, 126, 126, 200};
+            for (i = 0; i < 5; i++) {
+                gfx_poly_x[i] = sx[i];
+                gfx_poly_y[i] = sy[i];
+            }
+        }
+        gfx_poly(5, n == 6 ? 9 : 120);
         break;
 #endif
     }

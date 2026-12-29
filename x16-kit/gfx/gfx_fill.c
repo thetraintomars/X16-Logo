@@ -1,5 +1,5 @@
 /* gfx_fill.c — the fill helpers, with GFX_FILL: read, span, scan,
-   leaves, solid. GFX_FILL_BANK if defined (gfx_place.h), called from
+   leaves, solid; and a filled rectangle (gfx_rect). GFX_FILL_BANK if defined (gfx_place.h), called from
    code there (a flood fill); in 640x480 they go on through gfx.c's
    resident gfx_hi_* to gfx_hires.c. Part of x16-kit (MIT licence; see
    README.md). */
@@ -31,6 +31,29 @@ GFX_ENTRY void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color)
     vr_seek(GFX_VRAM_BITMAP + gfx_lo_addr((uint16_t)x0, (uint8_t)y), VR_NEXT);
     for (x = x0; x <= x1; ++x)
         vr_put(color);
+}
+
+/* a filled rectangle, corners (x0, y0) and (x1, y1) in either order,
+   clipped: a span for each row */
+GFX_ENTRY void gfx_rect(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
+{
+    if (x1 < x0) {
+        int16_t t = x0;
+        x0 = x1;
+        x1 = t;
+    }
+    if (y1 < y0) {
+        int16_t t = y0;
+        y0 = y1;
+        y1 = t;
+    }
+    if (y0 < 0)
+        y0 = 0;
+    int16_t h = (int16_t)gfx_height();
+    if (y1 >= h)
+        y1 = (int16_t)(h - 1);
+    for (int16_t y = y0; y <= y1; y++)
+        gfx_span(x0, x1, y, color);
 }
 
 /* one VRAM address set, then the data port read with auto-increment or

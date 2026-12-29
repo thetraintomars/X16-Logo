@@ -3,14 +3,14 @@
    turtle words (sys11.c), its lines past the edges in bank 7 (where
    there was room), reached through main.c's b7_turtle_edge_line; turtles
    1-32 (TELL), turtle n as sprite n, placed as it moves (sys11.c
-   forth_turtle_place), the others' states in bank 15; FILLED's points
+   forth_turtle_place), the others' states in bank 17; FILLED's points
    (TURTLE_ON_POINT); the kit's own arithmetic.
    The images are bank 12 (forth.h IMAGES_BANK). */
 #if defined(__mos__)
 #define TURTLE_BANK 11
 #define TURTLE_LINES_BANK 7
 #define TURTLE_LINE b7_turtle_edge_line
-#define TURTLE_MANY_BANK 15 /* several turtles' states (forth.h GFX2_BANK) */
+#define TURTLE_MANY_BANK 17 /* several turtles' states (forth.h FILES_BANK: room) */
 #include <stdint.h>
 void b7_turtle_edge_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c, uint8_t how);
 #endif

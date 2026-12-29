@@ -82,6 +82,9 @@ uint32_t gfx_checksum(void);
 uint8_t gfx_read(int16_t x, int16_t y); /* 0 off the screen */
 /* a run of pixels x0..x1 (inclusive) on row y, clipped */
 void gfx_span(int16_t x0, int16_t x1, int16_t y, uint8_t color);
+/* a filled rectangle, corners (x0, y0) and (x1, y1) inclusive, in either
+   order, clipped (a span a row; never XORed) */
+void gfx_rect(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color);
 /* from x towards end (either way, end included), how many pixels come
    before the first that is colour (want true) or isn't (want false);
    all of them (|end - x| + 1) if none. x, end and y must be on the

@@ -69,7 +69,11 @@ evaluator stack, `GFX_POLY_X` ... in its `gfx_config.h`). An edge's
 crossings are worked out from its first point, so the same points in
 the other order can differ by a pixel here and there. `GFX_TEXT_BANK`,
 `GFX_POLY_BANK` (default `GFX_FILL_BANK`) place them; they paint with
-the fill helpers, so they must be in that bank or resident.
+the fill helpers, so they must be in that bank or resident. And
+`gfx_rect(x0, y0, x1, y1, color)`, a filled rectangle (corners
+inclusive, either way round, clipped), a span a row, in gfx_fill.c.
+None of the span-drawn shapes XOR; `gfx_plot` and `gfx_line` do while
+`gfx_xor` is set.
 
 ## Files
 
@@ -86,7 +90,7 @@ the fill helpers, so they must be in that bank or resident.
 | `gfx_x16.c` | VERA's display set-up for each mode (Logo's x16/screen.c) |
 | `gfx_place.h` | where each part goes, from the program's `gfx_config.h` |
 | `gfx_host.c` | VRAM as an array, for testing on a PC (the program supplies `gfx_host_pal[256]`, its starting palette) |
-| `example/draw.c`, `example/pictures.h` | an X16 program that draws six pictures in both modes (two of them flood fills: a box with a wall, and a dithered fill over a colour its pattern has) and prints their checksums |
+| `example/draw.c`, `example/pictures.h` | an X16 program that draws eight pictures in both modes (two flood fills: a box with a wall, and a dithered fill over a colour its pattern has; two of rectangles, text and an even-odd star, in each mode) and prints their checksums |
 | `test/test_gfx.c` | the same pictures on a PC, whose checksums must be the X16's, and checks of XOR, read, scan and clipping |
 | `test.sh` | builds and runs both (`make kit-test` in X16 Logo runs it) |
 

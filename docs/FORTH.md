@@ -44,11 +44,11 @@ x16-kit/emutest's tools.
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
 | Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine and its hooks (its lines past the edges are in bank 7) |
 | Bank 12 | data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) |
-| Bank 13 (`turtle13.c`, C) | x16-kit/gfx's 640x480; the turtle words bank 11 has no room for: LABEL FILLED TELL WHO DISTANCE, and the moving turtles' words |
+| Bank 13 (`turtle13.c`, `gfx13.c`, C) | x16-kit/gfx's 640x480; the turtle words bank 11 has no room for (LABEL FILLED TELL WHO DISTANCE, the moving turtles' words); SETXOR FILLRECT LABELAT FILLPOLY |
 | Bank 14 | x16-kit/edit: EDIT's editor and its screen |
-| Bank 15 | x16-kit/gfx's fill side (its helpers, the flood, LABEL's text, FILLED's polygons); x16-kit/turtle's stored turtles (TELL) |
+| Bank 15 | x16-kit/gfx's fill side (its helpers, the flood, the text, the polygons, the rectangles) |
 | Bank 16 (`sys16.c`, `tmotion.c`, C) | the sprite words, with x16-kit/sprite's motion (its C, table and 60 Hz task); the moving turtles (their hooks, trails) |
-| Bank 17 (`dos17.c`, C) | the file system's words, with x16-kit/dos |
+| Bank 17 (`dos17.c`, C) | the file system's words, with x16-kit/dos; x16-kit/turtle's stored turtles (TELL) |
 | Bank 18 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
 | Banks 19-25 | more code banks: each starts with a copy of the kernel |
 | Bank 26 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
@@ -477,6 +477,18 @@ x16-kit/emutest's tools.
   output (but for the KERNAL colour codes TEXTSCREEN, LORES and HIRES
   printed before, which are gone). At BYE the KERNAL's screen comes
   back, cleared.
+- **Graphics, the fast parts** (bank 13, gfx13.c; Tim, 2026-12-29:
+  x16-kit/gfx's routines as words, each one call into the kit, so
+  nothing common is slowed): `SETXOR ( flag )` (SETPIXEL and LINE XOR
+  their colour while it is true: a line drawn twice takes itself away;
+  the turtle's PENREVERSE is its own), `FILLRECT ( x1 y1 x2 y2 colour
+  )` (a filled rectangle, corners inclusive, a run of pixels a row:
+  gfx_rect), `LABELAT ( addr u x y colour )` (text in the X16's font,
+  its bottom left at x y, no turtle: gfx_text), `FILLPOLY ( addr n
+  colour )` (n points, x y cell pairs in memory, at most 128, filled
+  even-odd, no outline: gfx_poly). The rectangle, text and polygon are
+  never XORed. `forth/tests/graphics2.fs` checks each against another
+  way to the same pixels.
 - **The file system** (bank 17, dos17.c, over x16-kit/dos; Tim,
   2026-12-29: Logo's listings, a CD, DOS commands for the rest): `DIR`
   (the folders, each with a /, then the files, each sorted, one a

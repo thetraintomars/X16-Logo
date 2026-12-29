@@ -101,12 +101,13 @@ void b11_turtle_resize(void); /* main.c: the screen mode changed (sys6.c), into 
 /* main.c: x16-kit/gfx's fill side, in bank 15: the flood (FLOOD, FILLAT), a pixel (PIXEL) */
 void b15_gfx_flood(int16_t x, int16_t y, uint8_t pen);
 uint8_t b15_gfx_read(int16_t x, int16_t y);
+void b15_gfx_rect(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c);
 /* and LABEL's text, FILLED's fill; several turtles (x16-kit/turtle's turtle_many.c) */
 void b15_gfx_text(int16_t x, int16_t y, const char *s, uint8_t n, uint8_t pen);
 void b15_gfx_poly(uint16_t n, uint8_t pen);
-void b15_turtle_swap_in(uint8_t n);
-void b15_turtles_reset(void);
-void b15_turtles_home_all(void);
+void b17_turtle_swap_in(uint8_t n);
+void b17_turtles_reset(void);
+void b17_turtles_home_all(void);
 /* the moving turtles and the turtle words in bank 16 (tmotion.c, through
    main.c's stubs): a word; one of the engine's hooks (turtle_config.h);
    the trails due (forth_trails: with forth_trail_any set, from the
@@ -116,6 +117,7 @@ int32_t b16_tm_get(uint8_t k);
 enum { TM_PULL, TM_PUSH, TM_NOTE, TM_TURNED, TM_EDGE, TM_STOPALL, TM_CURRENT };
 extern uint8_t forth_tm_cur; /* tmotion.c: the current turtle moves (1), by SETSPEED (2) */
 void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE ... */
+void b13_gfx_word(uint8_t id); /* gfx13.c: SETXOR FILLRECT LABELAT FILLPOLY */
 void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE */
 void b16_tm(uint8_t op);
 void forth_trails(void);
@@ -247,7 +249,8 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("setpalette", X_SETPALETTE) X("palette", X_PALETTE) \
     X("sethirescolors", X_SETHIRESCOLORS) X("setdither", X_SETDITHER) \
     X("textscreen", X_TEXTSCREEN) X("splitscreen", X_SPLITSCREEN) X("fullscreen", X_FULLSCREEN) \
-    X("dir", X_DIR) X("files", X_FILES) X("dirs", X_DIRS) X("(dir)", X_PDIR) X("(cd)", X_PCD) \
+    X("setxor", X_SETXOR) X("fillrect", X_FILLRECT) X("labelat", X_LABELAT) \
+    X("fillpoly", X_FILLPOLY) X("dir", X_DIR) X("files", X_FILES) X("dirs", X_DIRS) X("(dir)", X_PDIR) X("(cd)", X_PCD) \
     X("dos", X_DOS) X("dos-status", X_DOSSTATUS) X("dos-message", X_DOSMESSAGE) X("screen-checksum", X_SCREENSUM) \
     X("mousepos", X_MOUSEPOS) X("clickpos", X_CLICKPOS) X("button?", X_BUTTONQ) \
     X("button", X_BUTTON) X("joystick", X_JOYSTICK) X("joystick?", X_JOYSTICKQ) \
@@ -315,6 +318,7 @@ enum {
     X_LINE, X_SETPALETTE, X_PALETTE, X_SETHIRESCOLORS, X_SETDITHER,
     X_TEXTSCREEN, X_SCREENSUM, X_MOUSEPOS, X_CLICKPOS, X_BUTTONQ, X_BUTTON,
     X_JOYSTICK, X_JOYSTICKQ, X_FILLAT, X_SPLITSCREEN, X_FULLSCREEN,
+    X_SETXOR, X_FILLRECT, X_LABELAT, X_FILLPOLY,
     /* from X_DIR: the file system's (dos17.c, bank 17) */
     X_DIR, X_FILES, X_DIRS, X_PDIR, X_PCD, X_DOS, X_DOSSTATUS, X_DOSMESSAGE,
     X6_END_

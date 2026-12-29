@@ -9,14 +9,14 @@ set -eu
 OUT="$1"
 here=$(cd "$(dirname "$0")" && pwd)
 L="${LLVM_MOS:-$HOME/opt/llvm-mos}/bin"
-SRC=("$here/gfx.c" "$here/gfx_lores.c" "$here/gfx_xor.c" "$here/gfx_fill.c" "$here/gfx_flood.c" "$here/gfx_hires.c" "$here/gfx_host.c")
+SRC=("$here/gfx.c" "$here/gfx_lores.c" "$here/gfx_xor.c" "$here/gfx_fill.c" "$here/gfx_flood.c" "$here/gfx_text.c" "$here/gfx_poly.c" "$here/gfx_hires.c" "$here/gfx_host.c")
 mkdir -p "$OUT/card"
 # the host: its checks, and its checksums against the X16's expected ones
 ${CC:-cc} -std=c99 -Wall -Wextra -O2 -I"$here" -DGFX_FILL -o "$OUT/test_gfx" \
     "$here/test/test_gfx.c" "${SRC[@]}"
 "$OUT/test_gfx" > "$OUT/host.out"
 tail -1 "$OUT/host.out"
-head -6 "$OUT/host.out" | diff - "$here/example/tests/draw.expected" \
+head -8 "$OUT/host.out" | diff - "$here/example/tests/draw.expected" \
     && echo "test_gfx: the host's checksums are the X16's"
 # the X16, in the emulator
 "$L/mos-cx16-clang" -Os -Wall -I"$here" -DGFX_FILL -o "$OUT/card/DRAW.PRG" \

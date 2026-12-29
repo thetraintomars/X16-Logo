@@ -237,12 +237,14 @@ void sprite_resize(void); /* sys16.c */
 FARV_STUB(b16_sprite_resize, (void), (), SYS16_BANK, sprite_resize)
 FARV_STUB(b15_gfx_flood, (int16_t x, int16_t y, uint8_t p), (x, y, p), GFX_FILL_BANK, gfx_flood)
 FAR_STUB(uint8_t, b15_gfx_read, (int16_t x, int16_t y), (x, y), GFX_FILL_BANK, gfx_read)
+FARV_STUB(b15_gfx_rect, (int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t c), (x0, y0, x1, y1, c),
+          GFX_FILL_BANK, gfx_rect)
 FARV_STUB(b15_gfx_text, (int16_t x, int16_t y, const char *s, uint8_t n, uint8_t p), (x, y, s, n, p),
           GFX_FILL_BANK, gfx_text)
 FARV_STUB(b15_gfx_poly, (uint16_t n, uint8_t p), (n, p), GFX_FILL_BANK, gfx_poly)
-FARV_STUB(b15_turtle_swap_in, (uint8_t n), (n), GFX2_BANK, turtle_swap_in)
-FARV_STUB(b15_turtles_reset, (void), (), GFX2_BANK, turtles_reset)
-FARV_STUB(b15_turtles_home_all, (void), (), GFX2_BANK, turtles_home_all)
+FARV_STUB(b17_turtle_swap_in, (uint8_t n), (n), FILES_BANK, turtle_swap_in)
+FARV_STUB(b17_turtles_reset, (void), (), FILES_BANK, turtles_reset)
+FARV_STUB(b17_turtles_home_all, (void), (), FILES_BANK, turtles_home_all)
 void tm_set(int32_t vx, int32_t vy, int32_t s, bool follow); /* tmotion.c */
 int32_t tm_get(uint8_t k);
 void tm_op(uint8_t op);
@@ -251,6 +253,8 @@ FARV_STUB(b16_tm_set, (int32_t vx, int32_t vy, int32_t s, bool f), (vx, vy, s, f
 FAR_STUB(int32_t, b16_tm_get, (uint8_t k), (k), SYS16_BANK, tm_get)
 void turtle_word13(uint8_t id); /* turtle13.c */
 FARV_STUB(b13_turtle_word, (uint8_t id), (id), HIRES_BANK, turtle_word13)
+void gfx_word13(uint8_t id); /* gfx13.c */
+FARV_STUB(b13_gfx_word, (uint8_t id), (id), HIRES_BANK, gfx_word13)
 void dos_word(uint8_t id); /* dos17.c */
 FARV_STUB(b17_dos_word, (uint8_t id), (id), FILES_BANK, dos_word)
 FARV_STUB(b16_tm, (uint8_t op), (op), SYS16_BANK, tm_op)

@@ -20,8 +20,8 @@
 #define HIRES_BANK 13   /* x16-kit/gfx's 640x480 (gfx_config.h) */
 #define SYS16_BANK 16   /* the sprite words, x16-kit/sprite's motion and the moving turtles (sys16.c, tmotion.c) */
 #define EDIT_BANK_ 14   /* x16-kit/edit: the editor and its screen (edit_config.h) */
-#define GFX2_BANK 15    /* x16-kit/gfx's fill side (flood, text, polygons), several turtles */
-#define FILES_BANK 17   /* the file system's words with x16-kit/dos (dos17.c) */
+#define GFX2_BANK 15    /* x16-kit/gfx's fill side (flood, text, polygons, rectangles) */
+#define FILES_BANK 17   /* the file system's words with x16-kit/dos (dos17.c); several turtles (x16-kit/turtle) */
 #define DICT0 18        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
 #define DATA_BANK 26    /* data space, $A000-$BFFF */

@@ -75,7 +75,7 @@ static void start(void)
         sprites_up = 1;
     }
     spr_load_images(IMAGES_BANK);
-    b15_turtles_reset(); /* turtle 1 current, the others home and hidden */
+    b17_turtles_reset(); /* turtle 1 current, the others home and hidden */
     turtle_screen_size();
     turtle_on = 1;
     forth_turtle_place();
@@ -86,7 +86,7 @@ static void start(void)
 BANKED_ENTRY void turtle_resize(void)
 {
     turtle_screen_size();
-    b15_turtles_home_all(); /* every turtle home, its sprite there */
+    b17_turtles_home_all(); /* every turtle home, its sprite there */
 }
 
 static fix16 pop_fix(void) { return FIX16((int16_t)pop()); }
