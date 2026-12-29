@@ -1,7 +1,8 @@
 /* console_config.h — X16 Logo's settings for x16-kit/console (its
    console_place.h says what each means): the layout's code in bank 15,
    the line editor in 20, SETSPLIT's in 14 and the resize in 25 (with
-   the 640x480 set-up that calls it); while a key is waited for, the
+   the 640x480 set-up that calls it), the rows' colours they share in
+   20; while a key is waited for, the
    moving turtles' trails (x16/system.c x16_frame); WHEN's handlers at
    the prompt; output to files and the editor (hal/con.c
    con_redirected); the editor's screen put away before the console's
@@ -22,6 +23,7 @@
 #define CON_LINEEDIT_BANK 20    /* BANK_LINEEDIT */
 #define CON_SPLIT_SECTION .bank14.text
 #define CON_RESIZE_SECTION .bank25.text
+#define CON_RECOLOR_BANK 20     /* the layouts' row colours (2026-12-29: out of low RAM) */
 #endif
 void x16_frame(void);   /* hal/x16/system.c: the next VSYNC, trails drawn */
 #define CON_FRAME() x16_frame()

@@ -82,8 +82,22 @@ static __attribute__((noinline)) void clear_rows(uint8_t from, uint8_t to, uint8
     }
 }
 
-/* set the attribute bytes of rows [from, to), keeping the characters */
+#define CON_STR_(x) #x
+#define CON_STR(x) CON_STR_(x)
+
+/* set the attribute bytes of rows [from, to), keeping the characters.
+   Only a layout change uses it (screen_set, screen_split_rows,
+   con_resize), so with CON_RECOLOR_BANK it goes in that bank and each
+   caller reaches it through the resident stub (6 bytes for its 220);
+   otherwise it is resident, shared by those callers' banks. */
+#if defined(CON_RECOLOR_BANK)
+#define CON_RSECT_(b) __attribute__((section(CON_STR(.bank##b.text.con_recolor)), noinline))
+#define CON_RSECT(b) CON_RSECT_(b)
+#define recolor_rows con_recolor_rows
+CON_RSECT(CON_RECOLOR_BANK) void con_recolor_rows_b(uint8_t from, uint8_t to, uint8_t attr)
+#else
 static void recolor_rows(uint8_t from, uint8_t to, uint8_t attr)
+#endif
 {
     for (uint8_t y = from; y < to; ++y) {
         io_seek(cell(0, y) + 1, CON_INC_2);
@@ -91,6 +105,11 @@ static void recolor_rows(uint8_t from, uint8_t to, uint8_t attr)
             io_put(attr);
     }
 }
+
+#if defined(CON_RECOLOR_BANK)
+FARV_STUB(con_recolor_rows, (uint8_t from, uint8_t to, uint8_t attr), (from, to, attr), CON_RECOLOR_BANK,
+          con_recolor_rows_b)
+#endif
 
 /* copy row `from` onto row `to` (data port 0 reads, port 1 writes) */
 static void copy_row(uint8_t from, uint8_t to)
@@ -137,8 +156,6 @@ uint8_t screen_get(void) { return mode; }
 /* Changing the layout is rare, so its code may be in a code bank
    (CON_LAYOUT_BANK), behind the resident wrapper screen_set: resident RAM
    is the C stack's. */
-#define CON_STR_(x) #x
-#define CON_STR(x) CON_STR_(x)
 #if defined(CON_LAYOUT_BANK)
 #define CON_SECT_(b) __attribute__((section(CON_STR(.bank##b.text.con_layout)), noinline))
 #define CON_SECT(b) CON_SECT_(b)

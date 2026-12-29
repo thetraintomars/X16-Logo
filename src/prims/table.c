@@ -163,7 +163,14 @@ bool quiet_arg(uint8_t i)
     return true;
 }
 
-char *file_name_arg(uint8_t i)
+/* a file name input, in code bank BANK_REPL (7), behind its stub
+   (2026-12-29: out of resident RAM; files are opened a byte at a time
+   slower than this costs). The text goes to txt_b (low RAM); its
+   callees are resident or stubs. */
+#if defined(HAL_X16)
+__attribute__((section(".bank7.text.file_name_arg")))
+#endif
+BANKED_ENTRY char *file_name_arg_b(uint8_t i)
 {
     obj x = pargs[i];
     if (!is_wordlike(x))   /* a number names a file too (UCBLogo) */
@@ -176,6 +183,7 @@ char *file_name_arg(uint8_t i)
     prefix_apply(txt_b);   /* SETPREFIX (repl.c) */
     return txt_b;
 }
+FAR_STUB(char *, file_name_arg, (uint8_t i), (i), BANK_REPL, file_name_arg_b)
 
 uint8_t arg_text(uint8_t i, char *buf)
 {

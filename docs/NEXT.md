@@ -12,6 +12,21 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-29: Logo's low RAM, for Forth inside Logo** (Tim: 1 KB of FAST
+to start; rarely used resident parts out, into existing banks).
+Logo's C stack peak over its whole x16emu suite: 535 bytes
+(tests/cstack.lg), of about 3.2 KB. Moved: error.c's messages built
+from values (err_procref, err_no_value ... err_bad_value) to bank 9 as
+core/errmsg.c behind far.c stubs (420 bytes); hal_fopen's work into
+bank 15 (124); file_name_arg to bank 7 (122); x16-kit/console's
+recolor_rows to bank 20 by a new kit setting, CON_RECOLOR_BANK (216).
+Resident RAM now ends at $8DEE (was $9160): 882 bytes, C stack room in
+the test build 4,072 (was 3,186). Kept resident: err_simple and
+err_cant_open (their strings may be in the caller's bank), err_msg,
+hal_fputc (console output to a file, from any bank). Banks: 9 has 195
+bytes free, 15 222, 7 487, 20 208. Logo host 103, x16emu 95 at 2 MB
+and 512 KB; kit-test all; Forth 29. Next: phase 4.
+
 **2026-12-29: phase 4's banks decided** (Tim: option 3, a 1 MB
 recommendation is fine): Forth's core a Logo module reserved at
 start-up (LOGO.CFG `leave forth`), its growth through one allocator in

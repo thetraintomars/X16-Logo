@@ -11,6 +11,9 @@
      CON_RESIZE_SECTION, CON_SPLIT_SECTION  section names for con_resize
                          and screen_split_rows (rare: a mode change,
                          SETSPLIT); resident if not given
+     CON_RECOLOR_BANK    the rows' colours set again, which those three
+                         share (about 220 bytes); its callers reach it
+                         through a resident stub; resident if not given
    Hooks (default in brackets):
      CON_FRAME()         while a key is waited for, once a frame [wait for
                          the KERNAL clock to tick]: X16 Logo and Forth

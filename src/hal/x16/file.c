@@ -20,8 +20,8 @@
    "07,pppppppp ssssssss,00,00" (position and size in hex; ROM R48 and
    later). ch is the file's secondary address (FIRST_LFN + h).
 
-   Low RAM: opening, reading and closing run from code bank BANK_FILES
-   (15), behind small resident wrappers at the end of this file;
+   Low RAM: opening (all of it), reading and closing run from code bank
+   BANK_FILES (15), behind small resident wrappers at the end of this file;
    hal_fputc and hal_feof stay resident, as console output (con_putc)
    can be sent to a file from any bank. The room left on the card
    (hal.h hal_room) is read by room.c; files are closed by dir.c. File names and buffers passed in
@@ -294,16 +294,20 @@ bool hal_fputc(int8_t h, char c)
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
-__attribute__((noinline)) int8_t hal_fopen(const char *name, char mode)
+/* opening, all of it in this bank (2026-12-29: it was resident; room in
+   low RAM for Forth inside Logo): the card's room for a file to write,
+   (hal_room_for's stub), fopen_b, then filepos.c's note of it (file_opened's stub) */
+BANKED int8_t fopen_all_b(const char *name, char mode)
 {
     hal_full = mode != 'r' && !hal_room_for(1);
     if (hal_full)
         return -1;
-    int8_t h = FAR(BANK_FILES, fopen_b(name, mode));
+    int8_t h = fopen_b(name, mode);
     if (h >= 0)
         file_opened(h, name, mode);   /* filepos.c */
     return h;
 }
+FAR_STUB(int8_t, hal_fopen, (const char *name, char mode), (name, mode), BANK_FILES, fopen_all_b)
 
 FAR_STUB(int, hal_fgetc, (int8_t h), (h), BANK_FILES, fgetc_b)
 

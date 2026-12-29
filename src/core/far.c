@@ -280,6 +280,17 @@ obj pause_op_impl(uint8_t op);
 FAR_STUB(obj, dbg_hook, (uint8_t op, obj x), (op, x), BANK_EVALSLOW, dbg_hook_impl)
 FAR_STUB(obj, pause_op, (uint8_t op), (op), BANK_EVALSLOW, pause_op_impl)
 FARV_STUB(err_obj, (obj o), (o), BANK_CONTROL, err_obj_impl)
+/* errmsg.c's messages (bank 9, 2026-12-29: out of resident RAM); they
+   throw, so these never return */
+FARV_STUB(err_procref, (obj p), (p), BANK_CONTROL, err_procref_impl)
+FARV_STUB(err_no_value, (obj word), (word), BANK_CONTROL, err_no_value_impl)
+FARV_STUB(err_dont_know, (obj word), (word), BANK_CONTROL, err_dont_know_impl)
+FARV_STUB(err_not_enough, (obj procref), (procref), BANK_CONTROL, err_not_enough_impl)
+FARV_STUB(err_too_many, (obj procref), (procref), BANK_CONTROL, err_too_many_impl)
+FARV_STUB(err_didnt_output, (obj callee, obj caller), (callee, caller), BANK_CONTROL, err_didnt_output_impl)
+FARV_STUB(err_dont_say, (obj value), (value), BANK_CONTROL, err_dont_say_impl)
+FARV_STUB(err_bad_input, (obj value), (value), BANK_CONTROL, err_bad_input_impl)
+FARV_STUB(err_bad_value, (obj value), (value), BANK_CONTROL, err_bad_value_impl)
 void err_too_long_impl(uint16_t line, uint8_t kind);
 FARV_STUB(err_too_long, (uint16_t line, uint8_t kind), (line, kind), BANK_CONTROL, err_too_long_impl)
 void err_too_big_impl(void);
