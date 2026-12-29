@@ -7,6 +7,15 @@
    maps the bank and puts this one back); find's scan, which must be
    fast, is resident.s's r_find.
 
+   The names' hash, in HASH_BANK: 256 bucket heads (each a word's index,
+   $FFFF for none) and each word's next in its bucket, newest first, so
+   the newest of two words with one name is found first, as before. A
+   word goes to the head of the bucket resident.s's r_hash gives its
+   name (the one hash for both sides). When nwords goes down (MARKER, a
+   definition taken back) hash_trim moves each head past the words now
+   gone, before their places are used again; the links of the words
+   left only lead to older words, so they need nothing.
+
    The table: the fields in HDR_BANK, as struct htab (parallel arrays,
    so r_find reaches a word's flags and name offset by its index), the
    names in NAME_BANK (each its length, then its characters, as given). */
@@ -36,6 +45,37 @@ static void poke16(uint16_t a, uint16_t v)
 {
     cb_poke(HDR_BANK, a, (uint8_t)v);
     cb_poke(HDR_BANK, (uint16_t)(a + 1), (uint8_t)(v >> 8));
+}
+
+#define HEAD(b) ((uint16_t)(0xA000u + 2 * (b)))   /* resident.s HASH_HEADS */
+#define NEXT(i) ((uint16_t)(0xA200u + 2 * (i)))   /* HASH_NEXT */
+#define NONE 0xFFFF
+_Static_assert(0x200 + 2 * MAXW <= CODE_END - 0xA000, "the hash doesn't fit its bank");
+
+static uint16_t hpeek(uint16_t a) { return cb_peek(HASH_BANK, a) | (uint16_t)cb_peek(HASH_BANK, (uint16_t)(a + 1)) << 8; }
+static void hpoke(uint16_t a, uint16_t v)
+{
+    cb_poke(HASH_BANK, a, (uint8_t)v);
+    cb_poke(HASH_BANK, (uint16_t)(a + 1), (uint8_t)(v >> 8));
+}
+
+/* every bucket empty (at the start: the bank holds whatever it held) */
+BANKED_ENTRY void hash_init(void)
+{
+    for (uint16_t b = 0; b < 256; b++)
+        hpoke(HEAD(b), NONE);
+}
+
+/* each bucket's head past the words forgotten (nwords and up) */
+BANKED_ENTRY void hash_trim(void)
+{
+    for (uint16_t b = 0; b < 256; b++) {
+        uint16_t i = hpeek(HEAD(b)), j = i;
+        while (j != NONE && j >= nwords)
+            j = hpeek(NEXT(j));
+        if (j != i)
+            hpoke(HEAD(b), j);
+    }
 }
 
 /* word i's fields into hd */
@@ -83,5 +123,8 @@ BANKED_ENTRY uint16_t add_header_b(uint8_t len, uint16_t xt, uint8_t flags, uint
     for (uint8_t k = 0; k < len; k++)
         cb_poke(NAME_BANK, (uint16_t)(n + 1 + k), (uint8_t)hname[k]);
     nnames = (uint16_t)(nnames + len + 1);
+    uint16_t h = HEAD(r_hash(len)); /* to the head of its bucket */
+    hpoke(NEXT(nwords), hpeek(h));
+    hpoke(h, nwords);
     return nwords++;
 }

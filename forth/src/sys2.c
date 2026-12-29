@@ -510,6 +510,7 @@ BANKED_ENTRY void sys_init(void)
     uint8_t b;
     cp_idx = 0;
     cp = (uint16_t)(uintptr_t)k_end;
+    b18_hash_init(); /* the names' hash, empty (hdr18.c) */
     add_kernel();
     add_sys();
     kernel_top = cp;
@@ -717,6 +718,7 @@ BANKED_ENTRY void on_error(void)
         if (def_word != NO_WORD) { /* :NONAME made no header */
             nwords = def_word;
             nnames = def_nnames;
+            b18_hash_trim(); /* the word gone from its bucket too */
         }
         cp = def_cp;
         cp_idx = def_idx;

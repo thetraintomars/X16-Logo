@@ -28,7 +28,8 @@
 #define DATA_BANK 27    /* data space, $A000-$FFFF: banks 27-29, a page of 8 KB each */
 #define HDR_BANK 30     /* the word headers' fields (main.c's struct htab) */
 #define NAME_BANK 31    /* and their names */
-#define FIXED_BANKS 32  /* banks 0-31 are these; the rest are handed out (fbank.c) */
+#define HASH_BANK 32    /* and the names' hash: bucket heads, each word's next (hdr18.c) */
+#define FIXED_BANKS 33  /* banks 0-32 are these; the rest are handed out (fbank.c) */
 #define NBANKS 19       /* banks 1-19 come from FORTH.BNK (19: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
@@ -129,6 +130,14 @@ struct hdr {            /* one word's header, as find() gives it */
     uint8_t flags, ilen;
 };
 extern struct hdr hd;
+/* the names' hash (resident.s r_hash: hname's first len characters,
+   any case, folded to a bucket 0-255; r_find walks that bucket), and
+   hdr18.c's upkeep, through main.c's stubs: the buckets empty at the
+   start, and trimmed of forgotten words when nwords goes down (MARKER,
+   a definition taken back after an error) */
+uint8_t r_hash(uint8_t len);
+void b18_hash_init(void);
+void b18_hash_trim(void);
 extern char hname[NAMEMAX + 1]; /* a name, for find(), hdr_name() */
 /* fcon.c (resident): every character printed, through x16-kit/console;
    the prompt's line into tib; the console at the start */

@@ -547,6 +547,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
     case S_MARKER_RT: { /* ( a ): what MARKER kept at a, put back */
         v = pop();
         nwords = d_peek16(v);
+        b18_hash_trim(); /* the words gone from the names' hash too (hdr18.c) */
         nnames = d_peek16(v + 2);
         cp = d_peek16(v + 4);
         cp_idx = d_peek(v + 6);

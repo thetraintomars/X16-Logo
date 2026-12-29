@@ -32,6 +32,7 @@ f_err:  .zero 1         ; the error being unwound (0: none)
         .globl f_throw
 f_throw: .zero 2        ; with ERR_THROW: the number THROW was given
 f_t:    .zero 1
+f_t2:   .zero 1         ; r_hash's
 f_tmpx: .zero 1
 f_savb: .zero 1
         .globl f_pg
@@ -1157,78 +1158,100 @@ r_ffill:
 ; ---- the word headers (2026-12-29) --------------------------------------
 ; int16_t r_find(uint8_t len): the newest visible word whose name is the
 ; first len characters of hname (in lower case; the names are compared
-; without case): its index, or -1. The scan of main.c's find, here so
+; without case): its index, or -1. main.c's find's scan, resident so
 ; find needs little resident C (room for Forth inside Logo) and stays
-; fast: for each word, newest first, its flags in HDR_BANK (struct
-; htab: xt[MAXW], val[MAXW], name[MAXW], flags[MAXW], ilen[MAXW]), then
-; its name in NAME_BANK (a length byte, then the characters). The
-; caller's bank is put back. f_tmp: the flags' pointer, the name
-; offsets' pointer, the index; f_fp the name.
-HT_NAME  = $A000 + 4*MAXW
-HT_FLAGS = $A000 + 6*MAXW
+; fast. The names are hashed (r_hash) into 256 buckets in HASH_BANK:
+; heads at HASH_HEADS (a word's index, $FFFF none), each word's next in
+; its bucket at HASH_NEXT, newest first (hdr18.c add_header_b puts a
+; new word at the head), so a lookup looks at a few names, not all of
+; them. For each: its flags in HDR_BANK (struct htab: xt[MAXW],
+; val[MAXW], name[MAXW], flags[MAXW], ilen[MAXW]), then its name in
+; NAME_BANK (a length byte, then the characters). The caller's bank is
+; put back. f_tmp: a pointer, 2i, i; f_fp the name.
+HT_NAME    = $A000 + 4*MAXW
+HT_FLAGS   = $A000 + 6*MAXW
+HASH_HEADS = $A000
+HASH_NEXT  = $A200
         .section .text.forth_res,"ax",@progbits
-        .globl r_find
+        .globl r_find, r_hash
+
+; uint8_t r_hash(uint8_t len): the bucket of hname's first len
+; characters, any case: from len, each character from the last, rotate
+; left and xor it in lower case. hdr18.c and r_find both use this one.
+r_hash: tay
+        beq 9f
+1:      asl a                   ; rotate left
+        adc #0
+        sta f_t2
+        lda hname-1,y
+        cmp #'A'
+        bcc 2f
+        cmp #'Z'+1
+        bcs 2f
+        ora #$20
+2:      eor f_t2
+        dey
+        bne 1b
+9:      rts
+
 r_find: sta f_t                 ; the length
         lda RAM_BANK
         sta f_savb
-        lda nwords              ; i = nwords (decremented before each look)
-        sta mos8(f_tmp+4)
-        lda nwords+1
+        lda f_t
+        jsr r_hash
+        asl a                   ; its head: HASH_HEADS + 2 * bucket
+        sta mos8(f_tmp)
+        lda #>HASH_HEADS
+        adc #0
+        sta mos8(f_tmp+1)
+        lda #HASH_BANK
+        sta RAM_BANK
+        ldy #1
+        lda (mos8(f_tmp)),y
         sta mos8(f_tmp+5)
-        clc                     ; the flags' pointer: HT_FLAGS + i
+        lda (mos8(f_tmp))
+        sta mos8(f_tmp+4)
+1:      lda mos8(f_tmp+5)       ; the end of the bucket ($FFFF)?
+        cmp #$FF
+        bne 2f
+        jmp 8f
+2:      lda mos8(f_tmp+4)       ; 2i
+        asl a
+        sta mos8(f_tmp+2)
+        lda mos8(f_tmp+5)
+        rol a
+        sta mos8(f_tmp+3)
+        clc                     ; its flags: HT_FLAGS + i
         lda mos8(f_tmp+4)
         adc #<HT_FLAGS
         sta mos8(f_tmp)
         lda mos8(f_tmp+5)
         adc #>HT_FLAGS
         sta mos8(f_tmp+1)
-        lda mos8(f_tmp+4)       ; the offsets' pointer: HT_NAME + 2i
-        asl a
-        sta mos8(f_tmp+2)
-        lda mos8(f_tmp+5)
-        rol a
-        tay
-        clc
-        lda mos8(f_tmp+2)
-        adc #<HT_NAME
-        sta mos8(f_tmp+2)
-        tya
-        adc #>HT_NAME
-        sta mos8(f_tmp+3)
-1:      lda mos8(f_tmp+4)       ; none left?
-        ora mos8(f_tmp+5)
-        beq 8f
-        lda mos8(f_tmp+4)       ; i - 1, and both pointers back one
-        bne 2f
-        dec mos8(f_tmp+5)
-2:      dec mos8(f_tmp+4)
-        lda mos8(f_tmp)
-        bne 2f
-        dec mos8(f_tmp+1)
-2:      dec mos8(f_tmp)
-        sec
-        lda mos8(f_tmp+2)
-        sbc #2
-        sta mos8(f_tmp+2)
-        bcs 2f
-        dec mos8(f_tmp+3)
-2:      lda #HDR_BANK
+        lda #HDR_BANK
         sta RAM_BANK
         lda (mos8(f_tmp))       ; hidden (being defined)?
         and #F_HIDDEN
-        bne 1b
-        ldy #1                  ; its name: $A000 + the offset
-        lda (mos8(f_tmp+2)),y
+        bne 5f
+        clc                     ; its name: $A000 + HT_NAME[i]
+        lda mos8(f_tmp+2)
+        adc #<HT_NAME
+        sta mos8(f_tmp)
+        lda mos8(f_tmp+3)
+        adc #>HT_NAME
+        sta mos8(f_tmp+1)
+        ldy #1
+        lda (mos8(f_tmp)),y
         clc
         adc #$A0
         sta mos8(f_fp+1)
-        lda (mos8(f_tmp+2))
+        lda (mos8(f_tmp))
         sta mos8(f_fp)
         lda #NAME_BANK
         sta RAM_BANK
         lda (mos8(f_fp))
         cmp f_t
-        bne 1b
+        bne 5f
         ldy f_t                 ; the characters, last first
         beq 7f
 3:      lda (mos8(f_fp)),y
@@ -1238,7 +1261,7 @@ r_find: sta f_t                 ; the length
         bcs 4f
         ora #$20                ; lower case
 4:      cmp hname-1,y
-        bne 1b
+        bne 5f
         dey
         bne 3b
 7:      lda f_savb              ; found: i
@@ -1246,6 +1269,22 @@ r_find: sta f_t                 ; the length
         lda mos8(f_tmp+4)
         ldx mos8(f_tmp+5)
         rts
+5:      clc                     ; the next in the bucket: HASH_NEXT + 2i
+        lda mos8(f_tmp+2)
+        adc #<HASH_NEXT
+        sta mos8(f_tmp)
+        lda mos8(f_tmp+3)
+        adc #>HASH_NEXT
+        sta mos8(f_tmp+1)
+        lda #HASH_BANK
+        sta RAM_BANK
+        ldy #1
+        lda (mos8(f_tmp)),y
+        tax
+        lda (mos8(f_tmp))
+        sta mos8(f_tmp+4)
+        stx mos8(f_tmp+5)
+        jmp 1b
 8:      lda f_savb              ; none: -1
         sta RAM_BANK
         lda #$FF

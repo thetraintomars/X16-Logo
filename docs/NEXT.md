@@ -15,6 +15,8 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 **2026-12-29: phase 4 started (Tim: option A).** Step 1, Forth's
 headers out of resident RAM (FORTH.md): r_find in resident.s, the rest
 in bank 18 (hdr18.c); 734 bytes less resident, compiling 41% faster.
+Then the names' hash (bank 32, far memory from 33): compiling 10x
+faster again (compile.fs 33.6 s -> 2.0 s in all); hash.fs.
 Next: the system banks' resident variables into their own banks, then
 a resident core that Logo can link (no main loop, Logo's console).
 

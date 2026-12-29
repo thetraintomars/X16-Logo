@@ -55,7 +55,8 @@ x16-kit/emutest's tools.
 | Banks 27-29 | data space, 24 KB at $A000-$FFFF (a page of 8 KB each): variables, `ALLOT`, `,`, strings; `PAD` at its top |
 | Bank 30 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
 | Bank 31 | the words' names: 8,188 bytes |
-| From bank 32 up | far memory (FAR-BUFFER:), as it is asked for |
+| Bank 32 | the names' hash: 256 bucket heads and each word's next (hdr18.c) |
+| From bank 33 up | far memory (FAR-BUFFER:), as it is asked for |
 | The highest free banks | handed out by the allocator (fbank.c) while they're needed: the prompt's history (1 bank, the last 32 lines), EDIT's text and clipboard (5, from the first EDIT), the sprite images while EDIT's screen is up (2: it uses their VRAM, $14400-$183FF, as X16 Logo's does), a listing's names while DIR sorts them (2-5) |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
@@ -107,15 +108,15 @@ x16-kit/emutest's tools.
   )`. A far address past the machine's banks (on 512 KB, bank 64 and up
   would be bank 0's again, the KERNAL's), or an ordinary run past $FFFF,
   is -9 "No such far address", before a byte is touched. Far addresses
-  below bank 32 reach the system's own banks: reading is harmless,
+  below bank 33 reach the system's own banks: reading is harmless,
   writing breaks Forth. MARKER gives far memory back. The bytes are resident assembly
   (resident.s r_ffetch ...: kernel words call them, as they map other
   banks): a loop of 10,000 `F@ F!` pairs with its address arithmetic
   takes 1.27 s, and FMOVE about 14 µs a byte. F@ and F! are also
   Floating-Point names in Forth 2012; this Forth has no floats.
 - **The bank allocator** (fbank.c, resident): the banks past the fixed
-  ones (to 31) are handed out and given back. Far memory grows up from
-  bank 32; the system's scratch takes the highest free run, so the two
+  ones (to 32) are handed out and given back. Far memory grows up from
+  bank 33; the system's scratch takes the highest free run, so the two
   meet only when the machine is full. 64 banks on 512 KB, 255 on 2 MB.
 - **The peephole** (`sys.c`) remembers the last two things compiled and
   rewrites them when the next word allows:
@@ -969,8 +970,19 @@ every figure was run twice.
   through cb_peek/cb_poke). Resident RAM 734 bytes less ($73A7 ->
   $70C9, test build). Compiling got faster, not slower: a lookup takes
   12 ms, not 23 (bench/compile.fs, 150 definitions: 33.6 s -> 19.6 s);
-  it is still a scan of the whole dictionary, newest first, so a hash
-  would be the next gain. songs.fs checked a voice 60 ms after
+  it was still a scan of the whole dictionary, newest first.
+  **The names' hash (Tim: "make the hash table"):** 256 buckets in a
+  new bank 32 (heads, and each word's next, newest first); resident.s's
+  r_hash (from the length, each character from the last: rotate left,
+  xor it in lower case) serves both r_find and hdr18.c's add_header_b,
+  so the two can't disagree. MARKER and a definition taken back call
+  hash_trim, which moves each head past the forgotten words before
+  their places are used again. 70 resident bytes; far memory from bank
+  33. compile.fs 19.6 s -> 2.01 s (it was 33.6 before step 1); 750
+  failed lookups (numbers) 9.0 s -> 0.82 s, 1,500 found 10.1 s -> 0.90
+  s. forth/tests/hash.fs: any case, the newest first, MARKER with the
+  places used again by other names, a definition taken back. 30 tests
+  at 2 MB and 512 KB, the 2012 suite: no errors. songs.fs checked a voice 60 ms after
   PLAYSONG plus the line's interpreting, and failed once that got
   faster: the check is in a word now, at 200 ms. 29 tests at 2 MB and
   512 KB, the 2012 suite: no errors; whileloop 5.28 s, fib 2.14 s.

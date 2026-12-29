@@ -12,6 +12,7 @@ DICT0     = 19          ; the first code bank; xt bank index 0
 DATA_BANK = 27          ; Forth's data space at $A000-$FFFF: banks 27-29
 HDR_BANK  = 30          ; the word headers' fields (main.c struct htab)
 NAME_BANK = 31          ; and their names
+HASH_BANK = 32          ; and the names' hash (hdr18.c)
 MAXW      = 1000        ; words at most (struct htab's arrays)
 F_HIDDEN  = 16          ; a header flag: being defined
 S2_FIRST  = 48          ; fsys.h: words from here to 63 are bank 2's
