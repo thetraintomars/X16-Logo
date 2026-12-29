@@ -3,11 +3,13 @@
 **Status (2026-12-28): the plan Tim chose** (steps 1-3 in that order,
 FILL after, motion later; Forth's numbers whole steps and degrees on
 the stack, the engine keeping its fractions inside; one turtle in Forth
-to start, TELL with the sprite step later). **Steps 1 and 2 done:** the
+to start, TELL with the sprite step later). **Steps 1-3 done:** the
 engine and its lines, the turtles' sprites and several turtles' states
-are here, and X16 Logo builds from them (its settings and hooks:
+are here; X16 Logo builds from them (its settings and hooks:
 `../../src/turtle_config.h`) with every test, picture checksum and
-benchmark as before. Step 3 (X16 Forth's words) is next. MODULES.md item 9,
+benchmark as before, and X16 Forth's turtle words are built on them
+(`../../forth/src/turtle_config.h`), drawing the same pictures with the
+same checksums. FILL (step 4) is next. MODULES.md item 9,
 the last of phase 3's modules before sprites: X16 Logo's turtle, so that
 X16 Forth draws with the same code (FORWARD, RIGHT, PENUP ...), and
 anyone else can. Logo would build from it with every test, picture

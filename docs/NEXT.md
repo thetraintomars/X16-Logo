@@ -7,6 +7,19 @@ be discussed. All tests pass on host and x16emu 2 MB / 512 KB.
 
 ## Resume here
 
+**2026-12-29: x16-kit/turtle, step 3: X16 Forth's turtle words.**
+FORWARD FD BACK BK RIGHT RT LEFT LT HOME SETXY SETX SETY SETHEADING
+SETH XCOR YCOR POS HEADING PENUP PU PENDOWN PD PENDOWN? SETPENCOLOR
+SETPC PENCOLOR PENPAINT PENERASE PENREVERSE SHOWTURTLE ST HIDETURTLE HT
+SHOWN? CLEARSCREEN CS WRAP WINDOW FENCE TOWARDS DISTANCE (sys11.c, bank
+11 with the engine; its lines in bank 7). Whole numbers on the stack;
+TOWARDS by halving on the engine's sines, DISTANCE an integer square
+root. The images are bank 12 of FORTH.BNK; the kernel is now 13, data
+21, headers 22-23. turtle.fs's seven pictures have X16 Logo's checksums
+for the same drawings (turtle.lg); the turtle's sprite seen in x16emu.
+Forth: 19 tests at 2 MB and 512 KB, the 2012 suite no errors. Logo
+unchanged. Next: step 4, FILL (MODULES item 6).
+
 **2026-12-29: x16-kit/turtle, step 2: sprites and several turtles.**
 turtle_sprite.c (from hal/x16/sprite.c: spr_set, spr_move,
 spr_load_images, the shapes' rows; resident; SPR_NOTE is Logo's

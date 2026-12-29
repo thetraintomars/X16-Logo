@@ -11,6 +11,8 @@ ALLOWED = {"forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute",
            "gfx_hi_leaves", "gfx_hi_solid",
            # the X16 words' entry (resident.s), the 60 Hz tasks (vstasks.s)
            "f_x16", "vs_tasks", "vs_tasks_reset",
+           # x16-kit/turtle: copies the images from their bank
+           "spr_load_images",
            "words_far", "init_far",
            "on_error_far", "sys3_far",
            # main.c's helpers that reach the code and data banks

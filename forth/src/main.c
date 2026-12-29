@@ -18,6 +18,8 @@
 #include "psg.h"
 #include "song.h"
 #include "input.h"   /* x16-kit/input: ms_on, for stop_tasks */
+#include "turtle_sprite.h" /* x16-kit/turtle: spr_shutdown */
+#include "turtle.h"
 #include <cx16.h>
 #include "fsys.h"
 
@@ -221,13 +223,19 @@ FARV_STUB(sys5_far, (uint8_t id), (id), SYS5_BANK, sys_dispatch5)
 FARV_STUB(sys6_far, (uint8_t id), (id), SYS6_BANK, sys_dispatch6)
 FARV_STUB(sys8_far, (uint8_t id), (id), SYS8_BANK, sys_dispatch8)
 FARV_STUB(sys9_far, (uint8_t id), (id), SYS9_BANK, sys_dispatch9)
+FARV_STUB(sys11_far, (uint8_t id), (id), SYS11_BANK, sys_dispatch11)
+void turtle_resize(void); /* sys11.c */
+FARV_STUB(b11_turtle_resize, (void), (), SYS11_BANK, turtle_resize)
 
-/* at the end: if a word put the 60 Hz tasks in (x16-kit/vsync), the
+/* at the end: the turtle's sprites put away; if a word put the 60 Hz
+   tasks in (x16-kit/vsync), the
    mouse's pointer hidden (as x16-kit/input's mouse_off, which is in
    bank 6), every sound stopped (QUIET) and the KERNAL's interrupt
    handler put back, so nothing drones on after Forth */
 static void stop_tasks(void)
 {
+    if (turtle_on)
+        spr_shutdown(); /* x16-kit/turtle: the sprites hidden and off */
     if (vs_on) {
         if (ms_on) {
             ms_on = 0;
@@ -262,6 +270,9 @@ FARV_STUB(b7_fmv_quiet, (void), (), VOICE_BANK, fmv_quiet)
 FAR_STUB(bool, b7_fmv_any, (void), (), VOICE_BANK, fmv_any)
 FARV_STUB(b7_fmv_lfo, (uint8_t o, uint8_t a, uint8_t b), (o, a, b), VOICE_BANK, fmv_lfo)
 FAR_STUB(bool, b7_song_drums, (void), (), VOICE_BANK, song_drums)
+/* x16-kit/turtle's lines past the edges, in bank 7 (turtle_config.h) */
+FARV_STUB(b7_turtle_edge_line, (int16_t a, int16_t b, int16_t c, int16_t d, uint8_t k, uint8_t h),
+          (a, b, c, d, k, h), VOICE_BANK, turtle_edge_line)
 FARV_STUB(b7_song_levels, (void), (), VOICE_BANK, song_levels)
 FAR_STUB(bool, b7_song_drum_map, (uint8_t g, uint8_t v, uint8_t l, uint8_t h), (g, v, l, h),
          VOICE_BANK, song_drum_map)

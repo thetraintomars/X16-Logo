@@ -42,11 +42,13 @@ x16-kit/emutest's tools.
 | Bank 8 (`sys8.c`, C) | the sound words, with psg's tones and BGTONE's queue, fm's PLAY and BGPLAY's queue |
 | Bank 9 (`sys9.c`, C) | the song words, with x16-kit/song's drum names |
 | Bank 10 | x16-kit/song's player, its task and the patterns' store (the rest of the bank, about 4 KB) |
-| Bank 11 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
-| Banks 12-18 | more code banks: each starts with a copy of the kernel |
-| Bank 19 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
-| Bank 20 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
-| Bank 21 | the words' names: 8,188 bytes |
+| Bank 11 (`sys11.c`, C) | the turtle words, with x16-kit/turtle's engine (its lines past the edges are in bank 7) |
+| Bank 12 | data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) |
+| Bank 13 (`kernel.s`) | the kernel (about 2 KB of primitives), then the first user words |
+| Banks 14-20 | more code banks: each starts with a copy of the kernel |
+| Bank 21 | data space: variables, `ALLOT`, `,`, strings; `PAD` at its top |
+| Bank 22 | the word headers' fields (xt, value, flags, ...): up to 1,000 words |
+| Bank 23 | the words' names: 8,188 bytes |
 
 - **Subroutine threaded:** a call is a `jsr`. Short primitives (`DUP`,
   `+`, `@`, `I`, ...) are copied inline. Numbers, constants and
@@ -151,7 +153,8 @@ x16-kit/emutest's tools.
   or bank 5 and `sys_dispatch5` (192-255). The X16's own words have a
   second set of numbers, with stubs of their own (`jsr f_x16`; their
   headers' value is 256 + the number): `f_x16` maps bank 6 for 0-63
-  (graphics), bank 8 for 64-127 (sound) and bank 9 for 128-255 (songs).
+  (graphics), bank 8 for 64-127 (sound), bank 9 for 128-191 (songs)
+  and bank 11 for 192-255 (the turtle).
   Banks 8 and 9 reach the sound engines (bank 7) and the song player
   (bank 10) through `b7_` and `b10_` FAR stubs in main.c.
   Their names are kept in bank 6, which start-up copies out a name at a
@@ -372,6 +375,23 @@ x16-kit/emutest's tools.
   JOY-R JOY-L JOY-X JOY-A` (1 to 2048), constants made at start-up from
   names kept in bank 6 after the X16 words' (each 1 << its place), so
   bank 2 pays only for the loop (43 bytes).
+- **The turtle** (bank 11, sys11.c) over x16-kit/turtle, the engine
+  X16 Logo draws with, so the same drawing gives the same picture
+  (checksum) in both: `FORWARD FD BACK BK RIGHT RT LEFT LT ( n )`,
+  `HOME`, `SETXY ( x y )`, `SETX SETY SETHEADING SETH ( n )`, `XCOR YCOR
+  HEADING ( -- n )`, `POS ( -- x y )`, `PENUP PU PENDOWN PD PENDOWN?`,
+  `SETPENCOLOR SETPC ( colour )`, `PENCOLOR`, `PENPAINT PENERASE
+  PENREVERSE`, `SHOWTURTLE ST HIDETURTLE HT SHOWN?`, `CLEARSCREEN CS`,
+  `WRAP WINDOW FENCE`, `TOWARDS DISTANCE ( x y -- n )`. Whole steps and
+  degrees on the stack (Tim's choice), the engine keeping its 16.16
+  fractions, so a circle of 360 `1 FD 1 RT` closes. TOWARDS is a binary
+  search on the engine's exact sines, DISTANCE an integer square root
+  (Logo's use floats). The first turtle word turns on 320x240 graphics
+  if they aren't on, loads the turtle's images (bank 12) and shows it at
+  home, without clearing the screen; LORES, HIRES and SETRES send it home
+  at the new size, TEXTSCREEN hides it. A move FENCE (or the 8191-step
+  limit) refuses is "Turtle out of bounds" (error 31). One turtle (Tim:
+  TELL later); not yet: FILL (next), SETSHAPE, moving turtles.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 
@@ -620,14 +640,26 @@ every figure was run twice.
   Tim: before the turtle).** The words above, with
   `forth/tests/input.fs`. Bank 2 7,962, bank 6 6,259; resident RAM ends
   at $270E.
+- **Phase 3: the turtle over x16-kit/turtle (2026-12-29, Tim's plan:
+  the engine, the sprite, then these words).** The words above, with
+  `forth/tests/turtle.fs`, whose seven pictures' checksums are X16
+  Logo's for the same drawings on a PC (`forth/tests/turtle.lg`); the
+  turtle's sprite seen in x16emu. Two new banks: 11 (the words and the
+  engine; the engine's lines in bank 7, through a FAR stub, as bank 11
+  would have been 245 bytes over) and 12 (the images, packed into
+  FORTH.BNK); the kernel moved to 13, data to 21, headers to 22-23. An
+  empty bank 12 in the linker script broke the overlay's load addresses:
+  it has no section there. Bank 6 7,251 (the turtle words' names), 7
+  6,926, 11 6,462; resident RAM ends at $2A24. The 2012 suite: no
+  errors.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.
 - **Phase 3:** graphics, turtle, sound and sprite words over the
   existing C services, the new hardware (MIDI), and the editor. Order
   (Tim, 2026-12-28): graphics (done), sound and songs (done), the
-  mouse and joysticks (done), then the turtle with PENREVERSE and FILL,
-  then sprites.
+  mouse and joysticks (done), the turtle (done, with PENREVERSE), then
+  FILL, then sprites.
 - **Phase 4:** Forth inside Logo (`FORTH`, `FORTHLOAD`,
   `FORTHDEFINE`).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo

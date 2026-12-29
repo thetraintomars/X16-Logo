@@ -15,12 +15,14 @@
 #define SYS8_BANK 8     /* the sound words, with psg's tones and fm's PLAY (sys8.c) */
 #define SYS9_BANK 9     /* the song words, with x16-kit/song's drum names (sys9.c) */
 #define SONG_PLAYER_BANK 10 /* x16-kit/song's player, its task and the patterns' store */
-#define DICT0 11        /* the first code bank: xt bank index 0 */
+#define SYS11_BANK 11   /* the turtle words, with x16-kit/turtle's engine (sys11.c) */
+#define IMAGES_BANK 12  /* data: the turtle's sprite images (x16-kit/turtle's TURTLES.BIN) */
+#define DICT0 13        /* the first code bank: xt bank index 0 */
 #define NDICT 8         /* code banks DICT0 .. DICT0+7 */
-#define DATA_BANK 19    /* data space, $A000-$BFFF */
-#define HDR_BANK 20     /* the word headers' fields (main.c's struct htab) */
-#define NAME_BANK 21    /* and their names */
-#define NBANKS 11       /* banks 1-11 come from FORTH.BNK (11: the kernel) */
+#define DATA_BANK 21    /* data space, $A000-$BFFF */
+#define HDR_BANK 22     /* the word headers' fields (main.c's struct htab) */
+#define NAME_BANK 23    /* and their names */
+#define NBANKS 13       /* banks 1-13 come from FORTH.BNK (13: the kernel) */
 #define CODE_END 0xBFFC /* a code bank's last byte + 1 */
 
 #ifndef RAM_BANK
@@ -58,7 +60,8 @@
 #define ERR_FILEIO 28   /* any other file error */
 #define ERR_NOINCLUDE 29 /* INCLUDED couldn't open err_name */
 #define ERR_SONG 30     /* PATTERN ...: a mistake in a pattern, too many, or no room */
-#define ERR_LAST 30     /* resident.s's err_std has one code for each */
+#define ERR_FENCE 31    /* a turtle move FENCE (or the limit) refuses */
+#define ERR_LAST 31     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -141,6 +144,7 @@ void sys_dispatch2(uint8_t id);
 void sys_dispatch6(uint8_t id);
 void sys_dispatch8(uint8_t id);
 void sys_dispatch9(uint8_t id);
+void sys_dispatch11(uint8_t id);
 /* sys5.c (bank SYS5_BANK): the words numbered from S5_FIRST */
 void sys_dispatch5(uint8_t id);
 /* sys3.c (bank SYS3_BANK): the words numbered from S3_FIRST */

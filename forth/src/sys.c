@@ -868,7 +868,9 @@ BANKED_ENTRY void interp_line(void)
                 uint8_t id = (uint8_t)hd.val;
                 if (hd.val >= X16_ID) { /* the X16's words (f_x16's) */
                     pk_clear();
-                    if (id >= X9_FIRST)
+                    if (id >= X11_FIRST)
+                        sys11_far(id);
+                    else if (id >= X9_FIRST)
                         sys9_far(id);
                     else if (id >= X8_FIRST)
                         sys8_far(id);

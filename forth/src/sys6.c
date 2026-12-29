@@ -20,6 +20,7 @@
 #include "gfx.h"
 #include "gfx_io.h"
 #include "input.h"
+#include "turtle_sprite.h"
 
 /* The screen. gfx's 320x240 is the KERNAL's screen mode $80, which gfx
    keeps as it finds it the first time: so the first graphics word sets
@@ -31,7 +32,8 @@
    TEXTSCREEN goes back to mode 0 as it starts, white on blue. The
    colours are set with the KERNAL's control codes (a colour, $01 to
    swap the two, white, $93 to clear), so text printed later has them. */
-static uint8_t in_gfx;
+uint8_t gfx_on; /* resident: sys11.c reads it */
+#define in_gfx gfx_on
 
 static void text_colours(uint8_t bg)
 {
@@ -71,6 +73,8 @@ static void graphics(uint8_t m)
     }
     if (ms_on)
         mouse_range(); /* the pointer's range follows */
+    if (turtle_on)
+        b11_turtle_resize(); /* the turtle home at the new size (sys11.c) */
 }
 
 /* a percent (0-100) as a palette level 0-15, and back (as Logo) */
@@ -173,6 +177,8 @@ BANKED_ENTRY void sys_dispatch6(uint8_t id)
             in_gfx = 0;
             if (ms_on)
                 mouse_range();
+            if (turtle_on)
+                spr_set(1, 0, 0, 0, false); /* the turtle hidden with the bitmap */
         }
         break;
     case X_MOUSEPOS:   /* ( -- x y ): the pointer, in the screen's pixels */

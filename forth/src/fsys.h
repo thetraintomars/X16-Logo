@@ -88,6 +88,10 @@ void sys5_far(uint8_t id);                     /* into bank 5 */
 void sys6_far(uint8_t id);                     /* into bank 6 */
 void sys8_far(uint8_t id);                     /* into bank 8 */
 void sys9_far(uint8_t id);                     /* into bank 9 */
+void sys11_far(uint8_t id);                    /* into bank 11 */
+void b11_turtle_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 11 */
+extern uint8_t turtle_on;      /* sys11.c: a turtle word has been used (resident) */
+extern uint8_t gfx_on;         /* sys6.c: the graphics screen is on (resident) */
 /* main.c: the sound engines in bank 7 (VOICE_BANK) from the sound and
    song words' banks: x16-kit/psg's, fm's and song's (their headers say
    what each does) */
@@ -189,7 +193,8 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
    (lda #id / jsr f_x16 / rts; their headers' value is 256 + id, so the
    interpreter tells them from f_sys's). f_x16 picks the bank: below
    X8_FIRST bank 6 (sys6.c: graphics, later the turtle), below X9_FIRST
-   bank 8 (sys8.c: sound), from X9_FIRST bank 9 (sys9.c: songs). */
+   bank 8 (sys8.c: sound), below X11_FIRST bank 9 (sys9.c: songs), from
+   X11_FIRST bank 11 (sys11.c: the turtle). */
 #define X16_ID 256
 /* their names and numbers (the arrays are in bank 6, sys6.c); none is
    immediate */
@@ -215,7 +220,19 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("settempo", X_SETTEMPO) X("mute", X_MUTE) X("unmute", X_UNMUTE) \
     X("nextpattern", X_NEXTPATTERN) X("currentpattern", X_CURRENTPATTERN) \
     X("beatnumber", X_BEATNUMBER) X("fade", X_FADE) X("erasepattern", X_ERASEPATTERN) \
-    X("erasepatterns", X_ERASEPATTERNS)
+    X("erasepatterns", X_ERASEPATTERNS) \
+    X("forward", X_FORWARD) X("fd", X_FORWARD) X("back", X_BACK) X("bk", X_BACK) \
+    X("right", X_RIGHT) X("rt", X_RIGHT) X("left", X_LEFT) X("lt", X_LEFT) \
+    X("home", X_HOME) X("setxy", X_SETXY) X("setx", X_SETX) X("sety", X_SETY) \
+    X("setheading", X_SETHEADING) X("seth", X_SETHEADING) X("xcor", X_XCOR) X("ycor", X_YCOR) \
+    X("pos", X_POS) X("heading", X_HEADING) X("penup", X_PENUP) X("pu", X_PENUP) \
+    X("pendown", X_PENDOWN) X("pd", X_PENDOWN) X("pendown?", X_PENDOWNQ) \
+    X("setpencolor", X_SETPENCOLOR) X("setpc", X_SETPENCOLOR) X("pencolor", X_PENCOLOR) \
+    X("penpaint", X_PENPAINT) X("penerase", X_PENERASE) X("penreverse", X_PENREVERSE) \
+    X("showturtle", X_SHOWTURTLE) X("st", X_SHOWTURTLE) X("hideturtle", X_HIDETURTLE) \
+    X("ht", X_HIDETURTLE) X("shown?", X_SHOWNQ) X("clearscreen", X_CLEARSCREEN) \
+    X("cs", X_CLEARSCREEN) X("wrap", X_WRAP) X("window", X_WINDOW) X("fence", X_FENCE) \
+    X("towards", X_TOWARDS) X("distance", X_DISTANCE)
 #define XW_NAME(n, id) n "\0"
 #define XW_ID(n, id) id,
 #define XW_COUNT(n, id) +1
@@ -252,8 +269,17 @@ enum {
     X_ERASEPATTERNS,
     X9_END_
 };
+#define X11_FIRST 192
+enum {
+    X_FORWARD = X11_FIRST, X_BACK, X_RIGHT, X_LEFT, X_HOME, X_SETXY, X_SETX, X_SETY,
+    X_SETHEADING, X_XCOR, X_YCOR, X_POS, X_HEADING, X_PENUP, X_PENDOWN, X_PENDOWNQ,
+    X_SETPENCOLOR, X_PENCOLOR, X_PENPAINT, X_PENERASE, X_PENREVERSE, X_SHOWTURTLE,
+    X_HIDETURTLE, X_SHOWNQ, X_CLEARSCREEN, X_WRAP, X_WINDOW, X_FENCE, X_TOWARDS, X_DISTANCE,
+    X11_END_
+};
 _Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");
 _Static_assert(X8_END_ <= X9_FIRST, "bank 8's X16 words overlap bank 9's");
-_Static_assert(X9_END_ <= 256, "bank 9's X16 words run past 255");
+_Static_assert(X9_END_ <= X11_FIRST, "bank 9's X16 words overlap bank 11's");
+_Static_assert(X11_END_ <= 256, "bank 11's X16 words run past 255");
 
 #endif
