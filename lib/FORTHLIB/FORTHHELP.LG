@@ -4,7 +4,9 @@
 ; HELP files (made from docs/forth-reference by tools/make_help.py
 ; --forth), with HELP's LIB.HELP. A Forth name with brackets or
 ; parentheses goes in bars, FORTHHELP "|[']|, or a list, FORTHHELP [."].
-; F1 in EDITFILE on a .FS file uses it (EDIT.F1).
+; F1 in EDITFILE on a .FS file uses it (EDIT.F1). The reference is
+; FORTH.PRG's: after an entry for a word Forth inside Logo hasn't got
+; (most of the X16's words, EDIT, DIR ...), a line says so.
 to forthhelp [:help.name 0] 1
   if listp :help.name [make "help.name first :help.name]
   if not filep "LOGOLIB/FHELP.IDX [
@@ -13,5 +15,16 @@ to forthhelp [:help.name 0] 1
   ]
   if not lib.help :help.name "LOGOLIB/FHELP.TXT "LOGOLIB/FHELP.IDX [
     (print "|No Forth help for| :help.name)
+    stop
   ]
+  if numberp :help.name [stop] ; a group's list
+  if not forthhelp.here :help.name [
+    print [In Logo with Forth there is no such word: Logo has its own commands for this.]
+  ]
+end
+
+; TRUE if Forth inside Logo has the word: ' finds it, or it's an error
+to forthhelp.here :help.w
+  catch "error [forth (word "|' | :help.w "| drop|)]
+  output emptyp error
 end

@@ -82,6 +82,9 @@ a file's id).
 Reads the next line of input (the keyboard's or the file's); false if
 there is none.
 
+In Logo with Forth: false at the end of FORTH's line (there is no next
+line); in a FORTHLOAD file, the next line.
+
 ### `SAVE-INPUT` `RESTORE-INPUT`
 `SAVE-INPUT ( -- xn ... x1 n )` · `RESTORE-INPUT ( xn ... x1 n -- flag )`
 Keep the place in the input, and go back to it (false if it worked).
@@ -160,15 +163,22 @@ No negative ages
 `ABORT ( -- )`
 Stops everything and goes back to the prompt, the stacks emptied.
 
+In Logo with Forth, a Logo error: "Forth: ABORT".
+
 ### `QUIT`
 `QUIT ( -- )`
 Goes back to the prompt, keeping the numbers on the stack.
+
+In Logo with Forth, a Logo error: "Forth: QUIT".
 
 ## The system
 
 ### `BYE`
 `BYE ( -- )`
 Leaves Forth, back to BASIC.
+
+In Logo with Forth: ends the line of Forth and goes back to Logo,
+keeping the words.
 
 ### `HELP`
 `HELP name ( -- )` · `HELP ( -- )` · `HELP n ( -- )`

@@ -22,10 +22,14 @@ In Logo with Forth inside, Logo has four words for Forth:
   inputs.
 - `FORTHCALL "name ...` runs a Forth word without defining anything.
 
-Forth inside Logo is the language of part 1 of this guide, all of it.
-Of part 2 it has, for now, `SETPIXEL` and `PIXEL` (fast, as in X16
-Forth); the rest of the X16's words (the turtle, sound, sprites,
-files) are Logo's to do. It also has no fast area or far memory yet.
+Forth inside Logo is the language of part 1 of this guide, but for
+`HELP` (Logo's `FORTHHELP "dup` instead), `EDIT` (Logo's `EDITFILE`,
+then `FORTHLOAD`), the fast area and far memory. Of part 2 it has, for
+now, `SETPIXEL` and `PIXEL` (fast, as in X16 Forth), and `INCLUDE` and
+the file words; the rest of the X16's words (the turtle, sound,
+sprites, `DIR`) are Logo's to do. There is no `ok` prompt: each
+`FORTH` runs a line, and a mistake is a Logo error. The *X16 Logo
+reference* lists every difference, at the end of its Forth page.
 
 ## Inputs and outputs
 

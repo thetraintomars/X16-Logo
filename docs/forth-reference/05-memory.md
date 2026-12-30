@@ -176,6 +176,9 @@ fast variable hits banked
 1
 ```
 
+In Logo with Forth there is no fast area: after FAST, anything that
+takes room is "Data space full" until BANKED.
+
 ## Cells and characters
 
 ### `CELLS` `CELL+`

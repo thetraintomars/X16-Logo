@@ -5,7 +5,8 @@
 Only in Logo with Forth inside, a separate version of X16 Logo
 (ordinary Logo says it doesn't know how to FORTH). Forth is the X16
 Forth language, with the words of part 1 of *Learning X16 Forth*, and
-SETPIXEL and PIXEL from its part 2.
+SETPIXEL and PIXEL from its part 2; the end of this page lists how it
+differs from X16 Forth on its own (FORTH.PRG).
 
 Only whole numbers cross between the two languages, -32768 to 65535.
 A mistake in Forth is a Logo error whose message starts with
@@ -134,3 +135,72 @@ Swaps the top two numbers.
   1 2 swap .s
   ; <2> 2 1
 ```
+
+## How it differs from X16 Forth
+
+Forth inside Logo is X16 Forth's language, but it runs inside Logo
+rather than on its own, so some of FORTH.PRG's words aren't there and
+a few act differently. FORTHHELP's entries say so too.
+
+**Words that aren't there.** Logo does those jobs:
+
+- The X16's words, but for SETPIXEL and PIXEL: the screen, the turtle,
+  sound and songs, joysticks and the mouse, sprites. Use Logo's
+  commands for them, and Forth for the work in between.
+- HELP: use FORTHHELP. MORE: use Logo's, before FORTH: `more forth
+  "|words|`.
+- EDIT and its EDIT- words: edit a Forth file with EDITFILE, then
+  FORTHLOAD it.
+- DIR, DIR", DIRS, FILES, CD, DOS, DOS", DOS-STATUS, DOS-MESSAGE: use
+  Logo's DIR, DIRS, FILES and SETPREFIX.
+
+**Memory.**
+
+- No fast area: after FAST, anything that takes room (VARIABLE,
+  CREATE, `,` ...) is "Data space full" until BANKED.
+- No far memory: FAR-BUFFER: is "Data space full", FAR-UNUSED 0.
+- About half the room for compiled words: 4 code banks, against
+  FORTH.PRG's 8. Data space is the same 24 KB (UNUSED).
+- Addresses differ from FORTH.PRG's (it compiles its EDIT and HELP at
+  start-up), so HERE and the like print other numbers than the Forth
+  guide shows.
+
+**Running Forth.**
+
+- There is no `ok` prompt: FORTH runs one line, at most 160 characters,
+  and FORTHLOAD a file. Forth starts at the first of them.
+- The stack, BASE, the words and even a definition not yet ended carry
+  on from one FORTH to the next, as from line to line at Forth's
+  prompt.
+- REFILL gives false at the end of FORTH's line (there is no next
+  line); in a FORTHLOAD file it reads the next line.
+
+A definition over two FORTHs, and REFILL at the end of a line:
+
+```logo
+forth "|: half ( n -- n/2 )|
+forth "|2/ ;|
+forth "|9 half . refill . cr|
+```
+```text
+4 0
+```
+
+- A mistake is a Logo error, its message starting `Forth:`, which CATCH
+  "ERROR catches. QUIT and ABORT are errors too (`Forth: QUIT`). BYE
+  ends the line of Forth and goes back to Logo, keeping the words.
+- Ctrl+C stops a Forth word, and CATCH "ERROR doesn't catch it (as for
+  Logo's own instructions).
+- While a Forth word runs, or waits for a key, Logo's WHEN instructions
+  wait for it to end.
+- Forth prints on Logo's text screen (in SPLITSCREEN, its strip under
+  the picture), and PAGE clears it.
+
+**Files.**
+
+- INCLUDE and Forth's file words work, but don't follow SETPREFIX:
+  their names are from the card's current folder. FORTHLOAD follows it.
+- Forth and Logo each keep their own list of open files, numbered
+  alike, so while one has a file open, opening one in the other fails
+  (Logo: "I can't open file"; Forth: a nonzero ior). Close the one
+  language's files before the other opens any.

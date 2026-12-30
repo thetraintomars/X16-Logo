@@ -18,6 +18,13 @@ the line after it. Words marked *X16 Forth's own* aren't in the Forth
 2012 standard; the rest are, so other Forth books describe them too.
 Every example has been run in X16 Forth (tools/check_forth_guide.py).
 
+In Logo with Forth inside, Logo's `FORTHHELP "dup` shows these entries.
+Forth there has groups 1 to 11 (not HELP, MORE, EDIT, DIR, CD or DOS,
+and no fast area or far memory) and, of the X16's words, SETPIXEL and
+PIXEL; entries say where a word acts differently there, and FORTHHELP
+adds a line after a word it hasn't got. The X16 Logo reference's Forth
+page lists every difference.
+
 ## The language
 
 1. [The stack](01-stack.md): DUP DROP SWAP OVER ROT, pairs, PICK ROLL,

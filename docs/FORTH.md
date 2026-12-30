@@ -1188,6 +1188,42 @@ every figure was run twice.
     forthpixel.lg), run by `make emu-logoforth-test` on the LOGO_FORTH=1
     test build, at 2 MB and 512 KB. Logo's own suite there: all but the
     two that list every primitive.
+- **How Forth inside Logo differs from FORTH.PRG (2026-12-30, Tim:
+  "make sure all of the differences ... are documented").** Found by
+  comparing WORDS in the two builds (285 words inside Logo, 507 in
+  FORTH.PRG; none only inside Logo) and probing the words both have.
+  For readers: docs/reference/16-forth.md, "How it differs from X16
+  Forth" (the full list), notes in the Forth reference's entries
+  (FAST, FAR-BUFFER:, FAR-UNUSED, REFILL, ABORT, QUIT, BYE, INCLUDE,
+  INCLUDED, OPEN-FILE), FORTHHELP's line after a word that isn't there
+  (it tries `' name`), and the Forth guide's chapter 18.
+  - Not there: the X16 words but SETPIXEL and PIXEL (lforth.c's table);
+    the preludes' words (EDIT and its words, HELP, DIR", DOS", CD) and
+    the rest of FORTH.PRG's program words (MORE, DIR, FILES, DIRS, DOS,
+    DOS-STATUS, DOS-MESSAGE, the checksums).
+  - Memory: FAST_SIZE 2 (FAST then "Data space full" until BANKED); no
+    far memory (FAR-BUFFER: "Data space full", FAR-UNUSED 0); NDICT 4
+    code banks against 8; data space 24 KB in both; HERE lower (no
+    preludes).
+  - Running: no prompt; FORTH one line (160), FORTHLOAD a file; the
+    stack, BASE, STATE and words kept between calls; REFILL false at
+    the end of FORTH's line; errors are Logo's ("Forth: ...", CATCH
+    "ERROR), QUIT and ABORT too; BYE ends the FORTH call (bye_flag),
+    words kept; Ctrl+C not caught by CATCH "ERROR; Logo's WHEN waits
+    for the word; output on Logo's console (Logo's MORE pages it).
+  - Files: Forth's file words open with the KERNAL directly, so they
+    ignore Logo's SETPREFIX (FORTHLOAD goes through Logo's file HAL and
+    follows it), and the two keep separate tables over the same logical
+    file numbers 4-9: while Logo has a file open Forth's OPEN-FILE gives
+    an ior, and while Forth has one open Logo's OPENREAD/OPENWRITE says
+    "I can't open file". Nothing is damaged; documented as is. Open:
+    one table (the phase 4 plan: "Forth's File Access words share
+    Logo's table of open files").
+  - Fixed on the way: REFILL with no line to read (inside Logo at the
+    end of FORTH's text; FORTH.PRG's test build at the end of TEST.IN)
+    set >IN to 0, so the line ran again from its start (a loop that
+    ended "Stack full"); now >IN stays and the line goes on (hdr18.c
+    refill_b).
 - **The STOP key (2026-12-30), FORTH.PRG and inside Logo.** Ctrl+C or
   Pause/Break stops a running word: "Stopped" and back to the prompt in
   FORTH.PRG (CATCH sees -28, user interrupt), Logo's own "Stopping..."

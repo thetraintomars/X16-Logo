@@ -7,6 +7,9 @@ forthhelp "|[']|
 forthhelp [."]
 forthhelp 15
 forthhelp "no.such.word
+; a word only FORTH.PRG has: a line says so
+forthhelp "midi
+forthhelp "bye
 load "LOGOLIB/EDIT.F1.LG
 show (edit.f1.word "|: sq dup * ;| 6 "| |)
 show (edit.f1.word "|." hi" cr| 0 "| |)

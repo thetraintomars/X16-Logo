@@ -156,6 +156,7 @@ BANKED_ENTRY uint8_t refill_b(void)
     if (src_id)
         return b5_file_refill(); /* a file being included */
     r = forth_read_line(); /* the program's: the next line typed (or the test's) */
-    tin = 0;
+    if (r)       /* none (inside Logo, at the end of FORTH's text): the  */
+        tin = 0; /* line goes on after REFILL, not again from its start */
     return r;
 }

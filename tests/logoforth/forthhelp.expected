@@ -27,9 +27,20 @@ Prints the text up to the next ".
 15. JOYSTICKS AND THE MOUSE
 JOYSTICK JOYSTICK? JOY-UP JOY-DOWN JOY-LEFT JOY-RIGHT JOY-A JOY-B JOY-X JOY-Y JOY-L JOY-R JOY-START JOY-SELECT MOUSEPOS BUTTON? BUTTON CLICKPOS
 
-Type HELP and a name for one of them.
+Type HELP and a name for one of them (in Logo, FORTHHELP "name).
 
 No Forth help for no.such.word
+MIDI
+MIDI ( n -- pitch )
+A MIDI note number as a pitch: 60 is middle C, each one up a semitone.
+
+In Logo with Forth there is no such word: Logo has its own commands for this.
+BYE
+BYE ( -- )
+Leaves Forth, back to BASIC.
+
+In Logo with Forth: ends the line of Forth and goes back to Logo, keeping the words.
+
 edit.f1 defined
 edit.f1.forthp defined
 edit.f1.word defined

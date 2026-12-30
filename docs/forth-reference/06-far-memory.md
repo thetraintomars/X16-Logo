@@ -16,6 +16,9 @@ of the first. More than is left is an error.
 1000 far-buffer: scores
 ```
 
+In Logo with Forth there is no far memory: FAR-BUFFER: is "Data space
+full".
+
 ### `FAR-UNUSED`
 `FAR-UNUSED ( -- ud )`
 How many bytes of far memory are left, a double.
@@ -26,6 +29,8 @@ far-unused 100000. d< .
 ```text
 0
 ```
+
+In Logo with Forth, always 0: there is no far memory.
 
 ### `FC@` `FC!`
 `FC@ ( fa -- c )` · `FC! ( c fa -- )`

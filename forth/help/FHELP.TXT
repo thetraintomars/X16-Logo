@@ -579,6 +579,8 @@ puts both back.
   0 hits !  1 hits +!  hits ?
   ; 1
 
+In Logo with Forth there is no fast area: after FAST, anything that takes room is "Data space full" until BANKED.
+
 CELLS CELL+
 CELLS ( n -- n*2 )
 CELL+ ( addr -- addr+2 )
@@ -660,12 +662,16 @@ Takes u bytes of far memory (not cleared); name gives the far address of the fir
 
   1000 far-buffer: scores
 
+In Logo with Forth there is no far memory: FAR-BUFFER: is "Data space full".
+
 FAR-UNUSED
 FAR-UNUSED ( -- ud )
 How many bytes of far memory are left, a double.
 
   far-unused 100000. d< .
   ; 0
+
+In Logo with Forth, always 0: there is no far memory.
 
 FC@ FC!
 FC@ ( fa -- c )
@@ -1241,6 +1247,8 @@ REFILL
 REFILL ( -- flag )
 Reads the next line of input (the keyboard's or the file's); false if there is none.
 
+In Logo with Forth: false at the end of FORTH's line (there is no next line); in a FORTHLOAD file, the next line.
+
 SAVE-INPUT RESTORE-INPUT
 SAVE-INPUT ( -- xn ... x1 n )
 RESTORE-INPUT ( xn ... x1 n -- flag )
@@ -1292,13 +1300,19 @@ ABORT
 ABORT ( -- )
 Stops everything and goes back to the prompt, the stacks emptied.
 
+In Logo with Forth, a Logo error: "Forth: ABORT".
+
 QUIT
 QUIT ( -- )
 Goes back to the prompt, keeping the numbers on the stack.
 
+In Logo with Forth, a Logo error: "Forth: QUIT".
+
 BYE
 BYE ( -- )
 Leaves Forth, back to BASIC.
+
+In Logo with Forth: ends the line of Forth and goes back to Logo, keeping the words.
 
 HELP
 HELP name ( -- )
@@ -1318,9 +1332,13 @@ INCLUDE
 INCLUDE name ( -- )
 Reads a file of Forth and runs it, a line at a time, as if typed.
 
+In Logo with Forth the name isn't under Logo's SETPREFIX (FORTHLOAD's is), and see OPEN-FILE.
+
 INCLUDED
 INCLUDED ( addr u -- )
 INCLUDE with the name as a string.
+
+In Logo with Forth, as INCLUDE.
 
 REQUIRE REQUIRED
 REQUIRE name ( -- )
@@ -1345,6 +1363,8 @@ Makes a new file, or empties one that is there, and opens it.
 OPEN-FILE
 OPEN-FILE ( addr u mode -- fid ior )
 Opens a file that is there.
+
+In Logo with Forth: Forth and Logo number their open files alike, so while Logo has a file open OPEN-FILE and CREATE-FILE fail (a nonzero ior), and while Forth has one open Logo can't open one. Names aren't under Logo's SETPREFIX.
 
 CLOSE-FILE
 CLOSE-FILE ( fid -- ior )
