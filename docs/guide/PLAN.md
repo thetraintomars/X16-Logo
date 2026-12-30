@@ -173,6 +173,16 @@ manual unfavourably with Hoogle.)
   by the checker (otherwise they stay `norun`).
 - **640x480 pictures:** the host's LOGO_SCREEN saves only the 320x240
   screen; part 5 needs the hires screen saved too.
+- **Chapters with Forth** (done 2026-12-30). Tim: "Make Forth either
+  part of the standard build or a separate one with both and use that
+  in the future to test the examples." A separate build: Logo with
+  Forth inside (make LOGO_FORTH=1), as making it standard would cost
+  every Logo about 3 KB of resident RAM (C stack room 4,510 -> 1,354)
+  and seven banks. Forth's core is 65C02 code, so no host build can run
+  it: a chapter with `<!-- build: forth -->` runs in x16emu on the
+  LOGO_FORTH=1 test build (tools/check_guide.py), its ```forth
+  file=NAME blocks put on the card for FORTHLOAD (and copied to
+  examples/guide/), its pictures the emulator's whole screen.
 
 ## Milestone: advanced file access (before part 4) — done 2026-12-20
 

@@ -29,11 +29,22 @@ session, saved as docs/guide/img/NAME.png (640x480: a 320x240 screen
 twice size, pixels kept sharp), every turtle hidden;
 <!-- picture: NAME turtles --> leaves the turtles as they are (their
 sprites drawn as the X16 shows them, in 320x240 only). Each chapter's procedures (the blocks that start with TO) are
-collected into examples/guide/NN-name.lg, so they can be LOADed.
+collected into examples/guide/NN-name.lg, so they can be LOADed (and a
+Forth chapter's files, below, go there by their names).
+
+A chapter with the line <!-- build: forth --> (before its first block)
+needs Logo with Forth inside (make LOGO_FORTH=1), which the host build
+can't be: Forth's core is 65C02 code. Its blocks run instead in x16emu,
+on the LOGO_FORTH=1 test build (build/x16forthtest, made here if it is
+out of date), in one session from TEST.LG; a ```forth file=NAME block
+is shown as Forth and put on that SD card as NAME (for FORTHLOAD), and
+its pictures are the emulator's whole screen (x16-kit/emutest's
+emushot.sh). Without x16emu (X16EMU, else x16emu on the PATH) such a
+chapter is skipped, and says so.
 
 Without --write it only checks that the pictures and example files are
 up to date; with --write it makes them."""
-import glob, os, re, struct, subprocess, sys, tempfile, zlib
+import glob, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGO = os.path.join(ROOT, 'build', 'host', 'logo')
@@ -47,6 +58,9 @@ HEADER = 'make "erract [print "@@error throw "toplevel]\n'
 FENCE = re.compile(r'^```(\S*)\s*(.*)$')
 PICTURE = re.compile(r'^<!--\s*picture:\s*([\w-]+)(\s+turtles)?\s*-->\s*$')
 INPUT = re.compile(r'^<!--\s*input:\s?(.*?)\s*-->\s*$')
+BUILD = re.compile(r'^<!--\s*build:\s*(\w+)\s*-->\s*$')
+FORTH_DIR = os.path.join(ROOT, 'build', 'x16forthtest')
+X16EMU = os.environ.get('X16EMU') or shutil.which('x16emu')
 
 
 class Block:
@@ -62,9 +76,10 @@ class Block:
 
 def parse(path):
     """the chapter's ```logo blocks, with their pictures, typed input and
-    expected output"""
+    expected output; its build (None: the host's) and Forth files"""
     blocks, cur, lang, opts = [], None, None, ''
     adjacent = False   # only blank lines since the last logo block ended
+    build, files = None, {}
     for line in open(path, encoding='utf-8'):
         line = line.rstrip('\n')
         m = FENCE.match(line)
@@ -77,11 +92,21 @@ def parse(path):
                 blocks.append(Block(text, opts.split()))
             elif lang == 'text' and adjacent and blocks[-1].run:
                 blocks[-1].expect = text
+            elif lang == 'forth':
+                for o in opts.split():
+                    if o.startswith('file='):
+                        files[o[5:]] = text
             adjacent = lang == 'logo'
             cur = None
             continue
         if cur is not None:
             cur.append(line)
+            continue
+        bm = BUILD.match(line)
+        if bm:
+            if blocks:
+                sys.exit(f'{path}: the build line comes before any logo block')
+            build = bm.group(1)
             continue
         p, i = PICTURE.match(line), INPUT.match(line)
         if (p or i) and not blocks:
@@ -92,7 +117,9 @@ def parse(path):
             blocks[-1].input.append(i.group(1))
         elif line.strip():
             adjacent = False
-    return blocks
+    if build not in (None, 'forth'):
+        sys.exit(f'{path}: no build called {build}')
+    return blocks, build, files
 
 
 def lines(text):
@@ -116,6 +143,72 @@ def run(text, screen=None):
         r = subprocess.run([LOGO], input=(HEADER + text).encode('latin-1'),
                            capture_output=True, env=env, cwd=ROOT, timeout=600)
     return r.stdout.decode('latin-1') + r.stderr.decode('latin-1')
+
+
+def forth_build():
+    """build/x16forthtest up to date (make decides)"""
+    r = subprocess.run(['make', '--no-print-directory', 'LOGO_FORTH=1',
+                        'X16_DIR=build/x16forthtest', 'X16_EXTRA=-DLOGO_TEST_FILE',
+                        'build/x16forthtest/LOGO.PRG'], cwd=ROOT,
+                       capture_output=True, text=True)
+    if r.returncode:
+        sys.exit('check_guide: the LOGO_FORTH=1 test build failed:\n' + r.stdout[-2000:]
+                 + r.stderr[-2000:])
+
+
+def forth_card(d, files):
+    """an SD card for the Forth build in folder d: Logo, its banks, the
+    library, the chapter's Forth files"""
+    for f in ('LOGO.PRG', 'LOGO.BNK'):
+        shutil.copy(os.path.join(FORTH_DIR, f), d)
+    shutil.copytree(os.path.join(ROOT, 'lib', 'LOGOLIB'), os.path.join(d, 'LOGOLIB'))
+    for name, text in files.items():
+        open(os.path.join(d, name), 'w', encoding='latin-1').write(text)
+
+
+SUMS = re.compile(r'^(screen|sound) [0-9a-f]{8}$')
+
+
+def run_emu(text, files):
+    """run a session in x16emu on the Forth build (TEST.LG): what it
+    printed between @@BEGIN@@ and @@END@@, as emutest.sh takes it,
+    without the test build's screen and sound sums"""
+    with tempfile.TemporaryDirectory() as d:
+        forth_card(d, files)
+        open(os.path.join(d, 'TEST.LG'), 'wb').write((HEADER + text).encode('latin-1'))
+        log = os.path.join(d, 'emu.log')
+        with open(log, 'wb') as lf:
+            p = subprocess.Popen([X16EMU, '-sound', 'none', '-fsroot', d,
+                                  '-prg', os.path.join(d, 'LOGO.PRG'), '-run',
+                                  '-echo', 'iso', '-warp', '-ram', '2048'],
+                                 stdout=lf, stderr=subprocess.STDOUT)
+            end = time.time() + 600
+            while time.time() < end and p.poll() is None:
+                if b'@@END@@' in open(log, 'rb').read():
+                    break
+                time.sleep(0.25)
+            p.kill()
+            p.wait()
+        out = open(log, 'rb').read().decode('latin-1').replace('\r', '\n')
+    if '@@END@@' not in out:
+        return '@@error (no @@END@@ from x16emu)\n'
+    got = out.split('@@BEGIN@@', 1)[-1].split('@@END@@', 1)[0].split('\n')[1:]
+    return '\n'.join(l for l in got
+                     if not (l.startswith('@@') and l.endswith('@@')) and not SUMS.match(l))
+
+
+def shot_emu(text, files, out_png):
+    """the emulator's screen at the end of a session, as a PNG"""
+    with tempfile.TemporaryDirectory() as d:
+        card = os.path.join(d, 'card')
+        os.mkdir(card)
+        forth_card(card, files)
+        test = os.path.join(d, 'shot.lg')
+        open(test, 'wb').write((HEADER + text).encode('latin-1'))
+        env = dict(os.environ, X16EMU=X16EMU, EMU_INPUT='TEST.LG')
+        subprocess.run([os.path.join(ROOT, 'x16-kit', 'emutest', 'emushot.sh'), card,
+                        os.path.join(card, 'LOGO.PRG'), test, out_png],
+                       env=env, cwd=ROOT, capture_output=True, check=True)
 
 
 def png(ppm_path):
@@ -155,15 +248,26 @@ def main():
     os.makedirs(IMG, exist_ok=True)
     os.makedirs(EXAMPLES, exist_ok=True)
     failed, stale = False, []
+    forth_built = False
     paths = (sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
              + sorted(glob.glob(os.path.join(REFERENCE, '[0-9][0-9]-*.md'))))
     for path in paths:
         ref = os.path.dirname(path) == REFERENCE
         name = ('reference/' if ref else '') + os.path.basename(path)[:-3]
-        blocks = parse(path)
+        blocks, build, files = parse(path)
         runnable = [b for b in blocks if b.run]
-        out = run(''.join(HEADER + f'print "@@block.{i}\n' + b.session()
-                          for i, b in enumerate(runnable)))
+        session = ''.join(HEADER + f'print "@@block.{i}\n' + b.session()
+                          for i, b in enumerate(runnable))
+        if build == 'forth':
+            if not X16EMU:
+                print(f'skip  {name} (Logo with Forth: needs x16emu)')
+                continue
+            if not forth_built:
+                forth_build()
+                forth_built = True
+            out = run_emu(session, files)
+        else:
+            out = run(session)
         problems = []
         parts = re.split(r'^@@block\.(\d+)\n', out, flags=re.M)
         got = {int(parts[k]): parts[k + 1] for k in range(1, len(parts) - 1, 2)}
@@ -204,6 +308,15 @@ def main():
             print(f'ok    {name}')
         for i, b in enumerate(runnable):
             for pic, turtles in b.pics:
+                if build == 'forth':   # the emulator's screen, as it is
+                    with tempfile.TemporaryDirectory() as d:
+                        shot = os.path.join(d, 'shot.png')
+                        shot_emu(''.join(x.session() for x in runnable[:i + 1])
+                                 + ('clearwhens\n' if turtles else 'clearwhens tell iseq 1 32 ht\n'),
+                                 files, shot)
+                        update(os.path.join(IMG, pic + '.png'), open(shot, 'rb').read(),
+                               write, stale)
+                    continue
                 with tempfile.TemporaryDirectory() as d:
                     ppm = os.path.join(d, 'screen.ppm')
                     run(''.join(x.session() for x in runnable[:i + 1])
@@ -217,6 +330,8 @@ def main():
                     + '\n'.join(procs))
             update(os.path.join(EXAMPLES, name + '.lg'), text.encode('latin-1'),
                    write, stale)
+        for fname, ftext in files.items():   # a Forth chapter's files, for FORTHLOAD
+            update(os.path.join(EXAMPLES, fname), ftext.encode('latin-1'), write, stale)
     for s in stale:
         print(f'stale {s} (tools/check_guide.py --write)')
     sys.exit(1 if failed or stale else 0)

@@ -12,6 +12,13 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: the guide can check Forth chapters** (docs/guide/PLAN.md,
+Tim: a separate build with both): `<!-- build: forth -->` runs a
+chapter's examples in x16emu on Logo with Forth inside; ```forth
+file=NAME blocks become its FORTHLOAD files. Forth stays out of the
+standard build (it would cost every Logo 3 KB of resident RAM). Next:
+the phase 5 chapter, moving a slow Logo procedure into Forth.
+
 **2026-12-30: the STOP key in Forth** (FORTH.md): Ctrl+C or Pause/Break
 stops a running Forth word, in FORTH.PRG ("Stopped") and inside Logo
 (Logo's "Stopping..."), through the KERNAL's custom key handler ($032E)

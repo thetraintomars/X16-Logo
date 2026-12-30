@@ -70,6 +70,9 @@ def convert(md, ch):
                 i += 1
             i += 1
             kind = 'out' if lang == 'text' else 'logo'
+            fname = re.search(r'\bfile=(\S+)', opts) if lang == 'forth' else None
+            if fname:   # a Forth chapter's file, for FORTHLOAD (check_guide.py)
+                out.append(f'<p class="file">{html.escape(fname.group(1))}</p>')
             out.append(f'<pre class="{kind}"><code>' + html.escape('\n'.join(code)) + '</code></pre>')
             continue
         m = re.match(r'^(#{1,3}) (.*)$', line)
@@ -188,6 +191,7 @@ code{font:600 .9em "IBM Plex Mono",monospace;background:light-dark(#ececf6,#1e25
 pre{position:relative;background:var(--screen);color:var(--scrink);border-radius:10px;padding:16px 18px;margin:16px 0;border-left:6px solid #3f6bff}
 pre code{background:none;padding:0;font:400 15px/1.55 "IBM Plex Mono",monospace;white-space:pre}
 pre.out{background:light-dark(#eef0f8,#151b40);color:var(--ink);border-left-color:var(--soft)}
+p.file{margin:1.2em 0 -0.6em;font:600 .85em ui-monospace,monospace;color:var(--soft)}
 .copy{position:absolute;top:8px;right:8px;font:600 13px "Atkinson Hyperlegible",sans-serif;background:#2c3a9e;color:#fff;border:0;border-radius:6px;padding:8px 12px;min-height:36px;cursor:pointer}
 .copy:focus-visible{outline:3px solid #ffd23f}
 figure{margin:20px 0}
