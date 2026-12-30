@@ -231,6 +231,7 @@ int main(void)
     }
     f_dsp = DSP0;
     init_far();
+    forth_stop_on(); /* the STOP key (resident.s r_keyhdl) */
 #if defined(FORTH_TEST_FILE)
     cbm_k_setnam("TEST.IN");
     cbm_k_setlfs(2, 8, 2);
@@ -241,6 +242,7 @@ int main(void)
     emutest_begin();
     while (!bye_flag && (forth_trail_any ? forth_trails() : (void)0, read_line())) {
         cbm_k_clrch(); /* print to the screen, not the file */
+        forth_stop_clear();
         r = f_guard(interp_line);
         if (r)
             on_error_far();
@@ -249,6 +251,7 @@ int main(void)
     cbm_k_clrch();
     cbm_k_close(2);
     stop_tasks();
+    forth_stop_off();
     emutest_ran();
     emutest_report();
     emutest_end();
@@ -257,6 +260,7 @@ int main(void)
     while (!bye_flag) {
         con_more_end();
         user_line(); /* the console's line editor (trails drawn as it waits) */
+        forth_stop_clear(); /* (a Ctrl+C while typing) */
         r = f_guard(interp_line);
         if (r)
             on_error_far();
@@ -264,6 +268,7 @@ int main(void)
             say("ok\r");
     }
     stop_tasks();
+    forth_stop_off();
     cx16_k_screen_mode_set(0); /* the KERNAL's screen back, cleared */
     cbm_k_chrout(0x93);
 #endif

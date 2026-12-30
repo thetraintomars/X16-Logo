@@ -4,6 +4,12 @@
    CON_HISTORY), and MORE's pages. Part of x16-kit (MIT licence; see
    README.md). From X16 Logo's hal/con.c. */
 #include "console.h"
+#if defined(CON_MORE_BANK)
+#include "../banks/banks.h"
+#define BSTR_MORE(s) BSTR(s) /* (the prompt's text in that bank too) */
+#else
+#define BSTR_MORE(s) (s)
+#endif
 
 uint16_t con_recall(int8_t *back, uint8_t key, char *buf, uint16_t max, uint16_t len)
 {
@@ -73,27 +79,48 @@ bool con_more_stopped(void)
     return s;
 }
 
+/* A page full: ask, "-- more --", for one line more (Return), the
+   end (Q, Esc, Ctrl+C: false), or a page more (any other key). Once a
+   screenful, so with CON_MORE_BANK it goes in that bank, reached through
+   a resident stub (2026-12-30: inlined into con_putc, the resident
+   printing of every character, it was most of it); else resident. */
+#if defined(CON_MORE_BANK)
+#define CON_MSTR_(x) #x
+#define CON_MSTR(x) CON_MSTR_(x)
+#define CON_MSECT_(b) __attribute__((section(CON_MSTR(.bank##b.text.con_more)), noinline))
+#define CON_MSECT(b) CON_MSECT_(b)
+CON_MSECT(CON_MORE_BANK) bool more_ask_b(void)
+#else
+static bool more_ask(void)
+#endif
+{
+    more_on = false; /* the prompt itself isn't paged */
+    con_puts(BSTR_MORE("-- more --"));
+    int k = con_getc();
+    con_putc('\n');
+    more_on = true;
+    if (k == '\r' || k == '\n') {
+        more_rows = (uint8_t)(con_more_rows - 1); /* one line more */
+    } else if (k < 0 || k == 0x03 || k == 0x1B || k == 'q' || k == 'Q') {
+        more_drop = more_stop = true; /* stop */
+        return false;
+    } else {
+        more_rows = 0; /* a page more */
+    }
+    return true;
+}
+#if defined(CON_MORE_BANK)
+FAR_STUB(bool, more_ask, (void), (), CON_MORE_BANK, more_ask_b)
+#endif
+
 bool con_more_pass(char c)
 {
     if (!more_on)
         return true;
     if (more_drop)
         return false;
-    if (more_rows >= con_more_rows) { /* a page full: ask */
-        more_on = false;              /* the prompt itself isn't paged */
-        con_puts("-- more --");
-        int k = con_getc();
-        con_putc('\n');
-        more_on = true;
-        if (k == '\r' || k == '\n') {
-            more_rows = (uint8_t)(con_more_rows - 1); /* one line more */
-        } else if (k < 0 || k == 0x03 || k == 0x1B || k == 'q' || k == 'Q') {
-            more_drop = more_stop = true; /* stop */
-            return false;
-        } else {
-            more_rows = 0; /* a page more */
-        }
-    }
+    if (more_rows >= con_more_rows && !more_ask()) /* a page full: ask */
+        return false;
     if (c == '\n' || ++more_col >= con_more_cols) {
         ++more_rows;
         more_col = 0;

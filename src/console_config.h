@@ -26,6 +26,7 @@
 #define CON_SPLIT_SECTION .bank14.text
 #define CON_RESIZE_SECTION .bank25.text
 #define CON_RECOLOR_BANK 20     /* the layouts' row colours (2026-12-29: out of low RAM) */
+#define CON_MORE_BANK 21        /* MORE's question (2026-12-30: out of low RAM) */
 #endif
 void x16_frame(void);   /* hal/x16/system.c: the next VSYNC, trails drawn */
 #define CON_FRAME() x16_frame()

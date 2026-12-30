@@ -14,6 +14,8 @@
      CON_RECOLOR_BANK    the rows' colours set again, which those three
                          share (about 220 bytes); its callers reach it
                          through a resident stub; resident if not given
+     CON_MORE_BANK       MORE's question when a page is full ("-- more
+                         --", once a screenful); resident if not given
    Hooks (default in brackets):
      CON_FRAME()         while a key is waited for, once a frame [wait for
                          the KERNAL clock to tick]: X16 Logo and Forth

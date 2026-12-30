@@ -11,8 +11,8 @@ RAM_BANK = $00
 ; The data stack: DS_SPARE bytes spare below (so a loop body that
 ; pushes a few cells too many is caught at its back edge before it
 ; reaches anything else), the cells in use, DS_SPARE spare above for
-; underflow: FSTACK_SIZE in all (forth.inc: 72, 28 cells, in FORTH.PRG;
-; 48, 20 cells, inside X16 Logo).
+; underflow: FSTACK_SIZE in all (forth.inc: 72, 28 cells; inside X16
+; Logo in ordinary RAM, FORTH_DS_ABS).
         .section .zp.bss,"aw",@nobits
         .globl f_stack, f_dsp, f_lsp, f_tmp, f_fp
 .ifndef FORTH_DS_ABS
@@ -25,6 +25,9 @@ f_dsp:  .zero 1         ; X, while C code runs
 f_lsp:  .zero 1         ; the loop stack's top level (0: none)
 f_tmp:  .zero 6         ; scratch for the primitives
 f_fp:   .zero 2         ; the far call's inline bytes
+        .globl f_lim
+f_lim:  .zero 1         ; the loop check's low limit for X: DS_LOW, or $FF
+                        ;   when the STOP key was pressed (r_keyhdl)
 
 ; ---- ordinary RAM -------------------------------------------------------
         .section .bss.forth,"aw",@nobits
@@ -333,6 +336,7 @@ err_std:
         .byte -11               ; 31 ERR_FENCE: result out of range (the turtle)
         .byte -21               ; 32 ERR_SPRITE: unsupported operation (no room)
         .byte -9                ; 33 ERR_FARADDR: invalid memory address
+        .byte -28               ; 34 ERR_STOP: user interrupt (the STOP key)
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.
@@ -457,15 +461,159 @@ r_rs_chk:
 1:      lda #ERR_RSTACK
         jmp f_abort
 
-; The data stack check failed at a loop's back edge: which way?
-        .globl r_ds_err
+; The data stack check failed at a loop's back edge: which way? Or it
+; was made to fail, f_lim $FF: the STOP key (r_keyhdl).
+        .globl r_ds_err, r_stopped
 r_ds_err:
-        cpx #<(XS+DS_SPARE)
+        lda mos8(f_lim)
+        inc a                   ; $FF: stopped
+        bne 2f
+r_stopped:                      ; (kernel.s MS too)
+        lda #<(XS+DS_SPARE)     ; the limit back, so a CATCH can go on
+        sta mos8(f_lim)
+        lda #ERR_STOP
+        jmp f_abort
+2:      cpx #<(XS+DS_SPARE)
         bcc 1f
         lda #ERR_DSUNDER
         jmp f_abort
 1:      lda #ERR_DSOVER
         jmp f_abort
+
+; ---- the STOP key -----------------------------------------------------------
+; The KERNAL's STOP ($FFE1) can only be asked between instructions, and
+; asking costs: on a press it also closes the channels and empties the
+; keyboard queue, so it can't be asked from an interrupt. Instead (as
+; the X16 Reference's Editor chapter describes, "Custom Keyboard Keynum
+; Code Handler", R43 on) the keyboard driver calls the vector at $032E
+; from its interrupt for each key going down or up, before it becomes
+; a character, with the key's number in A, and takes back what A then
+; holds. r_keyhdl (put there at FORTH.PRG's start, or inside X16 Logo
+; when Forth starts, and taken out at the end) sees C going down with Ctrl
+; held (the KERNAL's kbdbuf_get_modifiers, $FEC0, bit 2: it only reads
+; a byte) or Pause/Break, and sets f_lim to $FF; then it hands the key
+; on to the handler that was there, unchanged, so the KERNAL queues
+; the Ctrl+C as ever. Compiled loops find out at their next back edge.
+
+KEYHDL     = $032E      ; the KERNAL's key handler vector
+KBD_MODS   = $FEC0      ; kbdbuf_get_modifiers: A = the modifier bits
+MOD_CTRL   = 4
+KEY_C      = $30        ; x16-rom inc/keycode.inc's numbers (bit 7: up)
+KEY_PAUSE  = $7E
+
+        .section .bss.forth,"aw",@nobits
+f_keyold: .zero 2       ; the handler before ours (0: ours not there)
+.ifdef FORTH_TEST_STOP
+f_irqold: .zero 2       ; (test builds) the interrupt routine before r_teststop
+.endif
+
+        .section .text.forth_res,"ax",@progbits
+r_keyhdl:
+        pha
+        phx                     ; (X holds an extended key's second byte)
+        cmp #KEY_PAUSE
+        beq 1f
+        cmp #KEY_C
+        bne 2f
+        jsr KBD_MODS
+        and #MOD_CTRL
+        beq 2f
+1:      lda #$FF
+        sta mos8(f_lim)
+2:      plx
+        pla
+        jmp (f_keyold)
+
+; Putting the handler in and out happens once or twice a run, so it is
+; banked (SYS18_BANK's .fhdr, with the headers' routines: fcore.c's
+; stubs forth_stop_on and forth_stop_off reach these), leaving only
+; r_keyhdl, which the interrupt calls with any bank mapped, resident.
+        .section .fhdr.text.forth_stop,"ax",@progbits
+; void forth_stop_on_b(void): our handler in, once; f_lim at its usual
+        .globl forth_stop_on_b, forth_stop_off_b, forth_stop_clear
+forth_stop_on_b:
+        lda #<(XS+DS_SPARE)
+        sta mos8(f_lim)
+        lda f_keyold+1
+        bne 9f                  ; in already
+        php
+        sei                     ; (the vector is read in the interrupt)
+        lda KEYHDL
+        sta f_keyold
+        lda KEYHDL+1
+        sta f_keyold+1
+        lda #<r_keyhdl
+        sta KEYHDL
+        lda #>r_keyhdl
+        sta KEYHDL+1
+.ifdef FORTH_TEST_STOP
+        stz TEST_STOP
+        lda CINV
+        sta f_irqold
+        lda CINV+1
+        sta f_irqold+1
+        lda #<r_teststop
+        sta CINV
+        lda #>r_teststop
+        sta CINV+1
+.endif
+        plp
+9:      rts
+
+; void forth_stop_off_b(void): the old handler back, if ours is in
+forth_stop_off_b:
+        lda f_keyold+1
+        beq 9f
+        php
+        sei
+        lda f_keyold
+        sta KEYHDL
+        lda f_keyold+1
+        sta KEYHDL+1
+        stz f_keyold+1
+.ifdef FORTH_TEST_STOP
+        lda CINV                ; ours still first? (else whatever hooked
+        cmp #<r_teststop        ;   in after us has gone, putting back
+        bne 8f                  ;   what it found: the KERNAL's)
+        lda CINV+1
+        cmp #>r_teststop
+        bne 8f
+        lda f_irqold
+        sta CINV
+        lda f_irqold+1
+        sta CINV+1
+8:
+.endif
+        plp
+9:      rts
+
+        .section .text.forth_res,"ax",@progbits
+
+.ifdef FORTH_TEST_STOP
+; Test builds only (FORTH_TEST_STOP: FORTH.PRG's and Logo's test builds):
+; x16emu's typed input goes straight into the keyboard queue, past the
+; keyboard driver, so no test can press a key the handler sees. Instead
+; a test stores n in TEST_STOP (C!: golden RAM, free in both programs),
+; and n interrupts later this, ahead of the KERNAL's interrupt routine,
+; calls the key handler as the driver would, with Pause/Break down.
+CINV      = $0314       ; the KERNAL's interrupt vector
+TEST_STOP = $04FF       ; interrupts to go (0: none)
+r_teststop:
+        lda TEST_STOP
+        beq 1f
+        dec TEST_STOP
+        bne 1f
+        lda #KEY_PAUSE
+        jsr 2f
+1:      jmp (f_irqold)
+2:      jmp (KEYHDL)
+.endif
+
+; void forth_stop_clear(void): a press before now forgotten
+forth_stop_clear:
+        lda #<(XS+DS_SPARE)
+        sta mos8(f_lim)
+        rts
 
 ; ---- data space ------------------------------------------------------------
 ; 24 KB, $A000-$FFFF (2026-12-29): three pages of 8 KB, banks DATA_BANK

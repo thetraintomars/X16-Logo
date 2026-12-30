@@ -88,10 +88,15 @@ FORTH_CORE_C := fcore sys sys2 sys3 sys4 sys5 hdr18 far17   # (not fbank: src/fo
 FORTH_CORE_S := resident kernel
 FORTH_OBJ_DIR = $(X16_DIR)/forthcore
 FORTH_OBJS = $(foreach f,$(FORTH_CORE_C) $(FORTH_CORE_S),$(FORTH_OBJ_DIR)/$(f).o)
-# Forth's zero page: f_dsp f_lsp f_tmp f_fp f_ip (its data stack is
+# Forth's zero page (13 bytes): f_dsp f_lsp f_tmp f_fp f_ip f_lim (its data stack is
 # f_stack, absolute,X); its input line, ACCEPT's line and its two name
 # buffers in Logo's REPL line (src/core/repl.c), idle while FORTH runs
-LOGO_FORTH_FLAGS := -DLOGO_FORTH -mreserve-zp=12 -Iforth/src -Isrc/forth
+LOGO_FORTH_FLAGS := -DLOGO_FORTH -mreserve-zp=13 -Iforth/src -Isrc/forth
+# the test build: a simulated STOP key the tests can arm (resident.s
+# r_teststop), as x16emu's typed keys never reach the key handler
+ifneq ($(findstring LOGO_TEST_FILE,$(X16_EXTRA)),)
+FORTH_CORE_SDEFS := -Wa,--defsym,FORTH_TEST_STOP=1
+endif
 LOGO_FORTH_LDFLAGS := -Wl,--defsym=tib=repl_line -Wl,--defsym=forth_accept_line=repl_line+160 \
 	-Wl,--defsym=err_name=repl_line+320 -Wl,--defsym=hname=repl_line+352
 FORTH_CORE_FLAGS = -Oz -flto -DFORTH_IN_LOGO -Isrc/forth -Iforth/src -Ix16-kit/console
@@ -119,7 +124,7 @@ $(FORTH_OBJ_DIR)/%.o: forth/src/%.c $(wildcard forth/src/*.h src/forth/*.h)
 	$(X16_CC) -c $(FORTH_CORE_FLAGS) -o $@ $<
 $(FORTH_OBJ_DIR)/%.o: forth/src/%.s $(wildcard forth/src/*.inc src/forth/*.inc)
 	@mkdir -p $(dir $@)
-	$(X16_CC) -c $(FORTH_CORE_FLAGS) -Wa,--defsym,FORTH_IN_LOGO=1 -o $@ $<
+	$(X16_CC) -c $(FORTH_CORE_FLAGS) -Wa,--defsym,FORTH_IN_LOGO=1 $(FORTH_CORE_SDEFS) -o $@ $<
 $(X16_PRG): $(FORTH_OBJS)
 X16_SRC    += src/forth/lforth.c src/forth/lforth31.c src/forth/lforth.s $(FORTH_OBJS)
 endif
@@ -293,7 +298,7 @@ emu-cart-test:
 # The Forth prototype (forth/): its test build, and its golden-output
 # tests in the emulator
 forth-test:
-	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth -DFORTH_TEST_FILE
+	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth -DFORTH_TEST_FILE -Wa,--defsym,FORTH_TEST_STOP=1
 	@mkdir -p $(BUILD)/forth/card && cp $(BUILD)/forth/FORTH.PRG $(BUILD)/forth/FORTH.BNK $(BUILD)/forth/card/
 	@X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/forth/card $(BUILD)/forth/card/FORTH.PRG \
 		forth/tests/*.fs

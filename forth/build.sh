@@ -21,7 +21,7 @@ console="$here/../x16-kit/console"
 dos="$here/../x16-kit/dos"
 L="${LLVM_MOS:-$HOME/opt/llvm-mos}/bin"
 mkdir -p "$OUT"
-"$L/mos-cx16-clang" -Os -flto -mreserve-zp=82 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" -I "$input" -I "$turtle" -I "$sprite" -I "$edit" -I "$console" -I "$dos" "$@" -T "$here/src/forth.ld" \
+"$L/mos-cx16-clang" -Os -flto -mreserve-zp=83 -I "$here/src" -I "$gfx" -I "$psg" -I "$fm" -I "$vs" -I "$song" -I "$input" -I "$turtle" -I "$sprite" -I "$edit" -I "$console" -I "$dos" "$@" -T "$here/src/forth.ld" \
     -o "$OUT/FORTH.PRG" "$here/src/fcore.c" "$here/src/fmain.c" "$here/src/sys.c" "$here/src/sys2.c" "$here/src/sys3.c" "$here/src/sys4.c" "$here/src/sys5.c" "$here/src/sys6.c" "$here/src/sys8.c" "$here/src/sys9.c" "$here/src/sys11.c" "$here/src/sys16.c" "$here/src/tmotion.c" "$here/src/turtle13.c" "$here/src/dos17.c" "$here/src/far17.c" "$here/src/gfx13.c" "$here/src/sprite9.c" "$here/src/edit18.c" "$here/src/hdr18.c" \
     "$gfx/gfx.c" "$gfx/gfx_lores.c" "$gfx/gfx_xor.c" "$gfx/gfx_fill.c" "$gfx/gfx_flood.c" "$gfx/gfx_text.c" "$gfx/gfx_poly.c" "$gfx/gfx_hires.c" \
     "$psg/psg.c" "$psg/psg_res.c" "$psg/psg_voices.c" "$psg/psg_task.S" "$psg/psg_vtask.S" \

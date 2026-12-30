@@ -93,6 +93,9 @@ FARV_STUB(hdr_flags, (uint16_t i, uint8_t set, uint8_t clear), (i, set, clear), 
 FAR_STUB(uint8_t, hdr_name, (uint16_t i), (i), SYS18_BANK, hdr_name_b)
 FARV_STUB(b18_hash_init, (void), (), SYS18_BANK, hash_init)
 FARV_STUB(b18_hash_trim, (void), (), SYS18_BANK, hash_trim)
+/* the STOP key's handler in and out (resident.s, in .fhdr: forth.h) */
+FARV_STUB(forth_stop_on, (void), (), SYS18_BANK, forth_stop_on_b)
+FARV_STUB(forth_stop_off, (void), (), SYS18_BANK, forth_stop_off_b)
 FAR_STUB(uint16_t, b18_add_header, (uint8_t len, uint16_t xt, uint8_t flags, uint16_t val, uint8_t ilen),
          (len, xt, flags, val, ilen), SYS18_BANK, add_header_b)
 

@@ -465,9 +465,14 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         break;
     case S_KEY: { /* wait for a key */
         uint8_t c;
-        while (!(c = cbm_k_getin()))
+        while (!(c = cbm_k_getin())) {
+            if (forth_stopped()) {
+                forth_stop_clear();
+                f_abort(ERR_STOP);
+            }
             if (forth_trail_any)
                 forth_trails(); /* the moving turtles' trails while it waits */
+        }
         push(c);
         break;
     }

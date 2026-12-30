@@ -82,7 +82,8 @@
 #define ERR_FENCE 31    /* a turtle move FENCE (or the limit) refuses */
 #define ERR_SPRITE 32   /* SPRITE-LOAD: no room left in VRAM for images */
 #define ERR_FARADDR 33  /* F@ ... FFILL: no such bank (resident.s r_ferr) */
-#define ERR_LAST 33     /* resident.s's err_std has one code for each */
+#define ERR_STOP 34     /* the STOP key, Ctrl+C or Pause/Break (resident.s r_keyhdl) */
+#define ERR_LAST 34     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
@@ -156,6 +157,21 @@ extern uint16_t f_throw;  /* THROW's number, with ERR_THROW */
 extern const int8_t err_std[ERR_LAST]; /* resident.s: each error's Forth 2012 code */
 #define DSP0 ((uint8_t)(DS_X0 + FSTACK_SIZE - DS_SPARE)) /* an empty stack */
 #define DS_LOW ((uint8_t)(DS_X0 + DS_SPARE)) /* the most it may hold */
+/* The STOP key (resident.s, 2026-12-30): forth_stop_on hooks the
+   KERNAL's key handler ($032E), which sees each key from the keyboard's
+   interrupt, and on Ctrl+C or Pause/Break sets f_lim to $FF. f_lim is
+   the low limit the stack check at each loop's back edge compares X
+   with (sys.c c_check), normally DS_LOW, so the next pass of any loop
+   fails the check and r_ds_err stops the word (ERR_STOP, f_lim back to
+   DS_LOW); MS, KEY and the program's waits test it too (forth_stopped).
+   forth_stop_off puts the old handler back (at the program's end), and
+   forth_stop_clear forgets a press (at each new line, each call from
+   X16 Logo). */
+extern uint8_t f_lim;
+void forth_stop_on(void);
+void forth_stop_off(void);
+void forth_stop_clear(void);
+#define forth_stopped() (f_lim == 0xFF)
 uint8_t forth_execute(uint16_t xt);
 uint8_t f_guard(void (*fn)(void));
 __attribute__((noreturn)) void f_abort(uint8_t err);

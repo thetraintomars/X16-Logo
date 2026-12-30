@@ -1487,7 +1487,11 @@ fk_ms:   lda DS+0,x
         stx mos8(f_dsp)                 ; a resident stub; C keeps
         jsr forth_trails                ; f_tmp, Forth's)
         ldx mos8(f_dsp)
-5:      ldy #250
+5:      lda mos8(f_lim)                 ; the STOP key (resident.s)
+        inc a
+        bne 6f
+        jmp r_stopped
+6:      ldy #250
 2:      nop                             ; 13 nops, dey, bne: 32 cycles
         nop
         nop

@@ -54,7 +54,8 @@ static obj lf_fname;     /* and the file's name, as given (pargs[0]) */
    procedure would add 1 ms). Parsed trees hold xts, so whenever Forth's dictionary changes
    (a word defined, MARKER), defgen goes up and everything is parsed
    again, finding the xts afresh (lf_ran). Forth's errors are Logo's
-   (lf_failed): "Forth: Stack empty  in fly", caught by CATCH "ERROR. */
+   (lf_failed): "Forth: Stack empty  in fly", caught by CATCH "ERROR;
+   but the STOP key in a Forth word is Logo's own "Stopping...". */
 static bool started;
 static uint16_t lf_nw, lf_cp;   /* nwords and cp after Forth last ran */
 obj lf_xtprim;                  /* "{forth's procref, for parse.c */
@@ -68,6 +69,8 @@ static void lf_start(void)
     bank_init(); /* (nothing yet: above) */
     f_dsp = DSP0;
     init_far();
+    forth_stop_on();   /* the STOP key in Forth's loops (resident.s r_keyhdl;
+                          off again at Logo's end: hal_shutdown) */
     lf_xtprim = word_proc(intern_cstr(BSTR("{forth")));
     lf_nw = nwords;
     lf_cp = cp;
@@ -110,6 +113,10 @@ __attribute__((noreturn)) static void lf_failed(uint8_t e)
     lf_to_err = true;
     on_error_far();
     lf_to_err = false;
+    if (e == ERR_STOP) {   /* Logo's own stop: sounds, WHEN handlers ... */
+        lf_close(false);
+        err_stopped();
+    }
     if (e == ERR_ABORT)
         err_str(BSTR("ABORT"));
     else if (e == ERR_QUIT)
@@ -168,6 +175,7 @@ static int32_t lf_find(obj w)
 static obj lf_run(uint16_t xt, uint8_t from, obj who)
 {
     uint8_t d0 = f_dsp;
+    forth_stop_clear();   /* (a STOP before now was Logo's) */
     if (pargc - from > LF_INPUTS)
         lf_say(xt, who, BSTR(" was given too many inputs"), NIL);
     for (uint8_t i = from; i < pargc; ++i) {
@@ -313,6 +321,7 @@ static obj lf_forth(void)
     print_obj(pargs[0], 0, lf_put);
     if (lf_n > TIBMAX)
         err_simple(7, BSTR("FORTH's text is too long (160 characters at most)"));
+    forth_stop_clear();
     tlen = lf_n;
     tin = 0;
     src_id = 0;
@@ -353,6 +362,7 @@ static obj lf_load(void)
     lf_fname = pargs[0];
     lf_line = 0;
     src_id = 0;
+    forth_stop_clear();
     uint8_t r;
     while ((r = lf_read_b()) != 0) {
         if (r == 2) {

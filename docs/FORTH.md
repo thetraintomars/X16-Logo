@@ -1139,12 +1139,56 @@ every figure was run twice.
     gains 94 resident bytes (release; test build 111) and prints 14%
     faster (300 lines scrolled: 9.03 s -> 7.77 s). Logo's C stack room
     with Forth now 1,342 (release) / about 1,100 (test).
-  - Open: no STOP key in a running Forth word (FORTH.PRG has none
-    either), so a word that never ends hangs Logo too.
+  - Open then (done the same day, below): no STOP key in a running
+    Forth word.
   - Tests: tests/logoforth/ (forthdefine.lg, forthload.lg,
     forthpixel.lg), run by `make emu-logoforth-test` on the LOGO_FORTH=1
     test build, at 2 MB and 512 KB. Logo's own suite there: all but the
     two that list every primitive.
+- **The STOP key (2026-12-30), FORTH.PRG and inside Logo.** Ctrl+C or
+  Pause/Break stops a running word: "Stopped" and back to the prompt in
+  FORTH.PRG (CATCH sees -28, user interrupt), Logo's own "Stopping..."
+  inside Logo (not caught by CATCH "ERROR, as for Logo's instructions).
+  How the X16 does it (x16-rom R49, tmp/x16-rom): the KERNAL sets a
+  private byte (kernal/kbdbuf.s stkey) when Ctrl+C goes into the
+  keyboard queue; STOP ($FFE1) reads it, and on a press also closes the
+  channels and empties the queue, so it can only be asked between
+  instructions (BASIC and Logo poll it). The plain read isn't in the
+  jump table. The public way to see a key from the interrupt is the
+  custom key handler at $032E (the Reference's Editor chapter, R43 on):
+  the keyboard driver calls it for each key going down or up, before it
+  becomes a character, with the key's number, and takes it back.
+  - resident.s r_keyhdl, on that vector, sees C down with Ctrl
+    (kbdbuf_get_modifiers, $FEC0, only reads a byte) or Pause/Break and
+    sets f_lim, a new zero page byte, to $FF; it hands the key on, so
+    the KERNAL queues the Ctrl+C as ever.
+  - The stack check at each loop's back edge compared X with #DS_LOW;
+    it now compares with f_lim (cpx zp: the same 11 bytes, a cycle
+    more), normally DS_LOW, so with $FF the next pass of any loop fails
+    it and r_ds_err stops the word (f_lim back first, so a CATCH can go
+    on). MS and KEY test it too. Endless recursion already ends in
+    "Return stack full". Measured: forloop 1.75 -> 1.76 s, whileloop,
+    fib, arrayloop within noise.
+  - A press before a line (or a call from Logo) is forgotten as it
+    starts (forth_stop_clear). Putting the handler in and out is banked
+    (.fhdr, fcore.c's stubs); FORTH.PRG takes it out at its end, X16
+    Logo in hal_shutdown, after the 60 Hz dispatcher.
+  - Testing: x16emu's typed keys (-bas) go straight into the keyboard
+    queue, past the driver, so no test can press a key the handler
+    sees. The test builds (FORTH_TEST_STOP) also hook the interrupt
+    vector: n $4FF C! has the key handler see Pause/Break n interrupts
+    later, as the driver would call it. forth/tests/stop.fs (loops,
+    a counted loop, MS, KEY, CATCH) and tests/logoforth/forthstop.lg.
+    A real Ctrl+C in the emulator's window goes through the driver
+    (x16emu's keyboard.c), for a hand test.
+  - Room: about 65 resident bytes (release; 88 in the test build, with
+    the test hook), and one more byte of zero page (FORTH.PRG 83, inside
+    Logo 13). Found to pay for it: x16-kit/console's MORE question ("--
+    more --", once a screenful) had been inlined into con_putc, the
+    printing of every character; with CON_MORE_BANK (Logo: bank 21) it
+    is banked behind a stub: plain Logo +77 resident bytes (release),
+    +129 (test build), printing as fast. Logo's C stack room with Forth
+    now 1,354 (release) / 1,146 (test).
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

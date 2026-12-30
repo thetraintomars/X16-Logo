@@ -39,6 +39,7 @@ extern uint8_t f_pg[]; /* resident.s: the bank for r_*_yap */
 #define BVS 0x70
 #define BCC 0x90
 #define CPX_I 0xE0
+#define CPX_ZP 0xE4
 #define JMP 0x4C
 #define JSR 0x20
 #define RTS 0x60
@@ -452,11 +453,14 @@ void c_word(void)
 }
 
 /* The data stack check at a loop's back edge (11 bytes):
-   cpx #DS_LOW / bcc E / cpx #DSP0+1 / bcc OK / E: jsr r_ds_err / OK: */
+   cpx f_lim / bcc E / cpx #DSP0+1 / bcc OK / E: jsr r_ds_err / OK:
+   f_lim (zero page) is DS_LOW, or $FF when the STOP key was pressed,
+   so the loop stops there (forth.h; 2026-12-30: cpx #DS_LOW before, a
+   cycle less) */
 static void c_check(void)
 {
-    c8(CPX_I);
-    c8(DS_LOW);
+    c8(CPX_ZP);
+    c8((uint8_t)(uintptr_t)&f_lim);
     c8(BCC);
     c8(4);
     c8(CPX_I);

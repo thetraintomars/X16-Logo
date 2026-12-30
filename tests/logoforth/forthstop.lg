@@ -1,0 +1,24 @@
+; The STOP key in a Forth word inside Logo: Logo's own "Stopping...", as
+; for Logo's instructions (not caught by CATCH "ERROR). x16emu's typed
+; keys never reach the key handler, so the test build simulates the
+; press: n $4FF C! (in Forth) has it see Pause/Break n interrupts later
+forth "|: spin begin again ; : five 0 5 0 do 1+ loop ;|
+forthdefine "spin 0
+forthdefine "five 0
+forth "|4 $4ff c!|
+spin
+print "after
+to go
+forth "|4 $4ff c!|
+spin
+print "never
+end
+go
+print "after2
+catch "error [forth "|4 $4ff c!| spin]
+print "after3
+; and FORTH's text
+forth "|4 $4ff c! 20000 ms|
+print "after4
+; Forth runs on
+print five

@@ -728,6 +728,11 @@ BANKED_ENTRY void on_error(void)
     case ERR_FENCE: say(BSTR("Turtle out of bounds")); break;
     case ERR_SPRITE: say(BSTR("No room for sprite images")); break;
     case ERR_FARADDR: say(BSTR("No such far address")); break;
+    case ERR_STOP:
+        say(BSTR("Stopped"));
+        while (cbm_k_getin()) /* the Ctrl+C, and anything typed meanwhile */
+            ;
+        break;
     default: say(BSTR("Error")); break;
     }
     if (e != ERR_ABORT && e != ERR_QUIT)

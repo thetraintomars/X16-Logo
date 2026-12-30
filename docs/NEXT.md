@@ -12,6 +12,15 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: the STOP key in Forth** (FORTH.md): Ctrl+C or Pause/Break
+stops a running Forth word, in FORTH.PRG ("Stopped") and inside Logo
+(Logo's "Stopping..."), through the KERNAL's custom key handler ($032E)
+and the loops' existing stack check (no measurable cost). Tests
+simulate the key (x16emu's typed keys bypass the driver); Tim's hand
+test with a real Ctrl+C in the emulator's window stopped the word.
+Pause/Break is untested by hand (no such key on Tim's keyboard). Also the
+console's MORE question banked: plain Logo +77 resident bytes.
+
 **2026-12-30: FORTHDEFINE, FORTHCALL, FORTHLOAD; sand2 and snowfall2**
 (FORTH.md, phase 4 step 4). `FORTHDEFINE "fall 2` makes a Logo
 procedure running the Forth word FALL; calls are parsed straight to
@@ -26,9 +35,8 @@ and 0.66 s (Forth); snowfall2 0.49 ms a flake a frame against 11.5 and
 console kit's cell() kept out of line, scroll without a multiply a
 row: plain Logo +94 resident bytes, printing 14% faster. Logo's C
 stack with Forth: 1,342 (release) / about 1,100 (test). Next: the
-phase 5 guide chapter; open: Forth inside Logo has no STOP key in a
-running word (nor FORTH.PRG), more X16 words inside Logo (LINE, the
-turtle ...) as room allows.
+phase 5 guide chapter; open: more X16 words inside Logo (LINE, the
+turtle ...) as room allows. (The STOP key: done, above.)
 
 **2026-12-30: Forth runs inside Logo** (FORTH.md, phase 4 step 3c):
 `make build/x16forth/LOGO.PRG LOGO_FORTH=1 X16_DIR=build/x16forth`;

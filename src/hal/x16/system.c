@@ -10,6 +10,9 @@
 #include "core/bank.h"
 #include "../../../x16-kit/banks/bankload.h"
 #include "services/motion.h"
+#if defined(LOGO_FORTH)
+void forth_stop_off(void);   /* forth/src/resident.s: Forth's STOP key handler out */
+#endif
 
 void spr_init_x16(void);    /* gfx.c */
 void spr_shutdown_x16(void);
@@ -63,6 +66,11 @@ void hal_shutdown(void)
     if (logo_started)   /* else no code in the banks: it calls bank 11 */
         snd_shutdown_x16();
     spr_shutdown_x16();
+#if defined(LOGO_FORTH)
+    /* Forth's key handler out (forth/src/resident.s): after the 60 Hz
+       dispatcher, which (in test builds) hooked the interrupt after it */
+    forth_stop_off();
+#endif
     RAM_BANK = saved_bank;
     cx16_k_screen_mode_set(0x00);   /* back to 80x60 text */
     cbm_k_chrout(0x8F);             /* back to PETSCII for BASIC */
