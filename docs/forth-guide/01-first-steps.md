@@ -198,6 +198,29 @@ Upper and lower case are the same to X16 Forth: `CR`, `cr` and `Cr` are
 one word. This guide writes words in capitals in the text, so they
 stand out, and in lower case in the examples, as you'll type them.
 
+## Help
+
+`HELP` and a word's name shows what the word does, its stack picture
+and an example, from the [word reference](../forth-reference/README.md);
+`HELP` alone lists the groups of words, and `HELP` and a number the
+words in one group:
+
+```forth norun
+help dup
+```
+
+```text
+DUP
+DUP ( x -- x x )
+Copies the top number.
+
+  5 dup .s
+  ; <2> 5 5
+```
+
+HELP reads two files, FHELP.TXT and FHELP.IDX, which go on the SD card
+beside FORTH.PRG.
+
 ## Things to try
 
 1. Work out 17 × 23 with Forth.

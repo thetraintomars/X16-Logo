@@ -77,6 +77,60 @@ __attribute__((section(".bank9.rodata.edit_prelude"))) const char edit_prelude[]
     ": dos\" [char] \" parse state @ if postpone sliteral postpone dos else dos then ; immediate\n"
     ": cd parse-name (cd) ;\n";
 
+/* HELP name ( "name" -- ): a word's entry in the Forth reference
+   (docs/forth-reference), from FHELP.TXT and FHELP.IDX beside FORTH.PRG
+   (tools/make_help.py --forth, the format of Logo's LOGOLIB/HELP.TXT
+   and HELP.IDX). HELP alone lists the groups, HELP 3 group 3's words.
+   In Forth, compiled at start-up; its source here in bank 18, where
+   there was room. Its variables and buffers are the free data space
+   just past HERE (300 bytes, which nothing else uses while HELP runs),
+   so it keeps none (its messages, short, are the data space it
+   takes: about 70 bytes): (hf) the file, (hnl) the name's length, (hat) and
+   (hlines) the entry, (hok) a match, (hn) the name, (hb) a line. The index's
+   first line holds 28 five-digit offsets (names starting a ... z,
+   anything else, the end), so a lookup reads one letter's names: a
+   name's line, then its entry's offset in FHELP.TXT (a double: the text
+   passes 64 KB) and number of lines. A text line ending in a space
+   goes on in the next (a paragraph), so it ends without CR.
+     (hopen) ( addr u -- )   open the file, as (hf); an error if not there
+     (hline) ( -- u )        the next line into (hb)
+     (hnum) ( addr u -- addr' u' ud )   a number at addr, and the rest
+     (hname) ( addr u -- )   the name asked for, lower case, into (hn)
+     (hbucket) ( -- b )      its first letter's place in line 1 (0-26)
+     (hoff) ( b -- n )       line 1's offset b (in (hb))
+     (hseek) ( -- end )      the index open at the letter's first name
+     (hfound) ( -- lines ud )   the next name, (hok) true if it's the one
+     (hkeep) ( lines ud -- )   keep the entry found, in (hat) and (hlines)
+     (hfind) ( -- flag )     find the entry
+   (A prelude line must be under 160 characters, Forth's TIB.)
+     (htype) ( u -- )        a text line
+     (hshow) ( -- )          the entry
+     (hroom) ( -- )          an error if there's no room past HERE */
+__attribute__((section(".bank18.rodata.help_prelude"))) const char help_prelude[] =
+    ": (hf) here ; : (hnl) here 2 + ; : (hat) here 4 + ; : (hlines) here 8 + ; : (hok) here 10 + ;\n"
+    ": (hn) here 16 + ; : (hb) here 48 + ;\n"
+    ": (hopen) r/o open-file abort\" No help files\" (hf) ! ;\n"
+    ": (hclose) (hf) @ close-file drop ;\n"
+    ": (hline) (hb) 254 (hf) @ read-line swap 0= or abort\" Bad help file\" ;\n"
+    ": (hnum) 0 0 2swap >number 2swap ;\n"
+    ": (hlower) dup [char] A [char] Z 1+ within if 32 + then ;\n"
+    ": (hname) 31 min dup (hnl) ! 0 ?do dup i + c@ (hlower) (hn) i + c! loop drop ;\n"
+    ": (hbucket) (hn) c@ dup [char] a [char] z 1+ within if [char] a - else drop 26 then ;\n"
+    ": (hoff) 6 * 1+ (hb) + 5 (hnum) drop nip nip ;\n"
+    ": (hseek) s\" FHELP.IDX\" (hopen) (hline) drop (hbucket) dup 1+ (hoff) swap (hoff)"
+    " 0 (hf) @ reposition-file drop ;\n"
+    ": (hfound) (hline) (hb) swap (hn) (hnl) @ compare 0= (hok) !"
+    " (hline) (hb) swap (hnum) 2>r 1 /string (hnum) drop nip nip 2r> ;\n"
+    ": (hkeep) (hat) 2! (hlines) ! (hclose) ;\n"
+    ": (hfind) (hseek) >r begin (hf) @ file-position 2drop r@ < while (hfound) (hok) @"
+    " if (hkeep) r> drop true exit then 2drop drop repeat r> drop (hclose) false ;\n"
+    ": (htype) (hb) swap dup if 2dup + 1- c@ bl = else false then >r type r> 0= if cr then ;\n"
+    ": (hshow) s\" FHELP.TXT\" (hopen) (hat) 2@ (hf) @ reposition-file drop"
+    " (hlines) @ 0 ?do (hline) (htype) loop (hclose) ;\n"
+    ": (hroom) unused 310 < abort\" No room\" ;\n"
+    ": help (hroom) parse-name dup 0= if 2drop s\" 0\" then (hname)"
+    " (hfind) if (hshow) else .\" No help for \" (hn) (hnl) @ type cr then ;\n";
+
 /* the drive's status code (00 OK, 62 file not found; 99 no drive) */
 static uint8_t dos_status(void)
 {

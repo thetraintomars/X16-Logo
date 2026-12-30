@@ -24,15 +24,29 @@ Then two lines a name: the name (lower case), and its entry's byte
 offset in HELP.TXT and its number of lines. The names "0" (the list of
 groups) and "1", "2", ... (a group's commands) are entries too.
 
-  make_help.py [--check]   --check: fail if the files are out of date
+With --forth, the same for X16 Forth's HELP (edit18.c's help prelude):
+docs/forth-reference/NN-*.md into forth/help/FHELP.TXT and FHELP.IDX,
+in the same format. There an entry's heading names its words in
+backticks, "### `DUP`" or "### `FD` `FORWARD`" (Forth's names have
+commas and other marks in them, and no spaces), and code may be 64
+columns wide (FORTH.PRG's screen is 80).
+
+  make_help.py [--check] [--forth]   --check: fail if the files are out of date
 """
 import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REF = os.path.join(ROOT, 'docs', 'reference')
-TXT = os.path.join(ROOT, 'lib', 'LOGOLIB', 'HELP.TXT')
-IDX = os.path.join(ROOT, 'lib', 'LOGOLIB', 'HELP.IDX')
-WIDTH = 40
+FORTH = '--forth' in sys.argv[1:]
+if FORTH:
+    REF = os.path.join(ROOT, 'docs', 'forth-reference')
+    TXT = os.path.join(ROOT, 'forth', 'help', 'FHELP.TXT')
+    IDX = os.path.join(ROOT, 'forth', 'help', 'FHELP.IDX')
+    WIDTH = 64
+else:
+    REF = os.path.join(ROOT, 'docs', 'reference')
+    TXT = os.path.join(ROOT, 'lib', 'LOGOLIB', 'HELP.TXT')
+    IDX = os.path.join(ROOT, 'lib', 'LOGOLIB', 'HELP.IDX')
+    WIDTH = 40
 PART = 250   # a paragraph's lines, so READRAWLINE (255 at most) reads each
 
 problems = []
@@ -114,9 +128,12 @@ def main():
 
         def close():
             if cur:
-                head = ', '.join(n.upper() for n in cur)
+                head = (' ' if FORTH else ', ').join(n.upper() for n in cur)
                 entries.append((cur, [head] + render(body, rel)))
-                members.append(cur[0])
+                if FORTH:   # every word: Forth's entries share few names
+                    members.extend(cur)
+                else:
+                    members.append(cur[0])
         for line in open(path, encoding='utf-8'):
             line = line.rstrip('\n')
             if line.startswith('# ') and title is None:
@@ -124,7 +141,10 @@ def main():
                 continue
             if line.startswith('### ') and not line.startswith('#### '):
                 close()
-                cur = [n.strip().lower() for n in line[4:].split(',') if n.strip()]
+                if FORTH:   # the names in backticks
+                    cur = [n.lower() for n in re.findall(r'`([^`]+)`', line[4:])]
+                else:
+                    cur = [n.strip().lower() for n in line[4:].split(',') if n.strip()]
                 body = []
                 continue
             if line.startswith('## ') or line.startswith('# '):
@@ -136,13 +156,20 @@ def main():
         close()
         groups.append((title, members))
     # the list of groups, and each group's names
-    contents = ['X16 LOGO HELP',
-                'Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a number for a group\'s commands:', '']
+    if FORTH:
+        contents = ['X16 FORTH HELP',
+                    "Type HELP and a word's name, such as HELP DUP or HELP DO, or HELP and a number for a group's words:", '']
+        one = 'Type HELP and a name for one of them.'
+    else:
+        contents = ['X16 LOGO HELP',
+                    'Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a number for a group\'s commands:', '']
+        one = 'Type HELP "name for one of them.'
+
     for i, (title, members) in enumerate(groups, 1):
         contents.append(f'{i:2} {title}')
         entries.append(([str(i)], [f'{i}. {title.upper()}',
-                                   *parts(', '.join(m.upper() for m in members), f'group {i}'),
-                                   '', 'Type HELP "name for one of them.']))
+                                   *parts((' ' if FORTH else ', ').join(m.upper() for m in members), f'group {i}'),
+                                   '', one]))
     entries.append((['0'], contents))
     for names, ls in entries:   # what READRAWLINE can read
         for l in ls:
@@ -196,7 +223,7 @@ def main():
         print('make_help: out of date (run tools/make_help.py):', ' '.join(stale), file=sys.stderr)
         sys.exit(1)
     print(f'make_help: {len(entries)} entries, {len(where)} names, '
-          f'HELP.TXT {len(txt)} bytes, HELP.IDX {len(idx)} bytes')
+          f'{os.path.basename(TXT)} {len(txt)} bytes, {os.path.basename(IDX)} {len(idx)} bytes')
 
 
 if __name__ == '__main__':

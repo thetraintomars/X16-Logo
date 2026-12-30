@@ -180,7 +180,7 @@ hex scores u. decimal
 ```
 
 ```text
-A00C
+A04C
 ```
 
 You'll rarely need the number itself: `SCORES` and `CELLS` do the work.

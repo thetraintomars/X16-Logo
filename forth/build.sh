@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # build.sh OUT_DIR [extra compiler flags]
 # Builds the Forth prototype: OUT_DIR/FORTH.PRG and FORTH.BNK (banks
-# 1-19; 12 is the turtle's images, x16-kit/turtle's TURTLES.BIN), then checks the banking rules. -DFORTH_TEST_FILE makes the
+# 1-19; 12 is the turtle's images, x16-kit/turtle's TURTLES.BIN), then checks the banking rules,
+# and copies HELP's files (forth/help/FHELP.TXT, FHELP.IDX) beside them. -DFORTH_TEST_FILE makes the
 # build that reads TEST.IN, for the emulator tests and benchmarks.
 set -eu
 OUT="$1"
@@ -41,3 +42,5 @@ python3 "$kit/pack_banks.py" --id FO "$OUT/FORTH.BNK" 1 "$OUT/bank1.bin" "$OUT/b
     "$OUT/bank7.bin" "$OUT/bank8.bin" "$OUT/bank9.bin" "$OUT/bank10.bin" "$OUT/bank11.bin" \
     "$here/../x16-kit/turtle/sprites/TURTLES.BIN" "$OUT/bank13.bin" "$OUT/bank14.bin" "$OUT/bank15.bin" "$OUT/bank16.bin" "$OUT/bank17.bin" "$OUT/bank18.bin" "$OUT/bank19.bin"
 python3 "$kit/check_banks.py" "$L/llvm-objdump" "$OUT/FORTH.PRG.elf" "$here/banks_config.py"
+# HELP's files beside FORTH.PRG (tools/make_help.py --forth makes them)
+cp "$here/help/FHELP.TXT" "$here/help/FHELP.IDX" "$OUT/"

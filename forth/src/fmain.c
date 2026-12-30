@@ -200,8 +200,9 @@ void forth_x16_word(uint8_t id)
 }
 
 /* FORTH.PRG's Forth source compiled at start-up, after the core's:
-   EDIT and the file system's parsing words (edit18.c, in bank 9) */
-const struct forth_prelude forth_preludes[] = {{SYS9_BANK, edit_prelude}};
+   EDIT and the file system's parsing words (edit18.c, in bank 9), and
+   HELP (edit18.c, in bank 18) */
+const struct forth_prelude forth_preludes[] = {{SYS9_BANK, edit_prelude}, {SYS18_BANK, help_prelude}};
 const uint8_t forth_npreludes = sizeof forth_preludes / sizeof forth_preludes[0];
 
 /* the next line into tib (fcore.c's refill): the test file's, or the

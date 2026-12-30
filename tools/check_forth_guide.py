@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""check_forth_guide.py [--write] [NN ...]
+r"""check_forth_guide.py [--write] [NN ...] [ref | refNN ...]
 
 Checks the Forth guide (docs/forth-guide/NN-*.md) against FORTH.PRG, in
 x16emu: every ```forth block of a chapter is run, in order, in one Forth
@@ -39,7 +39,14 @@ The build (build/forthguide) is made with forth/build.sh when any of
 its sources is newer. Needs x16emu (X16EMU, else on the PATH); without
 it every chapter is skipped, and says so. Without --write it only
 checks that the pictures and example files are up to date; with
---write it makes them. Chapter numbers (10 16) check only those."""
+--write it makes them. Chapter numbers (10 16) check only those.
+
+The Forth reference (docs/forth-reference/NN-*.md) is checked the same
+way, each file in a session of its own, with HELP's files
+(forth/help/FHELP.TXT, FHELP.IDX: tools/make_help.py --forth) on the
+card, and the stack emptied before each block, so a block's .S shows
+only its own numbers; its words aren't collected into examples. "ref"
+checks only the reference, "ref03" its file 03."""
 import glob, os, re, shutil, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +56,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUIDE = os.path.join(ROOT, 'docs', 'forth-guide')
 IMG = os.path.join(GUIDE, 'img')
 EXAMPLES = os.path.join(ROOT, 'examples', 'forth-guide')
+REFERENCE = os.path.join(ROOT, 'docs', 'forth-reference')
+HELP_FILES = [os.path.join(ROOT, 'forth', 'help', f) for f in ('FHELP.TXT', 'FHELP.IDX')]
+# (a reference session's first line: a word that empties the stack)
+CLEAR = ': @@clear depth 0 ?do drop loop ;\n'
+
 BUILD = os.path.join(ROOT, 'build', 'forthguide')
 X16EMU = os.environ.get('X16EMU') or shutil.which('x16emu')
 DEFINES = re.compile(r'^\s*(:|variable\b|2variable\b|constant\b|2constant\b|value\b|create\b|marker\b)',
@@ -147,20 +159,22 @@ def build():
         sys.exit('check_forth_guide: FORTH.PRG failed to build:\n' + r.stdout[-2000:] + r.stderr[-2000:])
 
 
-def card(d, files):
+def card(d, files, help=False):
     for f in ('FORTH.PRG', 'FORTH.BNK'):
         shutil.copy(os.path.join(BUILD, f), d)
+    for f in (HELP_FILES if help else ()):
+        shutil.copy(f, d)
     for name, text in files.items():
         open(os.path.join(d, name), 'w', encoding='latin-1').write(text)
 
 
-def run(text, files):
+def run(text, files, help=False):
     """a session in x16emu: what FORTH.PRG printed between @@BEGIN@@ and
     @@END@@, without the other marker lines and the test build's sums"""
     with tempfile.TemporaryDirectory() as top:
         d = os.path.join(top, 'card')   # the SD card: only what Forth's DIR should list
         os.mkdir(d)
-        card(d, files)
+        card(d, files, help)
         open(os.path.join(d, 'TEST.IN'), 'wb').write(text.encode('latin-1'))
         log = os.path.join(top, 'emu.log')
         with open(log, 'wb') as lf:
@@ -199,11 +213,18 @@ def shot(text, files, out_png):
 
 def main():
     write = '--write' in sys.argv[1:]
-    paths = sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
-    # chapter numbers given (10 16): only those, for a quicker check while writing
+    paths = (sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
+             + sorted(glob.glob(os.path.join(REFERENCE, '[0-9][0-9]-*.md'))))
+    # chapter numbers given (10 16), or ref / ref03: only those, for a
+    # quicker check while writing
     only = [a for a in sys.argv[1:] if not a.startswith('--')]
     if only:
-        paths = [p for p in paths if os.path.basename(p)[:2] in only]
+        def wanted(p):
+            n = os.path.basename(p)[:2]
+            if os.path.dirname(p) == REFERENCE:
+                return 'ref' in only or 'ref' + n in only
+            return n in only
+        paths = [p for p in paths if wanted(p)]
     if not paths:
         return
     if not X16EMU:
@@ -215,13 +236,16 @@ def main():
     os.makedirs(EXAMPLES, exist_ok=True)
     failed, stale = False, []
     for path in paths:
+        ref = os.path.dirname(path) == REFERENCE
         name = os.path.basename(path)[:-3]
+        label = ('forth-reference/' if ref else 'forth-guide/') + name
         blocks = parse(path)
         files = {b.file: b.text for b in blocks if b.file}
         runnable = [b for b in blocks if b.run]
-        out = run('\\ @@lines\n'
-                  + ''.join(f'.( @@block.{i}) cr\n' + b.session() for i, b in enumerate(runnable)),
-                  files)
+        out = run('\\ @@lines\n' + (CLEAR if ref else '')
+                  + ''.join(f'.( @@block.{i}) cr\n' + ('@@clear\n' if ref else '') + b.session()
+                            for i, b in enumerate(runnable)),
+                  files, ref)
         problems = []
         parts = re.split(r'^@@block\.(\d+)\n', out, flags=re.M)
         got = {int(parts[k]): parts[k + 1] for k in range(1, len(parts) - 1, 2)}
@@ -268,11 +292,11 @@ def main():
                                 + '\n    the guide says\n      ' + '\n      '.join(lines(b.expect)))
         if problems:
             failed = True
-            print(f'FAIL  forth-guide/{name}')
+            print(f'FAIL  {label}')
             for pr in problems:
                 print('    ' + pr)
         else:
-            print(f'ok    forth-guide/{name}')
+            print(f'ok    {label}')
         for i, b in enumerate(runnable):
             for pic in b.pics:
                 with tempfile.TemporaryDirectory() as d:
@@ -282,6 +306,8 @@ def main():
                     shot(''.join(x.session() for x in runnable[:i + 1]) + '147 emit\n',
                          files, png)
                     update(os.path.join(IMG, pic + '.png'), open(png, 'rb').read(), write, stale)
+        if ref:   # (no examples, no pictures kept from the reference)
+            continue
         defs = [d for d in (definitions(b.text, files) for b in runnable if not b.error) if d]
         if defs:
             text = (f'\\ The words from the Forth guide\'s chapter {name}\n'

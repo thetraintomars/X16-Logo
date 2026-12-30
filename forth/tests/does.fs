@@ -30,7 +30,9 @@ create x : y ; notcreate
 \ still fine afterwards
 7 const seven seven answer + . cr
 \ a defining word in one code bank making words in the next: fill the
-\ first bank, so the DOES> part is reached by a far call
+\ bank it is in, so the DOES> part is reached by a far call (an xt's
+\ top 3 bits are its code bank; FORTH.PRG's own preludes may already
+\ have filled the first, so CONST's bank is compared, not taken as 0)
 : fill0
 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111
 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111
@@ -161,5 +163,5 @@ drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop 
 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111
 drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop
 ;
-5 const far5 far5 . ' const $2000 u< . ' far5 $2000 u< . cr
+5 const far5 far5 . ' const 13 rshift ' far5 13 rshift < . cr
 : usefar far5 far5 * ; usefar . cr

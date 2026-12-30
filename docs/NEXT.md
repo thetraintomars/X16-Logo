@@ -12,6 +12,19 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: the Forth word reference and HELP** (Tim).
+docs/forth-reference/: 16 groups, every word FORTH.PRG has for users
+(not the (edit-...) internals or the test checksums), each with its
+stack picture and an example checked in x16emu by
+tools/check_forth_guide.py (`ref`, `ref03`: each file a session, the
+stack emptied before each block, the help files on the card). HELP in
+FORTH.PRG (FORTH.md, HELP): FHELP.TXT/FHELP.IDX from
+`tools/make_help.py --forth` (make rebuilds and checks them). The Forth
+guide's chapter 1 mentions HELP, its README links the reference;
+chapter 7's printed address moved (A04C). Open: MORE for long entries,
+F1 in EDIT, HELP inside Logo with Forth, the reference on the Pages
+site, Tim's read.
+
 **2026-12-30: the phase 5 chapter, first draft** (Tim: chapter 55, its
 own part 7 "Faster with Forth"; the planned games part is now part 8).
 docs/guide/55-forth.md, checked in x16emu on the LOGO_FORTH=1 test

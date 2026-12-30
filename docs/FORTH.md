@@ -562,6 +562,25 @@ x16-kit/emutest's tools.
   from the allocator, at the first EDIT); the editor's screen uses VRAM
   $14400-$183FF, as Logo's, so Forth's sprite images there go to 2 more
   banks from the allocator while it is up.
+- **HELP** (Tim, 2026-12-30: a Forth reference and HELP, as Logo's):
+  `HELP name`, `HELP` (the groups), `HELP n` (a group's words), from
+  docs/forth-reference (every user word: 292 entries, 481 names) through
+  `tools/make_help.py --forth` into forth/help/FHELP.TXT and FHELP.IDX
+  (Logo's HELP.TXT/HELP.IDX format; forth/build.sh copies them beside
+  FORTH.PRG). HELP is Forth, a prelude in bank 18 (edit18.c
+  help_prelude, FORTH.PRG only): it opens the index, reads line 1's
+  offset for the name's first letter, REPOSITION-FILEs there, reads
+  name and offset lines until the next letter's, then seeks into the
+  text (a double offset: it passes 64 KB) and TYPEs the entry's lines
+  (one ending in a space runs on: a paragraph). Its variables and
+  buffers are the free data space past HERE (300 bytes, checked), so it
+  keeps only its messages' 64 bytes of data space; its code fills the
+  first code bank, so a program's words start in the next (about 1.2 KB
+  of the 55 KB of code room; no cost in speed, every code bank has the
+  kernel). forth/tests/does.fs now compares DOES>'s two banks rather
+  than taking the first as 0; facility.fs's DUMP address moved 64
+  bytes. Not yet: MORE paging for long entries (Forth has no MORE word);
+  HELP for Forth inside Logo; F1 in EDIT on the word at the cursor.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 

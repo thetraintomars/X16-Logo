@@ -1,0 +1,963 @@
+[00170 00340 00574 01012 01474 01956 02397 02411 02552 02693 02939 02977 03133 03280 03390 03441 03769 03796 04136 05550 05720 05866 05947 06093 06118 06132 06132 07186]
+abort
+25827 4
+abort"
+25623 9
+abs
+3471 7
+accept
+23651 7
+action-of
+16488 14
+again
+14903 6
+ahead
+18529 6
+align
+10106 5
+aligned
+10106 5
+allot
+8789 4
+and
+3654 9
+at-xy
+20355 4
+back
+32028 5
+banked
+9465 10
+base
+20754 9
+beatnumber
+38156 6
+begin
+14457 8
+begin-structure
+10932 5
+bgplay
+35177 7
+bgtone
+35045 4
+bin
+26680 7
+bk
+32028 5
+bl
+22034 4
+blank
+10445 4
+buffer:
+8533 7
+button
+39431 9
+button?
+39379 4
+bye
+25990 4
+c!
+7625 8
+c"
+21691 4
+c,
+8865 9
+c@
+7625 8
+case
+12830 14
+catch
+25282 12
+cd
+28904 4
+cell+
+9833 8
+cells
+9833 8
+cfield:
+11088 15
+char
+21889 8
+char+
+9974 8
+chars
+9974 8
+clean
+30330 4
+clearscreen
+33468 4
+clickpos
+39431 9
+close-file
+27071 12
+cmove
+10619 5
+cmove>
+10619 5
+compare
+22297 7
+compile,
+18142 4
+constant
+8264 7
+count
+21754 8
+cr
+19985 10
+create
+9049 8
+create-file
+26881 4
+cs
+33468 4
+cs-pick
+18529 6
+cs-roll
+18529 6
+currentpattern
+38156 6
+d+
+6089 8
+d-
+6089 8
+d.
+5790 7
+d.r
+5867 7
+d0<
+6819 8
+d0=
+6819 8
+d2*
+6421 8
+d2/
+6421 8
+d<
+6634 9
+d=
+6634 9
+d>s
+5960 9
+dabs
+6300 8
+decimal
+20754 9
+defer
+16488 14
+defer!
+16791 5
+defer@
+16791 5
+delete-file
+28385 10
+depth
+1693 7
+dir
+28614 6
+dir"
+28778 4
+dirs
+28614 6
+distance
+32701 8
+dmax
+6523 8
+dmin
+6523 8
+dnegate
+6300 8
+do
+13245 8
+does>
+17013 10
+dos
+28972 5
+dos"
+28972 5
+dos-message
+29127 5
+dos-status
+29127 5
+drop
+69 7
+drum
+38525 7
+du<
+6634 9
+dump
+10788 7
+dup
+0 7
+edit
+29281 4
+edit-done
+29650 13
+edit-f1
+29507 7
+edit-f7
+29507 7
+edit-f8
+29507 7
+edit-f9
+29507 7
+edit-file
+29650 13
+edit-line
+29650 13
+edit-message
+29650 13
+edit-rename
+29650 13
+edit-save
+29650 13
+ekey
+23386 6
+ekey>char
+23386 6
+ekey?
+23386 6
+else
+12531 11
+emit
+19831 7
+emit?
+23581 4
+end-pattern
+37161 5
+end-structure
+10932 5
+endcase
+12830 14
+endof
+12830 14
+environment?
+19634 7
+erase
+10397 4
+erasepattern
+38416 5
+erasepatterns
+38416 5
+evaluate
+18431 7
+execute
+16308 12
+exit
+15029 10
+f!
+11898 9
+f@
+11898 9
+fade
+38342 4
+false
+4987 8
+far-buffer:
+11457 6
+far-unused
+11638 7
+fast
+9465 10
+fc!
+11753 9
+fc@
+11753 9
+fd
+32028 5
+fence
+32864 6
+ffill
+12068 8
+field:
+11088 15
+file-position
+27763 5
+file-size
+27928 12
+file-status
+28231 9
+files
+28614 6
+fill
+10276 7
+fillat
+31228 4
+filled
+34051 8
+fillpoly
+31017 8
+fillrect
+30883 7
+find
+19413 8
+flood
+33964 4
+flush-file
+28149 4
+fm/mod
+4581 8
+fmove
+12199 10
+forward
+32028 5
+fullscreen
+30379 6
+getsh
+33821 5
+heading
+32512 10
+help
+26035 13
+here
+8695 4
+hex
+20754 9
+hideturtle
+33549 6
+hires
+30076 5
+hold
+21283 10
+holds
+21283 10
+home
+32296 4
+ht
+33549 6
+i
+13909 10
+if
+12531 11
+immediate
+15954 10
+include
+26328 4
+include-file
+26604 4
+included
+26423 4
+instrument
+35399 4
+invert
+3883 7
+is
+16488 14
+j
+13909 10
+joy-a
+38986 10
+joy-b
+38986 10
+joy-down
+38986 10
+joy-l
+38986 10
+joy-left
+38986 10
+joy-r
+38986 10
+joy-right
+38986 10
+joy-select
+38986 10
+joy-start
+38986 10
+joy-up
+38986 10
+joy-x
+38986 10
+joy-y
+38986 10
+joystick
+38718 6
+joystick?
+38930 4
+key
+23174 6
+key?
+23251 6
+kit
+37269 11
+label
+34360 4
+labelat
+31337 6
+leave
+14071 9
+left
+32148 9
+line
+30769 7
+literal
+17699 8
+loop
+13245 8
+loopsong
+37709 10
+lores
+30076 5
+lshift
+3978 8
+lt
+32148 9
+m*
+4277 7
+m*/
+4854 7
+m+
+6207 7
+marker
+19206 10
+max
+3538 8
+midi
+35667 4
+min
+3538 8
+mod
+2705 7
+mousepos
+39327 4
+move
+10498 7
+ms
+25081 6
+mute
+38040 5
+n>r
+2194 9
+negate
+3405 7
+nextpattern
+38156 6
+nip
+410 7
+note
+35764 8
+noteoff
+35972 5
+noteon
+35972 5
+nr>
+2194 9
+of
+12830 14
+open-file
+26995 4
+or
+3654 9
+over
+222 7
+pad
+9347 4
+page
+20313 4
+palette
+31594 8
+parse
+24072 8
+parse-name
+23897 8
+pattern
+37161 5
+pd
+33038 6
+pencolor
+33156 8
+pendown
+33038 6
+pendown?
+33038 6
+penerase
+33279 6
+penpaint
+33279 6
+penreverse
+33279 6
+penup
+33038 6
+pick
+715 7
+pixel
+30584 9
+play
+35177 7
+playsong
+37709 10
+pos
+32512 10
+postpone
+17875 9
+pu
+33038 6
+putsh
+33821 5
+quiet
+35512 8
+quit
+25913 4
+r/o
+26680 7
+r/w
+26680 7
+r>
+1772 11
+r@
+1772 11
+read-file
+27614 5
+read-line
+27244 13
+recurse
+15213 8
+refill
+24580 4
+rename-file
+28385 10
+repeat
+14644 9
+replaces
+22729 10
+reposition-file
+27763 5
+require
+26491 5
+required
+26491 5
+res
+30224 5
+resize-file
+27928 12
+restore-input
+24692 5
+right
+32148 9
+roll
+858 7
+rot
+316 7
+rshift
+3978 8
+rt
+32148 9
+s"
+21515 8
+s>d
+4197 7
+s\"
+21515 8
+save-input
+24692 5
+search
+22496 7
+setdither
+31927 4
+setdrum
+38525 7
+setenvelope
+36562 4
+seth
+32434 4
+setheading
+32434 4
+sethirescolors
+31834 4
+setinstrument
+36732 5
+setpalette
+31594 8
+setpan
+36362 6
+setpatch
+36732 5
+setpc
+33156 8
+setpencolor
+33156 8
+setpixel
+30584 9
+setpulse
+36362 6
+setres
+30224 5
+setsh
+33698 5
+setshape
+33698 5
+setspeed
+34546 5
+settempo
+37973 4
+settrail
+34812 4
+settremolo
+36901 6
+setvelocity
+34680 5
+setvibrato
+36901 6
+setvolume
+36362 6
+setwave
+36266 4
+setwobble
+36901 6
+setx
+32345 6
+setxor
+31462 4
+setxy
+32345 6
+sety
+32345 6
+shape
+33698 5
+shown?
+33549 6
+showturtle
+33549 6
+sign
+21283 10
+sliteral
+18330 4
+sm/rem
+4581 8
+song?
+37709 10
+sound?
+35512 8
+source
+24348 6
+source-id
+24348 6
+space
+19985 10
+spaces
+19985 10
+speed
+34546 5
+splitscreen
+30379 6
+sprite
+40038 11
+sprite-at
+40369 5
+sprite-bounce
+41708 7
+sprite-bounced?
+42000 5
+sprite-bpp
+40565 6
+sprite-depth
+40776 6
+sprite-fence
+41708 7
+sprite-flip
+40776 6
+sprite-hide
+40480 5
+sprite-hit
+41080 9
+sprite-hits
+41327 5
+sprite-image
+40565 6
+sprite-load
+39686 4
+sprite-mask
+41327 5
+sprite-overlap?
+41080 9
+sprite-palette
+40776 6
+sprite-pos
+40369 5
+sprite-reset
+39922 4
+sprite-show
+40480 5
+sprite-size
+40565 6
+sprite-stopped?
+42000 5
+sprite-velocity
+41531 5
+sprite-velocity@
+41531 5
+sprite-window
+41708 7
+sprite-wrap
+41708 7
+st
+33549 6
+state
+17507 7
+stopsong
+37709 10
+substitute
+22729 10
+swap
+142 7
+synonym
+16912 8
+tell
+34433 8
+textscreen
+30379 6
+then
+12531 11
+throw
+25282 12
+time&date
+25129 7
+to
+8365 8
+tone
+34955 6
+towards
+32701 8
+track:
+37269 11
+true
+4987 8
+tuck
+487 7
+type
+19915 7
+u.
+20430 8
+u.r
+20536 10
+u<
+5275 8
+u>
+5275 8
+um*
+4374 7
+um/mod
+4459 7
+unescape
+22729 10
+unloop
+14225 10
+unmute
+38040 5
+until
+14457 8
+unused
+9257 7
+value
+8365 8
+variable
+8120 7
+velocity
+34680 5
+voice-level
+36076 8
+voice?
+36076 8
+w/o
+26680 7
+while
+14644 9
+who
+34433 8
+window
+32864 6
+within
+5418 7
+word
+24229 4
+words
+19150 4
+wrap
+32864 6
+write-file
+27614 5
+write-line
+27244 13
+xcor
+32512 10
+xor
+3654 9
+ycor
+32512 10
+!
+7505 8
+#
+21049 11
+#>
+21049 11
+#s
+21049 11
+'
+16156 5
+(
+15810 5
+*
+2488 7
+*/
+2902 7
+*/mod
+3086 7
++
+2391 7
++!
+7735 7
++field
+11088 15
++loop
+13643 10
+,
+8865 9
+-
+2434 7
+-trailing
+22182 7
+.
+20430 8
+."
+20121 7
+.(
+20208 4
+.r
+20536 10
+.s
+1544 7
+/
+2538 7
+/mod
+2822 7
+/string
+22069 7
+0
+46264 20
+0<
+5700 8
+0<>
+5567 8
+0=
+5567 8
+0>
+5700 8
+1
+42147 5
+1+
+3191 8
+1-
+3191 8
+10
+43896 5
+11
+44147 6
+12
+44608 5
+13
+44828 6
+14
+45255 6
+15
+45677 5
+16
+45889 6
+2
+42313 5
+2!
+7855 8
+2*
+3278 8
+2/
+3278 8
+2>r
+1985 10
+2@
+7855 8
+2constant
+6926 13
+2drop
+1136 7
+2dup
+1000 7
+2literal
+7312 8
+2over
+1310 7
+2r>
+1985 10
+2r@
+1985 10
+2rot
+1425 7
+2swap
+1213 7
+2value
+6926 13
+2variable
+6926 13
+3
+42492 5
+4
+42601 5
+5
+42764 5
+6
+43046 5
+7
+43149 5
+8
+43314 5
+9
+43640 5
+:
+15459 9
+:noname
+15664 7
+;
+15459 9
+<
+5163 8
+<#
+21049 11
+<>
+5071 8
+=
+5071 8
+>
+5163 8
+>body
+17382 8
+>in
+24348 6
+>number
+24855 7
+>r
+1772 11
+?
+8041 7
+?do
+13484 8
+?dup
+584 10
+@
+7505 8
+[
+17587 5
+[']
+16156 5
+[char]
+21889 8
+[compile]
+18218 4
+[defined]
+18978 8
+[else]
+18746 7
+[if]
+18746 7
+[then]
+18746 7
+[undefined]
+18978 8
+\
+15810 5
+]
+17587 5

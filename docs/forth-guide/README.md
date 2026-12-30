@@ -12,7 +12,7 @@ checks it).
 ## Part 1: The language
 
 1. [First steps](01-first-steps.md): starting Forth, numbers and the
-   stack, arithmetic, printing, mistakes
+   stack, arithmetic, printing, mistakes, HELP
 2. [The stack](02-the-stack.md): stack pictures, DUP DROP SWAP OVER
    ROT, working things out on the stack
 3. [Your own words](03-your-own-words.md): `:` and `;`, comments, words
@@ -50,3 +50,10 @@ checks it).
     reading files, saving as Forth, DOS commands
 18. [Forth and Logo](18-forth-and-logo.md): Logo with Forth inside,
     FORTHDEFINE, which language for what
+
+## The word reference
+
+When you know what you want to do and need a word's exact name or
+stack picture, look in the [X16 Forth word reference](../forth-reference/README.md):
+every word, grouped by what it does, each with an example. The same
+text is inside Forth: type `HELP DUP` at the prompt (chapter 1).

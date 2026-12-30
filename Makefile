@@ -169,14 +169,23 @@ lib/LOGOLIB/HELP.IDX: lib/LOGOLIB/HELP.TXT
 lib/LOGOLIB/HELP.TXT: $(REF_MD) tools/make_help.py
 	@python3 tools/make_help.py
 
+# X16 Forth's HELP files, from the Forth reference (docs/forth-reference);
+# committed, and copied beside FORTH.PRG by forth/build.sh
+FREF_MD := $(wildcard docs/forth-reference/[0-9][0-9]-*.md)
+FORTH_HELP := forth/help/FHELP.TXT forth/help/FHELP.IDX
+forth/help/FHELP.IDX: forth/help/FHELP.TXT
+forth/help/FHELP.TXT: $(FREF_MD) tools/make_help.py
+	@python3 tools/make_help.py --forth
+
 # also checks the X16's own float helpers (x16-kit/float) against the
 # host's floats
-test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
+test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP) $(FORTH_HELP)
 	@tools/run_tests.sh $(HOST_BIN)
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float x16-kit/float/test_float.c && $(BUILD)/host/test_float
 	@python3 tools/check_guide.py
 	@X16EMU="$(X16EMU)" python3 tools/check_forth_guide.py
 	@python3 tools/make_help.py --check
+	@python3 tools/make_help.py --check --forth
 	@python3 tools/make_vscode.py --check
 	@tools/check_logofmt.sh $(HOST_BIN)
 
@@ -197,15 +206,17 @@ PYTHON ?= python3
 screenshots: $(X16_PRG)
 	@X16EMU="$(X16EMU)" $(PYTHON) tools/make_screenshots.py
 
-# the beginner's guide (docs/guide), the reference (docs/reference) and
-# the Forth guide (docs/forth-guide, run in x16emu: tools/check_forth_guide.py):
+# the beginner's guide (docs/guide), the reference (docs/reference), the
+# Forth guide and reference (docs/forth-guide, docs/forth-reference, run in
+# x16emu: tools/check_forth_guide.py):
 # every example runs without an error and HELP's files are up to date,
 # and the guide's pictures and examples/guide files are up to date (--write
 # remakes them)
-check-guide: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
+check-guide: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP) $(FORTH_HELP)
 	@python3 tools/check_guide.py
 	@X16EMU="$(X16EMU)" python3 tools/check_forth_guide.py
 	@python3 tools/make_help.py --check
+	@python3 tools/make_help.py --check --forth
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation
 # without PROTECT shows up as a wrong result or a "freed node" abort.
@@ -300,7 +311,7 @@ emu-cart-test:
 # broken one
 # The Forth prototype (forth/): its test build, and its golden-output
 # tests in the emulator
-forth-test:
+forth-test: $(FORTH_HELP)
 	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth -DFORTH_TEST_FILE -Wa,--defsym,FORTH_TEST_STOP=1
 	@mkdir -p $(BUILD)/forth/card && cp $(BUILD)/forth/FORTH.PRG $(BUILD)/forth/FORTH.BNK $(BUILD)/forth/card/
 	@X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/forth/card $(BUILD)/forth/card/FORTH.PRG \
@@ -313,7 +324,7 @@ forth-test:
 forth-suite: forth-test
 	@X16EMU="$(X16EMU)" forth/suite.sh $(BUILD)/forth
 
-forth-run:
+forth-run: $(FORTH_HELP)
 	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth-run
 	"$(X16EMU)" -fsroot $(BUILD)/forth-run -prg $(BUILD)/forth-run/FORTH.PRG -run -scale 2 $(RUN_FLAGS)
 

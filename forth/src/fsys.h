@@ -108,6 +108,7 @@ void edit_word(uint8_t id); /* edit18.c (bank 18): EDIT's words, from sys8.c thr
 int b14_ed_op(uint8_t op, char *p, uint16_t n);
 void b14_ed_screen(_Bool on);
 extern const char edit_prelude[]; /* edit18.c, in bank 9: EDIT, in Forth */
+extern const char help_prelude[]; /* edit18.c, in bank 18: HELP, in Forth */
 void sys9s_far(uint8_t id); /* bank 16's sprite words that don't move sprites, into bank 9 */
 void b16_sprite_resize(void); /* main.c: the screen mode changed (sys6.c), into bank 16 */
 extern uint8_t sprites_up; /* sys16.c: x16-kit/sprite started (by the turtle or the sprite words) */
