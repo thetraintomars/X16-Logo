@@ -1,5 +1,19 @@
 : sq dup * ;49 
 : sq dup * ;: cube dup sq * ;27 
+\X93
+HELP needs FHELP.TXT and FHELP.IDX
+
+A key: back to the text\X93\X93EDIT's keys
+
+F2 save and leave       F10, Esc leave, not saving
+F3 cut the line         F4 copy the line
+F5 paste above          F6 find
+F8 save, leave and INCLUDE it
+F9 save as (a new name)
+F1 on a word: its HELP; here: these keys
+F1 F7 F8 F9 run EDIT-F1 ... EDIT-F9 (IS changes them)
+
+A key: back to the text\X93<0> 
 8 
 3 T1.FS
 

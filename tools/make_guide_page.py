@@ -3,11 +3,13 @@
 
 Builds the web copy of both guides, the site GitHub Pages serves
 (.github/workflows/pages.yml): outdir/index.html (default build/site)
-links to them, outdir/logo/ is the Logo guide (docs/guide) and
-outdir/forth/ the Forth guide (docs/forth-guide). In each, README.md
+links to them, outdir/logo/ is the Logo guide (docs/guide),
+outdir/forth/ the Forth guide (docs/forth-guide) and outdir/forth/reference/
+the Forth word reference (docs/forth-reference). In each, README.md
 and every NN-*.md chapter, in order, become one page (index.html) with
 the pictures beside it in img/. Links between chapters become links
-within the page. Only the Markdown the guides use is understood:
+within the page, and links to another page's folder (SITE) links to
+that page. Only the Markdown the guides use is understood:
 headings, paragraphs, lists, tables, fenced code, images, links,
 `code`, **bold**, *italic*. Needs only Python (no Pillow)."""
 import glob, html, os, re, shutil, sys
@@ -15,10 +17,11 @@ import glob, html, os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'site')
 
-# what differs between the two guides' pages (the rest is TEMPLATE)
+# what differs between the pages (the rest is TEMPLATE); dir is the
+# page's place in the site, links extra links in its header
 GUIDES = {
     'logo': dict(
-        src=os.path.join(ROOT, 'docs', 'guide'),
+        src=os.path.join(ROOT, 'docs', 'guide'), dir='logo',
         title='Learning X16 Logo',
         about="A beginner's guide to programming the Commander X16 computer in Logo: "
               'turtle drawings, colour, sound and music, words and lists, finding mistakes, '
@@ -31,7 +34,8 @@ GUIDES = {
         footer="First draft of the beginner's guide to X16 Logo. The pictures were made "
                "by running each chapter's examples in X16 Logo itself."),
     'forth': dict(
-        src=os.path.join(ROOT, 'docs', 'forth-guide'),
+        src=os.path.join(ROOT, 'docs', 'forth-guide'), dir='forth',
+        links=[('reference/', 'The X16 Forth word reference')],
         title='Learning X16 Forth',
         about="A beginner's guide to Forth on the Commander X16 computer: the stack, "
               'your own words, memory, text and how Forth works, then pictures, the '
@@ -42,7 +46,22 @@ GUIDES = {
         alt='A tree drawn by the turtle from Forth',
         footer="First draft of the beginner's guide to X16 Forth. Every example was run "
                "in X16 Forth, and the pictures were made from each chapter's examples."),
+    'forth-ref': dict(
+        src=os.path.join(ROOT, 'docs', 'forth-reference'), dir='forth/reference',
+        links=[('../', 'Learning X16 Forth')],
+        title='X16 Forth word reference',
+        about='Every word in X16 Forth for the Commander X16, with its stack picture, '
+              'what it does and an example: the language, then pictures, the turtle, '
+              'sound, joysticks and sprites.',
+        lead='Every word in X16 Forth, each with its stack picture and an example. The same '
+             'text is in X16 Forth itself: type <code>HELP</code> and a word.',
+        image=None, alt='',
+        footer='First draft of the X16 Forth word reference. Every example was run in X16 '
+               'Forth.'),
 }
+# each source folder's page, for links between pages
+SITE = {g['src']: g['dir'] for g in GUIDES.values()}
+CURRENT = None   # the page being built (its key), for inline's links
 
 
 def anchor(md_name):
@@ -67,6 +86,11 @@ def inline(text):
                 return f'<a href="#{frag or anchor(name)}">{label}</a>'
             if target.startswith('http'):
                 return f'<a href="{target}">{label}</a>'
+            g = GUIDES[CURRENT]
+            there = os.path.normpath(os.path.join(g['src'], name))
+            if os.path.basename(there) == 'README.md' and os.path.dirname(there) in SITE:
+                url = os.path.relpath(SITE[os.path.dirname(there)], g['dir']) + '/'
+                return f'<a href="{url}">{label}</a>'   # another page of the site
             return label   # a repo file: no page to link to
         p = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', link, p)
         p = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', p)
@@ -158,6 +182,8 @@ def convert(md, ch):
 
 def build(key, out):
     """one guide's page in out/ (index.html, img/); gives its chapter count"""
+    global CURRENT
+    CURRENT = key
     g = GUIDES[key]
     files = [os.path.join(g['src'], 'README.md')] + sorted(glob.glob(os.path.join(g['src'], '[0-9][0-9]-*.md')))
     chapters, nav, parts = [], [], []
@@ -180,10 +206,15 @@ def build(key, out):
         shutil.copy(png, os.path.join(out, 'img'))
     navhtml = ''.join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in nav)
     partshtml = ''.join(f'<p>{html.escape(p)}</p>' for p in parts)
+    up = os.path.relpath('.', g['dir']) + '/'
+    home = f'<a href="{up}">X16 Logo and Forth guides</a>' + ''.join(
+        f' · <a href="{u}">{html.escape(t)}</a>' for u, t in g.get('links', ()))
+    monitor = (f'<div class="monitor"><img src="img/{g["image"]}" alt="{html.escape(g["alt"])}">'
+               '<div></div></div>') if g['image'] else ''
     page = TEMPLATE
     for k, v in (('@TITLE@', html.escape(g['title'])), ('@ABOUT@', html.escape(g['about'])),
-                 ('@LEAD@', g['lead']), ('@PARTS@', partshtml), ('@IMAGE@', g['image']),
-                 ('@ALT@', html.escape(g['alt'])), ('@FOOTER@', html.escape(g['footer'])),
+                 ('@LEAD@', g['lead']), ('@PARTS@', partshtml), ('@HOME@', home),
+                 ('@MONITOR@', monitor), ('@SOLO@', '' if g['image'] else ' solo'), ('@FOOTER@', html.escape(g['footer'])),
                  ('@NAV@', navhtml), ('@INTRO@', intro), ('@CHAPTERS@', '\n'.join(chapters))):
         page = page.replace(k, v)   # (the chapters last: their text is never searched)
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(page)
@@ -191,10 +222,10 @@ def build(key, out):
 
 
 def main():
-    counts = {key: build(key, os.path.join(OUT, key)) for key in GUIDES}
+    counts = {key: build(key, os.path.join(OUT, GUIDES[key]['dir'])) for key in GUIDES}
     page = HOME
     for key in GUIDES:
-        page = page.replace(f'@{key.upper()}@', str(counts[key]))
+        page = page.replace(f'@{key.upper().replace("-", "")}@', str(counts[key]))
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(page)
     open(os.path.join(OUT, '.nojekyll'), 'w').close()   # Pages: serve the files as they are
     print(os.path.join(OUT, 'index.html'))
@@ -233,6 +264,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px 16px;white-space:nowrap}
 nav a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:6px;font-size:15px}
 nav a:hover,nav a:focus-visible{background:var(--line);outline:none}
+.solo{grid-template-columns:minmax(0,1fr)}
 @media(max-width:900px){nav{position:static}.hero{grid-template-columns:minmax(0,1fr);padding-top:40px}}
 main{max-width:820px;margin:0 auto;padding:12px 20px 80px}
 section{padding-top:28px;border-top:1px solid var(--line);margin-top:44px}
@@ -259,15 +291,15 @@ footer{max-width:820px;margin:0 auto;padding:0 20px 60px;color:var(--soft);font-
 </head>
 <body>
 <header>
-<div class="hero">
+<div class="hero@SOLO@">
 <div class="text">
 <span class="draft">First draft</span>
-<p class="home"><a href="../">X16 Logo and Forth guides</a></p>
+<p class="home">@HOME@</p>
 <h1>@TITLE@</h1>
 <p>@LEAD@</p>
 <div class="parts">@PARTS@</div>
 </div>
-<div class="monitor"><img src="img/@IMAGE@" alt="@ALT@"><div></div></div>
+@MONITOR@
 </div>
 <div class="rainbow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </header>
@@ -323,6 +355,7 @@ a.card img{display:block;width:100%;height:auto;image-rendering:pixelated;backgr
 .card div{padding:18px 22px 22px}
 h2{font:700 28px/1.15 "Chakra Petch",sans-serif;margin:0 0 8px}
 .card p{margin:0;color:var(--soft)}
+.more{grid-column:1/-1;margin:0}a{color:var(--accent)}
 footer{max-width:1040px;margin:0 auto;padding:0 16px 48px;color:var(--soft);font-size:15px}
 </style>
 </head>
@@ -343,6 +376,7 @@ footer{max-width:1040px;margin:0 auto;padding:0 16px 48px;color:var(--soft);font
 <h2>Learning X16 Forth</h2>
 <p>@FORTH@ chapters: the stack, your own words, memory and how Forth works, then pictures, the turtle, sound, sprites and files.</p>
 </div></a>
+<p class="more"><a href="forth/reference/">The X16 Forth word reference</a>: every word in X16 Forth, in @FORTHREF@ groups, each with its stack picture and an example.</p>
 </main>
 <footer>First drafts. Every example in both guides was run on the X16, in its emulator, and the pictures were made from the chapters' examples.</footer>
 </body>

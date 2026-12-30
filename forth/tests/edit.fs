@@ -9,6 +9,11 @@ s" T1.FS" included 7 sq . cr
 edit T1.FS
 : cube dup sq * ;Œ
 3 cube . cr
+\ F1 on a word: HELP on it (the test's card has no help files, so it
+\ says so), then a key goes back to the text; on an empty line, the keys
+edit T1.FS
+… … 
+.s cr
 \ F10 leaves without saving; F7 says it has no use, and editing goes on
 edit T1.FS
 junkˆmore junk

@@ -13,7 +13,8 @@
                         editor's screen put away, then the editor comes
                         back, the cursor where it was, unless the word
                         ran EDIT-DONE. Their actions to start with: F1
-                        the keys, F7 "no use yet", F8 saves, leaves and
+                        HELP on the word at the cursor (the keys if it
+                        is on none), F7 "no use yet", F8 saves, leaves and
                         INCLUDEs the file, F9 asks for a name and saves
                         under it (and edits that from then on). IS
                         changes them, as Logo's EDIT.Fn procedures can be
@@ -22,7 +23,11 @@
      EDIT-DONE ( -- ) (leave after this key), EDIT-FILE ( -- addr u ),
      EDIT-RENAME ( addr u -- ), EDIT-MESSAGE ( addr u -- ) (on the
      status line when the editor comes back), EDIT-LINE ( -- n ) (the
-     cursor's line, from 1).
+     cursor's line, from 1), EDIT-WORD ( -- addr u ) (the word at the
+     cursor, in PAD; u 0 on none).
+
+   MORE ( -- ) is here too, for room: the console's pager
+   (x16-kit/console con_more_start), until the next prompt.
 
    EDIT itself is Forth (edit_prelude below, compiled at start-up, as
    bank 2's prelude), over (EDIT-OPEN) ( addr u -- ), (EDIT-RUN) ( -- k )
@@ -37,6 +42,7 @@
 #include <stdint.h>
 
 #include "../../x16-kit/banks/banks.h"
+#include "console.h" /* x16-kit/console: MORE */
 #include "edit.h"
 #include "forth.h"
 #include "fsys.h"
@@ -104,13 +110,21 @@ __attribute__((section(".bank9.rodata.edit_prelude"))) const char edit_prelude[]
      (hfind) ( -- flag )     find the entry
    (A prelude line must be under 160 characters, Forth's TIB.)
      (htype) ( u -- )        a text line
+     (htext) ( -- )          the entry's lines, from the file at its place
      (hshow) ( -- )          the entry
-     (hroom) ( -- )          an error if there's no room past HERE */
+     (hroom) ( -- )          an error if there's no room past HERE
+     (hgo) ( addr u -- )     find the name and show it, or say there's none
+     (help) ( addr u -- )    HELP on a name (u 0: the groups), paged with
+                             MORE. (hf) is 0 but while a file is open, so
+                             if anything stops it (Bad help file, STOP, Q
+                             at MORE's question) CATCH closes the file
+                             before passing the error on.
+     HELP is (help) on the next word typed; F1 in EDIT on EDIT-WORD's. */
 __attribute__((section(".bank18.rodata.help_prelude"))) const char help_prelude[] =
     ": (hf) here ; : (hnl) here 2 + ; : (hat) here 4 + ; : (hlines) here 8 + ; : (hok) here 10 + ;\n"
     ": (hn) here 16 + ; : (hb) here 48 + ;\n"
     ": (hopen) r/o open-file abort\" No help files\" (hf) ! ;\n"
-    ": (hclose) (hf) @ close-file drop ;\n"
+    ": (hclose) (hf) @ close-file drop 0 (hf) ! ;\n"
     ": (hline) (hb) 254 (hf) @ read-line swap 0= or abort\" Bad help file\" ;\n"
     ": (hnum) 0 0 2swap >number 2swap ;\n"
     ": (hlower) dup [char] A [char] Z 1+ within if 32 + then ;\n"
@@ -125,11 +139,19 @@ __attribute__((section(".bank18.rodata.help_prelude"))) const char help_prelude[
     ": (hfind) (hseek) >r begin (hf) @ file-position 2drop r@ < while (hfound) (hok) @"
     " if (hkeep) r> drop true exit then 2drop drop repeat r> drop (hclose) false ;\n"
     ": (htype) (hb) swap dup if 2dup + 1- c@ bl = else false then >r type r> 0= if cr then ;\n"
-    ": (hshow) s\" FHELP.TXT\" (hopen) (hat) 2@ (hf) @ reposition-file drop"
-    " (hlines) @ 0 ?do (hline) (htype) loop (hclose) ;\n"
+    ": (htext) (hlines) @ 0 ?do (hline) (htype) loop ;\n"
+    ": (hshow) s\" FHELP.TXT\" (hopen) (hat) 2@ (hf) @ reposition-file drop (htext) (hclose) ;\n"
     ": (hroom) unused 310 < abort\" No room\" ;\n"
-    ": help (hroom) parse-name dup 0= if 2drop s\" 0\" then (hname)"
-    " (hfind) if (hshow) else .\" No help for \" (hn) (hnl) @ type cr then ;\n";
+    ": (hgo) (hname) (hfind) if (hshow) else .\" No help for \" (hn) (hnl) @ type cr then ;\n"
+    ": (help) (hroom) 0 (hf) ! dup 0= if 2drop s\" 0\" then more"
+    " ['] (hgo) catch (hf) @ ?dup if close-file drop then throw ;\n"
+    ": help parse-name (help) ;\n"
+    /* F1 in EDIT: HELP on the word at the cursor; on no word, the keys.
+       CATCH keeps the editor (and its unsaved text) if HELP fails or is
+       stopped at MORE's question; (EDIT-BACK) says so and waits. */
+    ": (edit-f1) edit-word ?dup if page ['] (help) catch dup if nip nip then"
+    " else drop (edit-help) 0 then (edit-back) ;\n"
+    "' (edit-f1) is edit-f1\n";
 
 /* the drive's status code (00 OK, 62 file not found; 99 no drive) */
 static uint8_t dos_status(void)
@@ -213,8 +235,50 @@ static const char m_help[] = "\x93" "EDIT's keys\r\r"
                              "F5 paste above          F6 find\r"
                              "F8 save, leave and INCLUDE it\r"
                              "F9 save as (a new name)\r"
-                             "F1 F7 F8 F9 run EDIT-F1 ... EDIT-F9 (IS changes them)\r\r"
-                             "A key: back to the text";
+                             "F1 on a word: its HELP; here: these keys\r"
+                             "F1 F7 F8 F9 run EDIT-F1 ... EDIT-F9 (IS changes them)\r";
+/* (EDIT-BACK): after F1's HELP or the keys */
+static const char m_nohelp[] = "\rHELP needs FHELP.TXT and FHELP.IDX\r";
+static const char m_back[] = "\rA key: back to the text";
+
+static void say_s(const char *s)
+{
+    while (*s)
+        f_putc((uint8_t)*s++);
+}
+
+/* the word at the cursor, in PAD: the characters round its column that
+   aren't spaces, or those just before it if it is on a space after a
+   word; none if the line is longer than this or the cursor is past it */
+#define WORD_LINE 81
+static void edit_word_pad(void)
+{
+    char s[WORD_LINE];
+    uint16_t line = (uint16_t)b14_ed_op(ED_OP_CURLINE, 0, 0);
+    uint16_t col = (uint16_t)b14_ed_op(ED_OP_CURLINE, 0, 1);
+    int n = -1;
+    uint8_t a = 0, b = 0;
+    b14_ed_op(ED_OP_REWIND, 0, 0);
+    for (uint16_t k = 0; k < line; k++)
+        if ((n = b14_ed_op(ED_OP_READLINE, s, sizeof s)) < 0)
+            break;
+    if (n > 0 && !(n & ED_LONG)) {
+        if (col >= (uint16_t)n)
+            col = (uint16_t)(n - 1);
+        if ((uint8_t)s[col] <= ' ' && col && (uint8_t)s[col - 1] > ' ')
+            col--; /* just after a word */
+        if ((uint8_t)s[col] > ' ') {
+            for (a = (uint8_t)col; a && (uint8_t)s[a - 1] > ' '; a--)
+                ;
+            for (b = (uint8_t)(col + 1); b < (uint8_t)n && (uint8_t)s[b] > ' '; b++)
+                ;
+        }
+    }
+    for (uint8_t k = a; k < b; k++)
+        d_poke((uint16_t)(PAD_ADDR + k - a), (uint8_t)s[k]);
+    push(PAD_ADDR);
+    push((uint16_t)(b - a));
+}
 static const char m_full[] = " The file is too long: its end was left out";
 
 BANKED_ENTRY void edit_word(uint8_t id)
@@ -242,6 +306,7 @@ BANKED_ENTRY void edit_word(uint8_t id)
         break;
     }
     case X_EDITRUN: { /* ( -- k ) */
+        con_more_end(); /* (F1's HELP ran MORE) */
         int r = b14_ed_op(ED_OP_RUN, ed_has_msg ? ed_msg : 0, 0);
         ed_has_msg = 0;
         if (r == ED_SAVE)
@@ -276,11 +341,25 @@ BANKED_ENTRY void edit_word(uint8_t id)
         message(s, n);
         break;
     }
-    case X_EDITHELP:
-        for (const char *s = m_help; *s; s++)
-            f_putc((uint8_t)*s);
-        while (!cbm_k_getin())
-            ;
+    case X_EDITHELP: /* the keys */
+        say_s(m_help);
+        break;
+    case X_EDITBACK: { /* ( n -- ): n CATCH's answer from HELP */
+        int16_t n = (int16_t)pop();
+        con_more_end();     /* MORE's Q drops output till the prompt */
+        forth_stop_clear(); /* and asks the program to stop: not EDIT */
+        if (n && n != -28)  /* -28: stopped, by STOP or at MORE's question */
+            say_s(m_nohelp);
+        say_s(m_back);
+        con_getc(); /* (the test build: from TEST.IN) */
+        f_putc(0x93); /* the help goes: leaving EDIT finds a clean screen */
+        break;
+    }
+    case X_EDITWORD:
+        edit_word_pad();
+        break;
+    case X_MORE:
+        con_more_start();
         break;
     case X_EDITASK: /* (EDIT-ASK): F9's question */
         for (const char *s = m_ask; *s; s++)

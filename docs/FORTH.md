@@ -579,8 +579,23 @@ x16-kit/emutest's tools.
   of the 55 KB of code room; no cost in speed, every code bank has the
   kernel). forth/tests/does.fs now compares DOES>'s two banks rather
   than taking the first as 0; facility.fs's DUMP address moved 64
-  bytes. Not yet: MORE paging for long entries (Forth has no MORE word);
-  HELP for Forth inside Logo; F1 in EDIT on the word at the cursor.
+  bytes. Later the same day (Tim): MORE, F1, and HELP tidying up.
+  MORE ( -- ) is x16-kit/console's pager (con_more_start), Logo's,
+  which every character already went through: it pages until the next
+  prompt (fmain.c ends it there, and at each line of a test), an error
+  message isn't paged (on_error ends it), and Q at its question makes
+  f_putc set f_lim as the STOP key does, so the word stops ("Stopped").
+  HELP turns it on. In the test build its keys come from TEST.IN
+  (console_config.h CON_GETIN), as EDIT's do: forth/tests/more.fs. HELP
+  runs inside CATCH with (hf) 0 but while a file is open, so an error or
+  a stop closes its file before passing on; THROW -2 now repeats the
+  last ABORT"'s message (Forth 2012; it said "THROW -2 not caught"). F1
+  in EDIT: EDIT-WORD ( -- addr u ) (bank 18: the cursor's line read back
+  with ED_OP_READLINE, the word round its column into PAD) and HELP on
+  it inside CATCH, so the editor and its text survive a failure; then
+  (EDIT-BACK) says "A key: back to the text" and clears the screen; on
+  no word, the keys. Bank 18 6,049 of 8,188 bytes. Not yet: HELP for
+  Forth inside Logo.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 

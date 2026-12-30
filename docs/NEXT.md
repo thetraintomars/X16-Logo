@@ -12,6 +12,14 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: MORE, F1 in EDIT, HELP's files** (Tim: "We should have
+a more, not a special case"). FORTH.md, HELP: MORE is the console's
+pager (forth/tests/more.fs); F1 in EDIT gives HELP on the word at the
+cursor (EDIT-WORD; forth/tests/edit.fs, and by hand in x16emu); HELP
+closes its file on any error or stop; THROW -2 keeps ABORT"'s message.
+The Forth reference is on the Pages site. Open: HELP inside Logo with
+Forth, Tim's read.
+
 **2026-12-30: the Forth word reference and HELP** (Tim).
 docs/forth-reference/: 16 groups, every word FORTH.PRG has for users
 (not the (edit-...) internals or the test checksums), each with its

@@ -159,17 +159,20 @@ and its text.
 ### `EDIT`
 `EDIT name ( -- )`
 X16 Forth's own: edits a file (a new one if there is none) full
-screen. F2 saves and leaves; F10 or Esc leaves without saving; F1 the
-keys; F8 saves, leaves and INCLUDEs it; F9 saves under another name.
+screen. F2 saves and leaves; F10 or Esc leaves without saving; F1
+HELP on the word at the cursor (on a space or an empty line, the
+editor's keys); F8 saves, leaves and INCLUDEs it; F9 saves under
+another name.
 
 ### `EDIT-F1` `EDIT-F7` `EDIT-F8` `EDIT-F9`
 `EDIT-F1 ( -- )` · `EDIT-F7 ( -- )` · `EDIT-F8 ( -- )` · `EDIT-F9 ( -- )`
 DEFER words that those keys run; IS changes them.
 
-### `EDIT-SAVE` `EDIT-DONE` `EDIT-FILE` `EDIT-RENAME` `EDIT-MESSAGE` `EDIT-LINE`
-`EDIT-SAVE ( -- )` · `EDIT-DONE ( -- )` · `EDIT-FILE ( -- addr u )` · `EDIT-RENAME ( addr u -- )` · `EDIT-MESSAGE ( addr u -- )` · `EDIT-LINE ( -- n )`
+### `EDIT-SAVE` `EDIT-DONE` `EDIT-FILE` `EDIT-RENAME` `EDIT-MESSAGE` `EDIT-LINE` `EDIT-WORD`
+`EDIT-SAVE ( -- )` · `EDIT-DONE ( -- )` · `EDIT-FILE ( -- addr u )` · `EDIT-RENAME ( addr u -- )` · `EDIT-MESSAGE ( addr u -- )` · `EDIT-LINE ( -- n )` · `EDIT-WORD ( -- addr u )`
 For an EDIT-Fn word: save the text, leave after this key, the file's
-name, change it, a message on the status line, the cursor's line.
+name, change it, a message on the status line, the cursor's line, the
+word at the cursor (in PAD; u is 0 if it is on none).
 
 ```forth norun
 : where ( -- )

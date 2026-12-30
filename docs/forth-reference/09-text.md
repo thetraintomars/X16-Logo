@@ -60,6 +60,16 @@ file as it loads.
 `PAGE ( -- )`
 Clears the text screen.
 
+### `MORE`
+`MORE ( -- )`
+X16 Forth's own, as X16 Logo's: what is printed until the next prompt
+pauses at each screenful, at `-- more --`: Space for a page more,
+Return for a line more, Q (or Esc, or STOP) to stop the word printing.
+
+```forth norun
+more words
+```
+
 ### `AT-XY`
 `AT-XY ( x y -- )`
 Moves the text cursor to column x, row y (from 0).

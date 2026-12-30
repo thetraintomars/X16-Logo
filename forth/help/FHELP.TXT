@@ -1054,6 +1054,12 @@ PAGE
 PAGE ( -- )
 Clears the text screen.
 
+MORE
+MORE ( -- )
+X16 Forth's own, as X16 Logo's: what is printed until the next prompt pauses at each screenful, at -- more --: Space for a page more, Return for a line more, Q (or Esc, or STOP) to stop the word printing.
+
+  more words
+
 AT-XY
 AT-XY ( x y -- )
 Moves the text cursor to column x, row y (from 0).
@@ -1263,7 +1269,8 @@ The X16's clock (the emulator's may not be set).
 CATCH THROW
 CATCH ( xt -- 0 | n )
 THROW ( n -- )
-CATCH runs a word: 0 if it ended normally, or the number given to THROW (or a Forth error's own) if it stopped with an error, the stack as it was. THROW with 0 does nothing.
+CATCH runs a word: 0 if it ended normally, or the number given to THROW (or a Forth error's own) if it stopped with an error, the stack as it was. THROW with 0 does nothing; THROW with -2 (what CATCH gives for ABORT") stops with that ABORT"'s 
+message again, so a word can CATCH an error, tidy up and pass it on.
 
   : risky ( n -- )  0= if 99 throw then ." fine" cr ;
   5 ' risky catch .
@@ -1297,7 +1304,8 @@ HELP
 HELP name ( -- )
 HELP ( -- )
 HELP n ( -- )
-X16 Forth's own: this reference, a word at a time, read from FHELP.TXT and FHELP.IDX beside FORTH.PRG. HELP alone lists the groups, HELP and a number a group's words.
+X16 Forth's own: this reference, a word at a time, read from FHELP.TXT and FHELP.IDX beside FORTH.PRG. HELP alone lists the groups, HELP and a number a group's words. Long entries pause, as after MORE. In EDIT, F1 gives HELP on the word at the 
+cursor.
 
   help ms
   ; MS
@@ -1434,7 +1442,8 @@ The answer to the last command: its number (0 OK, 20 and up an error) and its te
 
 EDIT
 EDIT name ( -- )
-X16 Forth's own: edits a file (a new one if there is none) full screen. F2 saves and leaves; F10 or Esc leaves without saving; F1 the keys; F8 saves, leaves and INCLUDEs it; F9 saves under another name.
+X16 Forth's own: edits a file (a new one if there is none) full screen. F2 saves and leaves; F10 or Esc leaves without saving; F1 HELP on the word at the cursor (on a space or an empty line, the editor's keys); F8 saves, leaves and INCLUDEs it; F9 
+saves under another name.
 
 EDIT-F1 EDIT-F7 EDIT-F8 EDIT-F9
 EDIT-F1 ( -- )
@@ -1443,14 +1452,15 @@ EDIT-F8 ( -- )
 EDIT-F9 ( -- )
 DEFER words that those keys run; IS changes them.
 
-EDIT-SAVE EDIT-DONE EDIT-FILE EDIT-RENAME EDIT-MESSAGE EDIT-LINE
+EDIT-SAVE EDIT-DONE EDIT-FILE EDIT-RENAME EDIT-MESSAGE EDIT-LINE EDIT-WORD
 EDIT-SAVE ( -- )
 EDIT-DONE ( -- )
 EDIT-FILE ( -- addr u )
 EDIT-RENAME ( addr u -- )
 EDIT-MESSAGE ( addr u -- )
 EDIT-LINE ( -- n )
-For an EDIT-Fn word: save the text, leave after this key, the file's name, change it, a message on the status line, the cursor's line.
+EDIT-WORD ( -- addr u )
+For an EDIT-Fn word: save the text, leave after this key, the file's name, change it, a message on the status line, the cursor's line, the word at the cursor (in PAD; u is 0 if it is on none).
 
   : where ( -- )
     edit-line 0 <# #s s" Line " holds #> edit-message ;
@@ -1953,7 +1963,7 @@ Type HELP and a name for one of them.
 Type HELP and a name for one of them.
 
 9. TEXT AND NUMBERS OUT
-EMIT TYPE CR SPACE SPACES ." .( PAGE AT-XY . U. .R U.R BASE HEX DECIMAL <# # #S #> HOLD HOLDS SIGN S" S\" C" COUNT CHAR [CHAR] BL /STRING -TRAILING COMPARE SEARCH SUBSTITUTE REPLACES UNESCAPE
+EMIT TYPE CR SPACE SPACES ." .( PAGE MORE AT-XY . U. .R U.R BASE HEX DECIMAL <# # #S #> HOLD HOLDS SIGN S" S\" C" COUNT CHAR [CHAR] BL /STRING -TRAILING COMPARE SEARCH SUBSTITUTE REPLACES UNESCAPE
 
 Type HELP and a name for one of them.
 
@@ -1964,7 +1974,7 @@ Type HELP and a name for one of them.
 
 11. FILES AND THE SD CARD
 INCLUDE INCLUDED REQUIRE REQUIRED INCLUDE-FILE R/O W/O R/W BIN CREATE-FILE OPEN-FILE CLOSE-FILE WRITE-LINE READ-LINE WRITE-FILE READ-FILE FILE-POSITION REPOSITION-FILE FILE-SIZE RESIZE-FILE FLUSH-FILE FILE-STATUS RENAME-FILE DELETE-FILE DIR FILES 
-DIRS DIR" CD DOS DOS" DOS-STATUS DOS-MESSAGE EDIT EDIT-F1 EDIT-F7 EDIT-F8 EDIT-F9 EDIT-SAVE EDIT-DONE EDIT-FILE EDIT-RENAME EDIT-MESSAGE EDIT-LINE
+DIRS DIR" CD DOS DOS" DOS-STATUS DOS-MESSAGE EDIT EDIT-F1 EDIT-F7 EDIT-F8 EDIT-F9 EDIT-SAVE EDIT-DONE EDIT-FILE EDIT-RENAME EDIT-MESSAGE EDIT-LINE EDIT-WORD
 
 Type HELP and a name for one of them.
 

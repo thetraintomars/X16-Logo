@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "../../x16-kit/banks/banks.h"
+#include "console.h" /* x16-kit/console: con_more_end */
 #include "forth.h"
 #include "fsys.h"
 
@@ -689,6 +690,7 @@ BANKED_ENTRY void sys_dispatch2(uint8_t id)
 BANKED_ENTRY void on_error(void)
 {
     uint8_t e = f_err;
+    con_more_end(); /* the message isn't paged (or dropped, after MORE's Q) */
     switch (e) {
     case ERR_LOOPS: say(BSTR("Too many loops inside each other")); break;
     case ERR_DIV0: say(BSTR("Division by zero")); break;

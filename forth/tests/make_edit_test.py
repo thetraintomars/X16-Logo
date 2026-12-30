@@ -6,6 +6,7 @@ tests/edit.lg. Run it again after changing the test below."""
 import os
 
 DOWN, RETURN, F2, F7, F8, F9, F10, END = 0x11, 0x0D, 0x89, 0x88, 0x8C, 0x10, 0x15, 0x04
+F1, RIGHT = 0x85, 0x1D
 
 def keys(*ks):
     out = b""
@@ -23,6 +24,10 @@ t += b's" T1.FS" included 7 sq . cr\n'
 t += b"\\ again: a line more, then F8 saves, leaves and INCLUDEs it\n"
 t += b"edit T1.FS\n" + keys(DOWN, ": cube dup sq * ;", RETURN, F8)
 t += b"3 cube . cr\n"
+t += b"\\ F1 on a word: HELP on it (the test's card has no help files, so it\n"
+t += b"\\ says so), then a key goes back to the text; on an empty line, the keys\n"
+t += b"edit T1.FS\n" + keys(*[RIGHT] * 5, F1, " ", END, RETURN, F1, " ", F10)
+t += b".s cr\n"
 t += b"\\ F10 leaves without saving; F7 says it has no use, and editing goes on\n"
 t += b"edit T1.FS\n" + keys("junk", F7, "more junk", F10)
 t += b's" T1.FS" included 2 cube . cr\n'

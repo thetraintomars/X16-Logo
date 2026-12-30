@@ -218,6 +218,10 @@ Copies the top number.
   ; <2> 5 5
 ```
 
+A long entry stops at each screenful with `-- more --`: Space shows
+the next screenful, Return one more line, Q stops. `MORE` before any
+word does the same for whatever it prints, such as `more words`.
+
 HELP reads two files, FHELP.TXT and FHELP.IDX, which go on the SD card
 beside FORTH.PRG.
 

@@ -698,6 +698,11 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
             f_abort(ERR_ABORT);
         if (!v)
             break;
+        /* -2 is ABORT": the last one's message again (Forth 2012:
+           "the ABORT" that generated the THROW"), so CATCH and THROW can
+           pass an ABORT" on, as HELP does; without one, as other codes */
+        if (v == 0xFFFE && abortq_n)
+            f_abort(ERR_ABORTQ);
         /* one of Forth 2012's codes that has an error of ours: that
            error, for its message (CATCH still gives the same code) */
         for (e = 1; e <= ERR_LAST; e++)

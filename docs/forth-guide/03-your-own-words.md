@@ -177,7 +177,8 @@ edit shapes.fs
 
 Type the definitions in as you would at the prompt, one after another.
 F2 saves the file and leaves the editor; F10 or Esc leaves without
-saving; F1 lists the editor's keys. Back at the prompt, `INCLUDE` reads
+saving; F1 shows `HELP` for the word the cursor is on (or, on an empty
+line, the editor's keys). Back at the prompt, `INCLUDE` reads
 a file and does everything in it, just as if you had typed it:
 
 ```forth file=convert.fs

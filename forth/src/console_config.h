@@ -21,6 +21,15 @@
 void forth_con_frame(void);
 int forth_history(uint8_t back, char *buf, uint16_t max);
 #define CON_FRAME() forth_con_frame()
+
+/* the test build: keys the console waits for (MORE's question, EDIT's
+   F1 going back) come from TEST.IN, after the line, as EDIT's do
+   (edit_config.h; fcon.c). Its prompt and ACCEPT read TEST.IN
+   themselves, so nothing else asks. */
+#if defined(FORTH_TEST_FILE)
+uint8_t forth_test_getin(void);
+#define CON_GETIN() forth_test_getin()
+#endif
 #define CON_HISTORY(back, buf, max) forth_history((back), (buf), (max))
 
 #endif

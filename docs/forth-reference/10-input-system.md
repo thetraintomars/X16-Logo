@@ -125,7 +125,9 @@ time&date . . . . . .
 `CATCH ( xt -- 0 | n )` · `THROW ( n -- )`
 CATCH runs a word: 0 if it ended normally, or the number given to
 THROW (or a Forth error's own) if it stopped with an error, the stack
-as it was. THROW with 0 does nothing.
+as it was. THROW with 0 does nothing; THROW with -2 (what CATCH gives
+for ABORT") stops with that ABORT"'s message again, so a word can CATCH
+an error, tidy up and pass it on.
 
 ```forth
 : risky ( n -- )  0= if 99 throw then ." fine" cr ;
@@ -172,7 +174,8 @@ Leaves Forth, back to BASIC.
 `HELP name ( -- )` · `HELP ( -- )` · `HELP n ( -- )`
 X16 Forth's own: this reference, a word at a time, read from FHELP.TXT
 and FHELP.IDX beside FORTH.PRG. HELP alone lists the groups, HELP and
-a number a group's words.
+a number a group's words. Long entries pause, as after MORE. In EDIT,
+F1 gives HELP on the word at the cursor.
 
 ```forth
 help ms

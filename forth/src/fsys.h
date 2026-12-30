@@ -289,6 +289,7 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
     X("edit-save", X_EDITSAVE) X("edit-done", X_EDITDONE) X("edit-file", X_EDITFILE) \
     X("edit-rename", X_EDITRENAME) X("edit-message", X_EDITMESSAGE) X("edit-line", X_EDITLINE) \
     X("(edit-help)", X_EDITHELP) X("(edit-nouse)", X_EDITNOUSE) X("(edit-ask)", X_EDITASK) \
+    X("(edit-back)", X_EDITBACK) X("edit-word", X_EDITWORD) X("more", X_MORE) \
     X("pattern", X_PATTERN) X("track:", X_TRACK) X("end-pattern", X_ENDPATTERN) \
     X("kit", X_KIT) X("drum", X_DRUM) X("setdrum", X_SETDRUM) X("playsong", X_PLAYSONG) \
     X("loopsong", X_LOOPSONG) X("stopsong", X_STOPSONG) X("song?", X_SONGQ) \
@@ -386,6 +387,7 @@ enum {
     /* EDIT's (edit18.c, in bank 18): from here on */
     X_EDITOPEN, X_EDITRUN, X_EDITDONEQ, X_EDITSAVE, X_EDITDONE, X_EDITFILE, X_EDITRENAME,
     X_EDITMESSAGE, X_EDITLINE, X_EDITHELP, X_EDITNOUSE, X_EDITASK,
+    X_EDITBACK, X_EDITWORD, X_MORE, /* MORE: bank 18 for room (edit18.c) */
     X8_END_
 };
 #define X9_FIRST 128

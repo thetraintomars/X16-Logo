@@ -3,7 +3,7 @@
    editor). Resident. Every character Forth prints comes through f_putc
    (EMIT, TYPE, the words' messages): a CR is a new line, $93 (PAGE)
    clears the text window, other control codes are dropped, the rest
-   are printed. In the test build each byte also goes through the KERNAL's
+   are printed, paged after MORE (x16-kit/console). In the test build each byte also goes through the KERNAL's
    CHROUT, as all Forth's output did before, so x16emu -echo shows the
    tests what Forth printed (a dummy file for it, as Logo's test build
    has, took a drive channel the file tests need). The prompt reads its lines with
@@ -36,7 +36,28 @@ __attribute__((noinline)) void f_putc(uint8_t c)
         con_clear_text(); /* PAGE */
     else if ((c >= 0x20 && c < 0x7F) || c >= 0xA0)
         con_putc((char)c);
+    /* MORE's question answered Q, Esc or Ctrl+C: the rest of the output
+       is dropped, and the program stops as for the STOP key (forth.h) */
+    if (con_more_stopped())
+        f_lim = 0xFF;
 }
+
+#if defined(FORTH_TEST_FILE)
+/* console_config.h's CON_GETIN in the test build: TEST.IN's next byte
+   (file 2); at its end Ctrl+C, which stops MORE */
+extern uint8_t at_eof; /* main.c */
+uint8_t forth_test_getin(void)
+{
+    if (at_eof)
+        return 0x03;
+    cbm_k_chkin(2);
+    uint8_t c = cbm_k_chrin();
+    if (cbm_k_readst() & 0x40)
+        at_eof = 1;
+    cbm_k_clrch();
+    return c;
+}
+#endif
 
 void forth_con_frame(void)
 {

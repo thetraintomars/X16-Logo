@@ -251,6 +251,7 @@ int main(void)
         cbm_k_clrch(); /* print to the screen, not the file */
         if (tlen == 9 && !memcmp(tib, "\\ @@lines", 9))
             lines_mode = 1;
+        con_more_end(); /* MORE pages up to the next line, as to a prompt */
         forth_stop_clear();
         r = f_guard(interp_line);
         if (r) {
