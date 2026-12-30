@@ -177,7 +177,7 @@ drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop 
 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111
 drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop drop
 ;
-: far-user far-val far-op ; far-user . ' far-user $2000 u< . ' far-val $2000 u< . cr
+: far-user far-val far-op ; far-user . ' far-user 13 rshift ' far-val 13 rshift <> . cr
 :noname 5 far-op ; execute . cr
 \ a DEFER in the first code bank set to a word in the next (far)
 : inc2 2 + ; ' inc2 is far-op 5 far-op . ' far-op defer@ ' inc2 = . cr

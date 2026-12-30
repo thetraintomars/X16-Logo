@@ -25,7 +25,7 @@
 #define FORTH_END_BANK 42 /* the first bank after Forth's */
 #define FIXED_BANKS 255 /* no banks from Forth's allocator yet (far memory, -8) */
 #define NBANKS 0        /* (FORTH.PRG's FORTH.BNK; Logo loads the banks) */
-#define FAST_SIZE 1024u /* FAST's area: 1 KB of Logo's low RAM */
+#define FAST_SIZE 2u    /* FAST's area: none for now inside Logo (Tim, 2026-12-29: the narrowed scope; FAST then has no room, -8) */
 #define X16_TABLE_BANK SYS_BANK /* no X16 words yet: src/forth/lforth.c */
 
 #endif

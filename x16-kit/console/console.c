@@ -448,7 +448,15 @@ void con_test_open(void)
     cbm_k_open();
 }
 
-int con_readline(char *buf, uint16_t max)
+/* the test file's next line: in CON_LINEEDIT_BANK if there is one (the
+   test build has no line editor there), behind con_readline below, out
+   of low RAM (2026-12-29: X16 Logo's test build with Forth's core) */
+#if defined(CON_LINEEDIT_BANK)
+#define CON_TEST_LB_(b) __attribute__((section(CON_STR(.bank##b.text.con_testline)), noinline))
+#define CON_TEST_LB(b) CON_TEST_LB_(b)
+CON_TEST_LB(CON_LINEEDIT_BANK)
+#endif
+static int test_readline(char *buf, uint16_t max)
 {
     if (test_eof)
         return -1;
@@ -488,6 +496,15 @@ int con_readline(char *buf, uint16_t max)
     if (test_eof && n == 0 && !got_line)
         return -1;
     return cut ? n | CON_LONG : n;   /* not echoed, like the host build reading a file */
+}
+
+__attribute__((noinline)) int con_readline(char *buf, uint16_t max)
+{
+#if defined(CON_LINEEDIT_BANK)
+    return FAR(CON_LINEEDIT_BANK, test_readline(buf, max));
+#else
+    return test_readline(buf, max);
+#endif
 }
 
 bool con_interactive(void) { return false; }

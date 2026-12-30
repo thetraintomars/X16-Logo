@@ -13,10 +13,14 @@
 #include "forth.h"
 #include "fsys.h"
 
-char tib[TIBMAX];
+#if !defined(FORTH_IN_LOGO)
+char tib[TIBMAX];   /* (inside X16 Logo: in Logo's REPL line, the linker's --defsym) */
+#endif
 uint8_t tlen;
 uint8_t bye_flag;
-char err_name[32];
+#if !defined(FORTH_IN_LOGO)
+char err_name[32];   /* (inside X16 Logo: in Logo's REPL line, as tib) */
+#endif
 FAR_WRAPPER uint8_t cb_peek(uint8_t bank, uint16_t a)
 {
     uint8_t old = RAM_BANK, v;
@@ -79,7 +83,9 @@ FAR_WRAPPER void d_poke(uint16_t a, uint8_t v)
    for a word's fields, hname for its name. */
 
 struct hdr hd;
-char hname[NAMEMAX + 1];
+#if !defined(FORTH_IN_LOGO)
+char hname[NAMEMAX + 1];   /* (inside X16 Logo: in Logo's REPL line, as tib) */
+#endif
 
 int16_t r_find(uint8_t len); /* resident.s */
 FARV_STUB(hdr_get, (uint16_t i), (i), SYS18_BANK, hdr_get_b)
@@ -119,9 +125,9 @@ FAR_WRAPPER uint16_t add_header(const char *s, uint8_t len, uint16_t xt, uint8_t
 
 /* ---- into bank 2 ----------------------------------------------------------- */
 
-FAR_WRAPPER void words_far(void) { FARV(SYS2_BANK, words()); }
-FAR_WRAPPER void init_far(void) { FARV(SYS2_BANK, sys_init()); }
-FAR_WRAPPER void on_error_far(void) { FARV(SYS2_BANK, on_error()); }
+FARV_STUB(words_far, (void), (), SYS2_BANK, words)   /* (6-byte stubs, not C wrappers: */
+FARV_STUB(init_far, (void), (), SYS2_BANK, sys_init) /*  room for Forth inside Logo) */
+FARV_STUB(on_error_far, (void), (), SYS2_BANK, on_error)
 /* ---- into bank 4, and bank 1's helpers for it: FAR_STUB, 6 bytes each */
 FARV_STUB(sys4_far, (uint8_t id), (id), SYS4_BANK, sys_dispatch4)
 FARV_STUB(sys5_far, (uint8_t id), (id), SYS5_BANK, sys_dispatch5)
@@ -141,10 +147,10 @@ FARV_STUB(b1_undefined, (const char *s, uint8_t len), (s, len), SYS_BANK, undefi
 FARV_STUB(b1_c_word, (void), (), SYS_BANK, c_word)
 
 /* ---- into bank 3: a word written in C, run from the interpreter */
-FAR_WRAPPER void sys3_far(uint8_t id) { FARV(SYS3_BANK, sys_dispatch3(id)); }
+FARV_STUB(sys3_far, (uint8_t id), (id), SYS3_BANK, sys_dispatch3)
 
 /* a cell of data space (or ordinary RAM) */
-uint16_t d_peek16(uint16_t a) { return d_peek(a) | (uint16_t)d_peek(a + 1) << 8; }
+FAR_STUB(uint16_t, d_peek16, (uint16_t a), (a), SYS18_BANK, d_peek16_b) /* hdr18.c */
 
 /* the data stack, from C (X is in f_dsp while C runs). push, pop and
    data_take are kept out of line: link-time optimisation would copy
@@ -154,7 +160,7 @@ __attribute__((noinline)) void push(uint16_t v)
     uint8_t x = f_dsp - 2;
     if (x < DS_LOW)
         f_abort(ERR_DSOVER);
-    *(uint16_t *)(uintptr_t)x = v;
+    DS_CELL(x) = v;
     f_dsp = x;
 }
 
@@ -164,18 +170,12 @@ __attribute__((noinline)) uint16_t pop(void)
     if (x > DSP0 - 2)
         f_abort(ERR_DSUNDER);
     f_dsp = x + 2;
-    return *(uint16_t *)(uintptr_t)x;
+    return DS_CELL(x);
 }
 
-/* n bytes of data space */
-__attribute__((noinline)) uint16_t data_take(uint16_t n)
-{
-    uint16_t a = dp;
-    if ((uint32_t)dp + n > DP_TOP)
-        f_abort(ERR_DATAFULL);
-    dp += n;
-    return a;
-}
+/* n bytes of data space: hdr18.c's data_take_b, in SYS18_BANK (out of
+   resident RAM: Forth inside Logo) */
+FAR_STUB(uint16_t, data_take, (uint16_t n), (n), SYS18_BANK, data_take_b)
 
 /* REFILL: the next line of the input into tib, from where main reads
    them (the test file, or the keyboard). 0 at the end of the input, and
@@ -183,14 +183,4 @@ __attribute__((noinline)) uint16_t data_take(uint16_t n)
 uint16_t src_id; /* SOURCE-ID: 0 the user's input, -1 a string */
 uint16_t src_addr; /* EVALUATE's string, which SOURCE gives (tib holds a copy) */
 
-uint8_t refill(void)
-{
-    uint8_t r;
-    if (src_id == 0xFFFF)
-        return 0;
-    if (src_id)
-        return b5_file_refill(); /* a file being included */
-    r = forth_read_line(); /* the program's: the next line typed (or the test's) */
-    tin = 0;
-    return r;
-}
+FAR_STUB(uint8_t, refill, (void), (), SYS18_BANK, refill_b) /* hdr18.c */

@@ -77,24 +77,24 @@ fx_slow:
 ; which) and x (the cell above it) into VERA's address, port 0, no
 ; step; carry set if the pixel is off the screen (x >= 320, y >= 240)
 fx_seek:
-        lda 1,x                 ; (with X moved so 0,x is y, 2,x is x)
+        lda DS+1,x                 ; (with X moved so 0,x is y, 2,x is x)
         bne 9f                  ; y over 255
-        lda 0,x
+        lda DS+0,x
         cmp #240
         bcs 9f
-        lda 3,x                 ; x: below 256, or 256-319
+        lda DS+3,x                 ; x: below 256, or 256-319
         beq 1f
         cmp #1
         bne 9f
-        lda 2,x
+        lda DS+2,x
         cmp #64
         bcs 9f
 1:      stz VERA_CTRL           ; port 0 (as gfx_io.h vr_seek)
-        lda 0,x                 ; y * 64's high byte (y >> 2), first:
+        lda DS+0,x                 ; y * 64's high byte (y >> 2), first:
         lsr a                   ;   the shifts would lose the carry
         lsr a                   ;   from the low byte's sum
         sta mos8(f_tmp)
-        lda 0,x                 ; y * 64's low byte (y << 6) ...
+        lda DS+0,x                 ; y * 64's low byte (y << 6) ...
         asl a
         asl a
         asl a
@@ -102,11 +102,11 @@ fx_seek:
         asl a
         asl a
         clc
-        adc 2,x                 ; ... + x's low byte
+        adc DS+2,x                 ; ... + x's low byte
         sta VERA_ADDR_L
         lda mos8(f_tmp)         ; the high byte + x's high + that carry
-        adc 3,x                 ;   (at most 59 + 1 + 1: no carry out)
-        adc 0,x                 ; + y * 256
+        adc DS+3,x                 ;   (at most 59 + 1 + 1: no carry out)
+        adc DS+0,x                 ; + y * 256
         sta VERA_ADDR_M
         lda #0                  ; the carry is bit 16; step 0
         adc #0
@@ -120,7 +120,7 @@ fx_seek:
 fx_setpixel:
         lda gfx_m               ; 640x480, SETXOR, or a colour past 255:
         ora xor_on              ;   the usual way
-        ora 1,x
+        ora DS+1,x
         beq 1f
         lda #X_SETPIXEL
         jmp fx_slow
@@ -130,7 +130,7 @@ fx_setpixel:
         bcs 2f
         dex
         dex
-        lda 0,x
+        lda DS+0,x
         sta VERA_DATA0
         inx
         inx
@@ -152,6 +152,6 @@ fx_pixel:
         lda VERA_DATA0
 2:      inx                     ; ( colour ) in x's cell
         inx
-        sta 0,x
-        stz 1,x
+        sta DS+0,x
+        stz DS+1,x
         rts

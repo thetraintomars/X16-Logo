@@ -15,7 +15,12 @@ RAM_BANK = $00
 ; 48, 20 cells, inside X16 Logo).
         .section .zp.bss,"aw",@nobits
         .globl f_stack, f_dsp, f_lsp, f_tmp, f_fp
+.ifndef FORTH_DS_ABS
 f_stack: .zero FSTACK_SIZE
+.else
+        .globl f_ip
+f_ip:   .zero 2         ; lda_ind and sta_ind's pointer (forth.inc)
+.endif
 f_dsp:  .zero 1         ; X, while C code runs
 f_lsp:  .zero 1         ; the loop stack's top level (0: none)
 f_tmp:  .zero 6         ; scratch for the primitives
@@ -23,6 +28,12 @@ f_fp:   .zero 2         ; the far call's inline bytes
 
 ; ---- ordinary RAM -------------------------------------------------------
         .section .bss.forth,"aw",@nobits
+.ifdef FORTH_DS_ABS
+.ifndef FORTH_IN_LOGO
+        .balign 128     ; (so DS+n,x never crosses a page: a cycle each; inside
+.endif                  ;  X16 Logo its room matters more)
+f_stack: .zero FSTACK_SIZE ; the data stack, here, not in zero page (forth.inc)
+.endif
         .globl lp_clo, lp_chi, lp_flo, lp_fhi, f_err, f_w
 f_w:    .zero 2         ; the address a call jumps to
 lp_clo: .zero LOOP_MAX+1
@@ -231,9 +242,9 @@ f_sys:  stx mos8(f_dsp)
         .globl r_catch, err_std
 r_catch:
         jsr r_rs_chk            ; a frame takes 8 bytes of the 6502 stack
-        lda 0,x                 ; xt
+        lda DS+0,x              ; xt
         sta f_w
-        lda 1,x
+        lda DS+1,x
         sta f_w+1
         inx
         inx
@@ -246,10 +257,10 @@ r_catch:
         bne 3f
         ldx mos8(f_dsp)         ; ended normally: is the data stack sound?
         ldy #ERR_DSUNDER
-        cpx #<(f_stack+FSTACK_SIZE-DS_SPARE+1) ; below empty (DSP0)
+        cpx #<(XS+FSTACK_SIZE-DS_SPARE+1) ; below empty (DSP0)
         bcs 3f
         ldy #ERR_DSOVER
-        cpx #<(f_stack+DS_SPARE) ; past DS_LOW
+        cpx #<(XS+DS_SPARE) ; past DS_LOW
         bcs 2f
 3:      pla
         sta mos8(f_lsp)
@@ -260,21 +271,21 @@ r_catch:
         cpy #ERR_THROW
         bne 1f
         lda f_throw
-        sta 0,x
+        sta DS+0,x
         lda f_throw+1
-        sta 1,x
+        sta DS+1,x
         rts
 1:      lda err_std-1,y         ; one byte: every code is -1 to -128
-        sta 0,x
+        sta DS+0,x
         lda #$ff
-        sta 1,x
+        sta DS+1,x
         rts
 2:      pla                     ; ended normally: X is where xt left it
         pla
         dex
         dex
-        stz 0,x
-        stz 1,x
+        stz DS+0,x
+        stz DS+1,x
         rts
 
 catch_run:
@@ -351,9 +362,9 @@ r_does: pla                     ; the DOES> part's address - 1
         ora f_w+1
         dex
         dex
-        sta 1,x
+        sta DS+1,x
         lda f_w
-        sta 0,x
+        sta DS+0,x
         lda #S_DOES_RT
         jmp f_sys
 
@@ -418,9 +429,9 @@ far_back:
 ; EXECUTE ( xt -- ), from the kernel.
         .globl r_execute
 r_execute:
-        lda 0,x
+        lda DS+0,x
         sta f_w
-        lda 1,x
+        lda DS+1,x
         sta f_w+1
         inx
         inx
@@ -449,7 +460,7 @@ r_rs_chk:
 ; The data stack check failed at a loop's back edge: which way?
         .globl r_ds_err
 r_ds_err:
-        cpx #<(f_stack+DS_SPARE)
+        cpx #<(XS+DS_SPARE)
         bcc 1f
         lda #ERR_DSUNDER
         jmp f_abort
@@ -475,17 +486,17 @@ r_fetch_ya\sfx:
         dex
         dex
         lda (mos8(f_tmp))
-        sta 0,x
+        sta DS+0,x
         ldy #1
         lda (mos8(f_tmp)),y
-        sta 1,x
+        sta DS+1,x
         jmp r_ya_unmap
 r_store_ya\sfx:
         jsr \map
-        lda 0,x
+        lda DS+0,x
         sta (mos8(f_tmp))
         ldy #1
-        lda 1,x
+        lda DS+1,x
         sta (mos8(f_tmp)),y
         inx
         inx
@@ -495,25 +506,25 @@ r_cfetch_ya\sfx:
         dex
         dex
         lda (mos8(f_tmp))
-        sta 0,x
-        stz 1,x
+        sta DS+0,x
+        stz DS+1,x
         jmp r_ya_unmap
 r_pstore_ya\sfx:
         jsr \map
         clc
         lda (mos8(f_tmp))
-        adc 0,x
+        adc DS+0,x
         sta (mos8(f_tmp))
         ldy #1
         lda (mos8(f_tmp)),y
-        adc 1,x
+        adc DS+1,x
         sta (mos8(f_tmp)),y
         inx
         inx
         jmp r_ya_unmap
 r_cstore_ya\sfx:
         jsr \map
-        lda 0,x
+        lda DS+0,x
         sta (mos8(f_tmp))
         inx
         inx
@@ -571,11 +582,11 @@ r_page: pha
 ; set if the cell is split (its low byte $FF, at a page's last), clear
 ; for a paged one
 r_where:
-        lda 1,x
+        lda DS+1,x
         cmp #$BF
         bcc 9f                  ; page 0, not its last 256 bytes: plain
         bne 1f                  ; $C0 and up: pages 1 and 2
-        lda 0,x                 ; $BFxx: split at $BFFF, else plain
+        lda DS+0,x              ; $BFxx: split at $BFFF, else plain
         cmp #$FF
         beq 8f
         clc
@@ -583,7 +594,7 @@ r_where:
 1:      and #$1F                ; pages 1, 2: split at $DFFF, $FFFF
         cmp #$1F
         bne 7f
-        lda 0,x
+        lda DS+0,x
         cmp #$FF
         beq 8f
 7:      lda #1                  ; Z clear: paged
@@ -598,39 +609,32 @@ r_fetch_far:                    ; (A: the address's high byte, as the kernel has
         beq 5f
         lda RAM_BANK            ; a page's: its bank and window address
         sta f_savb
-        lda 1,x
+        lda DS+1,x
         jsr r_page
-        sta 1,x
+        sta DS+1,x
         bra 1f
 0:      lda RAM_BANK            ; page 0, as the one data bank was
         sta f_savb
         lda #DATA_BANK
         sta RAM_BANK
-1:      lda (0,x)
-        tay
-        inc 0,x
-        bne 2f
-        inc 1,x
-2:      lda (0,x)
-        sta 1,x
-        sty 0,x
+1:      fetch_cell              ; (forth.inc)
         lda f_savb
         sta RAM_BANK
         rts
-5:      lda 1,x                 ; split: the high byte from the next page
+5:      lda DS+1,x              ; split: the high byte from the next page
         inc a                   ;   (high byte + 1, low byte 0)
         sta mos8(f_tmp+1)
         jsr r_cfetch_far        ; 0,x: the low byte
-        lda 0,x
+        lda DS+0,x
         sta mos8(f_tmp)
-        stz 0,x
+        stz DS+0,x
         lda mos8(f_tmp+1)
-        sta 1,x
+        sta DS+1,x
         jsr r_cfetch_far        ; 0,x: the high byte
-        lda 0,x
-        sta 1,x
+        lda DS+0,x
+        sta DS+1,x
         lda mos8(f_tmp)
-        sta 0,x
+        sta DS+0,x
         rts
 
 r_store_far:                    ; (A: the address's high byte, as the kernel has it)
@@ -641,45 +645,39 @@ r_store_far:                    ; (A: the address's high byte, as the kernel has
         beq 5f
         lda RAM_BANK
         sta f_savb
-        lda 1,x
+        lda DS+1,x
         jsr r_page
-        sta 1,x
+        sta DS+1,x
         bra 1f
 0:      lda RAM_BANK
         sta f_savb
         lda #DATA_BANK
         sta RAM_BANK
-1:      lda 2,x
-        sta (0,x)
-        inc 0,x
-        bne 2f
-        inc 1,x
-2:      lda 3,x
-        sta (0,x)
+1:      store_cell              ; (forth.inc)
         lda f_savb
         sta RAM_BANK
         rts
 5:      jsr r_cstore_far        ; split: the low byte (2,x) here ...
-        inc 1,x                 ; ... the high byte at the next page's first
-        stz 0,x
-        lda 3,x
-        sta 2,x
+        inc DS+1,x              ; ... the high byte at the next page's first
+        stz DS+0,x
+        lda DS+3,x
+        sta DS+2,x
         jmp r_cstore_far
 
 r_cfetch_far:
         lda RAM_BANK
         sta f_savb
-        lda 1,x
+        lda DS+1,x
         cmp #$C0
         bcs 1f
         lda #DATA_BANK          ; page 0
         sta RAM_BANK
         bra 2f
 1:      jsr r_page
-        sta 1,x
-2:      lda (0,x)
-        sta 0,x
-        stz 1,x
+        sta DS+1,x
+2:      lda_ind 0
+        sta DS+0,x
+        stz DS+1,x
         lda f_savb
         sta RAM_BANK
         rts
@@ -687,21 +685,21 @@ r_cfetch_far:
 r_cstore_far:                   ; (the address on the stack kept)
         lda RAM_BANK
         sta f_savb
-        lda 1,x
+        lda DS+1,x
         cmp #$C0
         bcs 1f
         lda #DATA_BANK          ; page 0
         sta RAM_BANK
-        lda 2,x
-        sta (0,x)
+        lda DS+2,x
+        sta_ind 0
         bra 2f
 1:      pha
         jsr r_page
-        sta 1,x
-        lda 2,x
-        sta (0,x)
+        sta DS+1,x
+        lda DS+2,x
+        sta_ind 0
         pla
-        sta 1,x
+        sta DS+1,x
 2:      lda f_savb
         sta RAM_BANK
         rts
@@ -709,7 +707,7 @@ r_cstore_far:                   ; (the address on the stack kept)
 ; +! ( n addr -- ), near or far; the kernel drops the two cells. A split
 ; cell: as @, + and ! (the stack one cell deeper meanwhile).
 r_pstore:
-        lda 1,x
+        lda DS+1,x
         cmp #$a0
         bcc 3f                  ; ordinary RAM
         cmp #$BF                ; page 0 below $BF00: at once
@@ -719,9 +717,9 @@ r_pstore:
         beq 6f
         lda RAM_BANK
         sta f_savb
-        lda 1,x
+        lda DS+1,x
         jsr r_page
-        sta 1,x
+        sta DS+1,x
         bra 1f
 0:      lda RAM_BANK
         sta f_savb
@@ -733,41 +731,41 @@ r_pstore:
         rts
 6:      dex                     ; ( n addr addr )
         dex
-        lda 2,x
-        sta 0,x
-        lda 3,x
-        sta 1,x                 ; (A: its high byte, for r_fetch_far)
+        lda DS+2,x
+        sta DS+0,x
+        lda DS+3,x
+        sta DS+1,x              ; (A: its high byte, for r_fetch_far)
         jsr r_fetch_far         ; ( n addr old )
         clc
-        lda 0,x
-        adc 4,x
-        sta 4,x                 ; ( new addr old ): the sum in n's place
-        lda 1,x
-        adc 5,x
-        sta 5,x
-        lda 2,x                 ; ( new addr addr )
-        sta 0,x
-        lda 3,x
-        sta 1,x
-        lda 4,x                 ; ( new new addr ): the order ! takes
-        sta 2,x
-        lda 5,x
-        sta 3,x
-        lda 1,x                 ; (r_store_far wants the high byte in A)
+        lda DS+0,x
+        adc DS+4,x
+        sta DS+4,x              ; ( new addr old ): the sum in n's place
+        lda DS+1,x
+        adc DS+5,x
+        sta DS+5,x
+        lda DS+2,x              ; ( new addr addr )
+        sta DS+0,x
+        lda DS+3,x
+        sta DS+1,x
+        lda DS+4,x              ; ( new new addr ): the order ! takes
+        sta DS+2,x
+        lda DS+5,x
+        sta DS+3,x
+        lda DS+1,x              ; (r_store_far wants the high byte in A)
         jsr r_store_far
         inx                     ; ( n addr ), for the kernel to drop
         inx
         rts
 3:      clc
-        lda (0,x)
-        adc 2,x
-        sta (0,x)
-        inc 0,x                 ; inc and bne keep the carry
+        lda_ind 0
+        adc DS+2,x
+        sta_ind 0
+        inc DS+0,x              ; inc and bne keep the carry
         bne 4f
-        inc 1,x
-4:      lda (0,x)
-        adc 3,x
-        sta (0,x)
+        inc DS+1,x
+4:      lda_ind 0
+        adc DS+3,x
+        sta_ind 0
         rts
 
 ; ---- far memory (2026-12-29) -------------------------------------------
@@ -786,6 +784,22 @@ r_pstore:
 ; error -9 (r_ferr), before its byte is touched. Far addresses below
 ; bank 32 reach the system's own banks (code, data space, headers):
 ; reading is harmless, writing there breaks Forth.
+; Inside X16 Logo (FORTH_IN_LOGO) none of this yet: Forth has no far
+; banks there (its allocator owns none: src/forth/logo_forth_banks.h),
+; so the words give -9 at once (below), and the 600-odd bytes stay out
+; of Logo's resident RAM.
+.ifdef FORTH_IN_LOGO
+        .section .text.forth_res,"ax",@progbits
+        .globl r_ffetch, r_fcfetch, r_fstore, r_fcstore, r_fmove, r_ffill
+r_ffetch:
+r_fcfetch:
+r_fstore:
+r_fcstore:
+r_fmove:
+r_ffill:
+        lda #ERR_FARADDR
+        jmp f_abort
+.else
         .section .bss.forth,"aw",@nobits
 fp_b:   .zero 1         ; r_fplace's bank, and its address's kind:
 fp_n:   .zero 1         ;   1 an ordinary one (high cell 0), 0 far
@@ -819,17 +833,17 @@ r_fbank:
 ; the bank mapped now (an ordinary address below $A000 keeps it).
 r_fplace:
         stz fp_n
-        lda 0,x
-        ora 1,x
+        lda DS+0,x
+        ora DS+1,x
         bne 2f
         inc fp_n                ; high cell 0: an ordinary address
-        lda 3,x
+        lda DS+3,x
         cmp #$A0
         bcs 1f
         lda f_savb              ; below $A000: any bank will do
         sta fp_b
-        ldy 2,x
-        lda 3,x
+        ldy DS+2,x
+        lda DS+3,x
         rts
 1:      lsr a                   ; data space: page (hi >> 5) - 5
         lsr a
@@ -839,19 +853,19 @@ r_fplace:
         clc
         adc #DATA_BANK-5
         bra 3f
-2:      lda 1,x                 ; far: a high cell of 32 and up is past bank 255
+2:      lda DS+1,x              ; far: a high cell of 32 and up is past bank 255
         bne r_ferr
-        lda 0,x
+        lda DS+0,x
         cmp #32
         bcs r_ferr
-        lda 3,x                 ; high cell * 8 + the top 3 bits
+        lda DS+3,x              ; high cell * 8 + the top 3 bits
         lsr a
         lsr a
         lsr a
         lsr a
         lsr a
         sta fp_b
-        lda 0,x
+        lda DS+0,x
         asl a
         asl a
         asl a
@@ -859,8 +873,8 @@ r_fplace:
         cmp bank_top
         bcs r_ferr
 3:      sta fp_b
-        ldy 2,x
-        lda 3,x
+        ldy DS+2,x
+        lda DS+3,x
         and #$1F
         ora #$A0
         rts
@@ -936,12 +950,12 @@ r_ffetch:                       ; F@ ( fa -- x )
         dex                     ; the cell
         dex
         lda (f_tmp)
-        sta 0,x
+        sta DS+0,x
         fstep f_tmp, fp_b, fp_n
         lda fp_b
         sta RAM_BANK
         lda (f_tmp)
-        sta 1,x
+        sta DS+1,x
         jmp r_fdone
 
 r_fcfetch:                      ; FC@ ( fa -- c )
@@ -949,18 +963,18 @@ r_fcfetch:                      ; FC@ ( fa -- c )
         dex
         dex
         lda (f_tmp)
-        sta 0,x
-        stz 1,x
+        sta DS+0,x
+        stz DS+1,x
         jmp r_fdone
 
 r_fstore:                       ; F! ( x fa -- )
         jsr r_fat
-        lda 0,x
+        lda DS+0,x
         sta (f_tmp)
         fstep f_tmp, fp_b, fp_n
         lda fp_b
         sta RAM_BANK
-        lda 1,x
+        lda DS+1,x
         sta (f_tmp)
         inx
         inx
@@ -968,7 +982,7 @@ r_fstore:                       ; F! ( x fa -- )
 
 r_fcstore:                      ; FC! ( c fa -- )
         jsr r_fat
-        lda 0,x
+        lda DS+0,x
         sta (f_tmp)
         inx
         inx
@@ -981,51 +995,51 @@ r_fcstore:                      ; FC! ( c fa -- )
 r_fmove:
         lda RAM_BANK
         sta f_savb
-        lda 0,x
+        lda DS+0,x
         sta f_tmp+4
-        lda 1,x
+        lda DS+1,x
         sta f_tmp+5
         ora f_tmp+4
         bne 0f
         jmp 7f                  ; nothing to move
 0:      stz fm_back
         sec                     ; fa1 - fa2: a borrow, fa2 is above
-        lda 8,x
-        sbc 4,x
-        lda 9,x
-        sbc 5,x
-        lda 6,x
-        sbc 2,x
-        lda 7,x
-        sbc 3,x
+        lda DS+8,x
+        sbc DS+4,x
+        lda DS+9,x
+        sbc DS+5,x
+        lda DS+6,x
+        sbc DS+2,x
+        lda DS+7,x
+        sbc DS+3,x
         bcs 1f
         inc fm_back             ; then both from their last byte: + u - 1
-        lda 0,x
+        lda DS+0,x
         bne 2f
-        dec 1,x
-2:      dec 0,x
+        dec DS+1,x
+2:      dec DS+0,x
         clc
-        lda 4,x
-        adc 0,x
-        sta 4,x
-        lda 5,x
-        adc 1,x
-        sta 5,x
+        lda DS+4,x
+        adc DS+0,x
+        sta DS+4,x
+        lda DS+5,x
+        adc DS+1,x
+        sta DS+5,x
         bcc 2f
-        inc 2,x
+        inc DS+2,x
         bne 2f
-        inc 3,x
+        inc DS+3,x
 2:      clc
-        lda 8,x
-        adc 0,x
-        sta 8,x
-        lda 9,x
-        adc 1,x
-        sta 9,x
+        lda DS+8,x
+        adc DS+0,x
+        sta DS+8,x
+        lda DS+9,x
+        adc DS+1,x
+        sta DS+9,x
         bcc 1f
-        inc 6,x
+        inc DS+6,x
         bne 1f
-        inc 7,x
+        inc DS+7,x
 1:      inx                     ; fa2: the destination
         inx
         jsr r_fplace
@@ -1087,11 +1101,11 @@ r_fmove:
 r_ffill:
         lda RAM_BANK
         sta f_savb
-        lda 0,x
+        lda DS+0,x
         sta fm_c
-        lda 2,x
+        lda DS+2,x
         sta f_tmp+4
-        lda 3,x
+        lda DS+3,x
         sta f_tmp+5
         inx                     ; fa
         inx
@@ -1120,6 +1134,7 @@ r_ffill:
         inx
         inx
         jmp r_fdone
+.endif
 
 ; ---- the word headers (2026-12-29) --------------------------------------
 ; int16_t r_find(uint8_t len): the newest visible word whose name is the

@@ -83,11 +83,16 @@ WARN        := -Wall -Wextra
 # Forth's own include path (its config headers share Logo's names), to
 # LTO objects that Logo's link takes in; Logo's side is src/forth/.
 ifdef LOGO_FORTH
-FORTH_CORE_C := fcore sys sys2 sys3 sys4 sys5 hdr18 far17 fbank
+FORTH_CORE_C := fcore sys sys2 sys3 sys4 sys5 hdr18 far17   # (not fbank: src/forth/lforth.c)
 FORTH_CORE_S := resident kernel
 FORTH_OBJ_DIR = $(X16_DIR)/forthcore
 FORTH_OBJS = $(foreach f,$(FORTH_CORE_C) $(FORTH_CORE_S),$(FORTH_OBJ_DIR)/$(f).o)
-LOGO_FORTH_FLAGS := -DLOGO_FORTH -mreserve-zp=58 -Iforth/src -Isrc/forth
+# Forth's zero page: f_dsp f_lsp f_tmp f_fp f_ip (its data stack is
+# f_stack, absolute,X); its input line, ACCEPT's line and its two name
+# buffers in Logo's REPL line (src/core/repl.c), idle while FORTH runs
+LOGO_FORTH_FLAGS := -DLOGO_FORTH -mreserve-zp=12 -Iforth/src -Isrc/forth
+LOGO_FORTH_LDFLAGS := -Wl,--defsym=tib=repl_line -Wl,--defsym=forth_accept_line=repl_line+160 \
+	-Wl,--defsym=err_name=repl_line+320 -Wl,--defsym=hname=repl_line+352
 FORTH_CORE_FLAGS = -Oz -flto -DFORTH_IN_LOGO -Isrc/forth -Iforth/src -Ix16-kit/console
 endif
 X16_CFLAGS  := -std=c23 $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/vsync -Ix16-kit/psg -Ix16-kit/fm -Ix16-kit/song -Ix16-kit/input -Ix16-kit/turtle -Ix16-kit/sprite -Ix16-kit/edit -Ix16-kit/console -Ix16-kit/dos -DHAL_X16 -Oz -flto $(X16_EXTRA) $(LOGO_FORTH_FLAGS)
@@ -122,7 +127,7 @@ endif
 # are cut out of the ELF and packed into LOGO.BNK.
 $(X16_PRG): $(ALL_DEPS) $(LIB_FILES)
 	@mkdir -p $(X16_DIR)
-	$(X16_CC) $(X16_CFLAGS) $(X16_LDFLAGS) -T $(X16_LD) -o $@ $(X16_SRC)
+	$(X16_CC) $(X16_CFLAGS) $(X16_LDFLAGS) $(LOGO_FORTH_LDFLAGS) -T $(X16_LD) -o $@ $(X16_SRC)
 	@# the linker's .elf side file has been seen to read back as all zeros
 	@# later on macOS's exFAT driver; keep a plain copy for the tools
 	@cp $@.elf $(X16_DIR)/LOGO.elf

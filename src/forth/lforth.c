@@ -20,6 +20,13 @@
 #include "prims/prims.h"
 
 uint8_t fast_mem[FAST_SIZE];
+
+/* Forth's bank allocator (fbank.c in FORTH.PRG): none yet inside Logo,
+   so only what far17.c and MARKER read, set so far memory has nothing
+   (FAR-BUFFER: -8, FAR-UNUSED 0); the shared allocator comes later */
+uint8_t bank_top, bank_used[1], far_hb = FIXED_BANKS, far_end = FIXED_BANKS;
+uint16_t far_ho;
+void bank_init(void) {}
 volatile uint8_t forth_trail_any;
 void forth_trails(void) {}
 
@@ -58,10 +65,13 @@ static void lf_put(char c)
         tib[lf_n++] = c;
 }
 
-obj p_forth(void)
+/* (in code bank 7, BANK_REPL, as prims.def's REPL entry says: out of
+   resident RAM; lf_put stays resident, as print_obj calls it from
+   another bank) */
+__attribute__((section(".bank7.text.lforth"))) obj p_forth(void)
 {
     if (!started) {
-        bank_init();
+        bank_init(); /* (nothing yet: above) */
         f_dsp = DSP0;
         init_far();
         started = true;

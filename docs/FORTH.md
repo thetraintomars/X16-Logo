@@ -1034,6 +1034,44 @@ every figure was run twice.
   256-319). sand3.fs, 10 grains: 1.69 s -> 1.12 s (0.95 s with its
   variables FAST), against Logo's 16.8 s. 31 tests at 2 MB and 512
   KB, the 2012 suite: no errors.
+- **Phase 4, step 3c: Forth's core runs inside Logo (2026-12-30).**
+  `make build/x16forth/LOGO.PRG LOGO_FORTH=1 X16_DIR=build/x16forth`
+  links it, and FORTH "text / FORTH [list] interprets Forth (Forth's
+  output on Logo's console; the core starts at the first call). What it
+  took:
+  - **The data stack out of zero page (Tim: option 2).** Reserving
+    zero page for Forth shrinks the compiler's room for locals: up to 30
+    bytes cost Logo nothing, 36 and more made its banks overflow. With
+    FORTH_DS_ABS (set by FORTH_IN_LOGO) the stack is f_stack in ordinary
+    RAM, reached absolute,X: every access is written DS+n,x (forth.inc;
+    DS 0 gives FORTH.PRG the very same zero page instructions),
+    sty_s/sty_a/lda_ind/sta_ind/fetch_cell/store_cell for the forms the
+    65C02 has no absolute,X for, and the compiler's c_zx (sys.c) writes
+    either form (the comparisons' inner branch is measured, not fixed).
+    FORTH.PRG can be built that way too, and passes all 31 tests at 2 MB
+    and 512 KB and the 2012 suite. Its cost, FORTH.PRG absolute against
+    zero page: sand 0%, whileloop +1%, forloop +5%, fib +6%, arrayloop
+    +7%. (The snowfall showed +22%, but only because its words fell
+    across two code banks: far calls, not the stack.) Inside Logo Forth
+    needs 12 bytes of zero page.
+  - **Logo's zero page pinned** (all 32 bytes named: hal.h ZEROPAGE,
+    the kits' GFX_ZP and CON_ZP), so nothing of Logo's moves out.
+  - **Resident RAM:** no FAST inside Logo for now; no far memory there
+    (the far words give -9, their assembly left out; no allocator,
+    lforth.c gives its variables); Forth's input line, ACCEPT's line and
+    its name buffers in Logo's REPL line (idle while FORTH runs: the
+    linker's --defsym); the FORTH primitive's body, data_take, refill
+    and d_peek16 in banks; the C wrappers as stubs; the kernel copied
+    to the code banks a byte at a time. x16-kit/console's test-file
+    reader went into the line editor's bank, for every test build.
+  - The banks: Forth's code 26-32 in LOGO.BNK (Logo's CODE_BANKS 32),
+    its code banks 33-35, data space 36-38, headers 39-41, then Logo's
+    evaluator stack (42-49) and heap (from 50: 14 banks on 512 KB).
+  Logo's C stack room with Forth: 1,388 bytes (release), 1,090 (test),
+  against Logo's own peak of 535. Logo's emulator suite on that build:
+  93 at 2 MB and 512 KB, the other two only listing the new FORTH
+  primitive. Plain Logo byte for byte as before; Forth 31 tests in both
+  stack forms; kit-test all.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

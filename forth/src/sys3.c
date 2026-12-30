@@ -32,12 +32,23 @@ static uint16_t to_body(uint16_t xt)
     if (cb_peek(b, a) != 0xCA || cb_peek(b, a + 1) != 0xCA || cb_peek(b, a + 2) != 0xA9)
         f_abort(ERR_NOTCREATE);
     lo = cb_peek(b, a + 3);
-    op = cb_peek(b, a + 6);
-    if (op == 0x74) /* stz 1,x */
+    /* then sta 0,x: 2 bytes in zero page, 3 absolute,X (FORTH_DS_ABS,
+       forth.h; sys.c c_zx) */
+#if defined(FORTH_DS_ABS)
+#define ZX_N 3
+#define STZ_X 0x9E
+#define STA_X 0x9D
+#else
+#define ZX_N 2
+#define STZ_X 0x74
+#define STA_X 0x95
+#endif
+    op = cb_peek(b, a + 4 + ZX_N);
+    if (op == STZ_X) /* stz 1,x */
         return lo;
-    if (op == 0x95) /* sta 1,x */
+    if (op == STA_X) /* sta 1,x */
         return lo | (uint16_t)lo << 8;
-    return lo | (uint16_t)cb_peek(b, a + 7) << 8; /* lda #hi */
+    return lo | (uint16_t)cb_peek(b, a + 5 + ZX_N) << 8; /* lda #hi */
 }
 
 /* (does), from r_does: CREATE's newest word now pushes its data address
@@ -286,7 +297,12 @@ static uint16_t accept(uint16_t a, uint16_t max)
     cbm_k_clrch();
 #else
     {
+#if defined(FORTH_IN_LOGO)
+        extern char forth_accept_line[TIBMAX]; /* in Logo's REPL line (the Makefile's --defsym) */
+#define line forth_accept_line
+#else
         static char line[TIBMAX]; /* the console's line editor (resident) */
+#endif
         int k = con_readline(line, (uint16_t)(max + 1 < TIBMAX ? max + 1 : TIBMAX));
         for (c = 0; k > 0 && c < (uint8_t)k; c++)
             d_poke(a + n++, (uint8_t)line[c]);
@@ -376,7 +392,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         emit('>');
         emit(' ');
         for (x = DSP0 - 2; x >= f_dsp && x < DSP0; x -= 2)
-            show_n(*(int16_t *)(uintptr_t)x, 0, 1);
+            show_n((int16_t)DS_CELL(x), 0, 1);
         break;
     }
     case S_ABORTQ_RT: { /* ( flag addr u ): a true flag stops, with the message */
@@ -470,7 +486,7 @@ BANKED_ENTRY void sys_dispatch3(uint8_t id)
         uint8_t u = (uint8_t)pop(), at;
         /* c[0] is x0. volatile: the compiler would make ROLL's loop a
            call to memmove, 149 resident bytes */
-        volatile uint16_t *c = (volatile uint16_t *)(uintptr_t)f_dsp;
+        volatile uint16_t *c = &DS_CELL(f_dsp);
         at = f_dsp + 2 * u;
         if (at >= DSP0 || at < f_dsp) /* not that deep */
             f_abort(ERR_DSUNDER);

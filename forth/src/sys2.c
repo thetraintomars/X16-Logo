@@ -457,6 +457,12 @@ static void add_sys(void)
 static void add_const(const char *name, uint16_t v)
 {
     add_header(name, name_len(name), xt_of(0, cp), F_LIT, v, 0);
+#if defined(FORTH_DS_ABS)
+    b1_c_lit(v); /* the compiler's literal (sys.c): the stack absolute,X */
+    b1_c8(0x60);
+    b1_pk_clear();
+    return;
+#endif
     k8(0xCA);
     k8(0xCA);
     k8(0xA9);
@@ -519,7 +525,14 @@ BANKED_ENTRY void sys_init(void)
     add_sys();
     kernel_top = cp;
     for (b = 1; b < NDICT; b++)
+#if defined(FORTH_IN_LOGO)
+        /* a byte at a time: cb_copy's 64 resident bytes are Logo's room
+           (about 80 ms, once) */
+        for (uint16_t a = 0xA000; a < kernel_top; a++)
+            cb_poke(DICT0 + b, a, cb_peek(DICT0, a));
+#else
         cb_copy(DICT0 + b, DICT0, 0xA000, kernel_top - 0xA000);
+#endif
     dp = DATA_START;
     dp_other = FAST_START; /* the fast area, while BANKED is in use */
     base_addr = dp; /* BASE: the first cell of data space */

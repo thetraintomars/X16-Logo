@@ -292,6 +292,23 @@ void pk_clear(void) { pk_kind = pk2_kind = PK_NONE; }
 /* the last thing compiled, if it is `kind` and ends here */
 static uint8_t pk_last(uint8_t kind) { return pk_kind == kind && pk_end == cp; }
 
+/* An instruction on the data stack's byte at X + off (off -4 to 3): op
+   is its zero page,X opcode. In zero page that is what's written (off a
+   byte: zero page wraps); with FORTH_DS_ABS (forth.h, inside X16 Logo)
+   the absolute,X opcode (zero page,X + 8; STZ's is $9E) and the byte's
+   address, DS_BASE + off. */
+static void c_zx(uint8_t op, int8_t off)
+{
+#if defined(FORTH_DS_ABS)
+    c8(op == STZ_ZX ? 0x9E : (uint8_t)(op + 8));
+    c16((uint16_t)(DS_BASE + off));
+#else
+    c8(op);
+    c8((uint8_t)off);
+#endif
+}
+static uint8_t is_zx(uint8_t op) { return op == LDA_ZX || op == STA_ZX || op == STZ_ZX || op == ORA_ZX || op == CMP_ZX || op == SBC_ZX; }
+
 void c_lit(uint16_t v)
 {
     uint8_t lo = (uint8_t)v, hi = (uint8_t)(v >> 8);
@@ -300,18 +317,16 @@ void c_lit(uint16_t v)
     c8(DEX);
     c8(LDA_I);
     c8(lo);
-    c8(STA_ZX);
-    c8(0);
+    c_zx(STA_ZX, 0);
     if (hi == 0) {
-        c8(STZ_ZX);
+        c_zx(STZ_ZX, 1);
     } else {
         if (hi != lo) {
             c8(LDA_I);
             c8(hi);
         }
-        c8(STA_ZX);
+        c_zx(STA_ZX, 1);
     }
-    c8(1);
     pk_note(PK_LIT, at, v);
 }
 
@@ -340,7 +355,8 @@ static char *const mem_helpers[] = {r_fetch_ya, r_cfetch_ya, r_store_ya, r_cstor
 static char *const mem_helpers_p[] = {r_fetch_yap, r_cfetch_yap, r_store_yap, r_cstore_yap, r_pstore_yap};
 
 /* `lit @` etc. below $A000: the code, with $FF k standing for the
-   address plus k */
+   address plus k, and each zero page,X opcode followed by its offset
+   (c_zx writes them) */
 #define AD(k) 0xFF, k
 static const uint8_t t_fetch[] = {DEX, DEX, LDA_A, AD(0), STA_ZX, 0, LDA_A, AD(1), STA_ZX, 1};
 static const uint8_t t_cfetch[] = {DEX, DEX, LDA_A, AD(0), STA_ZX, 0, STZ_ZX, 1};
@@ -401,6 +417,10 @@ __attribute__((noinline)) static uint8_t c_mem_fused(uint16_t a)
             if (*t == 0xFF) {
                 c16(v + *++t);
                 n--;
+            } else if (is_zx(*t)) {
+                c_zx(*t, (int8_t)t[1]);
+                t++;
+                n--;
             } else {
                 c8(*t);
             }
@@ -453,10 +473,8 @@ static void c_flag(void)
 {
     c8(INX);
     c8(INX);
-    c8(LDA_ZX);
-    c8(0xFE);
-    c8(ORA_ZX);
-    c8(0xFF);
+    c_zx(LDA_ZX, -2);
+    c_zx(ORA_ZX, -1);
 }
 
 /* The fused tests, after the operands are dropped: a at $fe,x and b
@@ -506,18 +524,30 @@ __attribute__((noinline)) static void c_test(uint8_t skip)
     }
     t = test_t[op - 1];
     n = test_n[op - 1];
+    uint16_t bpos = 0; /* = and <>'s first branch: its distance, filled in after */
     for (k = 0; k < n; k++) {
         b = t[k];
-        if (k == n - 1)
-            b = skip;
-        else if (k == 5 && op == C_NE)
-            b += skip; /* the first byte unequal: true */
-        else if (imm && (b == 0xFC || b == 0xFD) && k) {
-            cb_poke(DICT0 + cp_idx, cp - 1, t[k - 1] - 0x0C);
-            b = b == 0xFC ? (uint8_t)v : (uint8_t)(v >> 8);
+        if (k == n - 1) {
+            c8(skip); /* the last branch's distance */
+        } else if (is_zx(b)) { /* on a stack byte, its offset next */
+            uint8_t o = t[++k];
+            if (imm && (o == 0xFC || o == 0xFD)) { /* against the literal */
+                c8((uint8_t)(b - 0x0C));       /* zero page,X - $0C: immediate */
+                c8(o == 0xFC ? (uint8_t)v : (uint8_t)(v >> 8));
+            } else {
+                c_zx(b, (int8_t)o);
+            }
+        } else if (k == 4 && (op == C_EQ || op == C_NE)) {
+            c8(BNE); /* the low bytes unequal: = false, <> true */
+            bpos = cp;
+            c8(0);
+            k++;
+        } else {
+            c8(b);
         }
-        c8(b);
     }
+    if (bpos) /* past the high bytes' test and its branch (for <>, on to the target) */
+        cb_poke(DICT0 + cp_idx, bpos, (uint8_t)(cp - bpos - 1 + (op == C_NE ? skip : 0)));
 }
 
 /* ; and EXIT: a call just before becomes a jump */

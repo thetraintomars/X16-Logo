@@ -44,7 +44,16 @@
 
 #define LINE_MAX 512   /* one physical line; instructions can span lines */
 
+#if defined(LOGO_FORTH)
+/* with Forth's core (make LOGO_FORTH=1): global, as Forth's input line,
+   ACCEPT's line and its name buffers are in it (the Makefile's --defsym
+   tib=repl_line ...): a FORTH call runs after its line was read and
+   parsed, so `line` is idle until the next is read */
+__attribute__((used)) char repl_line[LINE_MAX];
+#define line repl_line
+#else
 static char line[LINE_MAX];
+#endif
 static bool interactive;
 /* the file being read (read_file), -1 for the console; and whether it
    is a LOAD (procedures keep their source, aren't buried, nothing is

@@ -132,21 +132,30 @@ extern uint8_t data_low[8192];
 #define DATA_TOP PAD_ADDR
 
 /* resident.s */
-/* the data stack's bytes (forth.inc FSTACK_SIZE, DS_SPARE: 72 and 8 in
-   FORTH.PRG, 28 cells; inside X16 Logo 48 and 4, 20 cells) */
-#if defined(FORTH_IN_LOGO)
-#define FSTACK_SIZE 48
-#define DS_SPARE 4
-#else
+/* the data stack's bytes (forth.inc FSTACK_SIZE, DS_SPARE: 72 and 8, 28
+   cells). In zero page, X the top's address; with FORTH_DS_ABS (inside
+   X16 Logo, 2026-12-29) in ordinary RAM, X the top's offset in f_stack:
+   a cell is at DS_BASE + X either way (DS_BASE 0 or f_stack), and DSP0
+   and DS_LOW are values of X. */
+#if defined(FORTH_IN_LOGO) && !defined(FORTH_DS_ABS)
+#define FORTH_DS_ABS 1
+#endif
 #define FSTACK_SIZE 72
 #define DS_SPARE 8
-#endif
 extern uint8_t f_stack[FSTACK_SIZE];
+#if defined(FORTH_DS_ABS)
+#define DS_BASE ((uint16_t)(uintptr_t)f_stack)
+#define DS_X0 0 /* what X counts from */
+#else
+#define DS_BASE 0
+#define DS_X0 ((uint8_t)(uintptr_t)f_stack)
+#endif
+#define DS_CELL(x) (*(volatile uint16_t *)(uintptr_t)(DS_BASE + (x))) /* the cell at X = x */
 extern uint8_t f_dsp, f_lsp, f_err;
 extern uint16_t f_throw;  /* THROW's number, with ERR_THROW */
 extern const int8_t err_std[ERR_LAST]; /* resident.s: each error's Forth 2012 code */
-#define DSP0 ((uint8_t)(uintptr_t)f_stack + FSTACK_SIZE - DS_SPARE) /* an empty stack */
-#define DS_LOW ((uint8_t)(uintptr_t)f_stack + DS_SPARE) /* the most it may hold */
+#define DSP0 ((uint8_t)(DS_X0 + FSTACK_SIZE - DS_SPARE)) /* an empty stack */
+#define DS_LOW ((uint8_t)(DS_X0 + DS_SPARE)) /* the most it may hold */
 uint8_t forth_execute(uint16_t xt);
 uint8_t f_guard(void (*fn)(void));
 __attribute__((noreturn)) void f_abort(uint8_t err);
@@ -186,7 +195,7 @@ uint8_t forth_edit_bank(void);
    (bank b), or with its high 16 bits 0 an ordinary address (far17.c) */
 extern uint8_t far_hb, far_end; /* the next free byte: bank far_hb, offset far_ho */
 extern uint16_t far_ho;
-extern uint8_t bank_used[32];
+extern uint8_t bank_used[]; /* (32 bytes in fbank.c; inside X16 Logo src/forth/lforth.c's 1) */
 void b_far_back(uint8_t hb, uint16_t ho); /* MARKER's: far memory back to there (fcore.c's stub) */
 void user_line(void);
 void forth_con_init(void);

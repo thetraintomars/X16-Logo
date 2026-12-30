@@ -12,6 +12,15 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: Forth runs inside Logo** (FORTH.md, phase 4 step 3c):
+`make build/x16forth/LOGO.PRG LOGO_FORTH=1 X16_DIR=build/x16forth`;
+FORTH "|: sq dup * ; 7 sq .| prints 49. Forth's stack is absolute,X
+there (FORTH_DS_ABS; FORTH.PRG can be built so too, all tests pass;
+0-7% slower). Logo's C stack room 1,388 (release) / 1,090 (test).
+Next: the fast pixel path in Logo's f_x16 (needs room), FORTHLOAD,
+FORTHDEFINE, then sand2. Resident RAM is tight: the test build has 66
+bytes to spare above Logo's 1 KB C stack minimum.
+
 **2026-12-29: Logo's zero page pinned; Forth's stack inside Logo.**
 Every variable Logo keeps in zero page is now named so (hal.h
 ZEROPAGE, ZEROPAGE_DATA; the kits' new GFX_ZP, CON_ZP, CON_ZP_DATA):

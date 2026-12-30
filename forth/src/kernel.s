@@ -31,10 +31,10 @@ k_start:
         .globl fk_dup, fk_dup_end         ; INLINE
 fk_dup:  dex
         dex
-        lda 2,x
-        sta 0,x
-        lda 3,x
-        sta 1,x
+        lda DS+2,x
+        sta DS+0,x
+        lda DS+3,x
+        sta DS+1,x
         rts
 fk_dup_end:
 
@@ -45,48 +45,48 @@ fk_drop: inx
 fk_drop_end:
 
         .globl fk_swap, fk_swap_end       ; INLINE
-fk_swap: lda 0,x
-        ldy 2,x
-        sta 2,x
-        sty 0,x
-        lda 1,x
-        ldy 3,x
-        sta 3,x
-        sty 1,x
+fk_swap: lda DS+0,x
+        ldy DS+2,x
+        sta DS+2,x
+        sty_a 0
+        lda DS+1,x
+        ldy DS+3,x
+        sta DS+3,x
+        sty_a 1
         rts
 fk_swap_end:
 
         .globl fk_over, fk_over_end       ; INLINE
 fk_over: dex
         dex
-        lda 4,x
-        sta 0,x
-        lda 5,x
-        sta 1,x
+        lda DS+4,x
+        sta DS+0,x
+        lda DS+5,x
+        sta DS+1,x
         rts
 fk_over_end:
 
         .globl fk_rot, fk_rot_end         ; ( a b c -- b c a ) INLINE
-fk_rot:  ldy 5,x
-        lda 3,x
-        sta 5,x
-        lda 1,x
-        sta 3,x
-        sty 1,x
-        ldy 4,x
-        lda 2,x
-        sta 4,x
-        lda 0,x
-        sta 2,x
-        sty 0,x
+fk_rot:  ldy DS+5,x
+        lda DS+3,x
+        sta DS+5,x
+        lda DS+1,x
+        sta DS+3,x
+        sty_s 1
+        ldy DS+4,x
+        lda DS+2,x
+        sta DS+4,x
+        lda DS+0,x
+        sta DS+2,x
+        sty_a 0
         rts
 fk_rot_end:
 
         .globl fk_nip, fk_nip_end         ; INLINE
-fk_nip:  lda 0,x
-        sta 2,x
-        lda 1,x
-        sta 3,x
+fk_nip:  lda DS+0,x
+        sta DS+2,x
+        lda DS+1,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -95,16 +95,16 @@ fk_nip_end:
         .globl fk_tuck, fk_tuck_end       ; ( a b -- b a b ) INLINE
 fk_tuck: dex
         dex
-        lda 2,x                 ; b
-        sta 0,x
-        ldy 4,x                 ; a
-        sta 4,x
-        sty 2,x
-        lda 3,x
-        sta 1,x
-        ldy 5,x
-        sta 5,x
-        sty 3,x
+        lda DS+2,x              ; b
+        sta DS+0,x
+        ldy DS+4,x              ; a
+        sta DS+4,x
+        sty_a 2
+        lda DS+3,x
+        sta DS+1,x
+        ldy DS+5,x
+        sta DS+5,x
+        sty_a 3
         rts
 fk_tuck_end:
 
@@ -113,14 +113,14 @@ fk_2dup: dex
         dex
         dex
         dex
-        lda 4,x
-        sta 0,x
-        lda 5,x
-        sta 1,x
-        lda 6,x
-        sta 2,x
-        lda 7,x
-        sta 3,x
+        lda DS+4,x
+        sta DS+0,x
+        lda DS+5,x
+        sta DS+1,x
+        lda DS+6,x
+        sta DS+2,x
+        lda DS+7,x
+        sta DS+3,x
         rts
 fk_2dup_end:
 
@@ -134,15 +134,15 @@ fk_2drop:
 fk_2drop_end:
 
         .globl fk_qdup, fk_qdup_end       ; ?DUP INLINE
-fk_qdup: lda 0,x
-        ora 1,x
+fk_qdup: lda DS+0,x
+        ora DS+1,x
         beq 1f
         dex
         dex
-        lda 2,x
-        sta 0,x
-        lda 3,x
-        sta 1,x
+        lda DS+2,x
+        sta DS+0,x
+        lda DS+3,x
+        sta DS+1,x
 1:      rts
 fk_qdup_end:
 
@@ -150,12 +150,12 @@ fk_qdup_end:
 
         .globl fk_plus, fk_plus_end       ; INLINE
 fk_plus: clc
-        lda 0,x
-        adc 2,x
-        sta 2,x
-        lda 1,x
-        adc 3,x
-        sta 3,x
+        lda DS+0,x
+        adc DS+2,x
+        sta DS+2,x
+        lda DS+1,x
+        adc DS+3,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -164,12 +164,12 @@ fk_plus_end:
         .globl fk_minus, fk_minus_end     ; INLINE
 fk_minus:
         sec
-        lda 2,x
-        sbc 0,x
-        sta 2,x
-        lda 3,x
-        sbc 1,x
-        sta 3,x
+        lda DS+2,x
+        sbc DS+0,x
+        sta DS+2,x
+        lda DS+3,x
+        sbc DS+1,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -177,68 +177,68 @@ fk_minus_end:
 
         .globl fk_1plus, fk_1plus_end     ; INLINE
 fk_1plus:
-        inc 0,x
+        inc DS+0,x
         bne 1f
-        inc 1,x
+        inc DS+1,x
 1:      rts
 fk_1plus_end:
 
         .globl fk_1minus, fk_1minus_end   ; INLINE
 fk_1minus:
-        lda 0,x
+        lda DS+0,x
         bne 1f
-        dec 1,x
-1:      dec 0,x
+        dec DS+1,x
+1:      dec DS+0,x
         rts
 fk_1minus_end:
 
         .globl fk_2star, fk_2star_end     ; INLINE
 fk_2star:
-        asl 0,x
-        rol 1,x
+        asl DS+0,x
+        rol DS+1,x
         rts
 fk_2star_end:
 
         .globl fk_2slash, fk_2slash_end   ; INLINE
 fk_2slash:
-        lda 1,x
+        lda DS+1,x
         cmp #$80                ; the sign into the carry
-        ror 1,x
-        ror 0,x
+        ror DS+1,x
+        ror DS+0,x
         rts
 fk_2slash_end:
 
         .globl fk_and, fk_and_end         ; INLINE
-fk_and:  lda 0,x
-        and 2,x
-        sta 2,x
-        lda 1,x
-        and 3,x
-        sta 3,x
+fk_and:  lda DS+0,x
+        and DS+2,x
+        sta DS+2,x
+        lda DS+1,x
+        and DS+3,x
+        sta DS+3,x
         inx
         inx
         rts
 fk_and_end:
 
         .globl fk_or, fk_or_end           ; INLINE
-fk_or:   lda 0,x
-        ora 2,x
-        sta 2,x
-        lda 1,x
-        ora 3,x
-        sta 3,x
+fk_or:   lda DS+0,x
+        ora DS+2,x
+        sta DS+2,x
+        lda DS+1,x
+        ora DS+3,x
+        sta DS+3,x
         inx
         inx
         rts
 fk_or_end:
 
         .globl fk_xor, fk_xor_end         ; INLINE
-fk_xor:  lda 0,x
-        eor 2,x
-        sta 2,x
-        lda 1,x
-        eor 3,x
-        sta 3,x
+fk_xor:  lda DS+0,x
+        eor DS+2,x
+        sta DS+2,x
+        lda DS+1,x
+        eor DS+3,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -246,12 +246,12 @@ fk_xor_end:
 
         .globl fk_invert, fk_invert_end   ; INLINE
 fk_invert:
-        lda 0,x
+        lda DS+0,x
         eor #$ff
-        sta 0,x
-        lda 1,x
+        sta DS+0,x
+        lda DS+1,x
         eor #$ff
-        sta 1,x
+        sta DS+1,x
         rts
 fk_invert_end:
 
@@ -259,24 +259,24 @@ fk_invert_end:
 fk_negate:
         sec
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
+        sbc DS+1,x
+        sta DS+1,x
         rts
 fk_negate_end:
 
         .globl fk_abs, fk_abs_end         ; INLINE
-fk_abs:  lda 1,x
+fk_abs:  lda DS+1,x
         bpl 1f
         sec
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
+        sbc DS+1,x
+        sta DS+1,x
 1:      rts
 fk_abs_end:
 
@@ -284,143 +284,143 @@ fk_abs_end:
 
         .globl fk_eq, fk_eq_end           ; = INLINE
 fk_eq:   ldy #0
-        lda 0,x
-        cmp 2,x
+        lda DS+0,x
+        cmp DS+2,x
         bne 1f
-        lda 1,x
-        cmp 3,x
+        lda DS+1,x
+        cmp DS+3,x
         bne 1f
         dey
 1:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_eq_end:
 
         .globl fk_ne, fk_ne_end           ; <> INLINE
 fk_ne:   ldy #$ff
-        lda 0,x
-        cmp 2,x
+        lda DS+0,x
+        cmp DS+2,x
         bne 1f
-        lda 1,x
-        cmp 3,x
+        lda DS+1,x
+        cmp DS+3,x
         bne 1f
         iny
 1:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_ne_end:
 
         .globl fk_lt, fk_lt_end           ; < signed INLINE
 fk_lt:   ldy #0
         sec
-        lda 2,x
-        sbc 0,x
-        lda 3,x
-        sbc 1,x
+        lda DS+2,x
+        sbc DS+0,x
+        lda DS+3,x
+        sbc DS+1,x
         bvc 1f
         eor #$80
 1:      bpl 2f
         dey
 2:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_lt_end:
 
         .globl fk_gt, fk_gt_end           ; > signed INLINE
 fk_gt:   ldy #0
         sec
-        lda 0,x
-        sbc 2,x
-        lda 1,x
-        sbc 3,x
+        lda DS+0,x
+        sbc DS+2,x
+        lda DS+1,x
+        sbc DS+3,x
         bvc 1f
         eor #$80
 1:      bpl 2f
         dey
 2:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_gt_end:
 
         .globl fk_ult, fk_ult_end         ; U< INLINE
 fk_ult:  ldy #0
-        lda 2,x
-        cmp 0,x
-        lda 3,x
-        sbc 1,x
+        lda DS+2,x
+        cmp DS+0,x
+        lda DS+3,x
+        sbc DS+1,x
         bcs 1f
         dey
 1:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_ult_end:
 
         .globl fk_0eq, fk_0eq_end         ; 0= INLINE
 fk_0eq:  ldy #0
-        lda 0,x
-        ora 1,x
+        lda DS+0,x
+        ora DS+1,x
         bne 1f
         dey
-1:      sty 0,x
-        sty 1,x
+1:      sty_a 0
+        sty_a 1
         rts
 fk_0eq_end:
 
         .globl fk_0lt, fk_0lt_end         ; 0< INLINE
 fk_0lt:  ldy #0
-        lda 1,x
+        lda DS+1,x
         bpl 1f
         dey
-1:      sty 0,x
-        sty 1,x
+1:      sty_a 0
+        sty_a 1
         rts
 fk_0lt_end:
 
         .globl fk_0gt, fk_0gt_end         ; 0> INLINE
 fk_0gt:  ldy #0
-        lda 1,x
+        lda DS+1,x
         bmi 1f                  ; negative: false
-        ora 0,x
+        ora DS+0,x
         beq 1f                  ; zero: false
         dey
-1:      sty 0,x
-        sty 1,x
+1:      sty_a 0
+        sty_a 1
         rts
 fk_0gt_end:
 
         .globl fk_ugt, fk_ugt_end         ; U> INLINE ( u1 u2 -- flag )
 fk_ugt:  ldy #0
-        lda 0,x                 ; u2 - u1: borrows if u1 > u2
-        cmp 2,x
-        lda 1,x
-        sbc 3,x
+        lda DS+0,x              ; u2 - u1: borrows if u1 > u2
+        cmp DS+2,x
+        lda DS+1,x
+        sbc DS+3,x
         bcs 1f
         dey
 1:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_ugt_end:
 
         .globl fk_0ne, fk_0ne_end         ; 0<> INLINE
 fk_0ne:  ldy #0
-        lda 0,x
-        ora 1,x
+        lda DS+0,x
+        ora DS+1,x
         beq 1f
         dey
-1:      sty 0,x
-        sty 1,x
+1:      sty_a 0
+        sty_a 1
         rts
 fk_0ne_end:
 
@@ -431,36 +431,23 @@ fk_0ne_end:
 
         .globl fk_fetch, fk_fetch_end     ; @ INLINE
 fk_fetch:
-        lda 1,x
+        lda DS+1,x
         cmp #$a0
         bcc 1f
         jsr r_fetch_far
         bra 2f
-1:      lda (0,x)
-        tay
-        inc 0,x
-        bne 3f
-        inc 1,x
-3:      lda (0,x)
-        sta 1,x
-        sty 0,x
+1:      fetch_cell              ; (forth.inc)
 2:      rts
 fk_fetch_end:
 
         .globl fk_store, fk_store_end     ; ! INLINE
 fk_store:
-        lda 1,x
+        lda DS+1,x
         cmp #$a0
         bcc 1f
         jsr r_store_far
         bra 2f
-1:      lda 2,x
-        sta (0,x)
-        inc 0,x
-        bne 3f
-        inc 1,x
-3:      lda 3,x
-        sta (0,x)
+1:      store_cell              ; (forth.inc)
 2:      inx
         inx
         inx
@@ -470,26 +457,26 @@ fk_store_end:
 
         .globl fk_cfetch, fk_cfetch_end   ; C@ INLINE
 fk_cfetch:
-        lda 1,x
+        lda DS+1,x
         cmp #$a0
         bcc 1f
         jsr r_cfetch_far
         bra 2f
-1:      lda (0,x)
-        sta 0,x
-        stz 1,x
+1:      lda_ind 0
+        sta DS+0,x
+        stz DS+1,x
 2:      rts
 fk_cfetch_end:
 
         .globl fk_cstore, fk_cstore_end   ; C! INLINE
 fk_cstore:
-        lda 1,x
+        lda DS+1,x
         cmp #$a0
         bcc 1f
         jsr r_cstore_far
         bra 2f
-1:      lda 2,x
-        sta (0,x)
+1:      lda DS+2,x
+        sta_ind 0
 2:      inx
         inx
         inx
@@ -510,9 +497,9 @@ fk_pstore_end:
 ; ---- the return stack: the 6502's own; these work only inline --------
 
         .globl fk_tor, fk_tor_end         ; >R ALWAYS
-fk_tor:  lda 1,x
+fk_tor:  lda DS+1,x
         pha
-        lda 0,x
+        lda DS+0,x
         pha
         inx
         inx
@@ -524,9 +511,9 @@ fk_rfrom:
         dex
         dex
         pla
-        sta 0,x
+        sta DS+0,x
         pla
-        sta 1,x
+        sta DS+1,x
         rts
 fk_rfrom_end:
 
@@ -539,19 +526,19 @@ fk_rfetch:
         ldx mos8(f_tmp)
         dex
         dex
-        sta 0,x
-        sty 1,x
+        sta DS+0,x
+        sty_a 1
         rts
 fk_rfetch_end:
 
         .globl fk_2tor, fk_2tor_end       ; 2>R ( x1 x2 -- ) R: ( -- x1 x2 ) ALWAYS
-fk_2tor: lda 3,x
+fk_2tor: lda DS+3,x
         pha
-        lda 2,x
+        lda DS+2,x
         pha
-        lda 1,x
+        lda DS+1,x
         pha
-        lda 0,x
+        lda DS+0,x
         pha
         inx
         inx
@@ -567,13 +554,13 @@ fk_2rfrom:
         dex
         dex
         pla
-        sta 0,x
+        sta DS+0,x
         pla
-        sta 1,x
+        sta DS+1,x
         pla
-        sta 2,x
+        sta DS+2,x
         pla
-        sta 3,x
+        sta DS+3,x
         rts
 fk_2rfrom_end:
 
@@ -592,30 +579,30 @@ fk_2rfetch:
         dex
         dex
         dex
-        sta 2,x
-        sty 3,x
+        sta DS+2,x
+        sty_a 3
         lda mos8(f_tmp+1)
-        sta 0,x
+        sta DS+0,x
         lda mos8(f_tmp+2)
-        sta 1,x
+        sta DS+1,x
         rts
 fk_2rfetch_end:
 
         .globl fk_within, fk_within_end   ; WITHIN ( n lo hi -- flag ) INLINE
 fk_within:                               ; (n - lo) u< (hi - lo)
         sec
-        lda 0,x
-        sbc 2,x
+        lda DS+0,x
+        sbc DS+2,x
         sta mos8(f_tmp)
-        lda 1,x
-        sbc 3,x
+        lda DS+1,x
+        sbc DS+3,x
         sta mos8(f_tmp+1)
         sec
-        lda 4,x
-        sbc 2,x
+        lda DS+4,x
+        sbc DS+2,x
         tay
-        lda 5,x
-        sbc 3,x
+        lda DS+5,x
+        sbc DS+3,x
         cpy mos8(f_tmp)                 ; A:Y - (hi - lo): carry clear if less
         sbc mos8(f_tmp+1)
         ldy #0
@@ -625,8 +612,8 @@ fk_within:                               ; (n - lo) u< (hi - lo)
         inx
         inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_within_end:
 
@@ -642,16 +629,16 @@ fk_do:   ldy mos8(f_lsp)
         bcs 9f
         iny
         sty mos8(f_lsp)
-        lda 3,x
+        lda DS+3,x
         eor #$80
         sta lp_fhi,y
-        lda 2,x
+        lda DS+2,x
         sta lp_flo,y
         sec
-        lda 0,x
+        lda DS+0,x
         sbc lp_flo,y
         sta lp_clo,y
-        lda 1,x
+        lda DS+1,x
         sbc lp_fhi,y
         sta lp_chi,y
         inx
@@ -663,11 +650,11 @@ fk_do:   ldy mos8(f_lsp)
         jmp f_abort
 
         .globl fk_qdo                    ; ?DO: ( limit index -- ) Z set
-fk_qdo:  lda 0,x                         ; and nothing pushed if equal
-        cmp 2,x
+fk_qdo:  lda DS+0,x                      ; and nothing pushed if equal
+        cmp DS+2,x
         bne fk_do
-        lda 1,x
-        cmp 3,x
+        lda DS+1,x
+        cmp DS+3,x
         bne fk_do
         inx
         inx
@@ -681,10 +668,10 @@ fk_ploop:                                ; when the loop is done
         ldy mos8(f_lsp)
         clc
         lda lp_clo,y
-        adc 0,x
+        adc DS+0,x
         sta lp_clo,y
         lda lp_chi,y
-        adc 1,x
+        adc DS+1,x
         sta lp_chi,y
         inx                             ; inx keeps V
         inx
@@ -697,10 +684,10 @@ fk_i:    dex
         clc
         lda lp_clo,y
         adc lp_flo,y
-        sta 0,x
+        sta DS+0,x
         lda lp_chi,y
         adc lp_fhi,y
-        sta 1,x
+        sta DS+1,x
         rts
 fk_i_end:
 
@@ -712,10 +699,10 @@ fk_j:    dex
         clc
         lda lp_clo,y
         adc lp_flo,y
-        sta 0,x
+        sta DS+0,x
         lda lp_chi,y
         adc lp_fhi,y
-        sta 1,x
+        sta DS+1,x
         rts
 fk_j_end:
 
@@ -729,9 +716,9 @@ fk_unloop_end:
 
         .globl fk_umstar                 ; UM* ( u1 u2 -- ud )
 fk_umstar:
-        lda 0,x
+        lda DS+0,x
         sta mos8(f_tmp)
-        lda 1,x
+        lda DS+1,x
         sta mos8(f_tmp+1)
         stz mos8(f_tmp+2)
         stz mos8(f_tmp+3)
@@ -741,10 +728,10 @@ fk_umstar:
         beq 2f
         clc
         lda mos8(f_tmp+2)
-        adc 2,x
+        adc DS+2,x
         sta mos8(f_tmp+2)
         lda mos8(f_tmp+3)
-        adc 3,x
+        adc DS+3,x
         sta mos8(f_tmp+3)
         bra 3f
 2:      clc
@@ -755,13 +742,13 @@ fk_umstar:
         dey
         bne 1b
         lda mos8(f_tmp)
-        sta 2,x
+        sta DS+2,x
         lda mos8(f_tmp+1)
-        sta 3,x
+        sta DS+3,x
         lda mos8(f_tmp+2)
-        sta 0,x
+        sta DS+0,x
         lda mos8(f_tmp+3)
-        sta 1,x
+        sta DS+1,x
         rts
 
         .globl fk_star                   ; *
@@ -772,18 +759,18 @@ fk_star: jsr fk_umstar
 
         .globl fk_ummod                  ; UM/MOD ( ud u -- urem uquot )
 fk_ummod:
-        lda 0,x
-        ora 1,x
+        lda DS+0,x
+        ora DS+1,x
         bne 1f
         lda #ERR_DIV0
         jmp f_abort
-1:      lda 4,x                         ; dividend low cell
+1:      lda DS+4,x                      ; dividend low cell
         sta mos8(f_tmp)
-        lda 5,x
+        lda DS+5,x
         sta mos8(f_tmp+1)
-        lda 2,x                         ; dividend high cell
+        lda DS+2,x                      ; dividend high cell
         sta mos8(f_tmp+2)
-        lda 3,x
+        lda DS+3,x
         sta mos8(f_tmp+3)
         ldy #16
 2:      asl mos8(f_tmp)
@@ -792,15 +779,15 @@ fk_ummod:
         rol mos8(f_tmp+3)
         bcs 3f                          ; a 17th bit: always subtract
         lda mos8(f_tmp+2)
-        cmp 0,x
+        cmp DS+0,x
         lda mos8(f_tmp+3)
-        sbc 1,x
+        sbc DS+1,x
         bcc 4f
 3:      lda mos8(f_tmp+2)               ; carry is set here
-        sbc 0,x
+        sbc DS+0,x
         sta mos8(f_tmp+2)
         lda mos8(f_tmp+3)
-        sbc 1,x
+        sbc DS+1,x
         sta mos8(f_tmp+3)
         inc mos8(f_tmp)                 ; a 1 bit in the quotient
 4:      dey
@@ -808,30 +795,30 @@ fk_ummod:
         inx
         inx
         lda mos8(f_tmp+2)               ; remainder
-        sta 2,x
+        sta DS+2,x
         lda mos8(f_tmp+3)
-        sta 3,x
+        sta DS+3,x
         lda mos8(f_tmp)                 ; quotient
-        sta 0,x
+        sta DS+0,x
         lda mos8(f_tmp+1)
-        sta 1,x
+        sta DS+1,x
         rts
 
 ; /MOD ( n1 n2 -- rem quot ), symmetric: n1 made a double, then SM/REM.
         .globl fk_slmod
 fk_slmod:
-        lda 0,x                         ; ( n1 n2 ) -> ( n1 hi n2 )
-        ldy 1,x
+        lda DS+0,x                      ; ( n1 n2 ) -> ( n1 hi n2 )
+        ldy DS+1,x
         dex
         dex
-        sta 0,x
-        sty 1,x
+        sta DS+0,x
+        sty_a 1
         lda #0                          ; hi: n1's sign
-        ldy 5,x
+        ldy DS+5,x
         bpl 1f
         lda #$ff
-1:      sta 2,x
-        sta 3,x
+1:      sta DS+2,x
+        sta DS+3,x
         ; on into SM/REM
 
 ; SM/REM ( d n -- rem quot ), symmetric: the quotient rounds toward
@@ -839,54 +826,54 @@ fk_slmod:
 ; signs. ( d n ): n at 0,x, d's high cell at 2,x, its low cell at 4,x.
         .globl fk_smrem
 fk_smrem:
-        lda 1,x                         ; quotient sign: d xor n
-        eor 3,x
+        lda DS+1,x                      ; quotient sign: d xor n
+        eor DS+3,x
         sta mos8(f_tmp+4)
-        lda 3,x                         ; remainder sign: d
+        lda DS+3,x                      ; remainder sign: d
         sta mos8(f_tmp+5)
-        lda 1,x                         ; |n|
+        lda DS+1,x                      ; |n|
         bpl 1f
         sec
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
-1:      lda 3,x                         ; |d|
+        sbc DS+1,x
+        sta DS+1,x
+1:      lda DS+3,x                      ; |d|
         bpl 2f
         sec
         lda #0
-        sbc 4,x
-        sta 4,x
+        sbc DS+4,x
+        sta DS+4,x
         lda #0
-        sbc 5,x
-        sta 5,x
+        sbc DS+5,x
+        sta DS+5,x
         lda #0
-        sbc 2,x
-        sta 2,x
+        sbc DS+2,x
+        sta DS+2,x
         lda #0
-        sbc 3,x
-        sta 3,x
+        sbc DS+3,x
+        sta DS+3,x
 2:      jsr fk_ummod
         lda mos8(f_tmp+4)
         bpl 3f
         sec
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
+        sbc DS+1,x
+        sta DS+1,x
 3:      lda mos8(f_tmp+5)
         bpl 4f
         sec
         lda #0
-        sbc 2,x
-        sta 2,x
+        sbc DS+2,x
+        sta DS+2,x
         lda #0
-        sbc 3,x
-        sta 3,x
+        sbc DS+3,x
+        sta DS+3,x
 4:      rts
 
 ; FM/MOD ( d n -- rem quot ), floored: the quotient rounds down and the
@@ -894,83 +881,83 @@ fk_smrem:
 ; sign isn't n's: quotient - 1, remainder + n.
         .globl fk_fmmod
 fk_fmmod:
-        lda 1,x                         ; n, kept on the 6502 stack
+        lda DS+1,x                      ; n, kept on the 6502 stack
         pha
-        lda 0,x
+        lda DS+0,x
         pha
         jsr fk_smrem
         pla
         sta mos8(f_tmp)
         pla
         sta mos8(f_tmp+1)
-        lda 2,x                         ; remainder 0: done
-        ora 3,x
+        lda DS+2,x                      ; remainder 0: done
+        ora DS+3,x
         beq 1f
-        lda 3,x                         ; signs equal: done
+        lda DS+3,x                      ; signs equal: done
         eor mos8(f_tmp+1)
         bpl 1f
-        lda 0,x                         ; quotient - 1
+        lda DS+0,x                      ; quotient - 1
         bne 2f
-        dec 1,x
-2:      dec 0,x
+        dec DS+1,x
+2:      dec DS+0,x
         clc                             ; remainder + n
-        lda 2,x
+        lda DS+2,x
         adc mos8(f_tmp)
-        sta 2,x
-        lda 3,x
+        sta DS+2,x
+        lda DS+3,x
         adc mos8(f_tmp+1)
-        sta 3,x
+        sta DS+3,x
 1:      rts
 
 ; M* ( n1 n2 -- d ): UM* on |n1| |n2|, then the sign of n1 xor n2.
         .globl fk_mstar
 fk_mstar:
-        lda 1,x
-        eor 3,x
+        lda DS+1,x
+        eor DS+3,x
         pha                             ; the sign (UM* uses f_tmp..+3)
-        lda 1,x
+        lda DS+1,x
         bpl 1f
         sec
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
-1:      lda 3,x
+        sbc DS+1,x
+        sta DS+1,x
+1:      lda DS+3,x
         bpl 2f
         sec
         lda #0
-        sbc 2,x
-        sta 2,x
+        sbc DS+2,x
+        sta DS+2,x
         lda #0
-        sbc 3,x
-        sta 3,x
+        sbc DS+3,x
+        sta DS+3,x
 2:      jsr fk_umstar                    ; ( lo hi ): hi at 0,x
         pla
         bpl 3f
         sec                             ; negate the double
         lda #0
-        sbc 2,x
-        sta 2,x
+        sbc DS+2,x
+        sta DS+2,x
         lda #0
-        sbc 3,x
-        sta 3,x
+        sbc DS+3,x
+        sta DS+3,x
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
+        sbc DS+1,x
+        sta DS+1,x
 3:      rts
 
 ; */MOD ( n1 n2 n3 -- rem quot ): n1 * n2 as a double (M*), then SM/REM
 ; by n3, so the product doesn't overflow. */ ( n1 n2 n3 -- quot ).
         .globl fk_ssmod
 fk_ssmod:
-        lda 1,x                         ; n3, kept on the 6502 stack
+        lda DS+1,x                      ; n3, kept on the 6502 stack
         pha
-        lda 0,x
+        lda DS+0,x
         pha
         inx
         inx
@@ -978,18 +965,18 @@ fk_ssmod:
         dex
         dex
         pla
-        sta 0,x
+        sta DS+0,x
         pla
-        sta 1,x
+        sta DS+1,x
         jmp fk_smrem
 
         .globl fk_starslash
 fk_starslash:
         jsr fk_ssmod
-        lda 0,x                         ; NIP the remainder
-        sta 2,x
-        lda 1,x
-        sta 3,x
+        lda DS+0,x                      ; NIP the remainder
+        sta DS+2,x
+        lda DS+1,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -997,10 +984,10 @@ fk_starslash:
         .globl fk_slash                  ; /
 fk_slash:
         jsr fk_slmod
-        lda 0,x
-        sta 2,x
-        lda 1,x
-        sta 3,x
+        lda DS+0,x
+        sta DS+2,x
+        lda DS+1,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -1013,45 +1000,45 @@ fk_mod:  jsr fk_slmod
 
         .globl fk_stod, fk_stod_end       ; S>D ( n -- d ) INLINE
 fk_stod: ldy #0
-        lda 1,x
+        lda DS+1,x
         bpl 1f
         dey
 1:      dex
         dex
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_stod_end:
 
         .globl fk_max, fk_max_end         ; MAX ( n1 n2 -- n ) INLINE
-fk_max:  lda 2,x                         ; n1 - n2, signed: N if n1 < n2
-        cmp 0,x
-        lda 3,x
-        sbc 1,x
+fk_max:  lda DS+2,x                      ; n1 - n2, signed: N if n1 < n2
+        cmp DS+0,x
+        lda DS+3,x
+        sbc DS+1,x
         bvc 1f
         eor #$80
 1:      bpl 2f                          ; n1 >= n2: keep n1
-        lda 0,x
-        sta 2,x
-        lda 1,x
-        sta 3,x
+        lda DS+0,x
+        sta DS+2,x
+        lda DS+1,x
+        sta DS+3,x
 2:      inx
         inx
         rts
 fk_max_end:
 
         .globl fk_min, fk_min_end         ; MIN ( n1 n2 -- n ) INLINE
-fk_min:  lda 2,x
-        cmp 0,x
-        lda 3,x
-        sbc 1,x
+fk_min:  lda DS+2,x
+        cmp DS+0,x
+        lda DS+3,x
+        sbc DS+1,x
         bvc 1f
         eor #$80
 1:      bmi 2f                          ; n1 < n2: keep n1
-        lda 0,x
-        sta 2,x
-        lda 1,x
-        sta 3,x
+        lda DS+0,x
+        sta DS+2,x
+        lda DS+1,x
+        sta DS+3,x
 2:      inx
         inx
         rts
@@ -1059,13 +1046,13 @@ fk_min_end:
 
         .globl fk_lshift, fk_lshift_end   ; LSHIFT ( x u -- x ) INLINE
 fk_lshift:
-        ldy 0,x                         ; u (16 or more gives 0)
+        ldy DS+0,x                      ; u (16 or more gives 0)
         inx
         inx
         tya
         beq 2f
-1:      asl 0,x
-        rol 1,x
+1:      asl DS+0,x
+        rol DS+1,x
         dey
         bne 1b
 2:      rts
@@ -1073,13 +1060,13 @@ fk_lshift_end:
 
         .globl fk_rshift, fk_rshift_end   ; RSHIFT ( x u -- x ) INLINE
 fk_rshift:
-        ldy 0,x
+        ldy DS+0,x
         inx
         inx
         tya
         beq 2f
-1:      lsr 1,x
-        ror 0,x
+1:      lsr DS+1,x
+        ror DS+0,x
         dey
         bne 1b
 2:      rts
@@ -1087,22 +1074,22 @@ fk_rshift_end:
 
         .globl fk_2swap, fk_2swap_end     ; 2SWAP ( a b c d -- c d a b ) INLINE
 fk_2swap:
-        lda 0,x
-        ldy 4,x
-        sta 4,x
-        sty 0,x
-        lda 1,x
-        ldy 5,x
-        sta 5,x
-        sty 1,x
-        lda 2,x
-        ldy 6,x
-        sta 6,x
-        sty 2,x
-        lda 3,x
-        ldy 7,x
-        sta 7,x
-        sty 3,x
+        lda DS+0,x
+        ldy DS+4,x
+        sta DS+4,x
+        sty_a 0
+        lda DS+1,x
+        ldy DS+5,x
+        sta DS+5,x
+        sty_a 1
+        lda DS+2,x
+        ldy DS+6,x
+        sta DS+6,x
+        sty_a 2
+        lda DS+3,x
+        ldy DS+7,x
+        sta DS+7,x
+        sty_a 3
         rts
 fk_2swap_end:
 
@@ -1112,25 +1099,25 @@ fk_2over:
         dex
         dex
         dex
-        lda 8,x
-        sta 0,x
-        lda 9,x
-        sta 1,x
-        lda 10,x
-        sta 2,x
-        lda 11,x
-        sta 3,x
+        lda DS+8,x
+        sta DS+0,x
+        lda DS+9,x
+        sta DS+1,x
+        lda DS+10,x
+        sta DS+2,x
+        lda DS+11,x
+        sta DS+3,x
         rts
 fk_2over_end:
 
         .globl fk_cellplus, fk_cellplus_end ; CELL+ INLINE
 fk_cellplus:
         clc
-        lda 0,x
+        lda DS+0,x
         adc #2
-        sta 0,x
+        sta DS+0,x
         bcc 1f
-        inc 1,x
+        inc DS+1,x
 1:      rts
 fk_cellplus_end:
 
@@ -1146,18 +1133,18 @@ fk_noop_end:
         .globl fk_dplus, fk_dplus_end     ; D+ ( d1 d2 -- d3 ) INLINE
 fk_dplus:
         clc
-        lda 6,x
-        adc 2,x
-        sta 6,x
-        lda 7,x
-        adc 3,x
-        sta 7,x
-        lda 4,x
-        adc 0,x
-        sta 4,x
-        lda 5,x
-        adc 1,x
-        sta 5,x
+        lda DS+6,x
+        adc DS+2,x
+        sta DS+6,x
+        lda DS+7,x
+        adc DS+3,x
+        sta DS+7,x
+        lda DS+4,x
+        adc DS+0,x
+        sta DS+4,x
+        lda DS+5,x
+        adc DS+1,x
+        sta DS+5,x
         inx
         inx
         inx
@@ -1168,18 +1155,18 @@ fk_dplus_end:
         .globl fk_dminus, fk_dminus_end   ; D- ( d1 d2 -- d3 ) INLINE
 fk_dminus:
         sec
-        lda 6,x
-        sbc 2,x
-        sta 6,x
-        lda 7,x
-        sbc 3,x
-        sta 7,x
-        lda 4,x
-        sbc 0,x
-        sta 4,x
-        lda 5,x
-        sbc 1,x
-        sta 5,x
+        lda DS+6,x
+        sbc DS+2,x
+        sta DS+6,x
+        lda DS+7,x
+        sbc DS+3,x
+        sta DS+7,x
+        lda DS+4,x
+        sbc DS+0,x
+        sta DS+4,x
+        lda DS+5,x
+        sbc DS+1,x
+        sta DS+5,x
         inx
         inx
         inx
@@ -1191,99 +1178,99 @@ fk_dminus_end:
 fk_dnegate:
         sec
         lda #0
-        sbc 2,x
-        sta 2,x
+        sbc DS+2,x
+        sta DS+2,x
         lda #0
-        sbc 3,x
-        sta 3,x
+        sbc DS+3,x
+        sta DS+3,x
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
+        sbc DS+1,x
+        sta DS+1,x
         rts
 fk_dnegate_end:
 
         .globl fk_dabs, fk_dabs_end       ; DABS INLINE
-fk_dabs: lda 1,x
+fk_dabs: lda DS+1,x
         bpl 1f
         sec
         lda #0
-        sbc 2,x
-        sta 2,x
+        sbc DS+2,x
+        sta DS+2,x
         lda #0
-        sbc 3,x
-        sta 3,x
+        sbc DS+3,x
+        sta DS+3,x
         lda #0
-        sbc 0,x
-        sta 0,x
+        sbc DS+0,x
+        sta DS+0,x
         lda #0
-        sbc 1,x
-        sta 1,x
+        sbc DS+1,x
+        sta DS+1,x
 1:      rts
 fk_dabs_end:
 
         .globl fk_d2star, fk_d2star_end   ; D2* INLINE
 fk_d2star:
-        asl 2,x
-        rol 3,x
-        rol 0,x
-        rol 1,x
+        asl DS+2,x
+        rol DS+3,x
+        rol DS+0,x
+        rol DS+1,x
         rts
 fk_d2star_end:
 
         .globl fk_d2slash, fk_d2slash_end ; D2/ INLINE (arithmetic: keeps the sign)
 fk_d2slash:
-        lda 1,x
+        lda DS+1,x
         cmp #$80                        ; carry = the sign bit
-        ror 1,x
-        ror 0,x
-        ror 3,x
-        ror 2,x
+        ror DS+1,x
+        ror DS+0,x
+        ror DS+3,x
+        ror DS+2,x
         rts
 fk_d2slash_end:
 
         .globl fk_d0lt, fk_d0lt_end       ; D0< ( d -- flag ) INLINE
 fk_d0lt: ldy #0
-        lda 1,x
+        lda DS+1,x
         bpl 1f
         dey
 1:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_d0lt_end:
 
         .globl fk_d0eq, fk_d0eq_end       ; D0= ( d -- flag ) INLINE
 fk_d0eq: ldy #0
-        lda 0,x
-        ora 1,x
-        ora 2,x
-        ora 3,x
+        lda DS+0,x
+        ora DS+1,x
+        ora DS+2,x
+        ora DS+3,x
         bne 1f
         dey
 1:      inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_d0eq_end:
 
         .globl fk_deq, fk_deq_end         ; D= ( d1 d2 -- flag ) INLINE
 fk_deq:  ldy #0
-        lda 0,x
-        cmp 4,x
+        lda DS+0,x
+        cmp DS+4,x
         bne 1f
-        lda 1,x
-        cmp 5,x
+        lda DS+1,x
+        cmp DS+5,x
         bne 1f
-        lda 2,x
-        cmp 6,x
+        lda DS+2,x
+        cmp DS+6,x
         bne 1f
-        lda 3,x
-        cmp 7,x
+        lda DS+3,x
+        cmp DS+7,x
         bne 1f
         dey
 1:      inx
@@ -1292,22 +1279,22 @@ fk_deq:  ldy #0
         inx
         inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_deq_end:
 
         .globl fk_dlt, fk_dlt_end         ; D< ( d1 d2 -- flag ) INLINE, signed
 fk_dlt:  ldy #0                          ; first: LDY would set N
         sec                             ; d1 - d2, for the flags
-        lda 6,x
-        sbc 2,x
-        lda 7,x
-        sbc 3,x
-        lda 4,x
-        sbc 0,x
-        lda 5,x
-        sbc 1,x
+        lda DS+6,x
+        sbc DS+2,x
+        lda DS+7,x
+        sbc DS+3,x
+        lda DS+4,x
+        sbc DS+0,x
+        lda DS+5,x
+        sbc DS+1,x
         bvc 1f
         eor #$80
 1:      bpl 2f
@@ -1318,22 +1305,22 @@ fk_dlt:  ldy #0                          ; first: LDY would set N
         inx
         inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_dlt_end:
 
         .globl fk_dult, fk_dult_end       ; DU< ( ud1 ud2 -- flag ) INLINE
 fk_dult:
         sec                             ; d1 - d2, for the flags
-        lda 6,x
-        sbc 2,x
-        lda 7,x
-        sbc 3,x
-        lda 4,x
-        sbc 0,x
-        lda 5,x
-        sbc 1,x
+        lda DS+6,x
+        sbc DS+2,x
+        lda DS+7,x
+        sbc DS+3,x
+        lda DS+4,x
+        sbc DS+0,x
+        lda DS+5,x
+        sbc DS+1,x
         ldy #0
         bcs 1f                          ; no borrow: not less
         dey
@@ -1343,8 +1330,8 @@ fk_dult:
         inx
         inx
         inx
-        sty 0,x
-        sty 1,x
+        sty_a 0
+        sty_a 1
         rts
 fk_dult_end:
 
@@ -1359,25 +1346,25 @@ fk_dtos_end:
         .globl fk_dmax, fk_dmax_end       ; DMAX INLINE
 fk_dmax:
         sec                             ; d1 - d2, for the flags
-        lda 6,x
-        sbc 2,x
-        lda 7,x
-        sbc 3,x
-        lda 4,x
-        sbc 0,x
-        lda 5,x
-        sbc 1,x
+        lda DS+6,x
+        sbc DS+2,x
+        lda DS+7,x
+        sbc DS+3,x
+        lda DS+4,x
+        sbc DS+0,x
+        lda DS+5,x
+        sbc DS+1,x
         bvc 1f
         eor #$80
 1:      bpl 2f                          ; d1 >= d2: keep d1
-        lda 0,x
-        sta 4,x
-        lda 1,x
-        sta 5,x
-        lda 2,x
-        sta 6,x
-        lda 3,x
-        sta 7,x
+        lda DS+0,x
+        sta DS+4,x
+        lda DS+1,x
+        sta DS+5,x
+        lda DS+2,x
+        sta DS+6,x
+        lda DS+3,x
+        sta DS+7,x
 2:      inx
         inx
         inx
@@ -1388,25 +1375,25 @@ fk_dmax_end:
         .globl fk_dmin, fk_dmin_end       ; DMIN INLINE
 fk_dmin:
         sec                             ; d1 - d2, for the flags
-        lda 6,x
-        sbc 2,x
-        lda 7,x
-        sbc 3,x
-        lda 4,x
-        sbc 0,x
-        lda 5,x
-        sbc 1,x
+        lda DS+6,x
+        sbc DS+2,x
+        lda DS+7,x
+        sbc DS+3,x
+        lda DS+4,x
+        sbc DS+0,x
+        lda DS+5,x
+        sbc DS+1,x
         bvc 1f
         eor #$80
 1:      bmi 2f                          ; d1 < d2: keep d1
-        lda 0,x
-        sta 4,x
-        lda 1,x
-        sta 5,x
-        lda 2,x
-        sta 6,x
-        lda 3,x
-        sta 7,x
+        lda DS+0,x
+        sta DS+4,x
+        lda DS+1,x
+        sta DS+5,x
+        lda DS+2,x
+        sta DS+6,x
+        lda DS+3,x
+        sta DS+7,x
 2:      inx
         inx
         inx
@@ -1416,49 +1403,49 @@ fk_dmin_end:
 
         .globl fk_2rot, fk_2rot_end       ; 2ROT ( d1 d2 d3 -- d2 d3 d1 ) INLINE
 fk_2rot:
-        lda 8,x
-        ldy 4,x
-        sty 8,x
-        ldy 0,x
-        sty 4,x
-        sta 0,x
-        lda 9,x
-        ldy 5,x
-        sty 9,x
-        ldy 1,x
-        sty 5,x
-        sta 1,x
-        lda 10,x
-        ldy 6,x
-        sty 10,x
-        ldy 2,x
-        sty 6,x
-        sta 2,x
-        lda 11,x
-        ldy 7,x
-        sty 11,x
-        ldy 3,x
-        sty 7,x
-        sta 3,x
+        lda DS+8,x
+        ldy DS+4,x
+        sty_s 8
+        ldy DS+0,x
+        sty_s 4
+        sta DS+0,x
+        lda DS+9,x
+        ldy DS+5,x
+        sty_s 9
+        ldy DS+1,x
+        sty_s 5
+        sta DS+1,x
+        lda DS+10,x
+        ldy DS+6,x
+        sty_s 10
+        ldy DS+2,x
+        sty_s 6
+        sta DS+2,x
+        lda DS+11,x
+        ldy DS+7,x
+        sty_s 11
+        ldy DS+3,x
+        sty_s 7
+        sta DS+3,x
         rts
 fk_2rot_end:
 
         .globl fk_slstring, fk_slstring_end ; /STRING ( a u n -- a+n u-n ) INLINE
 fk_slstring:
         clc
-        lda 4,x
-        adc 0,x
-        sta 4,x
-        lda 5,x
-        adc 1,x
-        sta 5,x
+        lda DS+4,x
+        adc DS+0,x
+        sta DS+4,x
+        lda DS+5,x
+        adc DS+1,x
+        sta DS+5,x
         sec
-        lda 2,x
-        sbc 0,x
-        sta 2,x
-        lda 3,x
-        sbc 1,x
-        sta 3,x
+        lda DS+2,x
+        sbc DS+0,x
+        sta DS+2,x
+        lda DS+3,x
+        sbc DS+1,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -1469,8 +1456,8 @@ fk_slstring_end:
 PLOT = $FFF0                            ; KERNAL: carry clear sets the cursor
 
         .globl fk_atxy                   ; AT-XY ( col row -- )
-fk_atxy: ldy 2,x                         ; the column
-        lda 0,x                         ; the row
+fk_atxy: ldy DS+2,x                      ; the column
+        lda DS+0,x                      ; the row
         stx mos8(f_tmp)
         tax
         clc
@@ -1486,9 +1473,9 @@ fk_atxy: ldy 2,x                         ; the column
 ; speed): 250 rounds of 32 cycles a millisecond. Interrupts make it a
 ; little longer, and so does drawing a moving turtle's trail.
         .globl fk_ms
-fk_ms:   lda 0,x
+fk_ms:   lda DS+0,x
         sta mos8(f_tmp)
-        lda 1,x
+        lda DS+1,x
         sta mos8(f_tmp+1)
         inx
         inx
@@ -1526,15 +1513,15 @@ fk_ms:   lda 0,x
 ; N>R ( x1 .. xn n -- ) R: ( -- x1 .. xn n ) and NR>: inline, as they
 ; work on the 6502 stack under the caller's return address. n < 128.
         .globl fk_ntor, fk_ntor_end       ; N>R ALWAYS INLINE
-fk_ntor: ldy 0,x
+fk_ntor: ldy DS+0,x
         sty mos8(f_tmp)
         inx
         inx
 1:      cpy #0
         beq 2f
-        lda 1,x
+        lda DS+1,x
         pha
-        lda 0,x
+        lda DS+0,x
         pha
         inx
         inx
@@ -1558,38 +1545,38 @@ fk_nrfrom:
         dex
         dex
         pla
-        sta 0,x
+        sta DS+0,x
         pla
-        sta 1,x
+        sta DS+1,x
         dey
         bra 1b
 2:      dex
         dex
         lda mos8(f_tmp)
-        sta 0,x
-        stz 1,x
+        sta DS+0,x
+        stz DS+1,x
         rts
 fk_nrfrom_end:
 
         .globl fk_mplus, fk_mplus_end     ; M+ ( d n -- d ) INLINE
 fk_mplus:
         clc
-        lda 4,x
-        adc 0,x
-        sta 4,x
-        lda 5,x
-        adc 1,x
-        sta 5,x
+        lda DS+4,x
+        adc DS+0,x
+        sta DS+4,x
+        lda DS+5,x
+        adc DS+1,x
+        sta DS+5,x
         ldy #0
-        lda 1,x
+        lda DS+1,x
         bpl 1f
         dey
 1:      tya
-        adc 2,x
-        sta 2,x
+        adc DS+2,x
+        sta DS+2,x
         tya
-        adc 3,x
-        sta 3,x
+        adc DS+3,x
+        sta DS+3,x
         inx
         inx
         rts
@@ -1639,7 +1626,7 @@ fk_catch:
         jmp r_catch
 
         .globl fk_emit                   ; EMIT ( c -- )
-fk_emit: lda 0,x                         ; (fcon.c f_putc: the console)
+fk_emit: lda DS+0,x                      ; (fcon.c f_putc: the console)
         inx
         inx
         phx

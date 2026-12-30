@@ -128,3 +128,34 @@ BANKED_ENTRY uint16_t add_header_b(uint8_t len, uint16_t xt, uint8_t flags, uint
     hpoke(h, nwords);
     return nwords++;
 }
+
+/* n bytes of data space (fcore.c's data_take stub: here, out of resident
+   RAM, 2026-12-29; its callers are the C words, in their banks) */
+BANKED_ENTRY uint16_t data_take_b(uint16_t n)
+{
+    uint16_t a = dp;
+    if ((uint32_t)dp + n > DP_TOP)
+        f_abort(ERR_DATAFULL);
+    dp += n;
+    return a;
+}
+
+/* a cell of data space (or ordinary RAM): fcore.c's d_peek16 stub (here,
+   out of resident RAM) */
+BANKED_ENTRY uint16_t d_peek16_b(uint16_t a) { return d_peek(a) | (uint16_t)d_peek((uint16_t)(a + 1)) << 8; }
+
+/* REFILL: the next line of the input into tib, from the program (the test
+   file, the keyboard; forth_read_line). 0 at the end of the input, and
+   always for a string being EVALUATEd (src_id -1). fcore.c's refill
+   stub (here, out of resident RAM). */
+BANKED_ENTRY uint8_t refill_b(void)
+{
+    uint8_t r;
+    if (src_id == 0xFFFF)
+        return 0;
+    if (src_id)
+        return b5_file_refill(); /* a file being included */
+    r = forth_read_line(); /* the program's: the next line typed (or the test's) */
+    tin = 0;
+    return r;
+}
