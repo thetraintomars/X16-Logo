@@ -41,12 +41,53 @@ part of why it is fast.
 
 ## Immediate words
 
-Some words must do their work *while* a definition is being compiled.
-`IF` is one: it has to leave a gap for the jump that `THEN` fills in.
-`(` is another: it skips the comment, so the comment's words never get
-compiled. Words like these are *immediate*: they run even in the
-compiling state. `IMMEDIATE`, after a definition, makes the newest word
-immediate:
+While `:` is compiling, a word it finds is added to the new word, not
+run. A few words can't work that way, and `IF` is the clearest one.
+Take this word:
+
+```forth
+: check ( n -- )  0> if ." positive" then cr ;
+5 check
+-5 check
+```
+
+```text
+positive
+
+```
+
+When `CHECK` runs with a number that isn't positive, it has to jump
+over `." positive"` to whatever comes after `THEN`. A jump needs to
+know where it goes, but Forth compiles one word at a time: when it
+reaches `IF`, it hasn't seen `THEN` yet. So `IF` and `THEN` do their
+work *while `CHECK` is being compiled*:
+
+1. `IF` adds a "jump if the flag is false" to `CHECK`, with the place
+   to jump to left blank, and keeps a note of where the blank is.
+2. The words after it (`." positive"`) are compiled as usual.
+3. `THEN` adds nothing to `CHECK` at all: it takes the note and fills in
+   the blank with the place it has got to, just before `CR`.
+
+So in `CHECK` itself there is no `IF` and no `THEN`, only a test and a
+jump. Words like these, that run while a definition is compiled, are
+*immediate*. It is also why `IF` only works inside a definition: at the
+prompt there is no word being made to put a jump in.
+
+```forth error
+1 if ." yes" then
+```
+
+```text
+if only works inside a definition
+```
+
+`(` is immediate too: it skips the comment, so the comment's words are
+never compiled. `ELSE`, `DO`, `LOOP`, `BEGIN`, `UNTIL` and `."` are all
+immediate words, which is how they can arrange jumps and text inside the
+words you write.
+
+You can make immediate words of your own. `IMMEDIATE`, straight after a
+definition, makes that newest word immediate:
 
 ```forth
 : say-hi ( -- )  ." [compiling!] " ; immediate
@@ -59,29 +100,38 @@ test cr
 1
 ```
 
-`SAY-HI` ran once, while `TEST` was compiled, and isn't part of `TEST`
-at all. Most programs never need immediate words; they're how Forth's
-own `IF`, `DO` and `."` are made, and how you can make new ones.
+The first line was printed as `TEST` was being *compiled*: `SAY-HI` ran
+at once, the moment `:` found it, and nothing of it went into `TEST`.
+Running `TEST` only prints the 1.
 
-`POSTPONE` is the other half: inside an immediate word it compiles a
-word into the definition being made, instead of running it. This makes
-`UNLESS`, an `IF` that goes ahead when its flag is false:
+`POSTPONE` is the other half. Inside an immediate word, `POSTPONE IF`
+means "don't do `IF`'s job now, but do it in the word being compiled,
+as if `IF` itself had been written there". This makes `UNLESS`, an `IF`
+that goes ahead when its flag is *false*:
 
 ```forth
 : unless ( flag -- )  postpone 0= postpone if ; immediate
-: check ( n -- )  0> unless ." not positive" then cr ;
--5 check
+: warn ( n -- )  0> unless ." not positive" then cr ;
+-5 warn
 ```
 
 ```text
 not positive
 ```
 
+Writing `UNLESS` inside `WARN` is the same as writing `0= IF`: `0=`
+turns the flag round, and `IF` does the rest. Most programs never need
+immediate words; they're how Forth's own `IF`, `DO` and `."` are made,
+and how you can add new ones to the language.
+
 ## Words as numbers: ' and EXECUTE
 
-`'` (a tick) finds the next word in the dictionary and gives its
-*execution token*, a number standing for the word, without running it.
-`EXECUTE` ( xt -- ) runs a word from its token:
+Naming a word runs it. Sometimes you want to talk about a word *without*
+running it: to keep it and run it later, or to give it to another word
+to run. `'` (a tick, the apostrophe key) does this. It reads the next
+word's name and, instead of running that word, puts a number on the
+stack that stands for it, its *execution token*. `EXECUTE` ( xt -- )
+takes a token and runs the word:
 
 ```forth
 : hello ( -- )  ." hello" cr ;
@@ -92,8 +142,24 @@ not positive
 hello
 ```
 
-So a word can be kept in a variable, or passed to another word to run,
-as `CATCH` did in chapter 9:
+`' HELLO` put HELLO's token on the stack without printing anything;
+`EXECUTE` then ran it. On its own that is just a longer way to say
+`HELLO`, but a token is a number, so it can go anywhere a number can:
+into a variable, into a table, or to another word.
+
+Into a variable, to be run later:
+
+```forth
+variable job
+' hello job !
+job @ execute
+```
+
+```text
+hello
+```
+
+To another word, which runs it twice:
 
 ```forth
 : twice ( xt -- )  dup execute execute ;
@@ -104,6 +170,62 @@ as `CATCH` did in chapter 9:
 hello
 hello
 ```
+
+`TWICE` doesn't know which word it runs; it does whatever it is given.
+Here is a word that hands each of the numbers 1 to 5 to a word it is
+given, so the same loop prints them, or their squares:
+
+```forth
+: each-number ( xt -- )  6 1 do i over execute loop drop ;
+' . each-number cr
+: square. ( n -- )  dup * . ;
+' square. each-number cr
+```
+
+```text
+1 2 3 4 5
+1 4 9 16 25
+```
+
+`CATCH` in chapter 9 took a token in just this way: `' WORD CATCH`
+runs the word and catches its errors.
+
+Inside a definition, write `[']` instead of `'`. A `'` there would
+wait until the word runs and then read a name from the line being typed;
+`[']` takes the next name while compiling, and the word puts that token
+on the stack each time it runs:
+
+```forth
+: hello-twice ( -- )  ['] hello twice ;
+hello-twice
+```
+
+```text
+hello
+hello
+```
+
+A table of tokens makes a menu: a number chooses which word to run.
+`,` (chapter 7) stores each token in the table, one cell each:
+
+```forth
+: say-yes ( -- )  ." yes" cr ;
+: say-no ( -- )  ." no" cr ;
+: say-maybe ( -- )  ." maybe" cr ;
+create answers  ' say-yes ,  ' say-no ,  ' say-maybe ,
+: answer ( n -- )  cells answers + @ execute ;
+2 answer
+0 answer
+```
+
+```text
+maybe
+yes
+```
+
+`2 ANSWER` fetches the third token in the table (counting from 0) and
+runs that word. A game might keep a table like this with a word for
+each key, or for each kind of enemy.
 
 ## DEFER and IS
 

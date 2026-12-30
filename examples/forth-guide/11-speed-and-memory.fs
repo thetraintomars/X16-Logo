@@ -11,3 +11,20 @@ create table 10 cells allot
 : count-to ( n -- )  0 count !  0 do 1 count +! loop ;
 
 40000 far-buffer: big
+
+256 160 * constant map-size
+map-size far-buffer: world
+: tile ( x y -- fa )  256 * +  0 world d+ ;
+
+: wall ( y -- )  256 0 do  5 i 2 pick tile fc!  loop drop ;
+
+32 constant name-size
+100 name-size * far-buffer: names
+: name ( n -- fa )  name-size * 0 names d+ ;
+2variable spot
+: name! ( addr len n -- )
+  name spot 2!  31 min
+  dup spot 2@ fc!
+  >r 0 spot 2@ 1 m+ r> fmove ;
+: name@ ( n -- addr len )
+  name 2dup fc@ >r  1 m+ pad 0 r@ fmove  pad r> ;

@@ -12,6 +12,20 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: Tim's first read of the Forth guide.** Chapter 10: IF
+(why it is immediate, step by step, and the error at the prompt) and
+the tick (a variable, EACH-NUMBER, ['], a menu table) given examples.
+Chapter 11: far memory for other data (a 256 x 160 tile map, names as
+32-byte records). Chapter 16: how the ball's image is laid out (a
+text picture, BALL-ROW's stack step by step), a strawberry in many
+colours drawn as rows of hex digits, and images made from numbers,
+grabbed from the screen with PIXEL, and saved and read with
+WRITE-FILE / READ-FILE. Its picture has a colour key of FILLRECT
+swatches: x16emu's GIF merges colours with few pixels, so without them
+the sprite's reds came out nearly black. check_forth_guide.py takes
+chapter numbers (10 16). A release version without the working notes:
+Backlog.
+
 **2026-12-30: the Forth guide started** (docs/forth-guide/; Tim: a
 guide to Forth itself first, standalone, teaching FORTH.PRG, its own
 folder). PLAN.md has the outline as Tim changed it (part 1 plain
@@ -3470,6 +3484,15 @@ before committing listings (PLAN §10): cite and summarise, or keep
 long copyrighted listings out of the repository.
 
 ## Backlog (not scheduled; pick when useful)
+
+- *A release version of the project (Tim, 2026-12-30).* A copy for
+  users with the working notes taken out: dates of decisions, "Tim:"
+  attributions, quoted conversation, the resume-here log and history
+  (NEXT.md, the guides' PLAN.md files, the dated parts of PLAN.md and
+  FORTH.md). The guides, references, PORTING.md, MODULES.md,
+  THIRD_PARTY.md, the examples and the code's comments stay, the
+  comments checked for the same things. To decide when it comes up:
+  a script that builds the release tree, or a hand-edited branch.
 
 - *Ideas for later (Tim, 2026-12-24): for the game-making guide (part
   7) or the Forth implementation (PLAN §11).* Using VERA's two layers

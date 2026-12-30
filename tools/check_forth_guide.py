@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""check_forth_guide.py [--write]
+r"""check_forth_guide.py [--write] [NN ...]
 
 Checks the Forth guide (docs/forth-guide/NN-*.md) against FORTH.PRG, in
 x16emu: every ```forth block of a chapter is run, in order, in one Forth
@@ -39,7 +39,7 @@ The build (build/forthguide) is made with forth/build.sh when any of
 its sources is newer. Needs x16emu (X16EMU, else on the PATH); without
 it every chapter is skipped, and says so. Without --write it only
 checks that the pictures and example files are up to date; with
---write it makes them."""
+--write it makes them. Chapter numbers (10 16) check only those."""
 import glob, os, re, shutil, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -200,6 +200,10 @@ def shot(text, files, out_png):
 def main():
     write = '--write' in sys.argv[1:]
     paths = sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
+    # chapter numbers given (10 16): only those, for a quicker check while writing
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if only:
+        paths = [p for p in paths if os.path.basename(p)[:2] in only]
     if not paths:
         return
     if not X16EMU:

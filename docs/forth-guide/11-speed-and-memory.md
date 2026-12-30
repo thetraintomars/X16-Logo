@@ -160,6 +160,92 @@ Far memory is the slowest of the three (each byte works out its bank),
 so it suits big things used a piece at a time: a level of a game, a
 long table, a picture's worth of data.
 
+## Other things in far memory
+
+Far memory is only bytes, like data space: what they mean is up to
+you. Anything that can be laid out as bytes can go there. The trick is
+always a word that works out a far address, so the rest of the program
+never has to think about banks.
+
+**A map.** A game's world as a grid of tiles, 256 across and 160 down,
+one byte each, is 40,960 bytes: more than the whole of data space. Row
+y starts y times 256 bytes in, so tile (x, y) is y × 256 + x bytes in:
+
+```forth
+256 160 * constant map-size
+map-size far-buffer: world
+: tile ( x y -- fa )  256 * +  0 world d+ ;
+world map-size 1 ffill
+2 30 100 tile fc!
+30 100 tile fc@ .
+31 100 tile fc@ .
+```
+
+```text
+2
+1
+```
+
+`FFILL` made every tile 1 (grass, say), and one byte at (30, 100) was
+changed to 2 (water). `256 * +` gives a number up to 40,959, too big
+for `M+`, so `0` makes it a double and `D+` adds it. A word to draw a
+wall of tiles across one row:
+
+```forth
+: wall ( y -- )  256 0 do  5 i 2 pick tile fc!  loop drop ;
+50 wall
+200 50 tile fc@ .
+```
+
+```text
+5
+```
+
+(`2 PICK` copies the number two down the stack, the row y, for `TILE`.)
+
+**Text.** Strings can be kept in far memory too, each in a *record*: a
+fixed number of bytes, so the nth record is n times that size in. Here
+each record is 32 bytes, the first holding the length and the rest the
+letters, room for 100 names:
+
+```forth
+32 constant name-size
+100 name-size * far-buffer: names
+: name ( n -- fa )  name-size * 0 names d+ ;
+2variable spot
+: name! ( addr len n -- )
+  name spot 2!  31 min
+  dup spot 2@ fc!
+  >r 0 spot 2@ 1 m+ r> fmove ;
+: name@ ( n -- addr len )
+  name 2dup fc@ >r  1 m+ pad 0 r@ fmove  pad r> ;
+```
+
+`NAME!` stores a string as record n: the length in its first byte,
+then `FMOVE` copies the letters. An address in data space, with a 0
+added as its high cell, is a far address too, so `FMOVE` copies between
+data space and far memory either way. `NAME@` copies a name back into
+`PAD`, a scratch area of data space Forth keeps for such things, and
+gives it as address and length, ready for `TYPE`:
+
+```forth
+s" Ada" 0 name!
+s" Grace Hopper" 1 name!
+1 name@ type cr
+0 name@ type cr
+```
+
+```text
+Grace Hopper
+Ada
+```
+
+Records can mix things. A high score table might give each record 34
+bytes: a score in the first two (`F!`), then a name as above. The same
+idea makes a list of a game's levels, the lines of a long story, or
+the notes of a song: decide how many bytes each one takes, and write
+the word that finds the nth.
+
 ## Choosing
 
 | Kind | How much | Speed | For |
@@ -182,3 +268,8 @@ variables into the fast area; a program rarely needs more.
    and over, and add up the first 1000.
 4. How much far memory does your X16 have? `FAR-UNUSED D.` at the start
    tells you.
+5. Write `SHOW-ROW` ( y -- ) that prints the first 40 tiles of a row of
+   `WORLD` as one character each: `.` for grass, `~` for water, `#` for
+   a wall.
+6. Make a high score table in far memory: ten records of 34 bytes, a
+   score then a name, and a word that prints them all.
