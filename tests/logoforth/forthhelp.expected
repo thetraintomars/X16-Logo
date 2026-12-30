@@ -1,0 +1,44 @@
+DUP
+DUP ( x -- x x )
+Copies the top number.
+
+  5 dup .s
+  ; <2> 5 5
+
+DUP
+DUP ( x -- x x )
+Copies the top number.
+
+  5 dup .s
+  ; <2> 5 5
+
+' [']
+' name ( -- xt )
+['] name ( -- xt )
+The execution token of a word, a number that stands for it, without running it. Inside a definition use ['].
+
+."
+." text" ( -- )
+Prints the text up to the next ".
+
+  ." Hello, X16"
+  ; Hello, X16
+
+15. JOYSTICKS AND THE MOUSE
+JOYSTICK JOYSTICK? JOY-UP JOY-DOWN JOY-LEFT JOY-RIGHT JOY-A JOY-B JOY-X JOY-Y JOY-L JOY-R JOY-START JOY-SELECT MOUSEPOS BUTTON? BUTTON CLICKPOS
+
+Type HELP and a name for one of them.
+
+No Forth help for no.such.word
+edit.f1 defined
+edit.f1.forthp defined
+edit.f1.word defined
+edit.f1.stop defined
+dup
+."
+[']
+'
+true
+true
+false
+false

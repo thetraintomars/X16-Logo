@@ -45,7 +45,7 @@ so.
 
 Without --write it only checks that the pictures and example files are
 up to date; with --write it makes them. Chapter numbers (42 55) check
-only those guide chapters (and no reference files)."""
+only those guide chapters, refNN (ref16) only that reference file."""
 import glob, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -160,10 +160,13 @@ def forth_build():
 
 def forth_card(d, files):
     """an SD card for the Forth build in folder d: Logo, its banks, the
-    library, the chapter's Forth files"""
+    library with Logo with Forth's own files (FORTHHELP and its help
+    files: the Makefile's FORTH_LIB_FILES), the chapter's Forth files"""
     for f in ('LOGO.PRG', 'LOGO.BNK'):
         shutil.copy(os.path.join(FORTH_DIR, f), d)
     shutil.copytree(os.path.join(ROOT, 'lib', 'LOGOLIB'), os.path.join(d, 'LOGOLIB'))
+    for f in ('lib/FORTHLIB/FORTHHELP.LG', 'forth/help/FHELP.TXT', 'forth/help/FHELP.IDX'):
+        shutil.copy(os.path.join(ROOT, f), os.path.join(d, 'LOGOLIB'))
     for name, text in files.items():
         open(os.path.join(d, name), 'w', encoding='latin-1').write(text)
 
@@ -255,10 +258,13 @@ def main():
     forth_built = False
     paths = (sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
              + sorted(glob.glob(os.path.join(REFERENCE, '[0-9][0-9]-*.md'))))
-    # chapter numbers given (42 55): only those, for a quicker check while writing
+    # chapter numbers given (42 55), or reference files (ref16): only
+    # those, for a quicker check while writing
     only = [a for a in sys.argv[1:] if not a.startswith('--')]
     if only:
-        paths = [p for p in paths if os.path.dirname(p) == GUIDE and os.path.basename(p)[:2] in only]
+        paths = [p for p in paths
+                 if (os.path.dirname(p) == GUIDE and os.path.basename(p)[:2] in only)
+                 or (os.path.dirname(p) == REFERENCE and 'ref' + os.path.basename(p)[:2] in only)]
     for path in paths:
         ref = os.path.dirname(path) == REFERENCE
         name = ('reference/' if ref else '') + os.path.basename(path)[:-3]

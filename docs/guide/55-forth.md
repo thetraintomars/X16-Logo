@@ -115,6 +115,10 @@ Forth: double doesn't like 2.5 as input
 | `n 0 do ... loop` | does the middle n times | `repeat n [...]` |
 | `x y colour setpixel` | colours a pixel | `(setpixel x y colour)` |
 
+`FORTHHELP` tells you about any Forth word, the way `HELP` does about
+Logo's: `forthhelp "dup`. In the editor, F1 does the same for the word
+under the cursor when the file's name ends in .FS.
+
 ## The slow procedure
 
 Here is chapter 42's chaos game again:

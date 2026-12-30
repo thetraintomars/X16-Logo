@@ -158,8 +158,8 @@ def main():
     # the list of groups, and each group's names
     if FORTH:
         contents = ['X16 FORTH HELP',
-                    "Type HELP and a word's name, such as HELP DUP or HELP DO, or HELP and a number for a group's words:", '']
-        one = 'Type HELP and a name for one of them.'
+                    "Type HELP and a word's name, such as HELP DUP or HELP DO, or HELP and a number for a group's words (in Logo with Forth, FORTHHELP \"DUP or FORTHHELP 7):", '']
+        one = 'Type HELP and a name for one of them (in Logo, FORTHHELP "name).'
     else:
         contents = ['X16 LOGO HELP',
                     'Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a number for a group\'s commands:', '']

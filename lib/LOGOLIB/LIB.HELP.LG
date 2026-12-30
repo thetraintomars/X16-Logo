@@ -1,0 +1,55 @@
+; LIB.HELP name text index: show name's entry from a help text file at
+; the place its index gives, paged as after MORE; output TRUE, or FALSE
+; if the index has no entry for it. For HELP (LOGOLIB/HELP.TXT and
+; HELP.IDX) and, in Logo with Forth, FORTHHELP (LOGOLIB/FHELP.TXT and
+; FHELP.IDX): both pairs are made by tools/make_help.py, in one format.
+; The index's first line says where the names starting with each letter
+; begin, so a lookup reads only those; it's read with SETREADPOS.
+to lib.help :help.name :help.txt :help.idx
+  local [help.at help.reader]
+  make "help.at help.find lowercase :help.name
+  if emptyp :help.at [output "false]
+  more
+  make "help.reader reader
+  openread :help.txt
+  setread :help.txt
+  setreadpos first :help.at
+  repeat last :help.at [help.line readrawline]
+  setread :help.reader
+  close :help.txt
+  output "true
+end
+
+; a line of the text: one ending with a space is part of a paragraph
+; that goes on in the next line (tools/make_help.py splits paragraphs
+; past 250 characters, as READRAWLINE reads 255 at most)
+to help.line :help.l
+  if emptyp :help.l [print " stop]
+  ifelse equalp last :help.l "| | [type :help.l] [print :help.l]
+end
+
+; [offset lines] of name's entry in :help.txt, from :help.idx (LIB.HELP's
+; input), or [] if it has none
+to help.find :help.key
+  local [help.offs help.b help.end help.out help.reader]
+  make "help.out []
+  make "help.reader reader
+  openread :help.idx
+  setread :help.idx
+  make "help.offs first readlist
+  make "help.b ascii first :help.key
+  make "help.b ifelse and :help.b > 96 :help.b < 123 [:help.b - 96] [27]
+  make "help.end item :help.b + 1 :help.offs
+  setreadpos item :help.b :help.offs
+  while [readpos < :help.end] [
+    ifelse equalp readrawline :help.key [
+      make "help.out readlist
+      make "help.end 0
+    ] [
+      ignore readrawline
+    ]
+  ]
+  setread :help.reader
+  close :help.idx
+  output :help.out
+end

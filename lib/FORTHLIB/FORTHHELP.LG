@@ -1,0 +1,17 @@
+; FORTHHELP "name: a Forth word's entry in the X16 Forth word reference, as HELP gives Logo's; FORTHHELP alone lists the groups, FORTHHELP 3 a group's words.
+; Logo with Forth only (make LOGO_FORTH=1 puts this file, and the help
+; files, in LOGOLIB). Reads LOGOLIB/FHELP.TXT and FHELP.IDX, FORTH.PRG's
+; HELP files (made from docs/forth-reference by tools/make_help.py
+; --forth), with HELP's LIB.HELP. A Forth name with brackets or
+; parentheses goes in bars, FORTHHELP "|[']|, or a list, FORTHHELP [."].
+; F1 in EDITFILE on a .FS file uses it (EDIT.F1).
+to forthhelp [:help.name 0] 1
+  if listp :help.name [make "help.name first :help.name]
+  if not filep "LOGOLIB/FHELP.IDX [
+    print [The Forth help files, LOGOLIB/FHELP.TXT and FHELP.IDX, aren't here.]
+    stop
+  ]
+  if not lib.help :help.name "LOGOLIB/FHELP.TXT "LOGOLIB/FHELP.IDX [
+    (print "|No Forth help for| :help.name)
+  ]
+end

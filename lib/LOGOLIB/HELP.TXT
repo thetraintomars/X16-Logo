@@ -2603,6 +2603,21 @@ Runs a Forth word by name, with its inputs, without making a procedure: its outp
   show forthcall "answer
   ; 42
 
+FORTHHELP
+FORTHHELP "name
+FORTHHELP
+FORTHHELP n
+A Forth word's entry in the X16 Forth word reference, as HELP gives Logo's: what it does, its stack picture and an example. FORTHHELP alone lists the groups, FORTHHELP and a number a group's words. Put a name with brackets in bars: forthhelp "|[']|. 
+In EDITFILE, F1 on a file whose name ends in .FS gives FORTHHELP on the word at the cursor.
+
+  forthhelp "swap
+  ; SWAP
+  ; SWAP ( a b -- b a )
+  ; Swaps the top two numbers.
+  ;
+  ;   1 2 swap .s
+  ;   ; <2> 2 1
+
 1. NUMBERS
 +, -, MINUS, *, /, REMAINDER, MODULO, INT, ROUND, ABS, SQRT, POWER, RANDOM, RERANDOM, SIN, ARCTAN, RADSIN, EXP, FORM, BITAND, BITNOT, ASHIFT, HEX, ARCSIN, ISEQ, RSEQ
 
@@ -2682,7 +2697,7 @@ SAVE, SAVEL, LOAD, FIXLINES, STARTUP.LG, ROOM, DIR, FILES, FILEP, CHOOSE.FILE, E
 Type HELP "name for one of them.
 
 16. FORTH
-FORTH, FORTHLOAD, FORTHDEFINE, FORTHCALL
+FORTH, FORTHLOAD, FORTHDEFINE, FORTHCALL, FORTHHELP
 
 Type HELP "name for one of them.
 

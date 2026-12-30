@@ -594,8 +594,17 @@ x16-kit/emutest's tools.
   with ED_OP_READLINE, the word round its column into PAD) and HELP on
   it inside CATCH, so the editor and its text survive a failure; then
   (EDIT-BACK) says "A key: back to the text" and clears the screen; on
-  no word, the keys. Bank 18 6,049 of 8,188 bytes. Not yet: HELP for
-  Forth inside Logo.
+  no word, the keys. Bank 18 6,049 of 8,188 bytes.
+  Inside Logo (Tim, 2026-12-30: "FORTHHELP is the best way to go",
+  Logo with Forth only): Logo reads FORTH.PRG's help files itself, so
+  Forth runs no HELP code (no preludes inside Logo, no code-bank room
+  or start-up time spent). FORTHHELP (lib/FORTHLIB/FORTHHELP.LG) and
+  HELP share LIB.HELP.LG, the finder HELP.LG had; make LOGO_FORTH=1
+  puts FORTHHELP.LG, FHELP.TXT and FHELP.IDX in LOGOLIB (the Makefile's
+  FORTH_LIB_FILES). Not HELP falling through: 170 names are in both
+  references (IF, FD, TONE, HELP ...). EDIT.F1 on a .FS file in
+  EDITFILE gives FORTHHELP, words split at spaces only.
+  tests/logoforth/forthhelp.lg.
 - **Songs** (bank 9, sys9.c; the player in bank 10) over x16-kit/song,
   with Logo's notation read by parsing words (Tim's choice):
 

@@ -112,3 +112,25 @@ show forthcall "answer
 ```text
 42
 ```
+
+## Help on Forth words
+
+### FORTHHELP
+`FORTHHELP "name` · `FORTHHELP` · `FORTHHELP n`
+A Forth word's entry in the X16 Forth word reference, as HELP gives
+Logo's: what it does, its stack picture and an example. FORTHHELP
+alone lists the groups, FORTHHELP and a number a group's words. Put a
+name with brackets in bars: `forthhelp "|[']|`. In EDITFILE, F1 on a
+file whose name ends in .FS gives FORTHHELP on the word at the cursor.
+
+```logo
+forthhelp "swap
+```
+```text
+SWAP
+SWAP ( a b -- b a )
+Swaps the top two numbers.
+
+  1 2 swap .s
+  ; <2> 2 1
+```

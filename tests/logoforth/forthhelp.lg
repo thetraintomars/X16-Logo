@@ -1,0 +1,22 @@
+; FORTHHELP (Logo with Forth only): an entry, upper case, a name in
+; bars and in a list, a group, a name with no entry; F1's choice of
+; Forth's help on a .FS file, and its Forth word finder (spaces only)
+forthhelp "dup
+forthhelp "DUP
+forthhelp "|[']|
+forthhelp [."]
+forthhelp 15
+forthhelp "no.such.word
+load "LOGOLIB/EDIT.F1.LG
+show (edit.f1.word "|: sq dup * ;| 6 "| |)
+show (edit.f1.word "|." hi" cr| 0 "| |)
+show (edit.f1.word "|['] dup| 1 "| |)
+show (edit.f1.word "|['] dup| 1)
+make "ed.file "chaos.fs
+print edit.f1.forthp
+make "ed.file "CHAOS.FS
+print edit.f1.forthp
+make "ed.file "chaos.lg
+print edit.f1.forthp
+ern "ed.file
+print edit.f1.forthp

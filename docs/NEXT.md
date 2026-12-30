@@ -12,6 +12,10 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: FORTHHELP in Logo with Forth** (Tim). Logo's library
+reads FORTH.PRG's help files: FORTHHELP "dup, and F1 in EDITFILE on a
+.FS file (FORTH.md, HELP). check_guide.py takes refNN (ref16).
+
 **2026-12-30: MORE, F1 in EDIT, HELP's files** (Tim: "We should have
 a more, not a special case"). FORTH.md, HELP: MORE is the console's
 pager (forth/tests/more.fs); F1 in EDIT gives HELP on the word at the

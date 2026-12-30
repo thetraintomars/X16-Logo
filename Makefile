@@ -75,6 +75,12 @@ LIB_LG     := $(wildcard lib/LOGOLIB/*.LG)
 LIB_INDEX  := lib/LOGOLIB/INDEX.TXT   # LIBRARY's list (tools/make_lib_index.py)
 LIB_HELP   := lib/LOGOLIB/HELP.TXT lib/LOGOLIB/HELP.IDX   # HELP's text (tools/make_help.py)
 LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
+# Logo with Forth's library files besides (make LOGO_FORTH=1): FORTHHELP
+# and the Forth word reference it reads (FORTH.PRG's HELP files)
+FORTH_LIB_FILES := lib/FORTHLIB/FORTHHELP.LG forth/help/FHELP.TXT forth/help/FHELP.IDX
+ifdef LOGO_FORTH
+LIB_FILES  += $(FORTH_LIB_FILES)
+endif
 # library files only the tests use (tests/autoload.lg)
 TEST_LIB_FILES := $(wildcard tests/LOGOLIB/*.LG)
 
@@ -283,7 +289,7 @@ emu-logoforth-test:
 	@$(MAKE) --no-print-directory LOGO_FORTH=1 X16_DIR=$(BUILD)/x16forthtest \
 		X16_EXTRA=-DLOGO_TEST_FILE $(BUILD)/x16forthtest/LOGO.PRG
 	@mkdir -p $(BUILD)/x16forthtest/LOGOLIB && rm -f $(BUILD)/x16forthtest/LOGOLIB/*.LG \
-		&& cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16forthtest/LOGOLIB/
+		&& cp $(LIB_FILES) $(FORTH_LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16forthtest/LOGOLIB/
 	@TESTS="$${TESTS:-$(wildcard tests/logoforth/*.lg)}" X16EMU="$(X16EMU)" \
 		tools/emu_logo_test.sh $(BUILD)/x16forthtest
 
