@@ -1,0 +1,14 @@
+splitscreen
+5
+7
+7
+5
+0 0 0 -1
+9 11 9 11
+[7 Forth: Result out of range [] []]
+splitscreen
+4
+6
+4
+2
+screen 8ec50026

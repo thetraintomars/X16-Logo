@@ -53,6 +53,7 @@ bool con_interactive(void); /* a person types (not a test file) */
 enum { SCREEN_TEXT, SCREEN_SPLIT, SCREEN_FULL };
 void screen_set(uint8_t mode);
 uint8_t screen_get(void);
+extern uint8_t con_mode;   /* what screen_get gives, for assembly (console.c) */
 void screen_split_rows(uint8_t n); /* SPLITSCREEN's rows (twice as many at 80 x 60) */
 
 /* con_init: the console on the text layer as it is (the KERNAL's map),

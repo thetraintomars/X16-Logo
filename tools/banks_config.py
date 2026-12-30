@@ -27,6 +27,9 @@ ALLOWED = {
     "forth_execute", "f_guard", "f_sys", "r_farcall", "r_execute", "r_catch",
     "words_far", "init_far", "on_error_far", "sys3_far",
     "cb_peek", "cb_poke", "cb_copy", "d_peek", "d_poke",
+    # src/forth/lforth.s: from compiled code, whose code bank is mapped,
+    # into the fast pixels every code bank holds (kernel.s lk_setpixel)
+    "f_x16",
 }
 # functions whose address is taken into the primitive table are called
 # through prim_call; anything else in a bank must be reached the same way

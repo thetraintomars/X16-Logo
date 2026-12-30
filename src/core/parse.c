@@ -33,6 +33,10 @@
 
 uint16_t defgen;
 uint8_t parse_unknown;
+#if defined(LOGO_FORTH)
+obj lf_fast(obj p, obj args);   /* src/forth/lforth.c */
+extern obj lf_xtprim;
+#endif
 obj parse_proc, parse_line;
 
 static obj cur;          /* token cursor */
@@ -245,6 +249,19 @@ call_next: {   /* the call frame on top: another input, or finish it */
                 goto expr;
             }
         }
+#if defined(LOGO_FORTH)
+        /* a FORTHDEFINE procedure (PF_RUN, which only templates have
+           otherwise, and they aren't named): a call of "{forth with
+           the Forth word's xt in front, if it's there (lforth.c) */
+        if (!IS_FIX(procref) && (node_extra(procref) & PF_RUN)) {
+            obj a = lf_fast(procref, sget(sp - 4));
+            if (a != NIL) {
+                sset(sp - 4, a);
+                procref = lf_xtprim;
+                ++n;
+            }
+        }
+#endif
         v = mkcall(procref, sget(sp - 4), n);
         sp -= 5;
     }

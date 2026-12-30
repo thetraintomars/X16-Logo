@@ -12,6 +12,24 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: FORTHDEFINE, FORTHCALL, FORTHLOAD; sand2 and snowfall2**
+(FORTH.md, phase 4 step 4). `FORTHDEFINE "fall 2` makes a Logo
+procedure running the Forth word FALL; calls are parsed straight to
+Forth (0.74 ms a call, a Logo procedure's would add 1 ms); results
+come back as numbers or lists; Forth's errors are Logo's ("Forth:
+Division by zero", CATCH "ERROR). FORTHLOAD "file reads Forth source.
+Forth's SETPIXEL and PIXEL work inside Logo, the fast path in the
+kernel (every code bank has it: no resident RAM). demos/sand: sand2
+(Logo decides, Forth falls) 0.75 s for 10 grains against 16.1 s (Logo)
+and 0.66 s (Forth); snowfall2 0.49 ms a flake a frame against 11.5 and
+0.41. `make emu-logoforth-test` runs tests/logoforth/. Also: the
+console kit's cell() kept out of line, scroll without a multiply a
+row: plain Logo +94 resident bytes, printing 14% faster. Logo's C
+stack with Forth: 1,342 (release) / about 1,100 (test). Next: the
+phase 5 guide chapter; open: Forth inside Logo has no STOP key in a
+running word (nor FORTH.PRG), more X16 words inside Logo (LINE, the
+turtle ...) as room allows.
+
 **2026-12-30: Forth runs inside Logo** (FORTH.md, phase 4 step 3c):
 `make build/x16forth/LOGO.PRG LOGO_FORTH=1 X16_DIR=build/x16forth`;
 FORTH "|: sq dup * ; 7 sq .| prints 49. Forth's stack is absolute,X

@@ -55,27 +55,35 @@ static uint32_t map;      /* VRAM address of the text map */
 CON_ZP static uint16_t stride;   /* bytes per map row */
 static uint8_t top;       /* first row of the text window */
 static uint8_t cx, cy;    /* cursor column, row (absolute) */
-static uint8_t mode = SCREEN_TEXT;
+/* SCREEN_TEXT, SCREEN_SPLIT or SCREEN_FULL (screen_get); not static:
+   code that draws without the console's help reads it (X16 Logo's
+   Forth: its fast SETPIXEL leaves a text-only screen to the usual way,
+   which shows the drawing, src/forth/lforth.s) */
+uint8_t con_mode = SCREEN_TEXT;
 
-static uint32_t cell(uint8_t x, uint8_t y) { return map + (uint32_t)y * stride + 2u * x; }
+static inline uint32_t cell(uint8_t x, uint8_t y) { return map + (uint32_t)y * stride + 2u * x; }
+/* the same out of line, for everything but put_at (each character
+   printed): LTO otherwise copies the multiply into each caller, about
+   300 resident bytes in all (2026-12-30) */
+__attribute__((noinline)) static uint32_t cell_at(uint8_t x, uint8_t y) { return cell(x, y); }
 
 /* the text window's colours: white on blue, or in FULLSCREEN invisible
    (colour 0 both: the text is kept for the strip's return, and the
    layer stays on for tiles above it) */
-static uint8_t text_attr(void) { return mode == SCREEN_FULL ? 0x00 : ATTR_TEXT; }
+static uint8_t text_attr(void) { return con_mode == SCREEN_FULL ? 0x00 : ATTR_TEXT; }
 
 static void put_at(uint8_t x, uint8_t y, uint8_t ch)
 {
     io_seek(cell(x, y), CON_INC_1);
     io_put(ch);
-    io_put(mode == SCREEN_TEXT || y >= top ? text_attr() : ATTR_CLEAR);
+    io_put(con_mode == SCREEN_TEXT || y >= top ? text_attr() : ATTR_CLEAR);
 }
 
 /* fill rows [from, to) with spaces in the given attribute */
 static __attribute__((noinline)) void clear_rows(uint8_t from, uint8_t to, uint8_t attr)
 {
     for (uint8_t y = from; y < to; ++y) {
-        io_seek(cell(0, y), CON_INC_1);
+        io_seek(cell_at(0, y), CON_INC_1);
         for (uint8_t x = 0; x < ROW_CELLS; ++x) {
             io_put(' ');
             io_put(attr);
@@ -101,7 +109,7 @@ static void recolor_rows(uint8_t from, uint8_t to, uint8_t attr)
 #endif
 {
     for (uint8_t y = from; y < to; ++y) {
-        io_seek(cell(0, y) + 1, CON_INC_2);
+        io_seek(cell_at(0, y) + 1, CON_INC_2);
         for (uint8_t x = 0; x < ROW_CELLS; ++x)
             io_put(attr);
     }
@@ -115,14 +123,18 @@ FARV_STUB(con_recolor_rows, (uint8_t from, uint8_t to, uint8_t attr), (from, to,
 /* copy row `from` onto row `to` (data port 0 reads, port 1 writes) */
 static void copy_row(uint8_t from, uint8_t to)
 {
-    io_copy(cell(0, from), cell(0, to), 2 * ROW_CELLS);
+    io_copy(cell_at(0, from), cell_at(0, to), 2 * ROW_CELLS);
 }
 
 /* scroll the text window up one row */
 static void scroll(void)
 {
-    for (uint8_t y = top; y + 1 < ROWS; ++y)
-        copy_row((uint8_t)(y + 1), y);
+    /* (each row's address from the last: no multiply a row) */
+    uint32_t a = cell_at(0, top);
+    for (uint8_t y = top; y + 1 < ROWS; ++y) {
+        io_copy(a + stride, a, 2 * ROW_CELLS);
+        a += stride;
+    }
     clear_rows(ROWS - 1, ROWS, text_attr());
 }
 
@@ -152,7 +164,7 @@ static void put_char(char c)
 
 /* ---- screen modes ------------------------------------------------------ */
 
-uint8_t screen_get(void) { return mode; }
+uint8_t screen_get(void) { return con_mode; }
 
 /* Changing the layout is rare, so its code may be in a code bank
    (CON_LAYOUT_BANK), behind the resident wrapper screen_set: resident RAM
@@ -170,24 +182,24 @@ static BANK15 void screen_set_b(uint8_t m)
     if (m == SCREEN_FULL) {
         /* the strip's text invisible (colours 0: kept for its return);
            the layer stays on for the tiles above it (Step 9e) */
-        if (mode != SCREEN_SPLIT)
+        if (con_mode != SCREEN_SPLIT)
             screen_set_b(SCREEN_SPLIT);
-        mode = m;
+        con_mode = m;
         recolor_rows(top, ROWS, 0x00);
         return;
     }
     io_layers_on();
-    if (mode == SCREEN_FULL && m == SCREEN_SPLIT) {   /* the strip back */
-        mode = m;
+    if (con_mode == SCREEN_FULL && m == SCREEN_SPLIT) {   /* the strip back */
+        con_mode = m;
         recolor_rows(top, ROWS, ATTR_TEXT);
         return;
     }
     if (m == SCREEN_TEXT) {
         /* the rows above the strip held only tiles (SPLIT cleared
            them): clear them, or the tiles' glyphs would show as text */
-        if (mode != SCREEN_TEXT)
+        if (con_mode != SCREEN_TEXT)
             clear_rows(0, top, ATTR_CLEAR);
-        mode = m;
+        con_mode = m;
         top = 0;
         recolor_rows(0, ROWS, ATTR_TEXT);
         return;
@@ -200,7 +212,7 @@ static BANK15 void screen_set_b(uint8_t m)
             copy_row((uint8_t)(y - d), (uint8_t)y);
         cy = ROWS - 1;
     }
-    mode = m;
+    con_mode = m;
     top = ROWS - SPLIT_ROWS;
     clear_rows(0, top, ATTR_CLEAR);
     recolor_rows(top, ROWS, ATTR_TEXT);
@@ -224,7 +236,7 @@ void screen_split_rows(uint8_t n)
 {
     split_n = n;
     SPLIT_ROWS = ROWS == 60 ? (uint8_t)(n * 2) : n;
-    uint8_t m = mode;
+    uint8_t m = con_mode;
     if (m == SCREEN_TEXT)
         return;
     uint8_t t = (uint8_t)(ROWS - SPLIT_ROWS);
@@ -252,11 +264,11 @@ void con_resize(bool wide)
     con_more_rows = (uint8_t)(ROWS - 1);
     clear_rows(0, ROWS, ATTR_CLEAR);
     cx = cy = 0;
-    if (mode != SCREEN_TEXT)   /* FULLSCREEN too: its strip comes back */
+    if (con_mode != SCREEN_TEXT)   /* FULLSCREEN too: its strip comes back */
         top = (uint8_t)(ROWS - SPLIT_ROWS);
-    if (mode == SCREEN_SPLIT)
+    if (con_mode == SCREEN_SPLIT)
         screen_set(SCREEN_SPLIT);   /* the strip at the new bottom (bank 15) */
-    else if (mode == SCREEN_TEXT)
+    else if (con_mode == SCREEN_TEXT)
         recolor_rows(0, ROWS, ATTR_TEXT);
     else
         CON_ON_LAYOUT();   /* FULLSCREEN: the program's (Logo: its tiles) */
@@ -266,7 +278,7 @@ void con_resize(bool wide)
 
 void con_cell(uint8_t x, uint8_t y, uint8_t ch, uint8_t attr)
 {
-    io_seek(cell(x, y), CON_INC_1);
+    io_seek(cell_at(x, y), CON_INC_1);
     io_put(ch);
     io_put(attr);
 }
@@ -317,7 +329,7 @@ void con_init(void)
 {
     map = io_map();
     stride = io_stride();
-    mode = SCREEN_TEXT;
+    con_mode = SCREEN_TEXT;
     top = 0;
     cx = cy = 0;
     io_layers_on();
@@ -564,8 +576,8 @@ LINE_EDIT static void show_cursor(uint16_t pos, bool on)
     uint8_t x, y;
     if (!line_cell(pos, &x, &y))
         return;
-    uint8_t attr = mode == SCREEN_TEXT || y >= top ? ATTR_TEXT : ATTR_CLEAR;
-    io_seek(cell(x, y) + 1, CON_INC_0);
+    uint8_t attr = con_mode == SCREEN_TEXT || y >= top ? ATTR_TEXT : ATTR_CLEAR;
+    io_seek(cell_at(x, y) + 1, CON_INC_0);
     io_put(on ? (uint8_t)((attr << 4) | (attr >> 4)) : attr);
 }
 
@@ -583,7 +595,7 @@ LINE_EDIT __attribute__((noinline)) int con_readline_impl(char *buf, uint16_t ma
     /* FULLSCREEN: the picture stays whole while the prompt waits; the
        first key brings the text strip back (Tim; UCBLogo switches as
        soon as it prompts) */
-    bool full = mode == SCREEN_FULL;
+    bool full = con_mode == SCREEN_FULL;
     ex = cx;
     ey = cy;
     uint16_t len = con_resume, pos = len;   /* a line WHEN interrupted: its text */

@@ -1,0 +1,41 @@
+; SETPIXEL and PIXEL in Forth inside Logo: compiled code takes the fast
+; path (kernel.s lk_setpixel) when it can, else Logo's way, which shows
+; a text-only screen's drawing as Logo's SETPIXEL does
+textscreen
+forth "|10 20 5 setpixel|
+print screenmode
+print pixel 10 20
+forth "|: dot ( x y c -- ) setpixel ; : peek ( x y -- c ) pixel ;|
+forthdefine "dot 3
+forthdefine "peek 2
+dot 30 40 7
+print pixel 30 40
+print peek 30 40
+print peek 10 20
+; off the screen: nothing drawn, and PIXEL 0 (Logo's PIXEL gives -1)
+dot -1 5 3
+dot 320 5 3
+dot 5 240 3
+print (list peek -1 5 peek 320 5 peek 5 240 pixel 320 5)
+; the corners
+dot 319 239 9
+dot 0 0 11
+print (list peek 319 239 peek 0 0 pixel 319 239 pixel 0 0)
+; a colour past 255
+catch "error [dot 1 1 256]
+show error
+; text only again: the next dot shows the graphics
+textscreen
+dot 50 50 4
+print screenmode
+print pixel 50 50
+; PENREVERSE is the turtle's: Logo's SETPIXEL sets the pixel all the
+; same, and so does Forth's
+penreverse
+(setpixel 50 50 6)
+print pixel 50 50
+dot 50 50 4
+print pixel 50 50
+penpaint
+dot 60 60 2
+print peek 60 60

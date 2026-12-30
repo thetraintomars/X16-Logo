@@ -9,6 +9,7 @@
 #   make run          launch LOGO.PRG in x16emu
 #   make emu-test     run SELFTEST.PRG in x16emu unattended
 #   make emu-logo-test  run tests/*.lg in x16emu and compare with the host results
+#   make emu-logoforth-test  the same for Logo with Forth inside (LOGO_FORTH=1): tests/logoforth/
 #   make size         section sizes of the X16 build
 #   make ucb-compare  compare tests/*.lg with UCBLogo (docs/UCBLOGO.md)
 #
@@ -105,7 +106,7 @@ HOST_CFLAGS := -std=c2x $(WARN) -Isrc -Ix16-kit/gfx -Ix16-kit/psg -Ix16-kit/fm -
 # later make never uses a program that failed its checks
 .DELETE_ON_ERROR:
 
-.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test kit-test forth-test forth-suite forth-run size bank-inventory clean ucb-compare vscode screenshots check-format
+.PHONY: all x16 host test check-guide gc-stress run cart run-cart emu-test emu-cart-test emu-logo-test emu-logoforth-test kit-test forth-test forth-suite forth-run size bank-inventory clean ucb-compare vscode screenshots check-format
 
 all: x16 host
 
@@ -120,7 +121,7 @@ $(FORTH_OBJ_DIR)/%.o: forth/src/%.s $(wildcard forth/src/*.inc src/forth/*.inc)
 	@mkdir -p $(dir $@)
 	$(X16_CC) -c $(FORTH_CORE_FLAGS) -Wa,--defsym,FORTH_IN_LOGO=1 -o $@ $<
 $(X16_PRG): $(FORTH_OBJS)
-X16_SRC    += src/forth/lforth.c src/forth/lforth.s $(FORTH_OBJS)
+X16_SRC    += src/forth/lforth.c src/forth/lforth31.c src/forth/lforth.s $(FORTH_OBJS)
 endif
 
 # One link produces the resident PRG and the banked sections; the banks
@@ -254,6 +255,18 @@ emu-logo-test: $(X16_PRG)
 	@mkdir -p $(BUILD)/x16test/LOGOLIB && rm -f $(BUILD)/x16test/LOGOLIB/*.LG \
 		&& cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16test/LOGOLIB/
 	@X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
+
+# Forth inside Logo (phase 4): the LOGO_FORTH=1 test build, and the
+# tests only it can run (tests/logoforth/: FORTH, FORTHDEFINE ...).
+# Logo's own tests pass there too, but for the two that list every
+# primitive (more.lg, primitives.lg): TESTS="tests/*.lg" runs them.
+emu-logoforth-test:
+	@$(MAKE) --no-print-directory LOGO_FORTH=1 X16_DIR=$(BUILD)/x16forthtest \
+		X16_EXTRA=-DLOGO_TEST_FILE $(BUILD)/x16forthtest/LOGO.PRG
+	@mkdir -p $(BUILD)/x16forthtest/LOGOLIB && rm -f $(BUILD)/x16forthtest/LOGOLIB/*.LG \
+		&& cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16forthtest/LOGOLIB/
+	@TESTS="$${TESTS:-$(wildcard tests/logoforth/*.lg)}" X16EMU="$(X16EMU)" \
+		tools/emu_logo_test.sh $(BUILD)/x16forthtest
 
 # The same tests on the cartridge build, with an SD card holding only
 # TEST.LG, HELP's files (as they would be beside a cartridge) and what

@@ -1072,6 +1072,79 @@ every figure was run twice.
   93 at 2 MB and 512 KB, the other two only listing the new FORTH
   primitive. Plain Logo byte for byte as before; Forth 31 tests in both
   stack forms; kit-test all.
+- **Phase 4, step 4: FORTHDEFINE, FORTHCALL, FORTHLOAD (2026-12-30).**
+  Logo's ways into Forth beside FORTH (src/forth/lforth31.c, in Forth's
+  bank 31, which has room; the table's entries are lforth.c's stubs, as
+  its 4-bit bank field can't name 31):
+  - **FORTHDEFINE "name n** makes a Logo procedure of n inputs (up to
+    16) running the Forth word of that name: `to name :a :b` /
+    `(forthcall "name :a :b)`, made PF_RUN so the body's value is its
+    output (as a template's), and buried like a primitive (SAVE leaves
+    it out: a new session runs FORTHLOAD and FORTHDEFINE again). Inputs
+    go onto Forth's stack as cells (whole numbers -32768 to 65535, else
+    "Forth: sq doesn't like 70000 as input"); what the word leaves is
+    the output: nothing, a number (signed), or for two or more cells a
+    list, the deepest first. A word that takes more than it was given
+    is an error.
+  - **Fast calls.** A Logo procedure call costs about 1 ms on top of a
+    primitive's (measured: 0.2 ms against 1.2 ms), more than a Forth
+    word's whole work in the snowfall (0.3-0.4 ms), so calls of a
+    FORTHDEFINE procedure written in a procedure or a line are parsed
+    straight to the hidden primitive "{forth with the word's xt as a
+    first input (parse.c, under LOGO_FORTH: a PF_RUN procedure, which
+    only templates are otherwise, and they have no names; lf_fast checks
+    the body). An xt fits a fixnum inside Logo (NDICT 4 code banks:
+    15 bits). Measured: 0.74 ms a call of `dup *`, against ABS's 0.39;
+    the rest is Logo's evaluator, which every primitive call pays.
+    APPLY and the rest run the body, FORTHCALL finding the word by name
+    (1.0 ms).
+  - **Parsed trees hold xts**, so whenever Forth's dictionary changes
+    (nwords or cp after any Forth ran: a definition, MARKER) defgen goes
+    up and procedures are parsed again, finding the xts afresh: a word
+    redefined in Forth is what Logo's calls reach.
+  - **FORTHCALL "name inputs...** (with parentheses for other than one
+    input) runs a word by name without defining anything.
+  - **FORTHLOAD "file** reads Forth's source a line at a time through
+    Logo's file HAL, as if typed; REFILL reads on in the file
+    (forth_read_line). An error closes the file and says where:
+    "Forth: nosuchword isn't defined, line 3 of fl2.fs".
+  - **Errors are Logo's:** Forth's message (on_error, which also puts
+    STATE and the stacks back) goes into Logo's error message instead of
+    the screen (f_putc's lf_to_err): "Forth: Division by zero", caught
+    by CATCH "ERROR. FORTH's text errors likewise.
+  - FORTH's text past 160 characters, and a FORTHLOAD line past 159,
+    are errors, not cut (as Logo's LOAD).
+  - **SETPIXEL and PIXEL inside Logo** (the X16 table's first words,
+    FORTH.PRG's numbers). The fast path is in the kernel (kernel.s
+    lk_setpixel, lk_pixel, under FORTH_IN_LOGO), which every code bank
+    holds, so compiled code reaches it from f_x16 (lforth.s, resident,
+    about 30 bytes) with no resident copy: in 320x240, not text-only
+    (x16-kit/console's con_mode, now exported: Logo's SETPIXEL shows a
+    text screen's drawing) and a colour below 256. Otherwise, and from
+    the interpreter, lf_x16_b in bank 31 does what Logo's SETPIXEL does
+    (gfx_line; PENREVERSE is the turtle's, so not XOR'd) and PIXEL
+    (0 off the screen, as FORTH.PRG's).
+  - **demos/sand version 2** (Logo decides, Forth does the work), all
+    timed as the difference between two runs, so start-up and loading
+    don't count: sand2 (`fall x colour` in Forth, which grains and where
+    in Logo) 0.75 s for 10 grains, against sand1 (Logo) 16.1 s and
+    sand3 (FORTH.PRG) 0.66 s; snowfall2 (Logo calls `frame` once a
+    frame, restarting the settled flakes itself) 0.49 ms a flake a
+    frame, against 11.5 ms and 0.41 ms. demos/sand/README.md has the
+    tables.
+  - **Room:** about 75 resident bytes in all; bank 31 3.5 KB. x16-kit/
+    console's cell() (a 32-bit multiply) had been copied by LTO into
+    every caller: out of line except for put_at (each character), and
+    scroll steps a row's address instead of multiplying: plain Logo
+    gains 94 resident bytes (release; test build 111) and prints 14%
+    faster (300 lines scrolled: 9.03 s -> 7.77 s). Logo's C stack room
+    with Forth now 1,342 (release) / about 1,100 (test).
+  - Open: no STOP key in a running Forth word (FORTH.PRG has none
+    either), so a word that never ends hangs Logo too.
+  - Tests: tests/logoforth/ (forthdefine.lg, forthload.lg,
+    forthpixel.lg), run by `make emu-logoforth-test` on the LOGO_FORTH=1
+    test build, at 2 MB and 512 KB. Logo's own suite there: all but the
+    two that list every primitive.
 - **Phase 2, FORTH.PRG on its own:**
     `POSTPONE`, `[IF]`, and the rest.
   - The Double, String and File Access word sets.

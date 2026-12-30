@@ -1,0 +1,57 @@
+; FORTHLOAD "file: Forth's source read a line at a time, as if typed
+; (definitions may run over several lines). Its errors are Logo's,
+; saying where in the file. (A name of Logo's, like SUM, can't be
+; FORTHDEFINE'd: "sum is a primitive".)
+openwrite "fl1.fs
+setwrite "fl1.fs
+print word char 92 "| a test file for FORTHLOAD|
+print "|: cube ( n -- n^3 )|
+print "|  dup dup * * ;|
+print "|( a comment ) : twice 2 * ;|
+print "|variable total  0 total !|
+print "|: add ( n -- ) total +! ;  : tally ( -- n ) total @ ;|
+setwrite []
+close "fl1.fs
+forthload "fl1.fs
+forthdefine "cube 1
+forthdefine "twice 1
+forthdefine "add 1
+forthdefine "tally 0
+print cube 5
+print twice cube 3
+repeat 10 [add repcount]
+print tally
+forth "|: sum 0 ;|
+catch "error [forthdefine "sum 0]
+show error
+; a mistake on line 3
+openwrite "fl2.fs
+setwrite "fl2.fs
+print "|: ok1 1 ;|
+print "||
+print "|: bad 1 nosuchword ;|
+print "|: ok2 2 ;|
+setwrite []
+close "fl2.fs
+catch "error [forthload "fl2.fs]
+show error
+; the file was closed, and Forth is back at the prompt's state
+forth "|ok1 . cr|
+catch "error [forth "|ok2 .|]
+show error
+; a line too long for Forth's input (159 characters at most)
+openwrite "fl3.fs
+setwrite "fl3.fs
+print "|: ok3 3 ;|
+make "t "||
+repeat 25 [make "t word :t "|1 drop |]
+print :t
+setwrite []
+close "fl3.fs
+catch "error [forthload "fl3.fs]
+show error
+catch "error [forthload "nosuch.fs]
+show error
+erasefile "fl1.fs
+erasefile "fl2.fs
+erasefile "fl3.fs

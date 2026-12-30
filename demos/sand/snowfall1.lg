@@ -3,7 +3,8 @@
 ; else down and to the right); one that can't move settles, its pixel
 ; left as snow, and a new flake starts somewhere along the top, so there
 ; are always the same number falling. Try: snowfall 10 100
-; (10 flakes, 100 frames). snowfall3.fs is the same in Forth.
+; (10 flakes, 100 frames). snowfall3.fs is the same in Forth;
+; snowfall2.lg has Logo deciding and Forth moving the flakes.
 
 ; is the pixel at x y empty (and on the screen)?
 to free? :x :y

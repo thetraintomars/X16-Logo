@@ -165,7 +165,13 @@ REPL("readlist", p_readlist, 0, 0, 0)
 REPL("rl", p_readlist, 0, 0, 0)
 REPL("readword", p_readword, 0, 0, 0)
 #if defined(LOGO_FORTH)
-REPL("forth", p_forth, 1, 1, 1)   /* Forth's core inside Logo (src/forth/lforth.c, resident) */
+REPL("forth", p_forth, 1, 1, 1)   /* Forth's core inside Logo (src/forth/lforth.c) */
+REPL("forthdefine", p_forthdefine, 2, 2, 2)
+REPL("forthcall", p_forthcall, 1, 1, REST)
+REPL("forthload", p_forthload, 1, 1, 1)
+/* "{forth (can't be typed): a call of a FORTHDEFINE procedure, parsed
+   with the Forth word's xt as its first input (parse.c, lforth.c) */
+REPL("{forth", p_forthxt, 1, 1, REST)
 #endif
 REPL("readrawline", p_readrawline, 0, 0, 0)
 MDL("setprefix", p_setprefix, 1, 1, 1)

@@ -1,0 +1,23 @@
+; sand2.lg — grains of sand falling one at a time, each one drawn as it
+; falls, pixel by pixel. Version 2 of 3: Logo decides, Forth does the
+; falling (sand1.lg is all Logo, sand3.fs all Forth). Needs Logo with
+; Forth inside (make LOGO_FORTH=1). Try: setup, then sand 20 or snow 20
+;
+; The rules of a grain's fall are Forth's (sand2.fs FALL); which grains
+; fall, from where and in what colour stays here, in Logo, so making
+; snow of sand is a change to two inputs.
+
+to setup
+forthload "sand2.fs
+forthdefine "fall 2   ; fall x colour
+end
+
+; sand: brown grains (colour 8) from near the middle of the top
+to sand :grains
+repeat :grains [fall 158 + random 5 8]
+end
+
+; snow: white flakes (colour 1) from anywhere along the top
+to snow :flakes
+repeat :flakes [fall random 320 1]
+end

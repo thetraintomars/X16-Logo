@@ -1,22 +1,35 @@
-/* lforth.c — X16 Logo's side of Forth's core (phase 4, step 3c,
-   2026-12-29; built only with make LOGO_FORTH=1): the program's part
-   that forth/src/fsys.h lists, and FORTH, Logo's way in. Resident.
+/* lforth.c — X16 Logo's side of Forth's core (phase 4, 2026-12-29/30;
+   built only with make LOGO_FORTH=1): the program's part that
+   forth/src/fsys.h lists, and the resident ends of FORTH, FORTHDEFINE,
+   FORTHCALL and FORTHLOAD, Logo's ways in (their work is lforth31.c's,
+   in bank 31; the table's entries are in bank 7).
 
-   For now: output through Logo's console, no input lines (REFILL ends
-   at once), 1 KB of FAST, no X16 words (f_x16, lforth.s), no
-   preludes, nothing to do while a word waits. FORTH "text or FORTH
-   [list] interprets the text (a list as PRINT shows it, without its
-   brackets); Forth starts the first time. */
+   For now: output through Logo's console; input lines only from
+   FORTHLOAD's file (REFILL at the end of FORTH's text ends it); no FAST
+   (FAST_SIZE 2) and no far memory; of the X16 words SETPIXEL and PIXEL
+   (lforth.s, kernel.s's fast path, lforth31.c's slow one); no
+   preludes; nothing to do while a word waits. Forth starts at the
+   first call. */
 #define FORTH_IN_LOGO 1
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "../../x16-kit/banks/banks.h"
+#include "core/bank.h" /* (before forth.h: it includes x16-kit/banks after its BANK_GET) */
 #include "console.h"
+#include "core/error.h"
+#include "core/heap.h"
+#include "core/number.h"
 #include "core/obj.h"
+#include "core/parse.h"
 #include "core/printer.h"
+#include "core/stack.h"
+#include "core/word.h"
 #include "forth.h"
+/* hal.h's fm_chosen is a macro (Logo's FM state at $04F0); fsys.h
+   declares Forth's variable of that name, which this file doesn't use */
+#undef fm_chosen
 #include "fsys.h"
+#include "lforth.h"
 #include "prims/prims.h"
 
 uint8_t fast_mem[FAST_SIZE];
@@ -31,57 +44,65 @@ volatile uint8_t forth_trail_any;
 void forth_trails(void) {}
 
 /* every character Forth prints: a CR a new line, other control codes
-   dropped (as FORTH.PRG's fcon.c) */
+   dropped (as FORTH.PRG's fcon.c). While lf_to_err is set (lf_failed,
+   below) Forth's error message goes into Logo's instead, without its
+   CR, so a Forth error is an ordinary Logo error. */
+bool lf_to_err;
 void f_putc(uint8_t c)
 {
-    if (c == 0x0D)
-        con_putc('\n');
-    else if ((c >= 0x20 && c < 0x7F) || c >= 0xA0)
-        con_putc((char)c);
+    if (c == 0x0D) {
+        if (!lf_to_err)
+            con_putc('\n');
+    } else if ((c >= 0x20 && c < 0x7F) || c >= 0xA0) {
+        if (lf_to_err)
+            err_putc((char)c);
+        else
+            con_putc((char)c);
+    }
 }
 
-uint8_t forth_read_line(void) { return 0; }
+/* REFILL at the prompt's level: the next line of FORTHLOAD's file, if
+   one is being read (lforth31.c lf_read_b), else the end (FORTH's text
+   is one line) */
+int8_t lf_file = -1;
+FAR_STUB(uint8_t, lf_read, (void), (), SYS18_BANK, lf_read_b)
+uint8_t forth_read_line(void) { return lf_file < 0 ? 0 : lf_read(); }
 
-void forth_x16_word(uint8_t id)
-{
-    (void)id;
-    f_abort(ERR_UNDEF);
-}
+/* an X16 word from the interpreter, and from compiled code the slow
+   way (lforth.s lfx_slow): lforth31.c lf_x16_b */
+FARV_STUB(forth_x16_word, (uint8_t id), (id), SYS18_BANK, lf_x16_b)
 
-/* the X16 words' table: none yet */
+/* the X16 words' table (fsys.h): their names, each NUL-ended, and
+   numbers, FORTH.PRG's (fsys.h's X_ list), so sys2.c makes them and
+   compiled code calls f_x16 with them. For now SETPIXEL and PIXEL. */
 #define LF_TABLE __attribute__((section(".fsys1.rodata.lforth")))
-const char x16_names[1] LF_TABLE = {0};
-const uint8_t x16_ids[1] LF_TABLE = {0};
-const uint8_t x16_count[2] LF_TABLE = {0, 0};
+const char x16_names[] LF_TABLE = "setpixel\0pixel";
+const uint8_t x16_ids[] LF_TABLE = {X_SETPIXEL, X_PIXEL};
+const uint8_t x16_count[2] LF_TABLE = {sizeof x16_ids, 0};
 const struct forth_prelude forth_preludes[1] = {{0, 0}};
 const uint8_t forth_npreludes = 0;
 
-/* ---- FORTH "text, FORTH [list] ------------------------------------ */
-static bool started;
-static uint8_t lf_n;
-static void lf_put(char c)
+/* ---- FORTH, FORTHDEFINE, FORTHCALL: lforth31.c --------------------
+
+   The primitives' code is in Forth's bank 31 (SYS18_BANK, which has
+   room), which prims.def's 4-bit bank field can't name: their table
+   entries (REPL, bank 7) are these, each a call through lf_op's stub. */
+FAR_STUB(obj, lf_op, (uint8_t op), (op), SYS18_BANK, lf_op_b)
+#define LF_ENTRY __attribute__((section(".bank7.text.lforth")))
+LF_ENTRY obj p_forth(void) { return lf_op(LF_FORTH); }
+LF_ENTRY obj p_forthdefine(void) { return lf_op(LF_DEFINE); }
+LF_ENTRY obj p_forthcall(void) { return lf_op(LF_CALL); }
+LF_ENTRY obj p_forthxt(void) { return lf_op(LF_XT); }
+LF_ENTRY obj p_forthload(void) { return lf_op(LF_LOAD); }
+FAR_STUB(obj, lf_fast, (obj p, obj args), (p, args), SYS18_BANK, lf_fast_b)
+
+/* print_obj's output for FORTH's text: resident, as print_obj calls it
+   from its own bank; lf_n past TIBMAX if the text didn't fit */
+uint8_t lf_n;
+void lf_put(char c)
 {
     if (lf_n < TIBMAX)
         tib[lf_n++] = c;
-}
-
-/* (in code bank 7, BANK_REPL, as prims.def's REPL entry says: out of
-   resident RAM; lf_put stays resident, as print_obj calls it from
-   another bank) */
-__attribute__((section(".bank7.text.lforth"))) obj p_forth(void)
-{
-    if (!started) {
-        bank_init(); /* (nothing yet: above) */
-        f_dsp = DSP0;
-        init_far();
-        started = true;
-    }
-    lf_n = 0;
-    print_obj(pargs[0], 0, lf_put);
-    tlen = lf_n;
-    tin = 0;
-    src_id = 0;
-    if (f_guard(interp_line))
-        on_error_far();
-    return NOVALUE;
+    else
+        lf_n = TIBMAX + 1;   /* too long: FORTH says so */
 }

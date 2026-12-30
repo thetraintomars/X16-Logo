@@ -1,0 +1,57 @@
+; FORTH, FORTHDEFINE, FORTHCALL: Forth inside Logo (make LOGO_FORTH=1,
+; make emu-logoforth-test). Inputs go onto Forth's stack as cells; what
+; the word leaves is the output: nothing, a number, or a list.
+forth "|: sq dup * ; : two 3 4 ; : nothing ; : boom 1 0 / ;|
+forth "|: under drop drop ; : hi ." hello" cr ;|
+forthdefine "sq 1
+forthdefine "two 0
+forthdefine "nothing 0
+forthdefine "boom 0
+forthdefine "under 1
+forthdefine "hi 0
+print sq 7
+print sq -300
+show two
+nothing
+hi
+print (forthcall "sq 12)
+; a call in a procedure (parsed straight to Forth) and through APPLY
+to useit :n
+output (sq :n) + 1
+end
+print useit 5
+print apply "sq [9]
+; Forth's errors are Logo's
+catch "error [boom]
+show error
+catch "error [under 5]
+show error
+catch "error [print sq 70000]
+show error
+catch "error [print sq "x]
+show error
+catch "error [forthdefine "nope 1]
+show error
+catch "error [forth "|1 2 nope|]
+show error
+catch "error [print two + 1]
+show error
+make "t "||
+repeat 30 [make "t word :t "|1 drop |]
+catch "error [forth :t]
+show error
+; Forth's stack is as it was after an error
+forth "|depth .|
+print "
+; redefined in Forth: calls already parsed find the new word
+forth "|: sq dup dup * * ;|
+print useit 5
+; big results come back whole, signed
+forth "|: big 30000 ; : neg -20000 ; : top 65535 ;|
+forthdefine "big 0
+forthdefine "neg 0
+forthdefine "top 0
+show (list big neg top)
+po "sq
+print procedurep "sq
+print member? "sq procedures

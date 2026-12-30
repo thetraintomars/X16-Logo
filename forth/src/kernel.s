@@ -1634,5 +1634,107 @@ fk_emit: lda DS+0,x                      ; (fcon.c f_putc: the console)
         plx
         rts
 
+.ifdef FORTH_IN_LOGO
+; ---- X16 Logo's fast SETPIXEL and PIXEL ------------------------------
+; Inside Logo (2026-12-30) these are here, in the kernel, which every
+; code bank holds, so they cost no resident RAM (Logo has little): f_x16
+; (src/forth/lforth.s) jumps here from compiled code, whose bank is
+; mapped. FORTH.PRG's are fx16.s's, the same but for the conditions: in
+; x16-kit/gfx's 320x240 mode (gfx_m 0), with nothing XOR'd (gfx_xor 0:
+; Logo's PENREVERSE) and the graphics shown (con_mode not SCREEN_TEXT,
+; 0: Logo's SETPIXEL shows them, as a turtle does), and for SETPIXEL a
+; colour below 256, the pixel's VRAM byte y * 320 + x is set or read
+; through VERA's port 0, off-screen pixels left alone (PIXEL gives 0
+; there). Anything else goes the usual way (lfx_slow: lforth31.c).
+
+LK_VERA_ADDR_L = $9F20
+LK_VERA_ADDR_M = $9F21
+LK_VERA_ADDR_H = $9F22
+LK_VERA_DATA0  = $9F23
+LK_VERA_CTRL   = $9F25
+
+; the pixel's address: y (0,x) and x (2,x) into VERA's address, port 0,
+; no step; carry set if the pixel is off the screen (x >= 320, y >= 240)
+lk_seek:
+        lda DS+1,x              ; y over 255
+        bne 9f
+        lda DS+0,x
+        cmp #240
+        bcs 9f
+        lda DS+3,x              ; x: below 256, or 256-319
+        beq 1f
+        cmp #1
+        bne 9f
+        lda DS+2,x
+        cmp #64
+        bcs 9f
+1:      stz LK_VERA_CTRL        ; port 0
+        lda DS+0,x              ; y * 64's high byte (y >> 2), first:
+        lsr a                   ;   the shifts would lose the carry
+        lsr a                   ;   from the low byte's sum
+        sta mos8(f_tmp)
+        lda DS+0,x              ; y * 64's low byte (y << 6) ...
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc DS+2,x              ; ... + x's low byte
+        sta LK_VERA_ADDR_L
+        lda mos8(f_tmp)         ; the high byte + x's high + that carry
+        adc DS+3,x              ;   (at most 59 + 1 + 1: no carry out)
+        adc DS+0,x              ; + y * 256
+        sta LK_VERA_ADDR_M
+        lda #0                  ; the carry is bit 16; step 0
+        adc #0
+        sta LK_VERA_ADDR_H
+        clc
+        rts
+9:      sec
+        rts
+
+; SETPIXEL ( x y colour -- )
+        .globl lk_setpixel
+lk_setpixel:
+        lda con_mode            ; text only: the usual way, which shows
+        beq 8f                  ;   the graphics
+        lda gfx_m               ; 640x480, XOR, or a colour past 255:
+        ora gfx_xor             ;   the usual way
+        ora DS+1,x
+        bne 8f
+        inx                     ; 0,x y, 2,x x (the colour at -2,x)
+        inx
+        jsr lk_seek
+        bcs 2f
+        lda DS-2,x
+        sta LK_VERA_DATA0
+2:      inx                     ; drop y and x
+        inx
+        inx
+        inx
+        rts
+8:      lda #X_SETPIXEL
+        jmp lfx_slow
+
+; PIXEL ( x y -- colour )
+        .globl lk_pixel
+lk_pixel:
+        lda gfx_m               ; 640x480: the usual way
+        beq 1f
+        lda #X_PIXEL
+        jmp lfx_slow
+1:      jsr lk_seek
+        lda #0
+        bcs 2f                  ; off the screen: 0
+        lda LK_VERA_DATA0
+2:      inx                     ; ( colour ) in x's cell
+        inx
+        sta DS+0,x
+        stz DS+1,x
+        rts
+.endif
+
         .globl k_end
 k_end:

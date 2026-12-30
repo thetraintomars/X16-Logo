@@ -294,6 +294,10 @@ obj p_screenmode(void);
 obj p_readlist(void);
 obj p_readword(void);
 obj p_forth(void);   /* src/forth/lforth.c (make LOGO_FORTH=1) */
+obj p_forthdefine(void);
+obj p_forthcall(void);
+obj p_forthxt(void);
+obj p_forthload(void);
 obj p_readrawline(void);
 obj p_parse(void);
 obj p_runparse(void);

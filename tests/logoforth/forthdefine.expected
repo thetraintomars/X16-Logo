@@ -1,0 +1,25 @@
+49
+24464
+[3 4]
+hello
+144
+useit defined
+26
+81
+[7 Forth: Division by zero [] []]
+[7 Forth: under took more from the stack than it was given [] []]
+[7 Forth: sq doesn't like 70000 as input [] []]
+[7 Forth: sq doesn't like x as input [] []]
+[7 Forth: nope isn't defined [] []]
+[7 Forth: nope isn't defined [] []]
+[7 + doesn't like [3 4] as input [] []]
+[7 FORTH's text is too long (160 characters at most) [] []]
+0 
+126
+[30000 -20000 -1]
+to sq :a
+( forthcall "sq :a )
+end
+
+true
+false

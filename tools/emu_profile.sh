@@ -7,9 +7,10 @@
 # first); for per-line results build it with -g:
 #   make X16_DIR=build/x16test X16_EXTRA="-DLOGO_TEST_FILE -g" build/x16test/LOGO.PRG
 # The work is done by x16-kit/emutest/emuprofile.sh (settings TOP,
-# ADDRS, OBJDUMP: see there).
+# ADDRS, OBJDUMP: see there). PROF_DIR=dir profiles another test build
+# (build/x16forthtest: Logo with Forth inside).
 set -eu
-DIR=build/x16test
+DIR=${PROF_DIR:-build/x16test}
 here=$(cd "$(dirname "$0")" && pwd)
 # the card: LOGO.BNK and the library. Without the library a program
 # using ISEQ, PICK ... stops at once with "I don't know how to", and

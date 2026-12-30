@@ -1,7 +1,7 @@
 ; sand1.lg — grains of sand falling one at a time, each one drawn as it
-; falls, pixel by pixel. Version 1 of 3: all in Logo (sand3.fs is all
-; Forth; the version with Logo deciding and Forth doing the work comes
-; with FORTHDEFINE). Try: sand 20
+; falls, pixel by pixel. Version 1 of 3: all in Logo (sand2.lg has Logo
+; deciding and Forth doing the falling, sand3.fs is all Forth). Try:
+; sand 20
 ;
 ; A grain moves down if the pixel below it is empty, else down and to
 ; the left, else down and to the right; when it can't move it stays.

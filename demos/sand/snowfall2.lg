@@ -1,0 +1,23 @@
+; snowfall2.lg — many snowflakes falling at once. Version 2 of 3: Logo
+; decides, Forth does the moving (snowfall1.lg is all Logo, snowfall3.fs
+; all Forth). Needs Logo with Forth inside (make LOGO_FORTH=1). Try:
+; setup, then snowfall 40 100 (40 flakes, 100 frames)
+;
+; Each frame Forth moves every flake one pixel (snowfall2.fs FRAME) and
+; says how many settled, their pixels left as snow; Logo starts each of
+; those again, choosing where and in what colour.
+
+to setup
+forthload "snowfall2.fs
+forthdefine "start 4     ; start flake x y colour
+forthdefine "frame 1     ; frame flakes, outputs how many settled
+forthdefine "settled 1   ; settled j, the jth of those
+end
+
+; :n flakes (at most 200) for :frames frames: white, from anywhere
+to snowfall :n :frames
+repeat :n [start repcount random 320 random 100 1]
+repeat :frames [
+  repeat frame :n [start settled repcount random 320 0 1]
+]
+end

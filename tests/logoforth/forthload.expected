@@ -1,0 +1,9 @@
+125
+54
+55
+[22 sum is a primitive [] []]
+[7 Forth: nosuchword isn't defined, line 3 of fl2.fs [] []]
+1 
+[7 Forth: ok2 isn't defined [] []]
+[7 Forth: the line is too long (159 characters at most), line 2 of fl3.fs [] []]
+[40 I can't open file nosuch.fs [] []]
