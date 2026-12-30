@@ -5,8 +5,9 @@ need to know anything about programming to start, or any Logo. Each
 chapter builds on the one before, so read them in order, and type the
 examples in as you go.
 
-Every example in the guide has been run in X16 Forth: what a ```text
-box shows is what Forth printed (tools/check_forth_guide.py checks it).
+Every example in the guide has been run in X16 Forth: the output shown
+under an example is what Forth printed (tools/check_forth_guide.py
+checks it).
 
 ## Part 1: The language
 

@@ -23,9 +23,9 @@ and tools/make_guide_page.py read only README.md and NN-*.md).
   worked examples for CASE, COND, the functional-programming
   procedures and similar). The guide uses them in programs; the
   reference (below) gives each one its own small examples.
-- The web copy (artifact slug 1e38f382-a629-4bf2-b7c9-0376f7df2a19) is
-  rebuilt with tools/make_guide_page.py and republished as parts are
-  finished.
+- The web copy is on GitHub Pages (https://thetraintomars.github.io/X16-Logo/logo/), with the Forth
+  guide's: .github/workflows/pages.yml runs tools/make_guide_page.py on
+  each push to main that changes a guide.
 
 ## Part 1: Pictures and sound (written, first draft)
 

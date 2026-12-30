@@ -1,17 +1,48 @@
 #!/usr/bin/env python3
 """make_guide_page.py [outdir]
 
-Builds the readable web copy of the beginner's guide from docs/guide:
-README.md and every NN-*.md chapter, in order, become one page
-(outdir/index.html, default build/guide-page) with the pictures beside it
-in outdir/img. Links between chapters become links within the page.
-Only the Markdown the guide uses is understood: headings, paragraphs,
-lists, tables, fenced code, images, links, `code`, **bold**, *italic*."""
+Builds the web copy of both guides, the site GitHub Pages serves
+(.github/workflows/pages.yml): outdir/index.html (default build/site)
+links to them, outdir/logo/ is the Logo guide (docs/guide) and
+outdir/forth/ the Forth guide (docs/forth-guide). In each, README.md
+and every NN-*.md chapter, in order, become one page (index.html) with
+the pictures beside it in img/. Links between chapters become links
+within the page. Only the Markdown the guides use is understood:
+headings, paragraphs, lists, tables, fenced code, images, links,
+`code`, **bold**, *italic*. Needs only Python (no Pillow)."""
 import glob, html, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GUIDE = os.path.join(ROOT, 'docs', 'guide')
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'guide-page')
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'site')
+
+# what differs between the two guides' pages (the rest is TEMPLATE)
+GUIDES = {
+    'logo': dict(
+        src=os.path.join(ROOT, 'docs', 'guide'),
+        title='Learning X16 Logo',
+        about="A beginner's guide to programming the Commander X16 computer in Logo: "
+              'turtle drawings, colour, sound and music, words and lists, finding mistakes, '
+              'and advanced graphics and sound, every example shown as code to type with '
+              'pictures of the results.',
+        lead='Programming the Commander X16 from the first <code>?</code> prompt to '
+             'drawings, colour, music and turtles that move by themselves.',
+        image='colour-tree.png',
+        alt='A tree drawn by the turtle, brown branches ending in green twigs',
+        footer="First draft of the beginner's guide to X16 Logo. The pictures were made "
+               "by running each chapter's examples in X16 Logo itself."),
+    'forth': dict(
+        src=os.path.join(ROOT, 'docs', 'forth-guide'),
+        title='Learning X16 Forth',
+        about="A beginner's guide to Forth on the Commander X16 computer: the stack, "
+              'your own words, memory, text and how Forth works, then pictures, the '
+              'turtle, sound, sprites and files, every example run in X16 Forth.',
+        lead='Forth on the Commander X16, from the first <code>ok</code> to words of '
+             'your own, fast graphics, sound, sprites and files.',
+        image='forth-tree.png',
+        alt='A tree drawn by the turtle from Forth',
+        footer="First draft of the beginner's guide to X16 Forth. Every example was run "
+               "in X16 Forth, and the pictures were made from each chapter's examples."),
+}
 
 
 def anchor(md_name):
@@ -69,7 +100,7 @@ def convert(md, ch):
                 code.append(lines[i])
                 i += 1
             i += 1
-            kind = 'out' if lang == 'text' else 'logo'
+            kind = 'out' if lang == 'text' else 'code'
             fname = re.search(r'\bfile=(\S+)', opts) if lang == 'forth' else None
             if fname:   # a Forth chapter's file, for FORTHLOAD (check_guide.py)
                 out.append(f'<p class="file">{html.escape(fname.group(1))}</p>')
@@ -125,25 +156,47 @@ def convert(md, ch):
     return '\n'.join(out)
 
 
-def main():
-    files = [os.path.join(GUIDE, 'README.md')] + sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
-    chapters, nav = [], []
+def build(key, out):
+    """one guide's page in out/ (index.html, img/); gives its chapter count"""
+    g = GUIDES[key]
+    files = [os.path.join(g['src'], 'README.md')] + sorted(glob.glob(os.path.join(g['src'], '[0-9][0-9]-*.md')))
+    chapters, nav, parts = [], [], []
     for f in files:
         name = os.path.basename(f)
         md = open(f, encoding='utf-8').read()
         if name == 'README.md':
             md = re.sub(r'^# .*\n', '', md, count=1)   # the page's own title
+            parts = re.findall(r'^## (Part \d+: .*)$', md, re.M)
             intro = convert(md, 'top')
             continue
         title = re.match(r'# (.*)', md).group(1)
+        if not re.match(r'\d+\. ', title):   # the Forth guide's titles have no number
+            title = f'{int(name[:2])}. {title}'
+            md = re.sub(r'^# .*', lambda m: '# ' + title, md, count=1)
         nav.append((anchor(name), title))
         chapters.append(f'<section>{convert(md, anchor(name))}</section>')
-    os.makedirs(os.path.join(OUT, 'img'), exist_ok=True)
-    for png in glob.glob(os.path.join(GUIDE, 'img', '*.png')):
-        shutil.copy(png, os.path.join(OUT, 'img'))
-    navhtml = ''.join(f'<a href="#{a}">{html.escape(t.split(". ", 1)[0])}. {html.escape(t.split(". ", 1)[-1])}</a>' for a, t in nav)
-    page = TEMPLATE.replace('@INTRO@', intro).replace('@NAV@', navhtml).replace('@CHAPTERS@', '\n'.join(chapters))
+    os.makedirs(os.path.join(out, 'img'), exist_ok=True)
+    for png in glob.glob(os.path.join(g['src'], 'img', '*.png')):
+        shutil.copy(png, os.path.join(out, 'img'))
+    navhtml = ''.join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in nav)
+    partshtml = ''.join(f'<p>{html.escape(p)}</p>' for p in parts)
+    page = TEMPLATE
+    for k, v in (('@TITLE@', html.escape(g['title'])), ('@ABOUT@', html.escape(g['about'])),
+                 ('@LEAD@', g['lead']), ('@PARTS@', partshtml), ('@IMAGE@', g['image']),
+                 ('@ALT@', html.escape(g['alt'])), ('@FOOTER@', html.escape(g['footer'])),
+                 ('@NAV@', navhtml), ('@INTRO@', intro), ('@CHAPTERS@', '\n'.join(chapters))):
+        page = page.replace(k, v)   # (the chapters last: their text is never searched)
+    open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(page)
+    return len(nav)
+
+
+def main():
+    counts = {key: build(key, os.path.join(OUT, key)) for key in GUIDES}
+    page = HOME
+    for key in GUIDES:
+        page = page.replace(f'@{key.upper()}@', str(counts[key]))
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(page)
+    open(os.path.join(OUT, '.nojekyll'), 'w').close()   # Pages: serve the files as they are
     print(os.path.join(OUT, 'index.html'))
 
 
@@ -152,8 +205,8 @@ TEMPLATE = r'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Learning X16 Logo</title>
-<meta name="claude:search" content="A beginner's guide to programming the Commander X16 computer in Logo, first draft. Twenty chapters take the reader from typing at the prompt to turtle drawings, colour, sound and music, recursion, moving turtles, words and lists, quizzes and saved files, with every example shown as code to type and pictures of the results. A retro computer tutorial in the style of an 1980s home-computer manual.">
+<title>@TITLE@</title>
+<meta name="description" content="@ABOUT@">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -170,6 +223,8 @@ header{background:var(--blue);color:#fff;position:relative;overflow:hidden}
 .hero{position:relative;max-width:1240px;margin:0 auto;padding:56px 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
 h1{font:700 clamp(38px,6vw,64px)/1.02 "Chakra Petch",sans-serif;margin:0 0 16px;letter-spacing:-.5px}
 .hero p{margin:0 0 12px;max-width:34em;color:#d9defc}
+.home{margin:0 0 14px!important}.home a{color:#d9defc;font-size:15px}
+.parts p{margin:0 0 4px;font-size:15px}
 .draft{display:inline-block;background:#fff;color:var(--blue);font-weight:700;border-radius:4px;padding:2px 10px;margin-bottom:18px;font-size:15px}
 .monitor{background:#2b2f45;border-radius:18px;padding:16px 16px 26px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .monitor img{display:block;width:100%;height:auto;border-radius:6px;image-rendering:pixelated;background:#000}
@@ -207,11 +262,12 @@ footer{max-width:820px;margin:0 auto;padding:0 20px 60px;color:var(--soft);font-
 <div class="hero">
 <div class="text">
 <span class="draft">First draft</span>
-<h1>Learning X16 Logo</h1>
-<p>Programming the Commander X16 from the first <code>?</code> prompt to drawings, colour, music and turtles that move by themselves.</p>
-<p>Part 1: pictures and sound. Part 2: words, lists and programs that talk back.</p>
+<p class="home"><a href="../">X16 Logo and Forth guides</a></p>
+<h1>@TITLE@</h1>
+<p>@LEAD@</p>
+<div class="parts">@PARTS@</div>
 </div>
-<div class="monitor"><img src="img/colour-tree.png" alt="A tree drawn by the turtle, brown branches ending in green twigs"><div></div></div>
+<div class="monitor"><img src="img/@IMAGE@" alt="@ALT@"><div></div></div>
 </div>
 <div class="rainbow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </header>
@@ -220,10 +276,10 @@ footer{max-width:820px;margin:0 auto;padding:0 20px 60px;color:var(--soft);font-
 <div class="intro">@INTRO@</div>
 @CHAPTERS@
 </main>
-<footer>First draft of the beginner's guide to X16 Logo. The pictures were made by running each chapter's examples in X16 Logo itself.</footer>
+<footer>@FOOTER@</footer>
 <script>
 {
-for (const pre of document.querySelectorAll('pre.logo')) {
+for (const pre of document.querySelectorAll('pre.code')) {
   const b = document.createElement('button');
   b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
   b.addEventListener('click', async () => {
@@ -235,6 +291,60 @@ for (const pre of document.querySelectorAll('pre.logo')) {
 }
 }
 </script>
+</body>
+</html>
+'''
+
+# the site's front page: the two guides (@LOGO@ @FORTH@: their chapter counts)
+HOME = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X16 Logo and Forth</title>
+<meta name="description" content="Beginner's guides to Logo and Forth on the Commander X16 computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0b0f24);--ink:light-dark(#16182b,#e9ebf7);--soft:light-dark(#55597a,#a9adc9);--line:light-dark(#dcdbe8,#262b4d);--blue:#1b2a9c;--card:light-dark(#ffffff,#121839);--accent:light-dark(#c22a6b,#ff7fb0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif}
+header{background:var(--blue);color:#fff}
+.rainbow{display:grid;grid-template-rows:repeat(7,6px)}
+.rainbow i:nth-child(1){background:#8a3ffc}.rainbow i:nth-child(2){background:#3f6bff}.rainbow i:nth-child(3){background:#19c3e6}.rainbow i:nth-child(4){background:#29c46b}.rainbow i:nth-child(5){background:#ffd23f}.rainbow i:nth-child(6){background:#ff8a2a}.rainbow i:nth-child(7){background:#ee3b3b}
+.hero{max-width:1040px;margin:0 auto;padding:56px 16px 44px}
+h1{font:700 clamp(36px,6vw,60px)/1.05 "Chakra Petch",sans-serif;margin:0 0 12px}
+.hero p{margin:0;max-width:36em;color:#d9defc}
+main{max-width:1040px;margin:0 auto;padding:40px 16px 72px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:var(--ink);text-decoration:none}
+a.card:hover,a.card:focus-visible{border-color:var(--accent);outline:none}
+a.card img{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000}
+.card div{padding:18px 22px 22px}
+h2{font:700 28px/1.15 "Chakra Petch",sans-serif;margin:0 0 8px}
+.card p{margin:0;color:var(--soft)}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 48px;color:var(--soft);font-size:15px}
+</style>
+</head>
+<body>
+<header>
+<div class="hero">
+<h1>X16 Logo and Forth</h1>
+<p>Beginner's guides to programming the Commander X16 in two languages. You don't need to know anything about programming to start either one.</p>
+</div>
+<div class="rainbow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</header>
+<main>
+<a class="card" href="logo/"><img src="logo/img/colour-tree.png" alt="A tree drawn by the turtle in Logo"><div>
+<h2>Learning X16 Logo</h2>
+<p>@LOGO@ chapters: turtle drawings, colour, sound and music, words and lists, finding mistakes, and advanced graphics and sound.</p>
+</div></a>
+<a class="card" href="forth/"><img src="forth/img/forth-tree.png" alt="A tree drawn by the turtle in Forth"><div>
+<h2>Learning X16 Forth</h2>
+<p>@FORTH@ chapters: the stack, your own words, memory and how Forth works, then pictures, the turtle, sound, sprites and files.</p>
+</div></a>
+</main>
+<footer>First drafts. Every example in both guides was run on the X16, in its emulator, and the pictures were made from the chapters' examples.</footer>
 </body>
 </html>
 '''

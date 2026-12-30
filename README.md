@@ -24,7 +24,9 @@ list, variable and procedure primitives (UCBLogo dialect).
 > differs from UCBLogo.
 
 New to Logo or to programming? Start with the beginner's guide,
-[Learning X16 Logo](docs/guide/README.md). For every command in short,
+[Learning X16 Logo](docs/guide/README.md), and for Forth on the X16
+[Learning X16 Forth](docs/forth-guide/README.md); both are also on the
+web, as one page each, at <https://thetraintomars.github.io/X16-Logo/>. For every command in short,
 with an example, see the [language reference](docs/reference/README.md);
 the same text is built in: type `HELP "FD`, `HELP "MAP`, or `HELP` for
 the list of groups, or press **F1** in the editor for the word at the

@@ -72,5 +72,5 @@ it (the Forth 2012 words), with only what it needs of X16 Forth's own
   ```text output, `<!-- input: -->` lines (ACCEPT), `<!-- picture: -->`
   (the emulator's screen). FORTH.PRG's test build marks an error with an
   @@error@@ line (fmain.c), which emutest.sh's tests leave out.
-- A web copy, as the Logo guide's (tools/make_guide_page.py), when
-  part 1 is written.
+- The web copy is on GitHub Pages (https://thetraintomars.github.io/X16-Logo/forth/), with the Logo
+  guide's (tools/make_guide_page.py, .github/workflows/pages.yml).

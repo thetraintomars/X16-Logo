@@ -12,6 +12,16 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: both guides on GitHub Pages** (Tim). https://thetraintomars.github.io/X16-Logo/: a
+front page, logo/ and forth/, each guide one page as before.
+tools/make_guide_page.py builds build/site (both guides; titles, banner
+text and pictures per guide in its GUIDES table, the parts listed from
+each README's "## Part" headings; the Forth chapters numbered from their
+file names). .github/workflows/pages.yml builds and deploys it on each
+push to main that changes a guide or the script (Pages source: GitHub
+Actions). The old claude.ai artifact of the Logo guide is no longer
+updated.
+
 **2026-12-30: Tim's first read of the Forth guide.** Chapter 10: IF
 (why it is immediate, step by step, and the error at the prompt) and
 the tick (a variable, EACH-NUMBER, ['], a menu table) given examples.
@@ -1662,7 +1672,8 @@ Web copy (first draft, 2026-12-19): artifact "Learning X16 Logo", slug
 1e38f382-a629-4bf2-b7c9-0376f7df2a19, private to Tim until he shares it.
 `python3 tools/make_guide_page.py` builds build/guide-page (index.html
 from the markdown, img/ copied); republish those files to that slug
-after the guide changes.
+after the guide changes. (Replaced 2026-12-30 by GitHub Pages, both
+guides: see Resume here.)
 
 **Done 2026-12-19: EDITFILE** (Tim, after using DRIBBLE to make a
 STARTUP.LG and having to edit it outside Logo: "so Logo is
