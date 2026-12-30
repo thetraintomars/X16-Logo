@@ -6,6 +6,7 @@
 
    FORTH_TEST_FILE: read TEST.IN from the card instead of the keyboard,
    with emutest.h's markers, for the emulator tests and benchmarks. */
+#include <string.h>
 #include <cbm.h>
 #include <stdint.h>
 
@@ -240,12 +241,31 @@ int main(void)
         return 1;
     }
     emutest_begin();
+    /* A file starting with the line "\ @@lines" (tools/check_forth_guide.py)
+       gets each line's output ended as at the prompt, where "ok" and a
+       new line follow it: a CR after any line that left the cursor
+       mid-row. The tests (forth/tests) don't, their output joined. */
+    uint8_t lines_mode = 0;
     while (!bye_flag && (forth_trail_any ? forth_trails() : (void)0, read_line())) {
         cbm_k_clrch(); /* print to the screen, not the file */
+        if (tlen == 9 && !memcmp(tib, "\\ @@lines", 9))
+            lines_mode = 1;
         forth_stop_clear();
         r = f_guard(interp_line);
-        if (r)
+        if (r) {
             on_error_far();
+            /* a marker line for tools/check_forth_guide.py: an error
+               here (emutest.sh, the tests' runner, leaves such @@ lines
+               out; the guide's checker finds it anywhere in a line) */
+            if (r != ERR_QUIT)
+                say("@@error@@\r");
+        }
+        if (lines_mode) {
+            uint8_t x, y;
+            con_cursor(&x, &y);
+            if (x)
+                say("\r");
+        }
         cbm_k_chkin(2);
     }
     cbm_k_clrch();
@@ -254,6 +274,7 @@ int main(void)
     forth_stop_off();
     emutest_ran();
     emutest_report();
+    emutest_frame(); /* the last frame, for emushot.sh's -gif (the guide's pictures) */
     emutest_end();
 #else
     say("X16 Forth prototype\r");

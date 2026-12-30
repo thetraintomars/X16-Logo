@@ -175,6 +175,7 @@ test: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@tools/run_tests.sh $(HOST_BIN)
 	@$(HOST_CC) -O2 -o $(BUILD)/host/test_float x16-kit/float/test_float.c && $(BUILD)/host/test_float
 	@python3 tools/check_guide.py
+	@X16EMU="$(X16EMU)" python3 tools/check_forth_guide.py
 	@python3 tools/make_help.py --check
 	@python3 tools/make_vscode.py --check
 	@tools/check_logofmt.sh $(HOST_BIN)
@@ -196,12 +197,14 @@ PYTHON ?= python3
 screenshots: $(X16_PRG)
 	@X16EMU="$(X16EMU)" $(PYTHON) tools/make_screenshots.py
 
-# the beginner's guide (docs/guide) and the reference (docs/reference):
+# the beginner's guide (docs/guide), the reference (docs/reference) and
+# the Forth guide (docs/forth-guide, run in x16emu: tools/check_forth_guide.py):
 # every example runs without an error and HELP's files are up to date,
 # and the guide's pictures and examples/guide files are up to date (--write
 # remakes them)
 check-guide: $(HOST_BIN) $(LIB_INDEX) $(LIB_HELP)
 	@python3 tools/check_guide.py
+	@X16EMU="$(X16EMU)" python3 tools/check_forth_guide.py
 	@python3 tools/make_help.py --check
 
 # LOGO_GC_STRESS (src/core/heap.c): a handle held across an allocation

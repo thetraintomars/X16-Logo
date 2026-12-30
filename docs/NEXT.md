@@ -12,6 +12,17 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: the Forth guide started** (docs/forth-guide/; Tim: a
+guide to Forth itself first, standalone, teaching FORTH.PRG, its own
+folder). PLAN.md has the outline as Tim changed it (part 1 plain
+Forth, memory, text, debugging, how Forth works and speed included;
+part 2 the X16's pictures, turtle, sound ...); chapters 1-3 written
+and checked. tools/check_forth_guide.py runs each
+chapter's ```forth blocks in FORTH.PRG in x16emu (make test runs it):
+the test build marks errors (@@error@@) and, given "\ @@lines" first,
+ends each line's output as the prompt does. Next: chapters 4-11 (the
+rest of part 1), then part 2; the Logo guide's Forth chapter after.
+
 **2026-12-30: the guide can check Forth chapters** (docs/guide/PLAN.md,
 Tim: a separate build with both): `<!-- build: forth -->` runs a
 chapter's examples in x16emu on Logo with Forth inside; ```forth
