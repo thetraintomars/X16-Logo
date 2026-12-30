@@ -249,6 +249,8 @@ make run-cart   # boot LOGO.CRT in x16emu, with an empty SD card
 make emu-test   # unattended hardware self-test in x16emu
 make emu-logo-test  # run tests/*.lg in x16emu (EMU_RAM=512 for 512 KB)
 make emu-cart-test  # the same, booted from the cartridge (TESTS="..." for some)
+make build/x16forth/LOGO.PRG LOGO_FORTH=1 X16_DIR=build/x16forth
+                # Logo with Forth inside (the guide's chapter 55)
 make size       # section sizes of the X16 build
 ```
 

@@ -181,5 +181,5 @@ moves the right one.
 - Make the ball's walls the edges of the screen, using FENCE, or WHEN
   [edge 1] from chapter 11.
 - Add a paddle that follows the mouse along the bottom, and make the
-  ball bounce off it: the start of a game, which is what part 7 is
+  ball bounce off it: the start of a game, which is what part 8 is
   about.

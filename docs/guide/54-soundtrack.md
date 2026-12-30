@@ -153,7 +153,7 @@ stopsong
 
 A real game calls these from its own procedures: `start.game` when a
 key is pressed on the title screen, `coin.sound` when the player
-touches a coin, and so on. Part 7 builds some games to put them in.
+touches a coin, and so on. Part 8 builds some games to put them in.
 
 ## A longer piece
 

@@ -129,6 +129,14 @@ programs fast enough.
 54. [A soundtrack, and what's coming](54-soundtrack.md): the sound for
     a small game, and MIDI and music files to come
 
+## Part 7: Faster with Forth
+
+For Logo with Forth inside, a separate version of X16 Logo.
+
+55. [Faster with Forth](55-forth.md): moving a slow procedure into
+    Forth, FORTH, FORTHLOAD and FORTHDEFINE, Logo deciding and Forth
+    working
+
 ## How to read this guide
 
 Lines in boxes like this are things to type at the `?` prompt. Press

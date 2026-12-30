@@ -95,7 +95,7 @@ when [key] [steer readchar]
 ```
 
 Now the turtle is driven by the keys, and your program is free to do
-other things. This is how the games in part 7 read the keyboard.
+other things. This is how the games in part 8 read the keyboard.
 
 ## The mouse
 

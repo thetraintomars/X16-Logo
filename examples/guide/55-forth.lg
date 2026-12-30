@@ -1,0 +1,23 @@
+; The procedures from the guide's chapter 55-forth
+; (docs/guide/55-forth.md; made by tools/check_guide.py)
+
+to chaos :dots
+localmake "corners [[160 10] [10 229] [309 229]]
+localmake "x 160
+localmake "y 120
+repeat :dots [
+  localmake "c pick :corners
+  make "x (:x + first :c) / 2
+  make "y (:y + last :c) / 2
+  (setpixel :x :y 7)
+]
+end
+
+to triangle :size :heading
+penup home setheading :heading
+repeat 3 [
+  forward :size
+  corner repcount - 1 round 160 + xcor round 120 - ycor
+  back :size right 120
+]
+end

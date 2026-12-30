@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_guide.py [--write]
+"""check_guide.py [--write] [NN ...]
 
 Checks the beginner's guide (docs/guide/NN-*.md), and the reference
 (docs/reference/NN-*.md, each file its own session, its examples as the
@@ -39,11 +39,13 @@ on the LOGO_FORTH=1 test build (build/x16forthtest, made here if it is
 out of date), in one session from TEST.LG; a ```forth file=NAME block
 is shown as Forth and put on that SD card as NAME (for FORTHLOAD), and
 its pictures are the emulator's whole screen (x16-kit/emutest's
-emushot.sh). Without x16emu (X16EMU, else x16emu on the PATH) such a
-chapter is skipped, and says so.
+emushot.sh), in FULLSCREEN, so without the text. Without x16emu
+(X16EMU, else x16emu on the PATH) such a chapter is skipped, and says
+so.
 
 Without --write it only checks that the pictures and example files are
-up to date; with --write it makes them."""
+up to date; with --write it makes them. Chapter numbers (42 55) check
+only those guide chapters (and no reference files)."""
 import glob, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -204,7 +206,9 @@ def shot_emu(text, files, out_png):
         os.mkdir(card)
         forth_card(card, files)
         test = os.path.join(d, 'shot.lg')
-        open(test, 'wb').write((HEADER + text).encode('latin-1'))
+        # FULLSCREEN at the end: the picture without the text, where the
+        # test build's markers (@@RAN@@ ...) would show
+        open(test, 'wb').write((HEADER + text + 'fullscreen\n').encode('latin-1'))
         env = dict(os.environ, X16EMU=X16EMU, EMU_INPUT='TEST.LG')
         subprocess.run([os.path.join(ROOT, 'x16-kit', 'emutest', 'emushot.sh'), card,
                         os.path.join(card, 'LOGO.PRG'), test, out_png],
@@ -251,6 +255,10 @@ def main():
     forth_built = False
     paths = (sorted(glob.glob(os.path.join(GUIDE, '[0-9][0-9]-*.md')))
              + sorted(glob.glob(os.path.join(REFERENCE, '[0-9][0-9]-*.md'))))
+    # chapter numbers given (42 55): only those, for a quicker check while writing
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if only:
+        paths = [p for p in paths if os.path.dirname(p) == GUIDE and os.path.basename(p)[:2] in only]
     for path in paths:
         ref = os.path.dirname(path) == REFERENCE
         name = ('reference/' if ref else '') + os.path.basename(path)[:-3]

@@ -131,9 +131,23 @@ yet" box; ZSM is mentioned as coming after the first release.
    removed as a game gets tense.
 7. Sound effects with music: keeping voices free for effects,
    priorities.
-8. A soundtrack for one of part 7's games; playing ZSM music files.
+8. A soundtrack for one of part 8's games; playing ZSM music files.
 
-## Part 7: Game programming
+## Part 7: Faster with Forth (written 2026-12-30, first draft)
+
+Chapter 55 (Tim: its own part, after part 6, so the chapters before
+it run in ordinary Logo): for Logo with Forth inside (`<!-- build:
+forth -->`, below). Just enough Forth for a reader of this guide (the
+stack, `:` `;`, a table of the words used against Logo's), FORTH,
+FORTHDEFINE, FORTHLOAD, FORTHCALL; chapter 42's chaos game moved into
+Forth (CHAOS.FS, its own RANDOM; 10.07 s for 1,000 dots in Logo, 0.4 s
+in Forth), Logo setting the corners with the turtle (CORNER); what
+crosses (whole numbers, a list for several), Forth's errors caught by
+CATCH; which language for what, and the way to work. The Forth guide
+(docs/forth-guide/) teaches the language; its chapter 18 is the same
+meeting from Forth's side, with the falling sand.
+
+## Part 8: Game programming
 
 One chapter per common kind of game, each a complete small game
 introducing one technique, building on parts 1-6:
@@ -405,7 +419,7 @@ The four planned keys, in this order:
 5. Sound engine (design agreed 2026-12-20), build in stages; then part 6.
    Finish the editor: scope with Tim, then fit it in.
 6. The audit: code, docs and comments.
-7. Part 7.
+7. Part 7 (Forth, done 2026-12-30), then part 8 (games).
 8. The reference grows alongside each part.
 9. Later: code shrinking below 256 KB (without the editor), cartridge
    packaging and the open pull request, discussed together.

@@ -12,6 +12,19 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-30: the phase 5 chapter, first draft** (Tim: chapter 55, its
+own part 7 "Faster with Forth"; the planned games part is now part 8).
+docs/guide/55-forth.md, checked in x16emu on the LOGO_FORTH=1 test
+build: just enough Forth, FORTH / FORTHDEFINE / FORTHLOAD / FORTHCALL,
+chapter 42's chaos game moved into Forth (CHAOS.FS: 25x, 10.07 s
+against 0.4 s for 1,000 dots, emulated clock), Logo placing the corners
+with the turtle, errors and CATCH. check_guide.py takes chapter
+numbers (55), and its Forth-build pictures end in FULLSCREEN (no test
+markers in them). README: how to build Logo with Forth. Open: a
+reader-facing way to get Logo with Forth (a release download, not
+make); the reference has no entries for FORTH and friends yet; Tim's
+read.
+
 **2026-12-30: both guides on GitHub Pages** (Tim). https://thetraintomars.github.io/X16-Logo/: a
 front page, logo/ and forth/, each guide one page as before.
 tools/make_guide_page.py builds build/site (both guides; titles, banner
