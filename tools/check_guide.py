@@ -338,7 +338,7 @@ def main():
                     + '\n'.join(procs))
             update(os.path.join(EXAMPLES, name + '.lg'), text.encode('latin-1'),
                    write, stale)
-        for fname, ftext in files.items():   # a Forth chapter's files, for FORTHLOAD
+        for fname, ftext in (files.items() if not ref else ()):   # a Forth chapter's files, for FORTHLOAD
             update(os.path.join(EXAMPLES, fname), ftext.encode('latin-1'), write, stale)
     for s in stale:
         print(f'stale {s} (tools/check_guide.py --write)')

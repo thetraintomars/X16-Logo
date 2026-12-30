@@ -101,5 +101,12 @@ Guide: [Sound and music](../guide/07-sound.md), and part 6, from
 Guide: [Your own commands](../guide/04-procedures.md) (the editor and
 saving), [Keeping things](../guide/20-keeping.md) (files).
 
+## Part 7: Forth
+
+16. [Forth](16-forth.md): FORTH, FORTHLOAD, FORTHDEFINE and FORTHCALL,
+    in Logo with Forth inside
+
+Guide: [Faster with Forth](../guide/55-forth.md).
+
 This page isn't part of the help text: `tools/make_help.py` builds
 LOGOLIB/HELP.TXT and HELP.IDX from the numbered files only.

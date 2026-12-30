@@ -2545,6 +2545,64 @@ DRIBBLE "name
 NODRIBBLE
 Copies everything typed and shown into a file, until NODRIBBLE.
 
+FORTH
+FORTH "|text|
+Runs a line of Forth, as if typed at Forth's prompt. The | bars keep Logo from reading the Forth (in Logo ; starts a comment). Numbers it leaves stay on Forth's stack. At most 160 characters.
+
+  forth "|2 3 + . cr|
+  forth "|: sq ( n -- n*n ) dup * ;|
+  forth "|7 sq . cr|
+  ; 5
+  ; 49
+
+FORTHLOAD
+FORTHLOAD "file
+Reads a file of Forth a line at a time, as if each were typed: Forth's INCLUDE. A mistake stops it and says which line. Lines up to 159 characters.
+
+  \ CUBE.FS: an example for FORTHLOAD
+  : cube ( n -- n*n*n )  dup dup * * ;
+
+  forthload "CUBE.FS
+  forth "|4 cube . cr|
+  ; 64
+
+FORTHDEFINE
+FORTHDEFINE "name inputs
+Makes the Forth word called name into a Logo procedure with that many inputs (0 to 16). Its inputs go onto Forth's stack, the first deepest; what the word leaves is the output: nothing, a number, or a list of two or more, the deepest first. If the 
+Forth word is defined again, the procedure runs the new one. SAVE leaves these procedures out: run FORTHLOAD and FORTHDEFINE again in a new session.
+
+  forthdefine "sq 1
+  print sq 12
+  print (sq 3) + (sq 4)
+  ; 144
+  ; 25
+
+SPLIT leaves two numbers, half of n and what is left over:
+
+  forth "|: split dup 2/ swap 1 and ;|
+  forthdefine "split 1
+  show split 7
+  ; [3 1]
+
+An input with decimals, or out of range, is an error:
+
+  print sq 2.5
+  ; Forth: sq doesn't like 2.5 as input
+
+FORTHCALL
+FORTHCALL "name
+(FORTHCALL "name input1 input2 ...)
+Runs a Forth word by name, with its inputs, without making a procedure: its output is as FORTHDEFINE's. Without round brackets it takes no inputs. A little slower than a FORTHDEFINE procedure, which finds the word once.
+
+  show (forthcall "sq 9)
+  show (forthcall "cube 3)
+  ; 81
+  ; 27
+
+  forth "|: answer ( -- n ) 42 ;|
+  show forthcall "answer
+  ; 42
+
 1. NUMBERS
 +, -, MINUS, *, /, REMAINDER, MODULO, INT, ROUND, ABS, SQRT, POWER, RANDOM, RERANDOM, SIN, ARCTAN, RADSIN, EXP, FORM, BITAND, BITNOT, ASHIFT, HEX, ARCSIN, ISEQ, RSEQ
 
@@ -2623,6 +2681,11 @@ SAVE, SAVEL, LOAD, FIXLINES, STARTUP.LG, ROOM, DIR, FILES, FILEP, CHOOSE.FILE, E
 
 Type HELP "name for one of them.
 
+16. FORTH
+FORTH, FORTHLOAD, FORTHDEFINE, FORTHCALL
+
+Type HELP "name for one of them.
+
 X16 LOGO HELP
 Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a number for a group's commands:
 
@@ -2641,4 +2704,5 @@ Type HELP "name for a command, such as HELP "FD or HELP "MAP, or HELP and a numb
 13 Sound
 14 Workspace and editor
 15 Files and disk
+16 Forth
 
