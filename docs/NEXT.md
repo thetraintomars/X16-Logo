@@ -15,9 +15,10 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 **2026-12-30: Forth inside Logo's differences documented** (Tim).
 docs/reference/16-forth.md's last section lists them all; Forth
 reference entries and FORTHHELP note them (FORTH.md, "How Forth inside
-Logo differs"). REFILL with no next line fixed (hdr18.c). Open: Forth's
-and Logo's open-file tables clash (same numbers 4-9) and Forth's file
-words ignore SETPREFIX: documented, not fixed.
+Logo differs"). REFILL with no next line fixed (hdr18.c). Then the file clash fixed:
+Logo's and Forth's open files share 4-9, each skipping the other's
+(tests/logoforth/forthfiles.lg). Open: Forth's file words ignore
+SETPREFIX (documented).
 
 **2026-12-30: FORTHHELP in Logo with Forth** (Tim). Logo's library
 reads FORTH.PRG's help files: FORTHHELP "dup, and F1 in EDITFILE on a

@@ -1,0 +1,40 @@
+; Logo's and Forth's open files share logical files 4-9: with a file
+; of Logo's open, Forth's OPEN-FILE takes the next free number, and with
+; Forth's open, Logo's takes another; both write and read back; with
+; all six open, the next open fails in each, saying so, and nothing
+; else is harmed
+forth "|variable fid|
+openwrite "lg1.txt
+forth "|s" FF1.TXT" w/o create-file . dup . fid ! cr|
+openwrite "lg2.txt
+setwrite "lg1.txt
+print [from Logo 1]
+setwrite "lg2.txt
+print [from Logo 2]
+setwrite []
+forth "|s" from Forth" fid @ write-line . cr|
+close "lg1.txt
+forth "|fid @ close-file . cr|
+close "lg2.txt
+openread "lg1.txt
+forth "|s" FF1.TXT" r/o open-file . dup . fid ! cr|
+openread "lg2.txt
+setread "lg2.txt
+print readlist
+setread "lg1.txt
+print readlist
+setread []
+forth "|pad 40 fid @ read-line . . pad swap type cr|
+forth "|fid @ close-file . cr|
+close "lg1.txt
+close "lg2.txt
+; all six: three each, then a seventh in each
+openwrite "a1.txt
+openwrite "a2.txt
+openwrite "a3.txt
+forth "|: six 3 0 do s" B.TXT" w/o create-file . . loop ; six cr|
+forth "|s" C.TXT" w/o create-file . drop cr|
+openwrite "a4.txt
+forth "|: shut 10 7 do i close-file drop loop ; shut|
+closeall
+forth "|s" D.TXT" w/o create-file . dup . close-file . cr|

@@ -200,7 +200,7 @@ forth "|9 half . refill . cr|
 
 - INCLUDE and Forth's file words work, but don't follow SETPREFIX:
   their names are from the card's current folder. FORTHLOAD follows it.
-- Forth and Logo each keep their own list of open files, numbered
-  alike, so while one has a file open, opening one in the other fails
-  (Logo: "I can't open file"; Forth: a nonzero ior). Close the one
-  language's files before the other opens any.
+- Forth's and Logo's open files share the X16's six: both can have
+  files open at once, six in all. With six open, the next open fails
+  in either (Logo: "I can't open file"; Forth: a nonzero ior), and
+  CLOSEALL closes only Logo's.

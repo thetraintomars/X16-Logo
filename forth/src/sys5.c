@@ -6,7 +6,9 @@
    folder in x16emu), as Logo's src/hal/x16/file.c and filepos.c do: the
    DOS details here follow those (to share as one x16-kit module later,
    docs/MODULES.md). A fileid is the file's logical file number, FIRST_LFN
-   to FIRST_LFN + NFILES - 1 (4-9, as Logo's); the test build's TEST.IN
+   to FIRST_LFN + NFILES - 1 (4-9, as Logo's; inside Logo the two share
+   them, each taking a number the other hasn't open: fsys.h
+   LFN_TAKEN_ELSEWHERE, file.c's fopen_b); the test build's TEST.IN
    is 2, the drive's command channel 15. Every read or write selects the
    file's channel (CHKIN / CHKOUT ... CLRCHN), so open files don't get in
    each other's way, nor the test input.
@@ -217,7 +219,7 @@ static void open_file(uint8_t create)
     char nm[FNAME_MAX + 8];
     uint8_t fam = (uint8_t)pop() & 3, n, h, st, k;
     uint16_t u = pop(), a = pop();
-    for (h = 0; h < NFILES && f_open[h]; h++)
+    for (h = 0; h < NFILES && (f_open[h] || LFN_TAKEN_ELSEWHERE(h)); h++)
         ;
     n = take_name(a, u, create ? "@:" : "", nm);
     if (h == NFILES || !n || !fam) {

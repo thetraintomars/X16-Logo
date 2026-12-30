@@ -7,7 +7,8 @@
    Up to HAL_FILES files are open at once. Handle h uses logical file
    and secondary address FIRST_LFN + h (4-9) on drive 8; the test build's
    TEST.LG input and output use 2 and 3, and the drive's command channel
-   is 15. Every read or write selects its channel (CHKIN/CHKOUT ... CLRCHN),
+   is 15. In Logo with Forth, Forth's files share 4-9: each side takes a
+   number the other hasn't open. Every read or write selects its channel (CHKIN/CHKOUT ... CLRCHN),
    so open files never get in each other's way.
 
    Lines are read up to '\n', '\r' or "\r\n"; written lines end with
@@ -47,6 +48,15 @@
 /* in_use: 0 free, IN_DRIVE a file on the drive, IN_CART one in the
    cartridge */
 /* in_use and at_eof are shared with filepos.c (file.h) */
+/* Logo with Forth (make LOGO_FORTH=1): Forth's open files (forth/src/
+   sys5.c f_open) use the same logical file numbers, so a handle Forth
+   has open is skipped here, as Forth skips Logo's (fsys.h) */
+#if defined(LOGO_FORTH)
+extern uint8_t f_open[HAL_FILES];
+#define LFN_TAKEN_ELSEWHERE(h) (f_open[h])
+#else
+#define LFN_TAKEN_ELSEWHERE(h) 0
+#endif
 uint8_t in_use[HAL_FILES];
 bool at_eof[HAL_FILES];
 /* a line ended with '\r': a '\n' straight after it belongs to it
@@ -174,7 +184,7 @@ static BANKED void chan_done(int8_t h)
 static BANKED int8_t fopen_b(const char *name, char mode)
 {
     int8_t h = 0;
-    while (h < HAL_FILES && in_use[h])
+    while (h < HAL_FILES && (in_use[h] || LFN_TAKEN_ELSEWHERE(h)))
         ++h;
     if (h == HAL_FILES)
         return -1;   /* all in use */

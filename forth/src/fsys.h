@@ -217,6 +217,16 @@ uint8_t b5_file_refill(void); /* REFILL from the file being included */
 #define FIRST_LFN 4
 #define NFILES 6
 extern uint8_t f_open[NFILES];
+/* a logical file number another part of the program has open: inside
+   X16 Logo, Logo's own files (src/hal/x16/file.c in_use, the same
+   numbers 4-9), so Forth's OPEN-FILE takes a free one; FORTH.PRG has no
+   other */
+#if defined(FORTH_IN_LOGO)
+extern uint8_t in_use[NFILES];
+#define LFN_TAKEN_ELSEWHERE(h) (in_use[h])
+#else
+#define LFN_TAKEN_ELSEWHERE(h) 0
+#endif
 
 extern uint32_t line_pos;         /* where the line being included starts */
 uint8_t b5_file_restore(uint32_t pos); /* RESTORE-INPUT in a file */

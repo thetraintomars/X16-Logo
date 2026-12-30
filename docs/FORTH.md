@@ -1213,12 +1213,16 @@ every figure was run twice.
     for the word; output on Logo's console (Logo's MORE pages it).
   - Files: Forth's file words open with the KERNAL directly, so they
     ignore Logo's SETPREFIX (FORTHLOAD goes through Logo's file HAL and
-    follows it), and the two keep separate tables over the same logical
-    file numbers 4-9: while Logo has a file open Forth's OPEN-FILE gives
-    an ior, and while Forth has one open Logo's OPENREAD/OPENWRITE says
-    "I can't open file". Nothing is damaged; documented as is. Open:
-    one table (the phase 4 plan: "Forth's File Access words share
-    Logo's table of open files").
+    follows it). The two kept separate tables over the same logical
+    file numbers 4-9, so a file open in one made opening in the other
+    fail. Fixed the same day (Tim: "fix the file clash"): each side's
+    search skips the numbers the other has open (Forth's open_file
+    with fsys.h LFN_TAKEN_ELSEWHERE reading Logo's in_use; Logo's
+    fopen_b reading Forth's f_open; both resident, and lforth.c checks
+    the tables are one size), so six files in all, in either language.
+    The tables stay two, each closing its own (CLOSEALL only Logo's).
+    tests/logoforth/forthfiles.lg. Plain Logo and FORTH.PRG unchanged
+    (the macros are 0 there).
   - Fixed on the way: REFILL with no line to read (inside Logo at the
     end of FORTH's text; FORTH.PRG's test build at the end of TEST.IN)
     set >IN to 0, so the line ran again from its start (a loop that

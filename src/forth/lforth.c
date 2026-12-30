@@ -34,6 +34,11 @@
 
 uint8_t fast_mem[FAST_SIZE];
 
+/* Logo's open files and Forth's share logical files 4-9, each skipping
+   the other's (src/hal/x16/file.c, fsys.h LFN_TAKEN_ELSEWHERE): their
+   tables must match */
+_Static_assert(HAL_FILES == NFILES, "Logo's and Forth's file tables differ");
+
 /* Forth's bank allocator (fbank.c in FORTH.PRG): none yet inside Logo,
    so only what far17.c and MARKER read, set so far memory has nothing
    (FAR-BUFFER: -8, FAR-UNUSED 0); the shared allocator comes later */

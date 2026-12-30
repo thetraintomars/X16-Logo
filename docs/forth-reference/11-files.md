@@ -12,7 +12,7 @@ has them; capitals are usual.
 Reads a file of Forth and runs it, a line at a time, as if typed.
 
 In Logo with Forth the name isn't under Logo's SETPREFIX (FORTHLOAD's
-is), and see OPEN-FILE.
+is), and it takes one of the six open files, as OPEN-FILE.
 
 ### `INCLUDED`
 `INCLUDED ( addr u -- )`
@@ -43,10 +43,9 @@ Makes a new file, or empties one that is there, and opens it.
 `OPEN-FILE ( addr u mode -- fid ior )`
 Opens a file that is there.
 
-In Logo with Forth: Forth and Logo number their open files alike, so
-while Logo has a file open OPEN-FILE and CREATE-FILE fail (a nonzero
-ior), and while Forth has one open Logo can't open one. Names aren't
-under Logo's SETPREFIX.
+In Logo with Forth: Forth's and Logo's open files share the six
+there can be, so with six open in all OPEN-FILE gives a nonzero ior.
+Names aren't under Logo's SETPREFIX.
 
 ### `CLOSE-FILE`
 `CLOSE-FILE ( fid -- ior )`
