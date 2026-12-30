@@ -1,0 +1,174 @@
+# Forth and Logo
+
+X16 Forth has a sister language on the X16: X16 Logo. Logo is good at
+the things Forth makes hard (words and lists, numbers of any size,
+programs that read almost like English, trying ideas out quickly), and
+Forth is good at what Logo is slow at: tight loops over pixels, notes
+or numbers. There is a version of X16 Logo with Forth built in, so one
+program can use both: Logo for deciding what happens, Forth for doing
+the heavy work. Think of it as Python and C: the quick-to-write
+language on the outside, the fast one inside.
+
+This chapter shows how the two fit together. The Logo guide, *Learning
+X16 Logo*, teaches Logo itself.
+
+## Forth inside Logo
+
+In Logo with Forth inside, Logo has four words for Forth:
+
+- `FORTH "|text|` runs a line of Forth.
+- `FORTHLOAD "file` reads a file of Forth, as `INCLUDE` does.
+- `FORTHDEFINE "name n` makes a Forth word into a Logo procedure with n
+  inputs.
+- `FORTHCALL "name ...` runs a Forth word without defining anything.
+
+Forth inside Logo is the language of part 1 of this guide, all of it.
+Of part 2 it has, for now, `SETPIXEL` and `PIXEL` (fast, as in X16
+Forth); the rest of the X16's words (the turtle, sound, sprites,
+files) are Logo's to do. It also has no fast area or far memory yet.
+
+## Inputs and outputs
+
+A Logo procedure made with `FORTHDEFINE` passes its inputs to the Forth
+word on the stack, and what the word leaves becomes its output: nothing,
+a number, or, when it leaves more than one, a list of them. A Forth
+word made in Logo:
+
+```logo
+forth "|: sq ( n -- n*n ) dup * ;|
+forthdefine "sq 1
+print sq 12
+```
+
+```text
+144
+```
+
+The `|` bars around the Forth keep Logo from reading it as Logo (`;`
+starts a comment in Logo). Once defined, `SQ` is used like any Logo
+procedure, in any Logo expression:
+
+```logo
+print (sq 3) + (sq 4)
+```
+
+```text
+25
+```
+
+A Forth error becomes an ordinary Logo error, which Logo's `CATCH` can
+catch:
+
+```logo
+forth "|: boom ( -- ) 1 0 / ;|
+forthdefine "boom 0
+boom
+```
+
+```text
+Forth: Division by zero
+```
+
+Ctrl+C stops a Forth word inside Logo just as it stops Logo.
+
+## An example: falling sand
+
+Grains of sand fall from the top of the screen, a pixel at a time,
+sliding down the sides of the pile as they land. The falling is a tight
+loop over pixels: Forth's work. Choosing which grains fall, from where
+and in what colour is the program's logic: Logo's.
+
+The Forth half is a file, `FALL.FS`:
+
+```forth file=FALL.FS
+\ FALL.FS: one grain, from the top at x, in a colour, until it settles
+
+\ is the pixel at x y empty (and on the screen)?
+: free? ( x y -- flag )
+  over 0< 2 pick 319 > or if 2drop false else pixel 0= then ;
+
+variable gx  variable gy  variable gc
+
+\ can it go to dx (-1, 0, 1) on the row below?
+: open? ( dx -- flag )  gx @ +  gy @ 1+  free? ;
+
+\ move it there: rub it out, step, draw it again
+: step ( dx -- )
+  gx @ gy @ 0 setpixel
+  gx +!  1 gy +!
+  gx @ gy @ gc @ setpixel ;
+
+: fall ( x colour -- )
+  gc !  gx !  0 gy !
+  gx @ gy @ gc @ setpixel
+  begin gy @ 239 < while
+    0 open? if 0 step else
+    -1 open? if -1 step else
+    1 open? if 1 step else exit then then then
+  repeat ;
+```
+
+It is plain Forth, so it works in X16 Forth on its own too. Ten grains
+here make a small pile at the bottom of the screen:
+
+```forth
+include FALL.FS
+lores clean
+: grains ( n -- )  0 do 160 8 fall loop ;
+10 grains
+160 239 pixel .
+```
+
+```text
+8
+```
+
+The Logo half loads it, and decides everything else:
+
+```logo
+to setup
+forthload "FALL.FS
+forthdefine "fall 2
+end
+
+to sand :grains
+repeat :grains [fall 158 + random 5 8]
+end
+
+to snow :flakes
+repeat :flakes [fall random 320 1]
+end
+```
+
+`SAND` drops brown grains near the middle; `SNOW` drops white flakes
+from anywhere along the top. Changing which, where or what colour is a
+change to Logo, where it reads easily; the falling itself doesn't
+change.
+
+Ten grains take X16 Logo on its own about 16 seconds; with Forth doing
+the falling, under a second, nearly as fast as all of it in Forth.
+
+## Which language for what
+
+| Logo | Forth |
+|---|---|
+| words, sentences, lists | numbers and memory |
+| numbers of any size, and decimals | 16-bit whole numbers (32 with doubles) |
+| the turtle, sound, sprites, files (Logo's own words) | pixels in tight loops, arithmetic in tight loops |
+| trying things out, programs that read like English | speed |
+
+A good way to work: write the whole program in Logo first. If it is too
+slow, find the procedure that takes the time (usually a loop drawing
+pixels or working through numbers), write it again in Forth, load it
+with `FORTHLOAD` and make it a procedure with `FORTHDEFINE`. The rest
+of the program doesn't change at all.
+
+## Things to try
+
+1. Write a Forth word `CUBE` and use it from Logo with `FORTHDEFINE`.
+2. In X16 Forth, run `FALL` with other colours and places, and fill
+   the screen with sand.
+3. Change `SNOW` to make the flakes fall only from the left half of
+   the screen.
+4. Write a Forth word that leaves two numbers, and see the list Logo
+   gets back.

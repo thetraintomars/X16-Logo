@@ -1,4 +1,5 @@
-# Plan for the Forth guide (2026-12-30, the outline agreed with Tim)
+# Plan for the Forth guide (2026-12-30, the outline agreed with Tim;
+all 18 chapters written, first draft)
 
 *Learning X16 Forth*: a beginner's guide to FORTH.PRG, the Forth for
 the Commander X16. Tim (2026-12-30): a guide for Forth itself first, so

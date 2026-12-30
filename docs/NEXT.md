@@ -16,13 +16,16 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 guide to Forth itself first, standalone, teaching FORTH.PRG, its own
 folder). PLAN.md has the outline as Tim changed it (part 1 plain
 Forth, memory, text, debugging, how Forth works and speed included;
-part 2 the X16's pictures, turtle, sound ...); part 1 (chapters 1-11)
-written and checked. Writing it found that a word ending in RECURSE
+part 2 the X16's pictures, turtle, sound ...); all 18 chapters written
+(first draft) and checked; chapter 18's Logo examples by hand in Logo
+with Forth. Writing it found that a word ending in RECURSE
 (a jump: a loop) couldn't be stopped with Ctrl+C: fixed at no cost. tools/check_forth_guide.py runs each
 chapter's ```forth blocks in FORTH.PRG in x16emu (make test runs it):
 the test build marks errors (@@error@@) and, given "\ @@lines" first,
-ends each line's output as the prompt does. Next: part 2 (chapters
-12-18), then the Logo guide's Forth chapter.
+ends each line's output as the prompt does (and in picture sessions
+takes the frame before the test markers, the text cleared). Next: Tim's
+read of the Forth guide; a web copy (make_guide_page.py); the Logo
+guide's chapter on moving slow Logo into Forth.
 
 **2026-12-30: the guide can check Forth chapters** (docs/guide/PLAN.md,
 Tim: a separate build with both): `<!-- build: forth -->` runs a

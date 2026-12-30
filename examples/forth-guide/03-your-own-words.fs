@@ -21,3 +21,5 @@
 : greet ( -- )  ." Hi there! " ;
 
 : twice ( n -- 2n )  2 * ;
+
+include convert.fs

@@ -33,7 +33,19 @@ box shows is what Forth printed (tools/check_forth_guide.py checks it).
 11. [Speed and memory](11-speed-and-memory.md): why Forth is fast,
     timing, the fast area, far memory
 
-## Part 2: The X16 (planned)
+## Part 2: The X16
 
-Pictures, the turtle, sound and music, keys and joysticks, sprites,
-files, and Forth with Logo ([PLAN.md](PLAN.md)).
+12. [Pictures](12-pictures.md): the graphics screen, pixels, lines,
+    rectangles and shapes, colours and the palette
+13. [The turtle](13-the-turtle.md): moving and turning, shapes,
+    spirals, a tree, many turtles
+14. [Sound and music](14-sound-and-music.md): tones, notes and voices,
+    PLAY, songs with drums
+15. [Keys, joysticks and the mouse](15-keys-joysticks-mouse.md):
+    waiting, reading keys and game pads, a game loop
+16. [Sprites and moving turtles](16-sprites.md): images, showing and
+    moving sprites, when they meet, turtles that move
+17. [Files and the SD card](17-files.md): DIR, INCLUDE, writing and
+    reading files, saving as Forth, DOS commands
+18. [Forth and Logo](18-forth-and-logo.md): Logo with Forth inside,
+    FORTHDEFINE, which language for what

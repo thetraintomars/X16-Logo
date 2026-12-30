@@ -20,8 +20,9 @@ follow):
                       ```text shows the screen, the typed words and their
                       new line included
   <!-- picture: NAME -->  the screen after the chapter's blocks up to
-                      there, saved as docs/forth-guide/img/NAME.png
-                      (x16-kit/emutest's emushot.sh: the whole screen)
+                      there, its text cleared, saved as
+                      docs/forth-guide/img/NAME.png (x16-kit/emutest's
+                      emushot.sh: the whole screen, 640x480)
 
 FORTH.PRG's test build prints @@error@@ after an error's message
 (fmain.c), which is how errors are found; and, as the session's first
@@ -105,12 +106,13 @@ def parse(path):
     return blocks
 
 
-def definitions(text):
+def definitions(text, files=()):
     """a block's definitions, for examples/forth-guide: the lines of each
     : ... ; and those that make a VARIABLE, CONSTANT, VALUE or CREATE
     table, with the comment lines before them; not the lines that only
     try words out (3 cube .), nor MARKER's (its word would forget the
-    file's own words when run)"""
+    file's own words when run); and an INCLUDE of one of the chapter's
+    files (what follows may need it; not a file the chapter writes)"""
     keep, pending, inside = [], [], False
     for line in text.split('\n'):
         code = line.split('\\ ')[0] if not line.lstrip().startswith('\\') else ''
@@ -118,7 +120,9 @@ def definitions(text):
         if not inside and line.lstrip().startswith('\\'):
             pending.append(line)
             continue
-        if inside or (words and words[0] == ':') or (set(words) & MAKERS):
+        includes = (len(words) == 2 and words[0] == 'include'
+                    and words[1] in {f.lower() for f in files})
+        if inside or (words and words[0] == ':') or (set(words) & MAKERS) or includes:
             keep += pending + [line]
             pending = []
             if words and words[0] == ':':
@@ -153,10 +157,12 @@ def card(d, files):
 def run(text, files):
     """a session in x16emu: what FORTH.PRG printed between @@BEGIN@@ and
     @@END@@, without the other marker lines and the test build's sums"""
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory() as top:
+        d = os.path.join(top, 'card')   # the SD card: only what Forth's DIR should list
+        os.mkdir(d)
         card(d, files)
         open(os.path.join(d, 'TEST.IN'), 'wb').write(text.encode('latin-1'))
-        log = os.path.join(d, 'emu.log')
+        log = os.path.join(top, 'emu.log')
         with open(log, 'wb') as lf:
             p = subprocess.Popen([X16EMU, '-sound', 'none', '-fsroot', d,
                                   '-prg', os.path.join(d, 'FORTH.PRG'), '-run',
@@ -184,7 +190,7 @@ def shot(text, files, out_png):
         os.mkdir(c)
         card(c, files)
         test = os.path.join(d, 'shot.fs')
-        open(test, 'wb').write(text.encode('latin-1'))
+        open(test, 'wb').write(('\\ @@lines\n' + text).encode('latin-1'))
         env = dict(os.environ, X16EMU=X16EMU, EMU_INPUT='TEST.IN')
         subprocess.run([os.path.join(ROOT, 'x16-kit', 'emutest', 'emushot.sh'), c,
                         os.path.join(c, 'FORTH.PRG'), test, out_png],
@@ -267,9 +273,12 @@ def main():
             for pic in b.pics:
                 with tempfile.TemporaryDirectory() as d:
                     png = os.path.join(d, 'shot.png')
-                    shot(''.join(x.session() for x in runnable[:i + 1]), files, png)
+                    # (147 EMIT: the text cleared, the picture kept: the
+                    # chapter's printing isn't in it)
+                    shot(''.join(x.session() for x in runnable[:i + 1]) + '147 emit\n',
+                         files, png)
                     update(os.path.join(IMG, pic + '.png'), open(png, 'rb').read(), write, stale)
-        defs = [d for d in (definitions(b.text) for b in runnable if not b.error) if d]
+        defs = [d for d in (definitions(b.text, files) for b in runnable if not b.error) if d]
         if defs:
             text = (f'\\ The words from the Forth guide\'s chapter {name}\n'
                     f'\\ (docs/forth-guide/{name}.md; made by tools/check_forth_guide.py)\n\n'

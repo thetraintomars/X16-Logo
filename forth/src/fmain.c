@@ -270,11 +270,18 @@ int main(void)
     }
     cbm_k_clrch();
     cbm_k_close(2);
+    /* the last frame, for emushot.sh's -gif (the guide's pictures,
+       tools/check_forth_guide.py): in a guide's session (lines_mode)
+       before @@RAN@@ and the stack report are printed, so they aren't in
+       the picture; else after, so benchmarks don't time the wait */
+    if (lines_mode)
+        emutest_frame();
     stop_tasks();
     forth_stop_off();
     emutest_ran();
     emutest_report();
-    emutest_frame(); /* the last frame, for emushot.sh's -gif (the guide's pictures) */
+    if (!lines_mode)
+        emutest_frame();
     emutest_end();
 #else
     say("X16 Forth prototype\r");
