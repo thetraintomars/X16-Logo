@@ -175,7 +175,7 @@ void forth_stop_clear(void);
 uint8_t forth_execute(uint16_t xt);
 uint8_t f_guard(void (*fn)(void));
 __attribute__((noreturn)) void f_abort(uint8_t err);
-extern char f_sys[], f_x16[], r_farcall[], r_rs_chk[], r_ds_err[], r_does[];
+extern char f_sys[], f_x16[], r_farcall[], r_rs_chk[], r_stop_chk[], r_ds_err[], r_does[];
 extern uint8_t lp_clo[];
 
 /* kernel.s (bank DICT0) */

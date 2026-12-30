@@ -23,3 +23,6 @@ depth . cr
 4 $4ff c! caught . cr
 : five 0 5 0 do 1+ loop ;
 five . cr
+\ a word ending in RECURSE is a loop (; makes the call a jump): stopped too
+: forever recurse ;
+4 $4ff c! forever

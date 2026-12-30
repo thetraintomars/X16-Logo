@@ -16,7 +16,9 @@ follow):
                       between): what it prints, compared line by line
                       (trailing spaces and blank lines ignored)
   <!-- input: words -->  after a block: a line typed after it (ACCEPT,
-                      which in the test build reads the next line)
+                      which in the test build reads the next line); its
+                      ```text shows the screen, the typed words and their
+                      new line included
   <!-- picture: NAME -->  the screen after the chapter's blocks up to
                       there, saved as docs/forth-guide/img/NAME.png
                       (x16-kit/emutest's emushot.sh: the whole screen)
@@ -50,6 +52,9 @@ BUILD = os.path.join(ROOT, 'build', 'forthguide')
 X16EMU = os.environ.get('X16EMU') or shutil.which('x16emu')
 DEFINES = re.compile(r'^\s*(:|variable\b|2variable\b|constant\b|2constant\b|value\b|create\b|marker\b)',
                      re.I)
+# the defining words that make data (anywhere in a line: 3 constant max)
+MAKERS = {'variable', '2variable', 'constant', '2constant', 'value', '2value', 'create',
+          'buffer:', 'far-buffer:', 'defer'}
 SUMS = re.compile(r'^(screen|sound) [0-9a-f]{8}$')
 
 
@@ -113,7 +118,7 @@ def definitions(text):
         if not inside and line.lstrip().startswith('\\'):
             pending.append(line)
             continue
-        if inside or (words and words[0] == ':') or (DEFINES.match(code) and words[0] != 'marker'):
+        if inside or (words and words[0] == ':') or (set(words) & MAKERS):
             keep += pending + [line]
             pending = []
             if words and words[0] == ':':
@@ -225,8 +230,28 @@ def main():
             if b.expect is None:
                 continue
             want, typed = lines(b.expect), list(b.input)
-            if typed:   # typed lines aren't echoed by the test build
-                want = [l for l in want if not (typed and l == typed[0].rstrip() and typed.pop(0))]
+            if typed:
+                # The screen shows what is typed, then its Return's new
+                # line; the test build reads it from TEST.IN and shows
+                # neither, so a line ending in the typed text loses it
+                # and runs on into the next (a line that is only the
+                # typed text goes).
+                kept, k = [], 0
+                while k < len(want):
+                    l = want[k]
+                    t = typed[0].rstrip() if typed else None
+                    if t and l.rstrip().endswith(t):
+                        typed.pop(0)
+                        head = l.rstrip()[:-len(t)]
+                        nxt = want[k + 1] if k + 1 < len(want) else ''
+                        joined = head + nxt
+                        if joined:
+                            kept.append(joined)
+                        k += 2
+                        continue
+                    kept.append(l)
+                    k += 1
+                want = kept
             if lines(got.get(i, '')) != want:
                 problems.append('output of\n      ' + '\n      '.join(lines(b.text))
                                 + '\n    was\n      ' + '\n      '.join(lines(got.get(i, '')))

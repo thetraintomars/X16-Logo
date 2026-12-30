@@ -461,6 +461,19 @@ r_rs_chk:
 1:      lda #ERR_RSTACK
         jmp f_abort
 
+; The STOP key's test (f_lim $FF: r_keyhdl) in place of r_rs_chk before
+; a RECURSE that ; or EXIT made a jump (sys.c c_tail): such a word is a
+; loop with no back edge and no stack growing, so it needs no return
+; stack check, but must stop (2026-12-30: : forever recurse ; ran for
+; ever). Ordinary recursion is left as it was (fib's calls). A is free.
+        .globl r_stop_chk
+r_stop_chk:
+        lda mos8(f_lim)
+        inc a                   ; $FF: stopped
+        bne 1f
+        jmp r_stopped
+1:      rts
+
 ; The data stack check failed at a loop's back edge: which way? Or it
 ; was made to fail, f_lim $FF: the STOP key (r_keyhdl).
         .globl r_ds_err, r_stopped

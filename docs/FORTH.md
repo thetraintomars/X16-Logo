@@ -1169,6 +1169,12 @@ every figure was run twice.
     on). MS and KEY test it too. Endless recursion already ends in
     "Return stack full". Measured: forloop 1.75 -> 1.76 s, whileloop,
     fib, arrayloop within noise.
+  - A word ending in RECURSE has no back edge either: `;` makes its last
+    call a jump, so it is a loop that never fills the return stack (the
+    Forth guide found `: forever recurse ;` running for ever). sys.c
+    c_tail, making that jump, turns the `jsr r_rs_chk` before it into
+    `jsr r_stop_chk` (the STOP key's test alone; no stack grows): fib
+    1.98 -> 1.95 s, deeprec the same, as other recursion is untouched.
   - A press before a line (or a call from Logo) is forgotten as it
     starts (forth_stop_clear). Putting the handler in and out is banked
     (.fhdr, fcore.c's stubs); FORTH.PRG takes it out at its end, X16

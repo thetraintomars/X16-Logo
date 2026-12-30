@@ -554,12 +554,20 @@ __attribute__((noinline)) static void c_test(uint8_t skip)
         cb_poke(DICT0 + cp_idx, bpos, (uint8_t)(cp - bpos - 1 + (op == C_NE ? skip : 0)));
 }
 
-/* ; and EXIT: a call just before becomes a jump */
+/* ; and EXIT: a call just before becomes a jump. RECURSE's (a jsr
+   r_rs_chk before it) makes the word a loop with no back edge: that
+   check becomes the STOP key's, r_stop_chk (no stack grows now) */
 static uint8_t c_tail(void)
 {
     if (!pk_last(PK_CALL))
         return 0;
-    cb_poke(DICT0 + cp_idx, pk_at, JMP);
+    uint8_t b = DICT0 + cp_idx;
+    cb_poke(b, pk_at, JMP);
+    if (cb_peek(b, pk_at - 3) == JSR && cb_peek(b, pk_at - 2) == (uint8_t)(uintptr_t)r_rs_chk &&
+        cb_peek(b, pk_at - 1) == (uint8_t)((uintptr_t)r_rs_chk >> 8)) {
+        cb_poke(b, pk_at - 2, (uint8_t)(uintptr_t)r_stop_chk);
+        cb_poke(b, pk_at - 1, (uint8_t)((uintptr_t)r_stop_chk >> 8));
+    }
     pk_clear();
     return 1;
 }
