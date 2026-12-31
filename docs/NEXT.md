@@ -3,7 +3,8 @@
 Working log of what to do next; the roadmap and history are in
 [PLAN.md](PLAN.md) §8, Forth's in [FORTH.md](FORTH.md). Updated
 2026-12-29: Logo's Steps 1-8 complete; Step 9 (games) has its demo
-games and its audit; the city builder is still to be discussed. X16
+games and its audit; next for games, 9g (PLAN.md): the games again in
+both languages, and new ones (the city builder dropped, 2026-12-31). X16
 Forth (forth/): phases 1-3 done (Forth 2012 word sets; graphics,
 sound, songs, input, turtles, sprites, EDIT, the console, the file
 system, the memory system); next an audit of the memory work, then
@@ -11,6 +12,43 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 512 KB.
 
 ## Resume here
+
+**2026-12-31: fixed point in the Forth guide; FX and UNFX; floats
+later; the games plan** (Tim).
+- *Forth guide chapter 18, "Fractions with whole numbers"* (new; Forth
+  and Logo is now chapter 19): scales, `*/` and rounding, typing
+  fractions in (`FIX`), choosing a scale (overflow: `+` wraps, `*/`
+  gives -1), 4.12 with `FX*` (`M*` and shifts: 1000 multiplications
+  0.16 s, against 0.23 with `4096 */`), a thrown ball in 64ths of a
+  pixel, a sine table and points round a clock, a 3D cube spun in XOR
+  (72 pictures in 10.8 s, measured; most of it LINE), a fractal fern
+  (Barnsley's rules, half size to fit 4.12; 20,000 points in 40 s) and
+  zooming in on a leaf (60,000 points, 117 s), the Mandelbrot set as
+  its last exercise. All checked in x16emu (check_forth_guide.py);
+  timings with emubench.sh.
+- *FX and UNFX* (lib/FORTHLIB, Logo with Forth only): a Logo decimal to
+  4096ths (or another scale) and back; FX checks the range, since
+  FORTHDEFINE takes up to 65535 and Forth reads 32768 and up as
+  negative. tests/logoforth/fx.lg. In the Logo reference (16-forth),
+  the Logo guide's chapter 55 ("Decimals", linking to the Forth guide's
+  chapter 18; its exercise 4 points there) and the Forth guide's
+  chapter 19. A Forth word for Logo can't have `*` in its name (Logo
+  reads `fx*` as FX and a multiplication): the guides use FXMUL.
+- *Fixed by the way:* check_forth_guide.py's example files left out
+  the data lines under a CREATE (the sine table here; the second half
+  of chapter 16's `widths`, so examples/forth-guide/16-sprites.fs drew
+  its ball from garbage). check_guide.py's Forth card now has all of
+  lib/FORTHLIB. make_guide_page.py links to another guide's chapter.
+  Screenshots there get 900 s (EMU_TIMEOUT).
+- *Floats:* not for the release; FORTH.md, "Later: floating point",
+  has how, if users ask. Open question for Tim there: far memory's
+  `F@ F!` are standard float names; rename them before the release if
+  floats are at all likely.
+- *Games:* PLAN.md 9g. The city builder dropped (Tim still planning
+  it). Next: revisit the games we have one at a time (noughts and
+  crosses, worm, duel, orbits, duel 2), each in Logo, in Forth, and in
+  Logo with Forth; then new games, arcade-style ones in Forth among
+  them. Which first: to agree with Tim.
 
 **2026-12-31: long file names, SETPREFIX for Forth** (Tim). Names up
 to 248 characters with the folder, in Logo and Forth (the DOS's 255,
@@ -2081,7 +2119,8 @@ docs/Unwritten-next.txt removed: every item in them was done (CURSOR,
 SETCURSOR, BURIED; BEFOREP; SORT; Ctrl+C at the `~` prompt) or answered
 (TOWARDS and DISTANCE; orbits before duel 2). The editor checks and the
 turtle's colours confirmed by Tim. Still open: the city builder
-(discussion), the checks on real hardware, and the backlog below.
+(discussion; dropped 2026-12-31, Tim still planning it), the checks on
+real hardware, and the backlog below.
 
 **Done 2026-12-18: SORT's words faster; SORT really stable** (Tim:
 do 1-3 of the ways to speed up words, then measure).
@@ -2167,7 +2206,8 @@ versions as learning examples, as Haskell books do).
 - *Mouse in the emulator:* `make run RUN_FLAGS=-capture` (README).
 
 **Proposals, 2026-12-16** (TOWARDS and duel 2 answered and built
-2026-12-17; the city builder still awaits a discussion).
+2026-12-17; the city builder was dropped 2026-12-31: Tim is still
+planning it).
 
 *TOWARDS.* UCBLogo's `TOWARDS [x y]` outputs the heading from the
 turtle to a point (probed: `towards [10 10]` from home is 45; towards
@@ -2217,13 +2257,11 @@ set them (replacing the proposal above where they differ):
 5. Gravity push.
 6. Random hyperspace jump.
 Then (2026-12-17): TOWARDS as UCBLogo plus turtle numbers (TOWARDS 2),
-and DISTANCE too: built the same day. The orbits showcase comes before duel 2. The
-city builder will be a longer discussion.
+and DISTANCE too: built the same day. The orbits showcase comes before duel 2.
 
-*City builder* (proposed earlier the same day; also awaiting answers):
-setting (modern, retro-future, island), map 64x64 or 128x128, option B
-(the 16-colour tile layer) as its first step, how live it runs, teaching
-capstone or showcase, small general helper commands if Logo is too slow.
+(A city builder was proposed the same day; Tim dropped it as an option
+on 2026-12-31, as Tim is still planning it. It may come back as a
+proposal of its own.)
 
 **Done 2026-12-16: Step 9d, WHEN handlers** (PLAN.md 9d). As built,
 with two changes from the design below: WAIT is a machine loop

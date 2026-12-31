@@ -48,8 +48,11 @@ checks it).
     moving sprites, when they meet, turtles that move
 17. [Files and the SD card](17-files.md): DIR, INCLUDE, writing and
     reading files, saving as Forth, DOS commands
-18. [Forth and Logo](18-forth-and-logo.md): Logo with Forth inside,
-    FORTHDEFINE, which language for what
+18. [Fractions with whole numbers](18-fixed-point.md): fixed point,
+    choosing a scale, typing fractions in, a thrown ball, sines and
+    cosines, a cube in 3D, a fractal fern and zooming in
+19. [Forth and Logo](19-forth-and-logo.md): Logo with Forth inside,
+    FORTHDEFINE, fractions between the two, which language for what
 
 ## The word reference
 

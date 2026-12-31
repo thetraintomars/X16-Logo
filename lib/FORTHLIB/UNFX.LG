@@ -1,0 +1,14 @@
+; UNFX n: a Forth fixed-point number as a Logo decimal, n divided by 4096 (4096 is 1.0); (UNFX n scale) for another scale. For FORTHDEFINE and FORTHCALL outputs.
+; Logo with Forth only (make LOGO_FORTH=1 puts this file in LOGOLIB).
+; The other way from FX: Forth's answers come back to Logo as whole
+; numbers from -32768 to 32767, so a fixed-point answer needs dividing
+; by the scale the Forth word works in.
+to unfx :unfx.n [:unfx.scale 4096]
+if not number? :unfx.n ~
+  [(throw "error (se "unfx [doesn't like] ifelse wordp :unfx.n [:unfx.n] [(list :unfx.n)] [as input]))]
+if not number? :unfx.scale ~
+  [(throw "error (se "unfx [doesn't like] ifelse wordp :unfx.scale [:unfx.scale] [(list :unfx.scale)] [as input]))]
+if :unfx.scale <= 0 ~
+  [(throw "error (se "unfx [doesn't like] :unfx.scale [as input]))]
+output :unfx.n / :unfx.scale
+end

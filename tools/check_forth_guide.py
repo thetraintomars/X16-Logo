@@ -124,14 +124,21 @@ def definitions(text, files=()):
     table, with the comment lines before them; not the lines that only
     try words out (3 cube .), nor MARKER's (its word would forget the
     file's own words when run); and an INCLUDE of one of the chapter's
-    files (what follows may need it; not a file the chapter writes)"""
-    keep, pending, inside = [], [], False
+    files (what follows may need it; not a file the chapter writes).
+    The lines of only numbers and commas after a CREATE line are its
+    table's, and kept with it (chapter 18's sine table)"""
+    keep, pending, inside, table = [], [], False, False
     for line in text.split('\n'):
         code = line.split('\\ ')[0] if not line.lstrip().startswith('\\') else ''
         words = code.lower().split()
         if not inside and line.lstrip().startswith('\\'):
             pending.append(line)
             continue
+        if table and words and all(re.fullmatch(r'-?\d+|c?,', w) for w in words):
+            keep += pending + [line]
+            pending = []
+            continue
+        table = bool(words) and 'create' in words and ':' not in words
         includes = (len(words) == 2 and words[0] == 'include'
                     and words[1] in {f.lower() for f in files})
         if inside or (words and words[0] == ':') or (set(words) & MAKERS) or includes:
@@ -205,7 +212,10 @@ def shot(text, files, out_png):
         card(c, files)
         test = os.path.join(d, 'shot.fs')
         open(test, 'wb').write(('\\ @@lines\n' + text).encode('latin-1'))
+        # (a picture runs at the X16's own speed, the blocks before it
+        # included: chapter 18's zoomed fern takes minutes)
         env = dict(os.environ, X16EMU=X16EMU, EMU_INPUT='TEST.IN')
+        env.setdefault('EMU_TIMEOUT', '900')
         subprocess.run([os.path.join(ROOT, 'x16-kit', 'emutest', 'emushot.sh'), c,
                         os.path.join(c, 'FORTH.PRG'), test, out_png],
                        env=env, cwd=ROOT, capture_output=True, check=True)

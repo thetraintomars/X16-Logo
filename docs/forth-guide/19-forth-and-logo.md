@@ -152,12 +152,45 @@ change.
 Ten grains take X16 Logo on its own about 16 seconds; with Forth doing
 the falling, under a second, nearly as fast as all of it in Forth.
 
+## Fractions between Logo and Forth
+
+Logo has decimals and Forth hasn't, so a fraction goes to Forth as a
+fixed-point number ([chapter 18](18-fixed-point.md)): a whole number of 4096ths, say. Two
+procedures in Logo with Forth's library do the sums: `FX` turns a Logo
+number into 4096ths, rounded, and `UNFX` turns a Forth answer back.
+Chapter 18's `FX*` is here as `FXMUL`: Logo reads `fx*` as `FX` and a
+multiplication, so a word for Logo needs a name without `*` in it:
+
+```logo
+forth "|: fxmul ( a b -- a*b ) m* swap 12 rshift swap 4 lshift or ;|
+forthdefine "fxmul 2
+print unfx fxmul fx 1.5 fx 2.25
+```
+
+```text
+3.375
+```
+
+`FX` also checks the range: a Forth cell holds -32768 to 32767, which
+in 4096ths is -8 to just under 8, and `FX 9` is an error, not a wrong
+number. For another scale, give it as a second input, the same for
+both: `(FX 12.5 100)` is 1250 hundredths and `(UNFX 1250 100)` is 12.5.
+
+The rest of the program can keep its decimals: a Logo procedure that
+converts both ways hides the fixed point completely:
+
+```logo
+to multiply :a :b
+output unfx fxmul fx :a fx :b
+end
+```
+
 ## Which language for what
 
 | Logo | Forth |
 |---|---|
 | words, sentences, lists | numbers and memory |
-| numbers of any size, and decimals | 16-bit whole numbers (32 with doubles) |
+| numbers of any size, and decimals | 16-bit whole numbers (32 with doubles), fractions in fixed point |
 | the turtle, sound, sprites, files (Logo's own words) | pixels in tight loops, arithmetic in tight loops |
 | trying things out, programs that read like English | speed |
 

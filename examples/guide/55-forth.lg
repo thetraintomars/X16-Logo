@@ -21,3 +21,7 @@ repeat 3 [
   back :size right 120
 ]
 end
+
+to multiply :a :b
+output unfx fxmul fx :a fx :b
+end

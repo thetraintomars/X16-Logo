@@ -1,5 +1,6 @@
 # Plan for the Forth guide (2026-12-30, the outline agreed with Tim;
-all 18 chapters written, first draft)
+all 18 chapters written, first draft; chapter 18, fixed point, added
+2026-12-31, and Forth and Logo moved to 19)
 
 *Learning X16 Forth*: a beginner's guide to FORTH.PRG, the Forth for
 the Commander X16. Tim (2026-12-30): a guide for Forth itself first, so
@@ -62,7 +63,8 @@ it (the Forth 2012 words), with only what it needs of X16 Forth's own
 | 15 | Keys, joysticks and the mouse | `KEY? KEY JOYSTICK MOUSEPOS BUTTON`, `MS`, a game loop |
 | 16 | Sprites and moving turtles | the sprite words, moving turtles and trails |
 | 17 | Files and the SD card | `DIR FILES DIRS`, `INCLUDE`, the file words (`OPEN-FILE READ-LINE WRITE-LINE ...`), `DOS` |
-| 18 | Forth and Logo | Logo with Forth inside (FORTHLOAD, FORTHDEFINE): what each is good at; the Logo guide's chapter on moving slow Logo into Forth takes it from there |
+| 18 | Fractions with whole numbers | fixed point (Tim, 2026-12-31: the basics, scaling and input, simple examples and harder ones): scales and `*/`, rounding, typing fractions in, choosing a scale, 4.12 with `M*` and shifts, a thrown ball, a sine table, a 3D cube (the Logo guide's chapter 45), a fractal fern with zooming; the Mandelbrot set as an exercise |
+| 19 | Forth and Logo | Logo with Forth inside (FORTHLOAD, FORTHDEFINE): what each is good at, fractions across with FX and UNFX; the Logo guide's chapter on moving slow Logo into Forth takes it from there |
 
 ## Tooling
 

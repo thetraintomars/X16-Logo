@@ -114,6 +114,52 @@ show forthcall "answer
 42
 ```
 
+### FX
+`FX n` · `(FX n scale)`
+A Logo number as a Forth fixed-point number: n times 4096, rounded, so
+that 4096 stands for 1.0 (*Learning X16 Forth*, chapter 18). Forth's
+numbers are whole, so this is how a fraction goes to a FORTHDEFINE
+procedure. With a scale, n times that instead: `(fx 12.5 100)` is
+1250. An error if the answer is outside -32768 to 32767: in 4096ths,
+-8 to just under 8. A library procedure, in Logo with Forth only.
+
+```logo
+print fx 1.5
+print fx -0.75
+print (fx 12.5 100)
+```
+```text
+6144
+-3072
+1250
+```
+
+```logo error
+print fx 9
+```
+```text
+fx doesn't like 9 as input
+```
+
+### UNFX
+`UNFX n` · `(UNFX n scale)`
+The other way from FX: a Forth fixed-point number as a Logo decimal, n
+divided by 4096, or by the scale given. A library procedure, in Logo
+with Forth only.
+
+```logo
+print unfx 6144
+print (unfx 1250 100)
+forth "|: half ( n -- n/2 ) 2/ ;|
+forthdefine "half 1
+print unfx half fx 1.5
+```
+```text
+1.5
+12.5
+0.75
+```
+
 ## Help on Forth words
 
 ### FORTHHELP

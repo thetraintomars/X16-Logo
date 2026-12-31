@@ -1196,7 +1196,7 @@ every figure was run twice.
   Forth" (the full list), notes in the Forth reference's entries
   (FAST, FAR-BUFFER:, FAR-UNUSED, REFILL, ABORT, QUIT, BYE, INCLUDE,
   INCLUDED, OPEN-FILE), FORTHHELP's line after a word that isn't there
-  (it tries `' name`), and the Forth guide's chapter 18.
+  (it tries `' name`), and the Forth guide's chapter 18 (now 19).
   - Not there: the X16 words but SETPIXEL and PIXEL (lforth.c's table);
     the preludes' words (EDIT and its words, HELP, DIR", DOS", CD) and
     the rest of FORTH.PRG's program words (MORE, DIR, FILES, DIRS, DOS,
@@ -1379,3 +1379,55 @@ every figure was run twice.
   or FORTH.PRG alone).
 - **Phase 5:** the docs, and a guide section on moving a slow Logo
   procedure into Forth.
+
+## Later: floating point, only if users ask (Tim, 2026-12-31)
+
+Decision: X16 Forth ships with whole numbers and fixed point only. The
+Forth guide's chapter 18 teaches fixed point (scales, `*/` and
+rounding, 4.12 with `FX*` from `M*` and shifts, a sine table, a 3D cube,
+a fractal fern with zooming, the Mandelbrot set as an exercise), and
+Logo with Forth's library has `FX` and `UNFX` (lib/FORTHLIB) to carry
+Logo's decimals across. If users ask for real floats after the
+release, revisit this; until then nothing below is planned.
+
+What adding them would mean, worked out 2026-12-31:
+
+- **The standard:** Forth 2012's optional Floating-Point word set, as
+  Gforth, SwiftForth and VFX have it: a separate float stack (the
+  standard allows floats on the data stack; nearly every system keeps
+  them apart, and portable programs assume it), at least 6 deep;
+  `F+ F- F* F/ FNEGATE FABS FMIN FMAX`, `FDUP FDROP FSWAP FOVER FROT`,
+  `F@ F! FVARIABLE FCONSTANT FLITERAL`, `S>F F>S D>F F>D`, `F< F0< F0=`
+  (flags on the data stack), `F. FE. FS. REPRESENT >FLOAT`, `FLOATS
+  FLOAT+ FALIGN`, and the extension's `FSQRT FSIN FCOS FATAN2 FEXP FLN
+  F**`. Literals need an exponent (`1.5e0`, `1e`): `1.5` stays a
+  double integer's form, which X16 Forth doesn't read today either.
+- **A name clash:** X16 Forth's far memory words are `F@` and `F!`
+  (and `FC@ FC! FMOVE FFILL`). Standard floats need `F@ F!`, so far
+  memory's would have to be renamed (`FAR@ FAR!`, say) before floats
+  could come in, breaking programs written before. Worth deciding
+  before the release, if floats are at all likely: renaming later is
+  harder than renaming now.
+- **The arithmetic, two ways:**
+  1. llvm-mos's soft-float, 32-bit IEEE `float`: the same format and
+     the same results as Logo's decimals (src/core/number.h), so
+     FORTHDEFINE could pass a Logo decimal straight onto the float
+     stack, and inside Logo the code is already there. FORTH.PRG would
+     carry its own copy: about 7 KB in x16-kit/float's size test (its
+     smaller helpers included), in banks, behind far calls.
+  2. The ROM's 5-byte BASIC floats through the X16's math jump table:
+     almost no code, but slower, a different format from Logo's, and
+     bound to the ROM's zero page use.
+  Option 1 is the likely one: one format for both languages.
+- **The parser:** when a word is neither a defined word nor a whole
+  number, the interpreter would try `>FLOAT` on it (only if it has an
+  E), inside Logo too.
+- **Costs to check:** the float stack's RAM (6+ entries of 4 bytes,
+  resident or in a bank), the banks for the words and the arithmetic,
+  the C stack inside Logo (no room to spare: Logo with Forth's test
+  build has 1,036 bytes, the minimum is 1,024), and HELP and the
+  reference.
+- **Speed:** a soft-float multiply is hundreds of 6502 instructions;
+  `FX*` is one `M*` and two shifts. Games and drawings would still use
+  fixed point; floats would be for convenience (science, money with
+  large ranges, ports of programs from other Forths).

@@ -3,6 +3,7 @@
 
 create ball 256 allot
 create widths 6 c, 10 c, 12 c, 14 c, 14 c, 16 c, 16 c, 16 c,
+              16 c, 16 c, 16 c, 14 c, 14 c, 12 c, 10 c, 6 c,
 : ball-row ( y -- )  dup widths + c@  ( y w )
   16 over - 2/  rot 16 * + ball +  swap 7 fill ;
 : make-ball ( -- )  ball 256 erase  16 0 do i ball-row loop ;

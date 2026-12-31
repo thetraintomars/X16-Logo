@@ -8,8 +8,8 @@ outdir/forth/ the Forth guide (docs/forth-guide) and outdir/forth/reference/
 the Forth word reference (docs/forth-reference). In each, README.md
 and every NN-*.md chapter, in order, become one page (index.html) with
 the pictures beside it in img/. Links between chapters become links
-within the page, and links to another page's folder (SITE) links to
-that page. Only the Markdown the guides use is understood:
+within the page, and links to another page's folder (SITE), or to one
+of its chapters, link to that page (and that chapter in it). Only the Markdown the guides use is understood:
 headings, paragraphs, lists, tables, fenced code, images, links,
 `code`, **bold**, *italic*. Needs only Python (no Pillow)."""
 import glob, html, os, re, shutil, sys
@@ -88,8 +88,11 @@ def inline(text):
                 return f'<a href="{target}">{label}</a>'
             g = GUIDES[CURRENT]
             there = os.path.normpath(os.path.join(g['src'], name))
-            if os.path.basename(there) == 'README.md' and os.path.dirname(there) in SITE:
-                url = os.path.relpath(SITE[os.path.dirname(there)], g['dir']) + '/'
+            base, folder = os.path.basename(there), os.path.dirname(there)
+            if folder in SITE and (base == 'README.md' or re.fullmatch(r'\d\d-[\w-]+\.md', base)):
+                url = os.path.relpath(SITE[folder], g['dir']) + '/'
+                if base != 'README.md':   # a chapter of another page
+                    url += '#' + (frag or anchor(base))
                 return f'<a href="{url}">{label}</a>'   # another page of the site
             return label   # a repo file: no page to link to
         p = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', link, p)

@@ -144,7 +144,7 @@ Forth (CHAOS.FS, its own RANDOM; 10.07 s for 1,000 dots in Logo, 0.4 s
 in Forth), Logo setting the corners with the turtle (CORNER); what
 crosses (whole numbers, a list for several), Forth's errors caught by
 CATCH; which language for what, and the way to work. The Forth guide
-(docs/forth-guide/) teaches the language; its chapter 18 is the same
+(docs/forth-guide/) teaches the language; its chapter 19 is the same
 meeting from Forth's side, with the falling sand.
 
 ## Part 8: Game programming

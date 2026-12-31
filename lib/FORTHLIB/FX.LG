@@ -1,0 +1,20 @@
+; FX n: n as a Forth fixed-point number, n times 4096 rounded (4096 is 1.0); (FX n scale) for another scale. For FORTHDEFINE and FORTHCALL inputs.
+; Logo with Forth only (make LOGO_FORTH=1 puts this file in LOGOLIB).
+; Forth's numbers are whole, so a fraction goes to Forth as a whole
+; number of 4096ths: 1.5 is 6144 (the Forth guide's chapter 18, "4.12"
+; fixed point, -8 to just under 8). UNFX turns Forth's answer back.
+; The input range is checked here, not by FORTHDEFINE: it takes 32768
+; to 65535 as unsigned cells, which Forth's signed words read as
+; negative, so FX 9 would arrive as -7 with no error.
+to fx :fx.n [:fx.scale 4096]
+if not number? :fx.n ~
+  [(throw "error (se "fx [doesn't like] ifelse wordp :fx.n [:fx.n] [(list :fx.n)] [as input]))]
+if not number? :fx.scale ~
+  [(throw "error (se "fx [doesn't like] ifelse wordp :fx.scale [:fx.scale] [(list :fx.scale)] [as input]))]
+if :fx.scale <= 0 ~
+  [(throw "error (se "fx [doesn't like] :fx.scale [as input]))]
+localmake "fx.v round :fx.n * :fx.scale
+if or (:fx.v < -32768) (:fx.v > 32767) ~
+  [(throw "error (se "fx [doesn't like] :fx.n [as input]))]
+output :fx.v
+end

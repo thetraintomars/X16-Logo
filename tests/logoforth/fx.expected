@@ -1,0 +1,20 @@
+6144
+-3072
+154
+1250
+32767
+-32768
+1.5
+-0.5
+12.5
+0.25
+3.375
+-1.5
+-2.5
+fx doesn't like 9 as input
+fx doesn't like -8.001 as input
+fx doesn't like 400 as input
+fx doesn't like abc as input
+fx doesn't like 0 as input
+unfx doesn't like [1] as input
+unfx doesn't like -4 as input

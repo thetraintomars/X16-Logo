@@ -580,16 +580,29 @@ another language (see §11, Forth), and free of GC interactions.
         mechanics (burns that raise and lower apoapsis and periapsis,
         in the spirit of Kerbal Space Program), as a guide to an
         advanced version of the duel; higher-precision floats if
-        needed. A city builder proposed next (tile graphics; alive,
-        forgiving, no grind). Duel 2 (Tim, 2026-12-17): a showcase,
+        needed. Duel 2 (Tim, 2026-12-17): a showcase,
         six ships each with a special: seeking missile, temporary
         shield, active mines that slowly chase (and can hit their
         layer), cloak until firing, gravity push, random hyperspace
         jump (details: NEXT.md).
         *Done:* noughts and crosses, worm, duel (teaching examples);
-        orbits and duel 2 (showcases); the Step 9 audit (2026-12-18,
-        ahead of the city builder: NEXT.md). *Still to do:* the city
-        builder (to be discussed).
+        orbits and duel 2 (showcases); the Step 9 audit (2026-12-18:
+        NEXT.md).
+      - [ ] 9g: the games again, in both languages (Tim, 2026-12-31).
+        The city builder is no longer an option (Tim: still planning
+        it; it may come back as its own proposal). Instead:
+        1. *Revisit the games we have, one at a time* (noughts and
+           crosses, worm, duel, orbits, duel 2), each given in Logo,
+           in Forth (FORTH.PRG), and in Logo with Forth (Logo deciding,
+           Forth doing the heavy work), so a reader can compare the
+           three. Start each with a review of the Logo version, then
+           the Forth one, then the split; the guides point to them.
+        2. *New games*, including arcade-style games in Forth (sprites,
+           sub-pixel fixed-point motion as in the Forth guide's chapter
+           18, joysticks, 60 frames a second), and some in both
+           languages, separate and together.
+        Which games, and in what order: to be agreed with Tim, one at
+        a time (NEXT.md).
 
 ## 9. Development environment
 

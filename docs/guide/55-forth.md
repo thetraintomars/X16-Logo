@@ -332,12 +332,70 @@ and line it happened in: the mistake was inside Forth, not in Logo.
 A Forth word that runs too long stops with Ctrl+C, as a Logo procedure
 does.
 
+### Decimals
+
+Forth has no decimals, but it can still work with fractions: it
+counts in small pieces, such as 4096ths, so that 1.5 is the whole
+number 6144. This is called *fixed point*, and chapter 18 of
+[Learning X16 Forth](../forth-guide/18-fixed-point.md) explains it in
+full: choosing the size of the pieces, multiplying and dividing,
+sines and cosines, a spinning cube and a fractal.
+
+Two library procedures make the crossing. `FX` turns a Logo number
+into 4096ths, rounded, and `UNFX` turns a Forth answer back into a
+decimal. Here `FXMUL`, a Forth word, multiplies two numbers in
+4096ths. (The Forth guide calls it `FX*`, but Logo would read `fx*` as
+FX followed by a multiplication, so from Logo it needs a name without
+the `*`.)
+
+```logo
+forth "|: fxmul ( a b -- a*b ) m* swap 12 rshift swap 4 lshift or ;|
+forthdefine "fxmul 2
+print fx 1.5
+print unfx fxmul fx 1.5 fx 2.25
+```
+
+```text
+6144
+3.375
+```
+
+A Forth number goes up to 32767, so in 4096ths the largest is just
+under 8. FX says so, instead of sending Forth a wrong number:
+
+```logo error
+print fx 9
+```
+
+```text
+fx doesn't like 9 as input
+```
+
+For other pieces, give their size as a second input to both:
+`(fx 12.5 100)` is 1250 hundredths, and `(unfx 1250 100)` is 12.5. A
+Logo procedure that converts both ways keeps the rest of the program
+in decimals:
+
+```logo
+to multiply :a :b
+output unfx fxmul fx :a fx :b
+end
+```
+
+```logo
+print multiply 0.5 -3
+```
+
+```text
+-1.5
+```
+
 ## Which language for what
 
 | Logo | Forth |
 |---|---|
 | words, sentences and lists | whole numbers, tables of them |
-| numbers of any size, and decimals | -32768 to 32767 |
+| numbers of any size, and decimals | -32768 to 32767, and fractions in fixed point (FX, UNFX) |
 | the turtle, sound, sprites and files | pixels and arithmetic, many times over |
 | trying ideas out, programs that read like English | speed |
 
@@ -366,4 +424,7 @@ and all in Forth.
 3. Make a Logo procedure that draws ten small triangles in random
    places with `TRIANGLE` and `DOTS`.
 4. Time chapter 42's MANDELBROT procedure for a few rows. Why would it
-   be harder to move into Forth? (Think about its numbers.)
+   be harder to move into Forth? (Think about its numbers.) Chapter 18
+   of *Learning X16 Forth* shows how, and its last exercise is the
+   Mandelbrot set in Forth: try it, then make it a Logo procedure with
+   FORTHDEFINE, its inputs made with FX.

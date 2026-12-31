@@ -1,0 +1,26 @@
+; FX and UNFX (Logo with Forth's library): Logo's decimals to Forth's
+; fixed point (4096ths, or another scale) and back; rounding; the range
+; checked (FX 9 would reach Forth as -7); a Forth word in 4096ths
+print fx 1.5
+print fx -0.75
+print fx 0.0375
+print (fx 12.5 100)
+print fx 7.9998
+print fx -8
+print unfx 6144
+print unfx -2048
+print (unfx 1250 100)
+print unfx fx 0.25
+forth "|: fxmul ( a b -- a*b ) m* swap 12 rshift swap 4 lshift or ;|
+forthdefine "fxmul 2
+print unfx fxmul fx 1.5 fx 2.25
+print unfx fxmul fx -0.5 fx 3
+print unfx fxmul fx 2 fx -1.25
+; out of range, and not numbers
+print fx 9
+print fx -8.001
+print (fx 400 100)
+print fx "abc
+print (fx 1 0)
+print unfx [1]
+print (unfx 1 -4)

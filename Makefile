@@ -80,7 +80,7 @@ LIB_HELP   := lib/LOGOLIB/HELP.TXT lib/LOGOLIB/HELP.IDX   # HELP's text (tools/m
 LIB_FILES  := $(LIB_LG) $(LIB_INDEX) $(LIB_HELP)
 # Logo with Forth's library files besides (make LOGO_FORTH=1): FORTHHELP
 # and the Forth word reference it reads (FORTH.PRG's HELP files)
-FORTH_LIB_FILES := lib/FORTHLIB/FORTHHELP.LG forth/help/FHELP.TXT forth/help/FHELP.IDX
+FORTH_LIB_FILES := lib/FORTHLIB/FORTHHELP.LG lib/FORTHLIB/FX.LG lib/FORTHLIB/UNFX.LG forth/help/FHELP.TXT forth/help/FHELP.IDX
 ifdef LOGO_FORTH
 LIB_FILES  += $(FORTH_LIB_FILES)
 endif

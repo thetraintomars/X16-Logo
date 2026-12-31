@@ -160,12 +160,14 @@ def forth_build():
 
 def forth_card(d, files):
     """an SD card for the Forth build in folder d: Logo, its banks, the
-    library with Logo with Forth's own files (FORTHHELP and its help
-    files: the Makefile's FORTH_LIB_FILES), the chapter's Forth files"""
+    library with Logo with Forth's own files (lib/FORTHLIB, and
+    FORTHHELP's help files: the Makefile's FORTH_LIB_FILES), the
+    chapter's Forth files"""
     for f in ('LOGO.PRG', 'LOGO.BNK'):
         shutil.copy(os.path.join(FORTH_DIR, f), d)
     shutil.copytree(os.path.join(ROOT, 'lib', 'LOGOLIB'), os.path.join(d, 'LOGOLIB'))
-    for f in ('lib/FORTHLIB/FORTHHELP.LG', 'forth/help/FHELP.TXT', 'forth/help/FHELP.IDX'):
+    for f in (sorted(glob.glob(os.path.join(ROOT, 'lib', 'FORTHLIB', '*.LG')))
+              + ['forth/help/FHELP.TXT', 'forth/help/FHELP.IDX']):
         shutil.copy(os.path.join(ROOT, f), os.path.join(d, 'LOGOLIB'))
     for name, text in files.items():
         open(os.path.join(d, name), 'w', encoding='latin-1').write(text)
