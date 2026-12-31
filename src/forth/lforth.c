@@ -110,6 +110,14 @@ LF_ENTRY obj p_forthdefine(void) { return lf_op(LF_DEFINE); }
 LF_ENTRY obj p_forthcall(void) { return lf_op(LF_CALL); }
 LF_ENTRY obj p_forthxt(void) { return lf_op(LF_XT); }
 LF_ENTRY obj p_forthload(void) { return lf_op(LF_LOAD); }
+/* FORTHARRAY (trial): through a stub kept in bank 7 itself, beside its
+   entry, so it costs no resident RAM (far_tramp reads a stub's bytes
+   before it maps the other bank); not one more of lf_op's cases, which
+   would lengthen its switch's resident jump table */
+#pragma clang section text = ".bank7.text.lforth"
+FAR_STUB(obj, lf_array_s, (void), (), SYS18_BANK, lf_array_b)
+#pragma clang section text = ""
+LF_ENTRY obj p_fortharray(void) { return lf_array_s(); }
 FAR_STUB(obj, lf_fast, (obj p, obj args), (p, args), SYS18_BANK, lf_fast_b)
 
 /* print_obj's output for FORTH's text: resident, as print_obj calls it

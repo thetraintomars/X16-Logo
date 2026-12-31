@@ -1645,6 +1645,43 @@ the banks mapped once per leaf might be several times faster, but
 needs resident RAM there isn't. A2 (arrays in Forth's own memory)
 stays the only way to the 34 times.
 
+### Trial of A2 (2026-12-31, the same branch)
+
+Tim: keep A3 (and A1) as the fallback, for arrays a program already
+has; try A2; keep the in-bank stub whatever happens.
+
+Built: `FORTHARRAY n`, `FORTHARRAY [r c]`, `FORTHARRAY [d1 d2 d3]` and
+`(FORTHARRAY dims origin)`: the members are cells side by side in
+Forth's data space, row after row, taken as `here n allot` takes them
+(through Forth's own interpreter: f_guard runs only code in bank 26),
+all 0 to start. The array is an ordinary T_ARRAY with AF_CELLS in its
+extra and, in c, 0x8000 | the cells' offset from $A000, which the
+collector takes for a small number and doesn't trace: no change to
+the collector or anything else resident. For more dimensions the rows
+are such arrays, held in an ordinary array. prims/array.c's
+array_item_impl and array_set read and write the cells (bank 6: 392
+bytes, 55 left), so ITEM, SETITEM, MDITEM, MDSETITEM, SHOW, COUNT,
+ARRAYTOLIST and the rest work unchanged; a member can only be a whole
+number from -32768 to 32767 ("setitem doesn't like 2.5 as input").
+Given to a Forth word (lf_run), a FORTHARRAY, or an array whose first
+member is one (FORTHARRAY [r c]'s), is the cells' address, for @ and
+!; ITEM@ and the copies say "Not a Logo array" to one.
+tests/logoforth/fortharray.lg. FORTHARRAY's table entry is in bank 7,
+reaching bank 31 through a stub in bank 7 itself (no resident cost);
+the entry in prims.def costs 4 resident bytes: the test build's C stack
+is now exactly 1,024, the minimum (ordinary build 1,232).
+
+Measured, the same snow: **0.026 s a step, 34 times Logo's loop**, the
+same as Forth's own table; Logo sees each step's result at once
+(MDITEM).
+
+Limits, as built: the room is Forth's data space (24 KB less Forth's
+own data; "Forth: Data space full"), never given back but by a MARKER
+made before the array, after which the array must not be used (it
+would read whatever took the room). A collector hook to give room
+back when Logo drops the array needs resident code (none to spare),
+or a small allocator in data space that FORTHARRAY itself reuses.
+
 ### Questions for Tim
 
 1. A1 first, measured on the snow, and A2 only if needed?

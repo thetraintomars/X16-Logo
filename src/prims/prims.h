@@ -298,6 +298,7 @@ obj p_forthdefine(void);
 obj p_forthcall(void);
 obj p_forthxt(void);
 obj p_forthload(void);
+obj p_fortharray(void);
 obj p_readrawline(void);
 obj p_parse(void);
 obj p_runparse(void);

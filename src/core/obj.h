@@ -33,6 +33,8 @@ typedef uint16_t obj;
 /* compile-time fixnum for small non-negative constants (switch labels) */
 #define FIXC(v) ((obj)(0x8000u | (uint16_t)(v)))
 
+#define AF_CELLS 0x80 /* T_ARRAY extra: members are Forth cells (above) */
+
 static inline obj mkfix(int16_t v) { return (obj)(0x8000u | ((uint16_t)v & 0x7FFFu)); }
 static inline int16_t fixval(obj o) { return (int16_t)((int16_t)(uint16_t)(o << 1) >> 1); }
 
@@ -56,6 +58,11 @@ enum {
                     arg trees (NIL if absent); n > 2: b = list of arg trees */
     T_ARRAY,     /* extra = tree height h, a = length (raw 16 bits), b = origin
                     (fixnum), c = root T_AVEC or NIL (see prims/array.c)  */
+                 /* With AF_CELLS in extra (Logo with Forth: FORTHARRAY),
+                    the members are 16-bit cells side by side in Forth's
+                    data space instead, and c is 0x8000 | their address
+                    less $A000: a fixnum to the collector, so it isn't
+                    traced (trial, 2026-12-31, prims/array.c) */
     T_AVEC,      /* array tree node: a, b, c = members (height 0) or
                     subtrees (height > 0); NIL subtree = all []          */
     T__COUNT

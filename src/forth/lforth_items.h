@@ -75,7 +75,8 @@ static uint16_t la_pow3(uint8_t h)
 __attribute__((noinline)) static obj la_array(uint16_t a)
 {
     obj o = (obj)a;
-    if (!is_node(o) || heap_banks[(uint8_t)(o >> 10)] == 0 || !is_array(o))
+    if (!is_node(o) || heap_banks[(uint8_t)(o >> 10)] == 0 || !is_array(o) ||
+        (node_extra(o) & AF_CELLS))   /* a FORTHARRAY: its cells are @ and !'s */
         f_abort(ERR_NOTARRAY);
     return o;
 }
@@ -107,7 +108,7 @@ __attribute__((noinline)) static obj la_obj(int16_t v)
 
 /* member i (0-based) of a: the leaf node holding it (made as needed),
    its slot in *d */
-static obj la_leaf(obj a, uint16_t i, uint8_t *d)
+__attribute__((unused)) static obj la_leaf(obj a, uint16_t i, uint8_t *d)
 {
     if (i >= array_len(a))
         f_abort(ERR_ITEM);

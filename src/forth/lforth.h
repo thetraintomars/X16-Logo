@@ -8,6 +8,7 @@
 enum { LF_FORTH, LF_DEFINE, LF_CALL, LF_XT, LF_LOAD };
 obj lf_op_b(uint8_t op);
 obj lf_fast_b(obj p, obj args);
+obj lf_array_b(void);   /* FORTHARRAY (trial) */
 extern uint8_t lf_n;    /* FORTH's text so far in tib (lf_put) */
 void lf_put(char c);
 extern int8_t lf_file;  /* FORTHLOAD's file (hal.h), -1 if none */

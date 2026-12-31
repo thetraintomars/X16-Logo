@@ -170,6 +170,23 @@ static int32_t lf_find(obj w)
     return hd.xt;
 }
 
+/* an array input as a cell: a FORTHARRAY's cells' address (for an
+   array of FORTHARRAY rows, as FORTHARRAY [r c] makes, the first row's,
+   which is where the whole block starts), else the array itself, its
+   handle, for ITEM@ and the rest (trial) */
+static uint16_t lf_array_arg(obj x)
+{
+    for (obj y = x;;) {
+        if (node_extra(y) & AF_CELLS)
+            return (uint16_t)(0xA000u + (node_c(y) & 0x7FFFu));
+        if (array_len(y) == 0)
+            return x;
+        y = array_item(y, 0);
+        if (!is_array(y))
+            return x;
+    }
+}
+
 /* run xt on pargs[from..pargc-1]; who names it in messages (NIL: found
    by xt, only if there is one) */
 static obj lf_run(uint16_t xt, uint8_t from, obj who)
@@ -184,7 +201,7 @@ static obj lf_run(uint16_t xt, uint8_t from, obj who)
         if (IS_FIX(x)) {
             v = fixval(x);
         } else if (is_array(x)) {
-            v = (int16_t)x;   /* the array itself, for ITEM@ and the rest */
+            v = (int16_t)lf_array_arg(x);
         } else {
             num nv;
             int32_t w;
@@ -347,6 +364,101 @@ static obj lf_forth(void)
         lf_failed(e);
     lf_ran();
     return NOVALUE;
+}
+
+/* ---- FORTHARRAY (trial, 2026-12-31: docs/FORTH.md, "A2") -----------
+
+   FORTHARRAY n, FORTHARRAY [r c], FORTHARRAY [d1 d2 d3], and (FORTHARRAY
+   dims origin): an array whose members are cells side by side in
+   Forth's data space (taken as ALLOT takes it, all 0 to start), row
+   after row, for Forth to use with @ and ! at full speed. Logo's ITEM,
+   SETITEM, MDITEM, MDSETITEM, SHOW ... work on it as on any array
+   (prims/array.c reads and writes the cells); its members can only be
+   whole numbers from -32768 to 32767. For more than one dimension the
+   rows are FORTHARRAYs held in an ordinary array. Given to a Forth
+   word, it is the cells' address (lf_run). The room is Forth's: it
+   comes back only with a MARKER made before it, and an array whose
+   room a MARKER gave back must not be used again. */
+
+/* the array for dims (and its rows), over the cells from *at */
+static obj lf_cells(obj dims, int16_t origin, uint16_t *at)
+{
+    uint16_t n = (uint16_t)fixval(car(dims));
+    if (cdr(dims) == NIL) {
+        obj a = node_new_data(T_ARRAY, n, mkfix(origin));
+        node_set_extra(a, AF_CELLS);
+        node_set_c(a, (obj)(0x8000u | (uint16_t)(*at - 0xA000u)));
+        *at = (uint16_t)(*at + 2u * n);
+        return a;
+    }
+    lbuild lb;
+    lb_init(&lb);
+    PROTECT(lb.head);
+    for (uint16_t i = 0; i < n; ++i)
+        lb_add(&lb, lf_cells(cdr(dims), origin, at));
+    obj a = list_to_array(lb.head, origin);
+    UNPROTECT(1);
+    return a;
+}
+
+BANKED_ENTRY obj lf_array_b(void)
+{
+    lf_start();
+    obj dims = pargs[0];
+    if (!is_list(dims))
+        dims = cons(dims, NIL);
+    PROTECT(dims);
+    uint16_t total = 1;
+    uint8_t depth = 0;
+    for (obj d = dims; d != NIL; d = cdr(d)) {
+        obj x = car(d);
+        if (!IS_FIX(x) || fixval(x) < 1 || ++depth > 3 ||
+            (uint32_t)total * (uint16_t)fixval(x) > 12288u)   /* 24 KB of cells */
+            err_bad_input(pargs[0]);
+        total = (uint16_t)(total * (uint16_t)fixval(x));
+    }
+    if (!depth)
+        err_bad_input(pargs[0]);
+    int16_t origin = 1;
+    if (pargc > 1) {
+        int32_t o = arg_int(1);
+        if (o < FIX_MIN || o > FIX_MAX)
+            err_bad_input(pargs[1]);
+        origin = (int16_t)o;
+    }
+    /* the room, as Forth's own `here n allot` takes it: f_guard runs
+       only code in Forth's bank 26, so the interpreter does it */
+    uint16_t bytes = (uint16_t)(2u * total);
+    char *t = (char *)tib;
+    uint8_t n = 0;
+    for (const char *c = BSTR("here "); *c; ++c)
+        t[n++] = *c;
+    char dig[5];
+    uint8_t k = 0;
+    do {
+        dig[k++] = (char)('0' + bytes % 10);
+        bytes /= 10;
+    } while (bytes);
+    while (k)
+        t[n++] = dig[--k];
+    for (const char *c = BSTR(" allot"); *c; ++c)
+        t[n++] = *c;
+    uint8_t d0 = f_dsp;
+    tlen = n;
+    tin = 0;
+    src_id = 0;
+    forth_stop_clear();
+    uint8_t e = f_guard(interp_line);
+    if (e)
+        lf_failed(e);
+    uint16_t at = pop();
+    f_dsp = d0;
+    for (uint16_t k = 0; k < 2u * total; ++k)
+        d_poke((uint16_t)(at + k), 0);
+    obj a = lf_cells(dims, origin, &at);
+    UNPROTECT(1);
+    lf_ran();
+    return a;
 }
 
 /* the next line of FORTHLOAD's file into tib; 0 at its end, 2 if it

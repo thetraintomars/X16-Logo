@@ -65,6 +65,8 @@ static void lb_tree(obj parent, uint8_t d, uint8_t h, uint16_t left, struct lb_s
 
 static void lb_array(obj a, struct lb_state *st)
 {
+    if (node_extra(a) & AF_CELLS)   /* a FORTHARRAY member: not a tree */
+        f_abort(ERR_NOTARRAY);
     if (array_len(a))
         lb_tree(a, 2, node_extra(a), array_len(a), st);   /* the root: the header's c */
 }

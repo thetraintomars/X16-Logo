@@ -70,9 +70,30 @@ obj array_new(uint16_t len, int16_t origin)
     return a;
 }
 
+#if defined(LOGO_FORTH)
+/* FORTHARRAY's arrays (obj.h AF_CELLS): member i is the cell at
+   $A000 + (c & $7FFF) + 2i of Forth's data space (fcore.c's resident
+   d_peek and d_poke map its banks) */
+uint8_t d_peek(uint16_t a);
+void d_poke(uint16_t a, uint8_t v);
+static uint16_t cell_at(obj a, uint16_t i)
+{
+    return (uint16_t)(0xA000u + (node_c(a) & 0x7FFFu) + 2u * i);
+}
+#endif
+
 /* member i (0-based, i < length) */
 BANKED_ENTRY obj array_item_impl(obj a, uint16_t i)
 {
+#if defined(LOGO_FORTH)
+    if (node_extra(a) & AF_CELLS) {
+        uint16_t at = cell_at(a, i);
+        int16_t v = (int16_t)(d_peek(at) | (uint16_t)d_peek((uint16_t)(at + 1)) << 8);
+        if (v >= FIX_MIN && v <= FIX_MAX)
+            return mkfix(v);
+        return node_new_data(T_INT, (uint16_t)v, v < 0 ? 0xFFFFu : 0);
+    }
+#endif
     uint8_t h = node_extra(a);
     obj n = node_c(a);
     for (;;) {
@@ -87,6 +108,21 @@ BANKED_ENTRY obj array_item_impl(obj a, uint16_t i)
 /* set member i (0-based, i < length), making tree nodes as needed */
 static void array_set(obj a, uint16_t i, obj v)
 {
+#if defined(LOGO_FORTH)
+    if (node_extra(a) & AF_CELLS) {   /* a whole number from -32768 to 32767 only */
+        uint16_t c;
+        if (IS_FIX(v))
+            c = (uint16_t)fixval(v);
+        else if (is_tag(v, T_INT) && node_b(v) == (node_a(v) & 0x8000u ? 0xFFFFu : 0))
+            c = node_a(v);
+        else
+            err_bad_input(v);
+        uint16_t at = cell_at(a, i);
+        d_poke(at, (uint8_t)c);
+        d_poke((uint16_t)(at + 1), (uint8_t)(c >> 8));
+        return;
+    }
+#endif
     PROTECT(a);
     PROTECT(v);
     uint8_t h = node_extra(a);

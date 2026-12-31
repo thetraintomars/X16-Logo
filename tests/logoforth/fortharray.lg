@@ -1,0 +1,60 @@
+; FORTHARRAY (trial, branch try-forth-arrays): an array whose members
+; are cells in Forth's data space; Logo's array commands on it, Forth's
+; @ and ! on its address; 2-D and 3-D, row after row; origins; big
+; numbers; what it can't hold; the errors
+make "fa fortharray 5
+show :fa
+print count :fa
+setitem 1 :fa 7
+setitem 5 :fa 30000
+show :fa
+print item 5 :fa
+forth "|: fsum ( addr n -- s ) 0 swap 0 do over i cells + @ + loop nip ;|
+forthdefine "fsum [array number]
+print fsum :fa 5
+forth "|: fneg ( addr n -- ) 0 do dup i cells + dup @ negate swap ! loop drop ;|
+forthdefine "fneg [array number]
+fneg :fa 5
+show :fa
+show arraytolist :fa
+; another origin
+make "fb (fortharray 3 0)
+setitem 0 :fb 4
+show :fb
+; 2-D: rows side by side
+make "m fortharray [3 4]
+mdsetitem [2 3] :m 23
+show :m
+forth "|: fill12 ( addr -- ) 12 0 do i over i cells + ! loop drop ;|
+forthdefine "fill12 [array]
+fill12 :m
+show :m
+print mditem [3 4] :m
+; 3-D
+make "t (fortharray [2 2 2] 0)
+forth "|: fill8 ( addr -- ) 8 0 do i 10 * over i cells + ! loop drop ;|
+forthdefine "fill8 [array]
+fill8 :t
+show :t
+print mditem [1 0 1] :t
+; what it can't hold
+setitem 1 :fa 2.5
+setitem 1 :fa "x
+setitem 1 :fa [1]
+setitem 6 :fa 1
+; the ITEM words are for Logo's own arrays
+print (forthcall "item@ (item 1 :m) 0)
+; ordinary arrays are as before
+make "o {1 2 3}
+print (forthcall "items :o)
+; sizes
+make "z fortharray 0
+make "z fortharray [1 2 3 4]
+make "z fortharray "a
+make "z fortharray 12289
+; no room left in Forth's data space
+make "z fortharray 12288
+; kept through a collection
+recycle
+show :fb
+print mditem [3 4] :m
