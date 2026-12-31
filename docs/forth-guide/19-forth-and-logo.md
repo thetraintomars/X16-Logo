@@ -152,6 +152,19 @@ change.
 Ten grains take X16 Logo on its own about 16 seconds; with Forth doing
 the falling, under a second, nearly as fast as all of it in Forth.
 
+## What can change, on each side
+
+The two languages disagree about changing things. In Forth, anything
+in memory can be written over (chapter 8). In Logo, a word or a list
+never changes: every operation makes a new one, so Logo shares one
+copy freely; only arrays, variables and property lists change.
+
+Between them, only numbers cross, and they cross as copies: a Forth
+word gets the numbers on its stack, and nothing it does reaches
+Logo's words, lists or arrays. What it leaves is Logo's output, new
+numbers for Logo to keep. (The screen is the exception: both draw on
+the same pixels.)
+
 ## Fractions between Logo and Forth
 
 Logo has decimals and Forth hasn't, so a fraction goes to Forth as a

@@ -12,6 +12,8 @@ variable name-len
 : name! ( addr len -- )  20 min dup name-len !  name-buf swap move ;
 : name@ ( -- addr len )  name-buf name-len @ ;
 
+: pet ( -- addr len )  s" cat" ;
+
 create line 40 allot
 : ask-name ( -- )  ." What is your name? " line 40 accept  line swap name! ;
 : hello ( -- )  ." Hello, " name@ type ." !" cr ;

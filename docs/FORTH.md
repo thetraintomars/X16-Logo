@@ -1433,3 +1433,135 @@ What adding them would mean, worked out 2026-12-31:
   `FX*` is one `M*` and two shifts. Games and drawings would still use
   fixed point; floats would be for convenience (science, money with
   large ranges, ports of programs from other Forths).
+
+## Proposal: arrays, words and lists from Logo to Forth (2026-12-31)
+
+Tim: arrays by reference, words (strings) by value, arrays of 2 or 3
+dimensions, and lists, even if only through LISTTOARRAY; for the snow
+in the Forth guide's chapter 19, Forth looping over an array of flakes
+should beat Logo's loop. Not built: for Tim's answers (end).
+
+**What there is to work with.** A Logo array is not one block of
+memory: it is a tree of 8-byte heap nodes (obj.h: a T_ARRAY root,
+T_AVEC nodes of 3 members each, height about log3 of the length), in
+Logo's heap banks. Each member is a 16-bit handle: a whole number from
+-16384 to 16383 held in the handle itself, or a node (a bigger whole
+number, a float, a word, a list, another array: MDARRAY's arrays are
+arrays of arrays). Inside Logo, Forth has its 24 KB of data space and
+no far memory. Today only numbers cross, as copies (FORTHDEFINE's
+inputs on the stack; what is left, the output).
+
+**Saying what each input is.** FORTHDEFINE's number of inputs stays
+(all numbers, as now); a list says each input's kind:
+`forthdefine "name [array number]`, with `number`, `word`, `array`
+and `list`. FORTHCALL goes by what it is given: an array is an array,
+a list a list, a word that is a number a number, any other word a word.
+
+### A. Arrays, by reference
+
+**A1, Forth reaches into Logo's own array (proposed first).** The
+Forth word gets one cell, the array's handle, and Forth inside Logo
+gets words that read and write the array where it is, through C in a
+Logo bank:
+
+- `ITEM@ ( arr i -- x )`, `ITEM! ( x arr i -- )`, `ITEMS ( arr -- n )`:
+  Logo's ITEM and SETITEM with Forth's @ and !; i counts as Logo's
+  ITEM does, from the array's origin (1 unless made otherwise).
+- `2ITEM@ ( arr i j -- x )`, `2ITEM! ( x arr i j -- )`, `3ITEM@`,
+  `3ITEM!`: MDITEM and MDSETITEM for 2 and 3 dimensions, in one call.
+  A member that is an array comes back as its handle, so `ITEM@`
+  chains for any depth.
+- A member must be a whole number from -32768 to 32767 (or an array);
+  a float, word or list is a Forth error naming it. `ITEM!` stores a
+  small number in the handle, a bigger one in a new node.
+- It is by reference: Logo sees every change at once, and every name
+  sharing the array does too. Works with every array there is, made
+  by ARRAY, MDARRAY or LISTTOARRAY, nothing to convert.
+- Safety: the arrays given to the word are protected from the
+  collector while it runs (Forth's stack isn't a GC root). A handle
+  kept in a Forth variable for a later call may be stale by then: the
+  words check that it is still an array (an error, not a crash), and
+  the guide would say not to keep them.
+- Cost, to measure: each access is a far call and a walk down the
+  tree (5 levels for 100 to 243 members), perhaps 50 to 100 µs. For
+  100 flakes, 4 accesses each, 20 to 40 ms a frame besides the
+  drawing; Logo running the same loop takes over a second a frame
+  (about 700 simple statements a second). Code: a few hundred bytes in
+  a Logo bank and seven headers; nothing resident.
+
+**A2, arrays kept in Forth's memory (only if A1 is too slow).**
+`FORTHARRAY [100 2]` in Logo would make an array whose members are
+cells side by side in Forth's data space, row after row; Logo's ITEM,
+SETITEM, MDITEM, MDSETITEM and SHOW work on it (a T_ARRAY flag),
+members whole numbers from -32768 to 32767 only. Forth gets its
+address and uses `@ ! MOVE FILL` at full speed (an access a few µs).
+Costs: room in the 24 KB, shared with Forth's own data (far memory
+later, once Logo with Forth has a bank allocator); a small allocator
+there, freed when the collector drops the array; every array
+primitive taught the new kind. Much more work than A1, so only if the
+snow measured with A1 says so (the perf gate).
+
+### B. Words, by value
+
+A `word` input is copied into a scratch area in data space, and the
+Forth word gets ( addr len ). Each word input has its own copy, and
+the area is given back when the word returns (HERE as it was).
+Whatever Forth does to the copy stays in the copy: by value, as Logo
+expects of a word that can't change. Up to 255 characters (Logo's
+longest word); a number given for a word input goes as its printed
+text. Later, if wanted: a `word` output, Forth leaving ( addr len )
+for Logo to make a new word from (`forthdefine "name [word] [word]`).
+
+### C. Lists
+
+1. LISTTOARRAY, then an `array` input (A1): works as soon as A1
+   does. LISTTOARRAY copies, so it acts as by value, which is all a
+   list can be anyway.
+2. A `list` input: a list of numbers copied into the scratch area as
+   cells, the word getting ( addr n ), to read with `@` at full speed
+   and no array made in Logo's heap. A list of equal-length lists of
+   numbers gives ( addr rows cols ), one level more ( addr d1 d2 d3 ),
+   row after row. Not rectangular, or something not a whole number, is
+   an error naming it.
+3. Lists of words (packed as counted strings, ( addr n )): only if
+   asked for.
+4. Out: several numbers already come back as a list; a large answer
+   would go into an array passed in (A1).
+
+### The snow with A1 (a sketch, not run)
+
+Logo makes the flakes, Forth moves them all one pixel each step:
+
+```logo
+to snowfall :n :steps
+localmake "flakes (mdarray (list :n 2) 0)
+for [i 0 :n - 1] [
+  mdsetitem (list :i 0) :flakes random 320
+  mdsetitem (list :i 1) :flakes random 240
+]
+forthload "SNOW.FS
+forthdefine "flakes.step [array]
+repeat :steps [flakes.step :flakes]
+end
+```
+
+```forth
+\ SNOW.FS: every flake down a pixel; at the bottom, back to the top
+: flake ( arr i -- )
+  2dup 0 2item@ >r  2dup 1 2item@     ( arr i y )  ( R: x )
+  r@ over 0 setpixel                 \ rub out
+  1+ dup 239 > if drop 0 then
+  r> over 1 setpixel                 \ draw lower down
+  rot rot 1 2item! ;
+: flakes.step ( arr -- )  dup items 0 do dup i flake loop drop ;
+```
+
+### Questions for Tim
+
+1. A1 first, measured on the snow, and A2 only if needed?
+2. Indexes from the array's origin, as Logo's ITEM, or always from 0,
+   as Forth's tables?
+3. The kinds as a list in FORTHDEFINE (`[array number]`), with those
+   four names?
+4. Floats in an array: an error, as above, or turned into fixed point
+   (FX) on the way, for a kind `fxarray`?

@@ -121,6 +121,55 @@ name@ type cr
 Ada
 ```
 
+## What can change
+
+In Forth, anything in memory can change: a string is only an address
+and a length, and `C!`, `MOVE` or `FILL` can write over any of its
+characters, just as they can any table made with `CREATE`. Nothing is
+locked. (In X16 Logo it's the other way round: a word never changes,
+and only arrays do. Chapter 19 says more.)
+
+That includes the text of an `S"` inside a definition. It is kept in
+data space when the word is compiled, so changing it changes the word:
+
+```forth
+: pet ( -- addr len )  s" cat" ;
+pet type cr
+char b pet drop c!
+pet type cr
+```
+
+```text
+cat
+bat
+```
+
+The Forth standard says a program shouldn't do this (other Forths may
+keep such text where it can't be changed), so copy a string into a
+buffer of your own, as `NAME!` does, before changing it.
+
+At the prompt, `S"` text lasts only a little while. X16 Forth keeps
+it in one of two buffers, used in turn, so a third `S"` writes over
+the first:
+
+```forth
+s" one" s" two" s" three"
+2drop 2drop type cr
+```
+
+```text
+thr
+```
+
+The first string's address now holds the start of "three", and its
+length is still 3. Keep what you need with `MOVE` straight away.
+
+Two words sharing a table share its changes too: if `SCORES` and
+`HIGH` both read the same `CREATE`d table, a `!` through either is
+seen by both, as two Logo names sharing one array. The only thing
+that can't change once made is a `CONSTANT`, whose number is built
+into every word that uses it (a `VALUE` changes with `TO`).
+
 ## Reading what someone types
 
 `ACCEPT` ( addr max -- len ) reads a line from the keyboard into memory

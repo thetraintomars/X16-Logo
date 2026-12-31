@@ -13,6 +13,14 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-31: mutability in both guides; a proposal for arrays, words
+and lists into Forth** (Tim). Logo guide chapter 36: "A word is never
+changed either" and a table of what can change; Forth guide chapter 8:
+"What can change" (a compiled S" can be written over, the prompt's S"
+buffers used in turn), chapter 19 a short note. The proposal, with
+questions for Tim: FORTH.md, "Proposal: arrays, words and lists from
+Logo to Forth". Not built.
+
 **2026-12-31: fixed point in the Forth guide; FX and UNFX; floats
 later; the games plan** (Tim).
 - *Forth guide chapter 18, "Fractions with whole numbers"* (new; Forth

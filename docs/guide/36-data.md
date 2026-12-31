@@ -351,6 +351,47 @@ an array. Only `setitem` changes the array itself.
 To change a list, either OUTPUT the new list and let the caller
 `make` it, or use the next answer.
 
+### A word is never changed either
+
+Words are like lists: `word`, `butfirst`, `uppercase` and the rest
+make a new word and leave the old one alone. There's no command that
+changes a word in place; `setitem` works only on arrays:
+
+```logo
+make "pet "cat
+make "loud uppercase :pet
+show :pet
+show :loud
+```
+
+```text
+cat
+CAT
+```
+
+```logo error
+setitem 1 :pet "b
+```
+
+```text
+setitem doesn't like cat as input
+```
+
+Because no word or list can change, Logo can safely share one copy
+between every name that holds it: `make "b :a` copies nothing, however
+long the list is. Numbers never change either: `make "n :n + 1` puts
+a new number in the box.
+
+So, at a glance:
+
+| What | Can it change? |
+|---|---|
+| a word or a number | never: you get a new one |
+| a list | no, by ordinary commands (`.setfirst` and `.setbf` can, below) |
+| an array | yes, with `setitem` (and `mdsetitem`), and every name sharing it sees it |
+| a variable | yes, with `make`: its box gets something new |
+| a property list | yes, with `pprop` and `remprop` |
+
 ### Pass the name, not the value
 
 This is what PUSH, QUEUE and PLAY.ALL do. The procedure is given the
