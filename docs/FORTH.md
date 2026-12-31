@@ -1604,6 +1604,47 @@ fits: `FX-ITEMS>CELLS` and `CELLS>FX-ITEMS`, the same with each member
 times 4096 on the way in and divided on the way out (Logo's FX and
 UNFX), or a Logo library FXARRAY that makes a converted copy first.
 
+### Trial of A3 (2026-12-31, the same branch)
+
+Built: `ITEMS>CELLS ( arr addr -- )` and `CELLS>ITEMS ( addr arr -- )`,
+every member in order, an array of arrays row after row (MDARRAY's),
+members made where there were none on the way in. Bank 31 had no room
+for any of it: the words are in src/forth/lforth28.c (bank 28: ITEM@
+and the rest) and lforth30.c (bank 30: the two copies), with the
+helpers both use in lforth_items.h (each bank its own copy). Bank 28
+is reached through one resident stub (6 bytes), bank 30 from bank 28
+through a stub kept in bank 28 itself: far_tramp reads a stub's bytes
+before it maps the other bank, so a call between banks this way costs
+no resident RAM (x16-kit's check_banks.py now allows and checks such
+stubs; its README says so). Resident cost of the whole trial: 8 bytes;
+the test build's C stack 1,028 (minimum 1,024).
+
+Room was the hard part. llvm-mos's code for this is large: about 2 KB
+for the two files' 400 lines, more than any one free bank had. What
+made it fit: no switch (its jump table is resident), no table equal to
+array.c's, number.c's conversions not used (2 KB when brought in), the
+helpers out of line, and 2ITEM@ and the rest as ITEM@ applied level by
+level (0.80 ms, against 0.67 ms done in one pass, which didn't fit).
+
+Measured (x16emu, TIMER, the same 100 flakes):
+
+| | a step | against Logo |
+|---|---|---|
+| Logo's loop | 0.86 s | 1 |
+| Forth, 2ITEM@ and 2ITEM! per flake (A1) | 0.25 s | 3.5 times |
+| Forth, CELLS out, a Forth table, CELLS back (A3) | 0.106 s | 8 times |
+| Forth's own table only (no copying) | 0.025 s | 34 times |
+
+The copies: an MDARRAY [100 2] 37 ms out and 44 ms in; the same 200
+numbers as one flat array 25 and 32 ms (0.13 to 0.16 ms a member). A
+first version that found each member from the top took 0.42 ms a
+member; walking the tree once in order halved it. What is left is the
+heap's node functions and data space's d_poke, each a resident call
+that maps a bank and back, several a member: a copy in assembly with
+the banks mapped once per leaf might be several times faster, but
+needs resident RAM there isn't. A2 (arrays in Forth's own memory)
+stays the only way to the 34 times.
+
 ### Questions for Tim
 
 1. A1 first, measured on the snow, and A2 only if needed?

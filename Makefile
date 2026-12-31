@@ -135,7 +135,7 @@ $(FORTH_OBJ_DIR)/%.o: forth/src/%.s $(wildcard forth/src/*.inc src/forth/*.inc)
 	@mkdir -p $(dir $@)
 	$(X16_CC) -c $(FORTH_CORE_FLAGS) -Wa,--defsym,FORTH_IN_LOGO=1 $(FORTH_CORE_SDEFS) -o $@ $<
 $(X16_PRG): $(FORTH_OBJS)
-X16_SRC    += src/forth/lforth.c src/forth/lforth31.c src/forth/lforth.s $(FORTH_OBJS)
+X16_SRC    += src/forth/lforth.c src/forth/lforth28.c src/forth/lforth30.c src/forth/lforth31.c src/forth/lforth.s $(FORTH_OBJS)
 endif
 
 # One link produces the resident PRG and the banked sections; the banks

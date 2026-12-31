@@ -19,3 +19,11 @@ Forth: No such item, or not a whole number
 Forth: No such item, or not a whole number
 forthdefine doesn't like text as input
 40299
+5 6 7
+{6 7 8}
+{{0 10 20} {30 40 50}}
+0 50
+30000 29961
+Forth: No such item, or not a whole number
+Forth: No such item, or not a whole number
+Forth: Not a Logo array

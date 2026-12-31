@@ -33,9 +33,13 @@ SETTINGS.py is a Python file that may set:
                  256-byte page (indexed tables, where crossing costs a
                  cycle)
   TRAMPOLINE     the shared trampoline's name (default "far_tramp",
-                 far_tramp.s): each FAR_STUB is a resident function that
-                 starts with a jsr to it, then the target's bank and
-                 address-1; the target must be a function of that bank
+                 far_tramp.s): each FAR_STUB is a function that starts
+                 with a jsr to it, then the target's bank and address-1;
+                 the target must be a function of that bank. A stub is
+                 resident, or in a bank (a call from that bank to another
+                 that costs no resident RAM: far_tramp reads the stub's
+                 bytes before it maps the other bank); rule 3 already
+                 keeps other banks from calling a banked one
 Prints each problem and exits 1, or prints "bank check: ok".
 """
 import re
@@ -158,14 +162,11 @@ def main():
         m = ANYCALL.match(line)
         if m and tramp is not None and int(m.group(3), 16) == tramp:
             where = int(m.group(1), 16)
-            if banked:
-                problems.append(f"{section} {func}: {m.group(2)} {trampoline} (banked code calls "
-                                "resident stubs, never the trampoline itself)")
-            elif m.group(2) != "jsr" or where != func_at:
+            if m.group(2) != "jsr" or where != func_at:
                 problems.append(f"{section} {func}: {m.group(2)} {trampoline} not at the start of "
                                 "a stub")
             else:
-                stubs.append((func, where))
+                stubs.append((func, where, section if banked else None))
                 stub = True
             continue
         # data before a DATA_FIRST bank's first function isn't code
@@ -203,19 +204,20 @@ def main():
 
     # each stub's bank and target, from its bytes
     if stubs:
-        raw = {}
-        rsec = None
+        raw = {}   # (None for resident RAM, or the bank's section, address): byte
+        rsec = False   # (False: a section not read)
         resident = set()   # loaded sections in resident RAM (not debug info)
         for line in hdr.splitlines():
             m = HDR.match(line)
             if m and 0x0800 <= int(m.group(3), 16) < 0xA000:
                 resident.add(m.group(1))
+        stub_banks = {sec for _, _, sec in stubs if sec}   # (each bank is at $A000)
         for line in dump("-s").splitlines():
             if line.startswith("Contents of section "):
                 name = line[len("Contents of section "):].rstrip(":")
-                rsec = name if name in resident else None
+                rsec = (None if name in resident else name if name in stub_banks else False)
                 continue
-            if rsec is None:
+            if rsec is False:
                 continue
             parts = line.split()
             if len(parts) < 2:
@@ -228,12 +230,12 @@ def main():
                 if not re.fullmatch(r"[0-9a-f]{2,8}", word):
                     break
                 for i in range(0, len(word), 2):
-                    raw[at] = int(word[i:i + 2], 16)
+                    raw[(rsec, at)] = int(word[i:i + 2], 16)
                     at += 1
-        for name, at in stubs:
+        for name, at, sec0 in stubs:
             try:
-                bank = raw[at + 3]
-                target = raw[at + 4] + 256 * raw[at + 5] + 1
+                bank = raw[(sec0, at + 3)]
+                target = raw[(sec0, at + 4)] + 256 * raw[(sec0, at + 5)] + 1
             except KeyError:
                 problems.append(f"{name}: can't read the stub's bytes")
                 continue

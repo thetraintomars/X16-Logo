@@ -76,6 +76,8 @@ uint8_t forth_read_line(void) { return lf_file < 0 ? 0 : lf_read(); }
 /* an X16 word from the interpreter, and from compiled code the slow
    way (lforth.s lfx_slow): lforth31.c lf_x16_b */
 FARV_STUB(forth_x16_word, (uint8_t id), (id), SYS18_BANK, lf_x16_b)
+/* Logo's arrays' words (ITEM@ ...: lforth28.c, bank 28; trial) */
+FARV_STUB(la_word, (uint8_t id), (id), SYS3_BANK, la_word_b)
 
 /* file names (fsys.h): Forth's paths and SETPREFIX's folder, in Logo's
    heap (lforth31.c); the DOS string is built in Logo's DOS_NAME
@@ -87,9 +89,11 @@ FAR_STUB(uint8_t, lf_names, (uint8_t op, uint8_t h, char *p, uint8_t n), (op, h,
    compiled code calls f_x16 with them. For now SETPIXEL and PIXEL. */
 #define LF_TABLE __attribute__((section(".fsys1.rodata.lforth")))
 const char x16_names[] LF_TABLE = "setpixel\0pixel\0"
-    "item@\0item!\0items\0" "2item@\0" "2item!\0" "3item@\0" "3item!";
+    "item@\0item!\0items\0" "2item@\0" "2item!\0" "3item@\0" "3item!\0"
+    "items>cells\0cells>items";
 const uint8_t x16_ids[] LF_TABLE = {X_SETPIXEL, X_PIXEL, X_ITEMF, X_ITEMS_, X_ITEMSN,
-                                    X_2ITEMF, X_2ITEMS, X_3ITEMF, X_3ITEMS};
+                                    X_2ITEMF, X_2ITEMS, X_3ITEMF, X_3ITEMS,
+                                    X_TOCELLS, X_TOITEMS};
 const uint8_t x16_count[2] LF_TABLE = {sizeof x16_ids, 0};
 const struct forth_prelude forth_preludes[1] = {{0, 0}};
 const uint8_t forth_npreludes = 0;

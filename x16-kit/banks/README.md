@@ -77,9 +77,15 @@ result. The costs:
   can't, so the banked code can grow. If a stub makes a bank grow by
   more than the RAM it saves, keep that wrapper in C.
 
-`check_banks.py` checks every stub: the jsr must start the function,
-and the address after it must be a function of the bank it names. It
-prints how many stubs it found.
+**A stub can also sit in a bank**, for a call from that bank's code to
+another bank's, at no cost in ordinary RAM: `far_tramp` reads the
+stub's bytes while the caller's bank is still mapped, and maps it back
+on the way out. Put the `FAR_STUB` in a source file whose code goes in
+the calling bank; only that bank's code can call it (rule 3).
+
+`check_banks.py` checks every stub, resident or banked: the jsr must
+start the function, and the address after it must be a function of the
+bank it names. It prints how many stubs it found.
 
 In X16 Logo, 84 wrappers became stubs, which gave back about 1,170
 bytes of ordinary RAM. The six busiest stay in C, as do four whose

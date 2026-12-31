@@ -475,6 +475,7 @@ enum {
     X_ITEMSN = XL_FIRST, /* ITEMS; then each @ and its !, by depth (lforth31.c
                             works out which from the number: no table) */
     X_ITEMF, X_ITEMS_, X_2ITEMF, X_2ITEMS, X_3ITEMF, X_3ITEMS,
+    X_TOCELLS, X_TOITEMS, /* ITEMS>CELLS CELLS>ITEMS: a whole array at once */
     XL_END_
 };
 _Static_assert(X11_END_ <= XL_FIRST, "bank 11's X16 words overlap Logo's");

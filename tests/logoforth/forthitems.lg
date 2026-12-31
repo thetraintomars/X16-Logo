@@ -59,3 +59,32 @@ forthdefine "fillbig [array]
 recycle
 fillbig :d
 print (item 1 :d) + (item 300 :d)
+; ITEMS>CELLS and CELLS>ITEMS: whole arrays at once, arrays of arrays
+; row after row; members made where there were none; the errors
+forth "|create cells 100 allot|
+forth "|: out ( arr -- ) cells items>cells ;|
+forth "|: cell# ( n -- x ) cells swap 2* + @ ;|
+forth "|: bump ( arr n -- ) 0 do cells i 2* + dup @ 1+ swap ! loop cells swap cells>items ;|
+forthdefine "out [array]
+forthdefine "cell# [number]
+forthdefine "bump [array number]
+make "e {5 6 7}
+out :e
+print (list cell# 0 cell# 1 cell# 2)
+bump :e 3
+show :e
+make "m2 (mdarray [2 3] 0)
+forth "|: count9 ( arr -- ) 6 0 do i 10 * cells i 2* + ! loop cells swap cells>items ;|
+forthdefine "count9 [array]
+count9 :m2
+show :m2
+out :m2
+print (list cell# 0 cell# 5)
+make "w (array 40 0)
+forth "|: big40 ( arr -- ) 40 0 do 30000 i - cells i 2* + ! loop cells swap cells>items ;|
+forthdefine "big40 [array]
+big40 :w
+print (list item 0 :w item 39 :w)
+out {1 a 3}
+out (array 2)
+out 7
