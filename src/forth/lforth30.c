@@ -1,6 +1,7 @@
 /* lforth30.c — Logo's arrays from Forth, whole (trial, 2026-12-31:
    branch try-forth-arrays): ITEMS>CELLS ( arr addr -- ) and CELLS>ITEMS
-   ( addr arr -- ). Built only with make LOGO_FORTH=1. In Forth's bank 30
+   ( addr arr -- ); and Forth's file names (at the end). Built only with
+   make LOGO_FORTH=1. In Forth's bank 30
    (SYS5_BANK), entered from lforth28.c's la_word_b through its lb_word
    stub; the helpers are lforth_items.h's (this bank's own copies). */
 #if defined(HAL_X16)
@@ -19,6 +20,9 @@
 #include "fsys.h"
 #include "lforth.h"
 #include "lforth_items.h"
+#include "core/printer.h"
+#include "core/word.h"
+#include "prims/prims.h"
 
 /* ITEMS>CELLS and CELLS>ITEMS: where the next cell is, and which way */
 struct lb_state {
@@ -79,4 +83,38 @@ BANKED_ENTRY void lb_word_b(uint8_t id)
     uint16_t x = pop(), y = pop();
     st.at = st.in ? y : x;
     lb_array(la_array(st.in ? x : y), &st);
+}
+
+/* ---- file names (fsys.h) --------------------------------------------
+
+   Forth's open files' paths, for its file words to open them again, as
+   Logo strings (2026-12-31: up to FNAME_MAX, 248, characters each; a
+   table of them would want 1.5 KB of resident RAM, which Logo with
+   Forth hasn't got); and SETPREFIX's folder, which Forth's file names
+   are taken in, as Logo's are (core/prefix.c). Reached from sys5.c
+   (bank 30, this bank: here since bank 31 had no room) through
+   lforth.c's stub. */
+obj forth_fname[NFILES]; /* GC roots: core/eval.c */
+
+/* fsys.h's fname_keep (op 0: file h's path, n characters at p),
+   fname_get (1: into p) and fname_prefix (2: the folder with its / at
+   p; obj_text's NUL lands where the / goes), through one stub */
+BANKED_ENTRY uint8_t lf_names_b(uint8_t op, uint8_t h, char *p, uint8_t n)
+{
+    if (op == 0) {
+        forth_fname[h] = str_new(p, n);
+        return 0;
+    }
+    if (op == 1) {
+        if (forth_fname[h] == NIL) {
+            p[0] = 0;
+            return 0;
+        }
+        return str_copy(forth_fname[h], p);
+    }
+    if (prefix_word == NIL)
+        return 0;
+    obj_text(prefix_word, p);
+    p[prefix_len] = '/';
+    return (uint8_t)(prefix_len + 1);
 }

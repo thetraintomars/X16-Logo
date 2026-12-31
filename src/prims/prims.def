@@ -170,6 +170,7 @@ REPL("forthdefine", p_forthdefine, 2, 2, 2)
 REPL("forthcall", p_forthcall, 1, 1, REST)
 REPL("forthload", p_forthload, 1, 1, 1)
 REPL("fortharray", p_fortharray, 1, 1, 2) /* (trial) an array in Forth's data space */
+REPL("forthfree", p_forthfree, 1, 1, 1)   /* (trial) a FORTHARRAY's room back */
 /* "{forth (can't be typed): a call of a FORTHDEFINE procedure, parsed
    with the Forth word's xt as its first input (parse.c, lforth.c) */
 REPL("{forth", p_forthxt, 1, 1, REST)

@@ -74,15 +74,13 @@ FAR_STUB(uint8_t, lf_read, (void), (), SYS18_BANK, lf_read_b)
 uint8_t forth_read_line(void) { return lf_file < 0 ? 0 : lf_read(); }
 
 /* an X16 word from the interpreter, and from compiled code the slow
-   way (lforth.s lfx_slow): lforth31.c lf_x16_b */
-FARV_STUB(forth_x16_word, (uint8_t id), (id), SYS18_BANK, lf_x16_b)
-/* Logo's arrays' words (ITEM@ ...: lforth28.c, bank 28; trial) */
-FARV_STUB(la_word, (uint8_t id), (id), SYS3_BANK, la_word_b)
+   way (lforth.s lfx_slow): lforth28.c lf_x16_b */
+FARV_STUB(forth_x16_word, (uint8_t id), (id), SYS3_BANK, lf_x16_b)
 
 /* file names (fsys.h): Forth's paths and SETPREFIX's folder, in Logo's
-   heap (lforth31.c); the DOS string is built in Logo's DOS_NAME
+   heap (lforth30.c); the DOS string is built in Logo's DOS_NAME
    (hal/x16/file.h, fsys.h f_namebuf) */
-FAR_STUB(uint8_t, lf_names, (uint8_t op, uint8_t h, char *p, uint8_t n), (op, h, p, n), SYS18_BANK, lf_names_b)
+FAR_STUB(uint8_t, lf_names, (uint8_t op, uint8_t h, char *p, uint8_t n), (op, h, p, n), SYS5_BANK, lf_names_b)
 
 /* the X16 words' table (fsys.h): their names, each NUL-ended, and
    numbers, FORTH.PRG's (fsys.h's X_ list), so sys2.c makes them and
@@ -110,14 +108,17 @@ LF_ENTRY obj p_forthdefine(void) { return lf_op(LF_DEFINE); }
 LF_ENTRY obj p_forthcall(void) { return lf_op(LF_CALL); }
 LF_ENTRY obj p_forthxt(void) { return lf_op(LF_XT); }
 LF_ENTRY obj p_forthload(void) { return lf_op(LF_LOAD); }
-/* FORTHARRAY (trial): through a stub kept in bank 7 itself, beside its
-   entry, so it costs no resident RAM (far_tramp reads a stub's bytes
-   before it maps the other bank); not one more of lf_op's cases, which
-   would lengthen its switch's resident jump table */
+/* FORTHARRAY and FORTHFREE (trial): through stubs kept in bank 7
+   itself, beside their entries, so they cost no resident RAM
+   (far_tramp reads a stub's bytes before it maps the other bank); not
+   more of lf_op's cases, which would lengthen its switch's resident
+   jump table */
 #pragma clang section text = ".bank7.text.lforth"
 FAR_STUB(obj, lf_array_s, (void), (), SYS18_BANK, lf_array_b)
+FAR_STUB(obj, lf_free_s, (void), (), SYS18_BANK, lf_free_b)
 #pragma clang section text = ""
 LF_ENTRY obj p_fortharray(void) { return lf_array_s(); }
+LF_ENTRY obj p_forthfree(void) { return lf_free_s(); }
 FAR_STUB(obj, lf_fast, (obj p, obj args), (p, args), SYS18_BANK, lf_fast_b)
 
 /* print_obj's output for FORTH's text: resident, as print_obj calls it

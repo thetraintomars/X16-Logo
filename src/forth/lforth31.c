@@ -376,9 +376,87 @@ static obj lf_forth(void)
    (prims/array.c reads and writes the cells); its members can only be
    whole numbers from -32768 to 32767. For more than one dimension the
    rows are FORTHARRAYs held in an ordinary array. Given to a Forth
-   word, it is the cells' address (lf_run). The room is Forth's: it
-   comes back only with a MARKER made before it, and an array whose
-   room a MARKER gave back must not be used again. */
+   word, it is the cells' address (lf_run). FORTHFREE gives the room
+   back (lf_free_b, below); so does a MARKER made before it, but an
+   array whose room a MARKER gave back must not be used again. */
+
+/* ---- the room: FORTHARRAY's and FORTHFREE's ------------------------
+
+   The ranges FORTHFREE gave back, none touching another (lf_give joins
+   them), in no order, kept in bank 31's own data so they cost no
+   resident RAM. FORTHARRAY takes the first that is big enough
+   (lf_take), else room at HERE as ALLOT takes it. HERE never comes
+   down: a MARKER made after an array puts HERE back to where it was
+   then, which would be inside room given out again since. A MARKER can
+   take HERE below ranges here instead: lf_trim forgets what is at or
+   above HERE before each use. */
+#define LF_HOLES 16
+#define LF_DATA __attribute__((section(".fhdr.data")))
+static uint16_t lf_hat[LF_HOLES] LF_DATA = {0}, lf_hlen[LF_HOLES] LF_DATA = {0};   /* address, bytes */
+static uint8_t lf_nholes LF_DATA = 0;
+/* (noinline: each once, not again in every caller) */
+#define LF_ONCE __attribute__((noinline))
+
+/* range i forgotten (the last one takes its place) */
+LF_ONCE static void lf_drop(uint8_t i)
+{
+    --lf_nholes;
+    lf_hat[i] = lf_hat[lf_nholes];
+    lf_hlen[i] = lf_hlen[lf_nholes];
+}
+
+/* forget what a MARKER took back, and cut a range that reaches past
+   it (dp is HERE: Forth inside Logo has no FAST, so data space is the
+   only place in use) */
+LF_ONCE static void lf_trim(void)
+{
+    for (uint8_t i = lf_nholes; i--;) {
+        if (lf_hat[i] >= dp)
+            lf_drop(i);
+        else if ((uint16_t)(lf_hat[i] + lf_hlen[i]) > dp)
+            lf_hlen[i] = (uint16_t)(dp - lf_hat[i]);
+    }
+}
+
+/* len bytes from a range given back, their address; 0 if none is big
+   enough */
+LF_ONCE static uint16_t lf_take(uint16_t len)
+{
+    for (uint8_t i = 0; i < lf_nholes; ++i) {
+        if (lf_hlen[i] >= len) {
+            uint16_t at = lf_hat[i];
+            lf_hat[i] = (uint16_t)(at + len);
+            if (!(lf_hlen[i] = (uint16_t)(lf_hlen[i] - len)))
+                lf_drop(i);
+            return at;
+        }
+    }
+    return 0;
+}
+
+/* len bytes at at given back: a range it touches is taken out and
+   joined to it, again until none touches, and the whole put in. With
+   the table full it is lost (16 ranges, none touching another: not met
+   in practice). */
+LF_ONCE static void lf_give(uint16_t at, uint16_t len)
+{
+    for (uint8_t i = 0; i < lf_nholes;) {
+        uint16_t h = lf_hat[i];
+        if ((uint16_t)(h + lf_hlen[i]) == at || (uint16_t)(at + len) == h) {
+            if (h < at)
+                at = h;
+            len = (uint16_t)(len + lf_hlen[i]);
+            lf_drop(i);
+            i = 0;
+        } else {
+            ++i;
+        }
+    }
+    if (len && lf_nholes < LF_HOLES) {
+        lf_hat[lf_nholes] = at;
+        lf_hlen[lf_nholes++] = len;
+    }
+}
 
 /* the array for dims (and its rows), over the cells from *at */
 static obj lf_cells(obj dims, int16_t origin, uint16_t *at)
@@ -400,6 +478,8 @@ static obj lf_cells(obj dims, int16_t origin, uint16_t *at)
     UNPROTECT(1);
     return a;
 }
+
+static uint16_t lf_allot(uint16_t bytes);
 
 BANKED_ENTRY obj lf_array_b(void)
 {
@@ -426,39 +506,78 @@ BANKED_ENTRY obj lf_array_b(void)
             err_bad_input(pargs[1]);
         origin = (int16_t)o;
     }
-    /* the room, as Forth's own `here n allot` takes it: f_guard runs
-       only code in Forth's bank 26, so the interpreter does it */
+    /* the room: a range FORTHFREE gave back, else at HERE */
     uint16_t bytes = (uint16_t)(2u * total);
-    char *t = (char *)tib;
-    uint8_t n = 0;
-    for (const char *c = BSTR("here "); *c; ++c)
-        t[n++] = *c;
-    char dig[5];
-    uint8_t k = 0;
-    do {
-        dig[k++] = (char)('0' + bytes % 10);
-        bytes /= 10;
-    } while (bytes);
-    while (k)
-        t[n++] = dig[--k];
-    for (const char *c = BSTR(" allot"); *c; ++c)
-        t[n++] = *c;
-    uint8_t d0 = f_dsp;
-    tlen = n;
-    tin = 0;
-    src_id = 0;
-    forth_stop_clear();
-    uint8_t e = f_guard(interp_line);
-    if (e)
-        lf_failed(e);
-    uint16_t at = pop();
-    f_dsp = d0;
+    lf_trim();
+    uint16_t at = lf_take(bytes);
+    if (!at)
+        at = lf_allot(bytes);
     for (uint16_t k = 0; k < 2u * total; ++k)
         d_poke((uint16_t)(at + k), 0);
     obj a = lf_cells(dims, origin, &at);
     UNPROTECT(1);
     lf_ran();
     return a;
+}
+
+/* bytes at HERE, as ALLOT takes them (hdr18.c data_take_b's test, but
+   Logo's error, not f_abort, which is only for code under f_guard);
+   their address */
+static uint16_t lf_allot(uint16_t bytes)
+{
+    uint16_t at = dp;
+    if ((uint32_t)dp + bytes > DATA_TOP) {
+        f_err = ERR_DATAFULL;   /* (on_error's message: f_abort sets it) */
+        lf_failed(ERR_DATAFULL);
+    }
+    dp = (uint16_t)(dp + bytes);
+    return at;
+}
+
+/* FORTHFREE array: a FORTHARRAY's room given back (lf_give), and the
+   array, and each one inside it, made empty, {}: the header is what
+   every name holding the array holds, so none can reach the room any
+   more, and freeing it again is an error, as {} isn't FORTHARRAY's.
+   Its rows can be freed one at a time (each is a FORTHARRAY in an
+   ordinary array). A Forth word that kept the cells' address can still
+   use it: that is Forth's to get right, as after FREE. */
+
+/* a FORTHARRAY, or an array of them or of arrays of them, 3 levels at
+   most; one already freed, {}, only inside another: 1 if a is one,
+   else 0. With give, a (checked so first) given back and emptied: an
+   ordinary array of length 0 (no tree: c NIL), its origin kept. One
+   routine for both, as bank 31 is short of room. */
+LF_ONCE static bool lf_empty(obj a, uint8_t level, bool give)
+{
+    if (!is_array(a) || level > 3)
+        return false;
+    uint16_t n = array_len(a);
+    if (node_extra(a) & AF_CELLS) {
+        if (give)
+            lf_give((uint16_t)(0xA000u + (node_c(a) & 0x7FFFu)), (uint16_t)(2u * n));
+    } else {
+        if (!n && !level)
+            return false;
+        for (uint16_t i = 0; i < n; ++i)
+            if (!lf_empty(array_item(a, i), (uint8_t)(level + 1), give))
+                return false;
+    }
+    if (give) {
+        node_set_extra(a, 0);
+        node_set_a(a, 0);
+        node_set_c(a, NIL);
+    }
+    return true;
+}
+
+BANKED_ENTRY obj lf_free_b(void)
+{
+    lf_start();
+    if (!lf_empty(pargs[0], 0, false))
+        err_bad_input(pargs[0]);
+    lf_trim();   /* (first: the table must hold nothing above HERE) */
+    lf_empty(pargs[0], 0, true);
+    return NOVALUE;
 }
 
 /* the next line of FORTHLOAD's file into tib; 0 at its end, 2 if it
@@ -509,37 +628,6 @@ static obj lf_load(void)
     return NOVALUE;
 }
 
-/* the X16 words, the usual way (lforth.c forth_x16_word): as Logo's
-   SETPIXEL (prims/draw.c: a text-only screen splits to show the
-   drawing; PENREVERSE is the turtle's, so the pixel is set, not XOR'd)
-   and PIXEL (but 0 off the screen, as FORTH.PRG's) */
-BANKED_ENTRY void lf_x16_b(uint8_t id)
-{
-    if (id >= XL_FIRST) {   /* (not in the switch: its jump table would be resident) */
-        la_word(id);   /* lforth28.c, through lforth.c's stub */
-        return;
-    }
-    switch (id) {
-    case X_SETPIXEL: {
-        uint16_t c = pop();
-        int16_t y = (int16_t)pop(), x = (int16_t)pop();
-        if (c > 255)
-            f_abort(ERR_RANGE);
-        if (screen_get() == SCREEN_TEXT)
-            screen_set(SCREEN_SPLIT);
-        gfx_line(x, y, x, y, (uint8_t)c);
-        break;
-    }
-    case X_PIXEL: {
-        int16_t y = (int16_t)pop(), x = (int16_t)pop();
-        push(gfx_read_far(x, y));
-        break;
-    }
-    default:
-        f_abort(ERR_UNDEF);
-    }
-}
-
 /* the primitives (lforth.c's entries) */
 BANKED_ENTRY obj lf_op_b(uint8_t op)
 {
@@ -552,35 +640,3 @@ BANKED_ENTRY obj lf_op_b(uint8_t op)
     }
 }
 
-/* ---- file names (fsys.h) --------------------------------------------
-
-   Forth's open files' paths, for its file words to open them again, as
-   Logo strings (2026-12-31: up to FNAME_MAX, 248, characters each; a
-   table of them would want 1.5 KB of resident RAM, which Logo with
-   Forth hasn't got); and SETPREFIX's folder, which Forth's file names
-   are taken in, as Logo's are (core/prefix.c). Reached from sys5.c
-   (bank 30) through lforth.c's stubs. */
-obj forth_fname[NFILES]; /* GC roots: core/eval.c */
-
-/* fsys.h's fname_keep (op 0: file h's path, n characters at p),
-   fname_get (1: into p) and fname_prefix (2: the folder with its / at
-   p; obj_text's NUL lands where the / goes), through one stub */
-BANKED_ENTRY uint8_t lf_names_b(uint8_t op, uint8_t h, char *p, uint8_t n)
-{
-    if (op == 0) {
-        forth_fname[h] = str_new(p, n);
-        return 0;
-    }
-    if (op == 1) {
-        if (forth_fname[h] == NIL) {
-            p[0] = 0;
-            return 0;
-        }
-        return str_copy(forth_fname[h], p);
-    }
-    if (prefix_word == NIL)
-        return 0;
-    obj_text(prefix_word, p);
-    p[prefix_len] = '/';
-    return (uint8_t)(prefix_len + 1);
-}

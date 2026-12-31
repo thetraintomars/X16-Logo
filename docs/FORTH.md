@@ -1652,9 +1652,9 @@ has; try A2; keep the in-bank stub whatever happens.
 
 Built: `FORTHARRAY n`, `FORTHARRAY [r c]`, `FORTHARRAY [d1 d2 d3]` and
 `(FORTHARRAY dims origin)`: the members are cells side by side in
-Forth's data space, row after row, taken as `here n allot` takes them
-(through Forth's own interpreter: f_guard runs only code in bank 26),
-all 0 to start. The array is an ordinary T_ARRAY with AF_CELLS in its
+Forth's data space, row after row, taken as ALLOT takes them (HERE
+moved by lforth31.c lf_allot itself, with ALLOT's test for room), all
+0 to start. The array is an ordinary T_ARRAY with AF_CELLS in its
 extra and, in c, 0x8000 | the cells' offset from $A000, which the
 collector takes for a small number and doesn't trace: no change to
 the collector or anything else resident. For more dimensions the rows
@@ -1681,6 +1681,39 @@ made before the array, after which the array must not be used (it
 would read whatever took the room). A collector hook to give room
 back when Logo drops the array needs resident code (none to spare),
 or a small allocator in data space that FORTHARRAY itself reuses.
+
+### FORTHFREE (2026-12-31, the same branch)
+
+Tim: a way to give a FORTHARRAY's room back by hand, as C's free(),
+since the collector can't (above); the bytes for it found first.
+
+`FORTHFREE array` gives the room back and makes the array, and every
+array inside it, empty: `{}`, an ordinary array of length 0, in every
+name that holds it, since they all hold the one header. So Logo can't
+reach freed room, and freeing it again is an error ("forthfree doesn't
+like {} as input"), as are anything but a FORTHARRAY or arrays of
+them, three levels at most (checked before anything is freed). A row
+of a 2-D or 3-D one can be freed alone. A Forth word that kept the
+cells' address can still use it: Forth's to get right, as after FREE.
+
+The room goes into a table of up to 16 free ranges in bank 31's own
+data (lforth31.c lf_give, lf_take, lf_trim), joined when they touch;
+FORTHARRAY takes the first big enough before taking more at HERE. 50
+FORTHARRAYs of 2,000 cells made and freed in turn, 200 KB in all, fit
+in the 24 KB. HERE never comes down to meet a freed range: a MARKER
+made after an array would put HERE back up inside room given out
+again since. A MARKER that takes HERE below freed ranges is met
+instead: ranges at or above HERE are forgotten before each use. If the
+table is ever full a freed range that touches none is lost, never
+misused.
+
+The bytes: FORTHFREE's table entry is 4 resident bytes; the `la_word`
+stub (6) went, as lf_x16_b moved to bank 28 beside the ITEM words it
+calls, and Forth's file names (lf_names_b) to bank 30, to make room
+in bank 31 (now 8,176 of 8,188 bytes: the test build). The test
+build's C stack is 1,026 (was 1,024), the ordinary build's 1,234.
+Taking room at HERE no longer runs `here n allot` through Forth's
+interpreter, which saved bank 31 about 360 bytes.
 
 ### Questions for Tim
 

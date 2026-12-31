@@ -58,3 +58,70 @@ make "z fortharray 12288
 recycle
 show :fb
 print mditem [3 4] :m
+; FORTHFREE: the array becomes {} in every name that holds it
+forth "|: adr ( a -- a ) ;|
+forthdefine "adr [array]
+forth "|: hr ( -- a ) here ;|
+forthdefine "hr 0
+make "a1 fortharray 100
+make "a2 fortharray 100
+setitem 1 :a2 99
+make "same :a2
+make "p1 adr :a1
+forthfree :a1
+show :a1
+print count :a1
+; its room is the next FORTHARRAY's (zeroed), and A2 is untouched
+make "a3 fortharray 50
+print equalp :p1 adr :a3
+print item 1 :a3
+print item 1 :a2
+; freed next to each other, the two rooms are one
+make "a4 fortharray 50
+forthfree :a3
+forthfree :a4
+make "a5 fortharray 100
+print equalp :p1 adr :a5
+; room given back is used before HERE's
+make "a6 fortharray 300
+forthfree :a6
+make "h0 hr
+make "a6 fortharray 300
+print equalp :h0 hr
+; made and freed many times: far more than 24 KB in all
+repeat 50 [make "big fortharray 2000 forthfree :big]
+print count :big
+; 2-D and 3-D: all of it; a row alone
+make "m2 fortharray [3 4]
+mdsetitem [2 2] :m2 5
+forthfree :m2
+show :m2
+make "m3 fortharray [2 3]
+forthfree item 1 :m3
+show :m3
+forthfree :m3
+show :m3
+make "t3 fortharray [2 2 2]
+forthfree :t3
+show :t3
+; another name for a freed array sees it freed
+forthfree :a2
+show :same
+; what FORTHFREE won't take
+forthfree :a2
+forthfree {1 2 3}
+forthfree 5
+forthfree "x
+make "a7 fortharray 2
+forthfree (listtoarray list :a7 7)
+show :a7
+item 1 :a1
+; a MARKER that takes back freed room: FORTHARRAY doesn't reuse it
+forth "|marker cut|
+make "q fortharray 10
+make "r fortharray 10
+forthfree :q
+forth "cut
+make "s fortharray 10
+make "u fortharray 10
+print (adr :u) - (adr :s)
