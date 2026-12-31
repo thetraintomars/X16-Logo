@@ -192,6 +192,10 @@ static __attribute__((noinline)) obj when_due(void)
     return when_take();
 }
 
+#if defined(LOGO_FORTH)
+extern obj forth_fname[HAL_FILES];   /* src/forth/lforth31.c */
+#endif
+
 void eval_gc_mark(void)
 {
     for (uint8_t i = 0; i < WHEN_MAX; ++i)
@@ -203,10 +207,17 @@ void eval_gc_mark(void)
     gc_mark(err_line);
     gc_mark(err_kept);   /* LASTERROR's line (core/pause.c) */
     gc_mark(ed_last);   /* the last contents EDIT was given (repl.c) */
+    gc_mark(ed_fname);  /* and the file EDITFILE edited (repl.c) */
+    gc_mark(prefix_word);   /* SETPREFIX's folder (prefix.c) */
     gc_mark(history);   /* command-line history (history.c) */
     gc_mark(poly_pts);  /* FILLED's points (services/turtle.c) */
-    for (uint8_t i = 0; i < HAL_FILES; ++i)
+    for (uint8_t i = 0; i < HAL_FILES; ++i) {
         gc_mark(stream_name[i]);   /* open files' names (streams.c) */
+        gc_mark(stream_path[i]);
+#if defined(LOGO_FORTH)
+        gc_mark(forth_fname[i]);   /* Forth's open files' paths (forth/lforth31.c) */
+#endif
+    }
     for (uint8_t i = 0; i < pargc; ++i)
         gc_mark(pargs[i]);
     for (uint8_t i = 0; i < 2 * TMPL_CACHE; ++i)

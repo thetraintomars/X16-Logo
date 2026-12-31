@@ -24,25 +24,25 @@ and
 at-xy
 20840 4
 back
-33538 5
+33655 5
 banked
 9465 12
 base
 21239 9
 beatnumber
-39666 6
+39783 6
 begin
 14705 8
 begin-structure
 11047 5
 bgplay
-36687 7
+36804 7
 bgtone
-36555 4
+36672 4
 bin
-27855 7
+27879 7
 bk
-33538 5
+33655 5
 bl
 22519 4
 blank
@@ -50,9 +50,9 @@ blank
 buffer:
 8533 7
 button
-40941 9
+41058 9
 button?
-40889 4
+41006 4
 bye
 26830 6
 c!
@@ -68,7 +68,7 @@ case
 catch
 25882 13
 cd
-30250 4
+30367 4
 cell+
 9948 8
 cells
@@ -82,13 +82,13 @@ char+
 chars
 10089 8
 clean
-31840 4
+31957 4
 clearscreen
-34978 4
+35095 4
 clickpos
-40941 9
+41058 9
 close-file
-28417 12
+28534 12
 cmove
 10734 5
 cmove>
@@ -106,15 +106,15 @@ cr
 create
 9049 8
 create-file
-28056 4
+28080 4
 cs
-34978 4
+35095 4
 cs-pick
 18777 6
 cs-roll
 18777 6
 currentpattern
-39666 6
+39783 6
 d+
 6089 8
 d-
@@ -148,17 +148,17 @@ defer!
 defer@
 17039 5
 delete-file
-29731 10
+29848 10
 depth
 1693 7
 dir
-29960 6
+30077 6
 dir"
-30124 4
+30241 4
 dirs
-29960 6
+30077 6
 distance
-34211 8
+34328 8
 dmax
 6523 8
 dmin
@@ -170,17 +170,17 @@ do
 does>
 17261 10
 dos
-30318 5
+30435 5
 dos"
-30318 5
+30435 5
 dos-message
-30473 5
+30590 5
 dos-status
-30473 5
+30590 5
 drop
 69 7
 drum
-40035 7
+40152 7
 du<
 6634 9
 dump
@@ -188,29 +188,29 @@ dump
 dup
 0 7
 edit
-30627 5
+30744 5
 edit-done
-31068 14
+31185 14
 edit-f1
-30925 7
+31042 7
 edit-f7
-30925 7
+31042 7
 edit-f8
-30925 7
+31042 7
 edit-f9
-30925 7
+31042 7
 edit-file
-31068 14
+31185 14
 edit-line
-31068 14
+31185 14
 edit-message
-31068 14
+31185 14
 edit-rename
-31068 14
+31185 14
 edit-save
-31068 14
+31185 14
 edit-word
-31068 14
+31185 14
 ekey
 23871 6
 ekey>char
@@ -224,7 +224,7 @@ emit
 emit?
 24066 4
 end-pattern
-38671 5
+38788 5
 end-structure
 11047 5
 endcase
@@ -236,9 +236,9 @@ environment?
 erase
 10512 4
 erasepattern
-39926 5
+40043 5
 erasepatterns
-39926 5
+40043 5
 evaluate
 18679 7
 execute
@@ -250,7 +250,7 @@ f!
 f@
 12146 9
 fade
-39852 4
+39969 4
 false
 4987 8
 far-buffer:
@@ -264,49 +264,49 @@ fc!
 fc@
 12001 9
 fd
-33538 5
+33655 5
 fence
-34374 6
+34491 6
 ffill
 12316 8
 field:
 11203 15
 file-position
-29109 5
+29226 5
 file-size
-29274 12
+29391 12
 file-status
-29577 9
+29694 9
 files
-29960 6
+30077 6
 fill
 10391 7
 fillat
-32738 4
+32855 4
 filled
-35561 8
+35678 8
 fillpoly
-32527 8
+32644 8
 fillrect
-32393 7
+32510 7
 find
 19661 8
 flood
-35474 4
+35591 4
 flush-file
-29495 4
+29612 4
 fm/mod
 4581 8
 fmove
 12447 10
 forward
-33538 5
+33655 5
 fullscreen
-31889 6
+32006 6
 getsh
-35331 5
+35448 5
 heading
-34022 10
+34139 10
 help
 26961 14
 here
@@ -314,17 +314,17 @@ here
 hex
 21239 9
 hideturtle
-35059 6
+35176 6
 hires
-31586 5
+31703 5
 hold
 21768 10
 holds
 21768 10
 home
-33806 4
+33923 4
 ht
-35059 6
+35176 6
 i
 14157 10
 if
@@ -334,11 +334,11 @@ immediate
 include
 27340 6
 include-file
-27779 4
+27803 4
 included
-27565 6
+27589 6
 instrument
-36909 4
+37026 4
 invert
 3883 7
 is
@@ -346,61 +346,61 @@ is
 j
 14157 10
 joy-a
-40496 10
+40613 10
 joy-b
-40496 10
+40613 10
 joy-down
-40496 10
+40613 10
 joy-l
-40496 10
+40613 10
 joy-left
-40496 10
+40613 10
 joy-r
-40496 10
+40613 10
 joy-right
-40496 10
+40613 10
 joy-select
-40496 10
+40613 10
 joy-start
-40496 10
+40613 10
 joy-up
-40496 10
+40613 10
 joy-x
-40496 10
+40613 10
 joy-y
-40496 10
+40613 10
 joystick
-40228 6
+40345 6
 joystick?
-40440 4
+40557 4
 key
 23659 6
 key?
 23736 6
 kit
-38779 11
+38896 11
 label
-35870 4
+35987 4
 labelat
-32847 6
+32964 6
 leave
 14319 9
 left
-33658 9
+33775 9
 line
-32279 7
+32396 7
 literal
 17947 8
 loop
 13493 8
 loopsong
-39219 10
+39336 10
 lores
-31586 5
+31703 5
 lshift
 3978 8
 lt
-33658 9
+33775 9
 m*
 4277 7
 m*/
@@ -412,7 +412,7 @@ marker
 max
 3538 8
 midi
-37177 4
+37294 4
 min
 3538 8
 mod
@@ -420,33 +420,33 @@ mod
 more
 20603 6
 mousepos
-40837 4
+40954 4
 move
 10613 7
 ms
 25681 6
 mute
-39550 5
+39667 5
 n>r
 2194 9
 negate
 3405 7
 nextpattern
-39666 6
+39783 6
 nip
 410 7
 note
-37274 8
+37391 8
 noteoff
-37482 5
+37599 5
 noteon
-37482 5
+37599 5
 nr>
 2194 9
 of
 13078 14
 open-file
-28170 6
+28194 7
 or
 3654 9
 over
@@ -456,85 +456,85 @@ pad
 page
 20561 4
 palette
-33104 8
+33221 8
 parse
 24557 8
 parse-name
 24382 8
 pattern
-38671 5
+38788 5
 pd
-34548 6
+34665 6
 pencolor
-34666 8
+34783 8
 pendown
-34548 6
+34665 6
 pendown?
-34548 6
+34665 6
 penerase
-34789 6
+34906 6
 penpaint
-34789 6
+34906 6
 penreverse
-34789 6
+34906 6
 penup
-34548 6
+34665 6
 pick
 715 7
 pixel
-32094 9
+32211 9
 play
-36687 7
+36804 7
 playsong
-39219 10
+39336 10
 pos
-34022 10
+34139 10
 postpone
 18123 9
 pu
-34548 6
+34665 6
 putsh
-35331 5
+35448 5
 quiet
-37022 8
+37139 8
 quit
 26703 6
 r/o
-27855 7
+27879 7
 r/w
-27855 7
+27879 7
 r>
 1772 11
 r@
 1772 11
 read-file
-28960 5
+29077 5
 read-line
-28590 13
+28707 13
 recurse
 15461 8
 refill
 25065 6
 rename-file
-29731 10
+29848 10
 repeat
 14892 9
 replaces
 23214 10
 reposition-file
-29109 5
+29226 5
 require
-27666 5
+27690 5
 required
-27666 5
+27690 5
 res
-31734 5
+31851 5
 resize-file
-29274 12
+29391 12
 restore-input
 25292 5
 right
-33658 9
+33775 9
 roll
 858 7
 rot
@@ -542,7 +542,7 @@ rot
 rshift
 3978 8
 rt
-33658 9
+33775 9
 s"
 22000 8
 s>d
@@ -554,71 +554,71 @@ save-input
 search
 22981 7
 setdither
-33437 4
+33554 4
 setdrum
-40035 7
+40152 7
 setenvelope
-38072 4
+38189 4
 seth
-33944 4
+34061 4
 setheading
-33944 4
+34061 4
 sethirescolors
-33344 4
+33461 4
 setinstrument
-38242 5
+38359 5
 setpalette
-33104 8
+33221 8
 setpan
-37872 6
+37989 6
 setpatch
-38242 5
+38359 5
 setpc
-34666 8
+34783 8
 setpencolor
-34666 8
+34783 8
 setpixel
-32094 9
+32211 9
 setpulse
-37872 6
+37989 6
 setres
-31734 5
+31851 5
 setsh
-35208 5
+35325 5
 setshape
-35208 5
+35325 5
 setspeed
-36056 5
+36173 5
 settempo
-39483 4
+39600 4
 settrail
-36322 4
+36439 4
 settremolo
-38411 6
+38528 6
 setvelocity
-36190 5
+36307 5
 setvibrato
-38411 6
+38528 6
 setvolume
-37872 6
+37989 6
 setwave
-37776 4
+37893 4
 setwobble
-38411 6
+38528 6
 setx
-33855 6
+33972 6
 setxor
-32972 4
+33089 4
 setxy
-33855 6
+33972 6
 sety
-33855 6
+33972 6
 shape
-35208 5
+35325 5
 shown?
-35059 6
+35176 6
 showturtle
-35059 6
+35176 6
 sign
 21768 10
 sliteral
@@ -626,9 +626,9 @@ sliteral
 sm/rem
 4581 8
 song?
-39219 10
+39336 10
 sound?
-37022 8
+37139 8
 source
 24833 6
 source-id
@@ -638,65 +638,65 @@ space
 spaces
 20233 10
 speed
-36056 5
+36173 5
 splitscreen
-31889 6
+32006 6
 sprite
-41548 11
+41665 11
 sprite-at
-41879 5
+41996 5
 sprite-bounce
-43218 7
+43335 7
 sprite-bounced?
-43510 5
+43627 5
 sprite-bpp
-42075 6
+42192 6
 sprite-depth
-42286 6
+42403 6
 sprite-fence
-43218 7
+43335 7
 sprite-flip
-42286 6
+42403 6
 sprite-hide
-41990 5
+42107 5
 sprite-hit
-42590 9
+42707 9
 sprite-hits
-42837 5
+42954 5
 sprite-image
-42075 6
+42192 6
 sprite-load
-41196 4
+41313 4
 sprite-mask
-42837 5
+42954 5
 sprite-overlap?
-42590 9
+42707 9
 sprite-palette
-42286 6
+42403 6
 sprite-pos
-41879 5
+41996 5
 sprite-reset
-41432 4
+41549 4
 sprite-show
-41990 5
+42107 5
 sprite-size
-42075 6
+42192 6
 sprite-stopped?
-43510 5
+43627 5
 sprite-velocity
-43041 5
+43158 5
 sprite-velocity@
-43041 5
+43158 5
 sprite-window
-43218 7
+43335 7
 sprite-wrap
-43218 7
+43335 7
 st
-35059 6
+35176 6
 state
 17755 7
 stopsong
-39219 10
+39336 10
 substitute
 23214 10
 swap
@@ -704,9 +704,9 @@ swap
 synonym
 17160 8
 tell
-35943 8
+36060 8
 textscreen
-31889 6
+32006 6
 then
 12779 11
 throw
@@ -716,11 +716,11 @@ time&date
 to
 8365 8
 tone
-36465 6
+36582 6
 towards
-34211 8
+34328 8
 track:
-38779 11
+38896 11
 true
 4987 8
 tuck
@@ -744,7 +744,7 @@ unescape
 unloop
 14473 10
 unmute
-39550 5
+39667 5
 until
 14705 8
 unused
@@ -754,19 +754,19 @@ value
 variable
 8120 7
 velocity
-36190 5
+36307 5
 voice-level
-37586 8
+37703 8
 voice?
-37586 8
+37703 8
 w/o
-27855 7
+27879 7
 while
 14892 9
 who
-35943 8
+36060 8
 window
-34374 6
+34491 6
 within
 5418 7
 word
@@ -774,17 +774,17 @@ word
 words
 19398 4
 wrap
-34374 6
+34491 6
 write-file
-28960 5
+29077 5
 write-line
-28590 13
+28707 13
 xcor
-34022 10
+34139 10
 xor
 3654 9
 ycor
-34022 10
+34139 10
 !
 7505 8
 #
@@ -834,7 +834,7 @@ ycor
 /string
 22554 7
 0
-48221 20
+48338 20
 0<
 5700 8
 0<>
@@ -844,27 +844,27 @@ ycor
 0>
 5700 8
 1
-43657 5
+43774 5
 1+
 3191 8
 1-
 3191 8
 10
-45654 5
+45771 5
 11
-45932 6
+46049 6
 12
-46430 5
+46547 5
 13
-46677 6
+46794 6
 14
-47131 6
+47248 6
 15
-47580 5
+47697 5
 16
-47819 6
+47936 6
 2
-43850 5
+43967 5
 2!
 7855 8
 2*
@@ -898,19 +898,19 @@ ycor
 2variable
 6926 13
 3
-44056 5
+44173 5
 4
-44192 5
+44309 5
 5
-44382 5
+44499 5
 6
-44691 5
+44808 5
 7
-44821 5
+44938 5
 8
-45013 5
+45130 5
 9
-45366 5
+45483 5
 :
 15707 9
 :noname

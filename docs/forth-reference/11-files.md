@@ -3,7 +3,12 @@
 A file is opened, giving a *file id*, then read or written, then
 closed. Most file words also give an *io result*: 0 if it worked,
 another number if not (-38: no such file). Names are as the SD card
-has them; capitals are usual.
+has them; capitals are usual. A name, with any folder in it, can be up
+to 248 characters long (the X16's DOS takes 255 in all, with what X16
+Forth adds); a longer one is an io result of -37. RENAME-FILE's two
+names together can be up to 248. (The x16emu emulator with a folder as
+its SD card, `-fsroot`, takes only 73 characters to write a file, 79 to
+read one; with an SD card image, `-sdcard`, all 248.)
 
 ## Reading Forth from files
 
@@ -11,8 +16,9 @@ has them; capitals are usual.
 `INCLUDE name ( -- )`
 Reads a file of Forth and runs it, a line at a time, as if typed.
 
-In Logo with Forth the name isn't under Logo's SETPREFIX (FORTHLOAD's
-is), and it takes one of the six open files, as OPEN-FILE.
+In Logo with Forth the name is in Logo's SETPREFIX folder, as
+FORTHLOAD's is, unless it starts with `/`; it takes one of the six
+open files, as OPEN-FILE.
 
 ### `INCLUDED`
 `INCLUDED ( addr u -- )`
@@ -45,7 +51,8 @@ Opens a file that is there.
 
 In Logo with Forth: Forth's and Logo's open files share the six
 there can be, so with six open in all OPEN-FILE gives a nonzero ior.
-Names aren't under Logo's SETPREFIX.
+Every file word's names are in Logo's SETPREFIX folder (the folder
+counts towards the 248 characters), unless they start with `/`.
 
 ### `CLOSE-FILE`
 `CLOSE-FILE ( fid -- ior )`

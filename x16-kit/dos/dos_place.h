@@ -6,7 +6,13 @@
      DOS_DRIVE     the drive's device number (8)
      DOS_CMD_LFN   the command channel's logical file (15)
      DOS_DIR_LFN   the listing's logical file (11)
-     DOS_CMD_MAX   the longest command or path with its pattern (80)
+     DOS_CMD_MAX   the longest command or path with its pattern (80; at
+                   most 243, as the DOS takes 255 characters in all)
+     DOS_CMD_BUF   where dos_dir_open builds its command: an expression
+                   giving DOS_CMD_MAX + 12 bytes of low RAM (the KERNAL
+                   reads names there) that nothing else uses meanwhile
+                   [a buffer on the C stack]; for a long DOS_CMD_MAX
+                   where the C stack is small (X16 Logo: its pbuf)
    Read by C only. */
 #ifndef DOS_PLACE_H
 #define DOS_PLACE_H

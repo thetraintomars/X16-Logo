@@ -2483,7 +2483,7 @@ in the cartridge's library, which can't be changed. With "quiet it says nothing 
 SETPREFIX, PREFIX
 SETPREFIX "folder
 PREFIX
-Makes file names relative to a folder; setprefix [] for none.
+Makes file names relative to a folder; setprefix [] for none. A name starting with / isn't in it. In Logo with Forth, Forth's file words use the folder too.
 
 OPENWRITE, OPENAPPEND
 OPENWRITE "name

@@ -189,23 +189,23 @@ static BANKED int8_t fopen_b(const char *name, char mode)
     if (h == HAL_FILES)
         return -1;   /* all in use */
     /* writing: "@:" replaces an existing file, ",S,W" opens it to
-       write; appending: ",S,A"; update: ",S,M" */
-    char wname[HAL_NAME_MAX + 7];   /* briefly, on the C stack */
+       write; appending: ",S,A"; update: ",S,M"; built in file.h
+       DOS_NAME (up to 2 + 248 + 4 characters) */
     const char *dname = name;
     if (mode != 'r') {
-        char *p = wname;
+        char *p = DOS_NAME;
         if (mode == 'w') {
             *p++ = '@';
             *p++ = ':';
         }
-        for (const char *s = name; *s && p < wname + 2 + HAL_NAME_MAX; ++s)
+        for (const char *s = name; *s && p < DOS_NAME + 2 + HAL_NAME_MAX; ++s)
             *p++ = *s;
         *p++ = ',';
         *p++ = 'S';
         *p++ = ',';
         *p++ = mode == 'w' ? 'W' : mode == 'a' ? 'A' : 'M';
         *p = 0;
-        dname = wname;
+        dname = DOS_NAME;
     }
     uint8_t lfn = (uint8_t)(FIRST_LFN + h);
     cbm_k_setnam(dname);
@@ -314,7 +314,7 @@ BANKED int8_t fopen_all_b(const char *name, char mode)
         return -1;
     int8_t h = fopen_b(name, mode);
     if (h >= 0)
-        file_opened(h, name, mode);   /* filepos.c */
+        file_opened(h, mode);   /* filepos.c */
     return h;
 }
 FAR_STUB(int8_t, hal_fopen, (const char *name, char mode), (name, mode), BANK_FILES, fopen_all_b)

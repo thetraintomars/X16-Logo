@@ -50,11 +50,11 @@
 #define ED_LFN 3
 #define CMD_LFN 15
 #define DRIVE 8
-#define NAME_MAX 40
+#define NAME_MAX FNAME_MAX /* (fsys.h: 248, as the DOS allows; 40 until 2026-12-31) */
 
 /* resident (as all sys*.c data): EDIT-FILE's name is Forth's to read,
    the message the editor's bank's (bank 14) */
-static char ed_name[NAME_MAX + 8]; /* the name, then room for "@:" ",S,W" */
+static char ed_name[NAME_MAX + 1]; /* the name (open_as adds "@:" ",S,W") */
 static uint8_t ed_nlen;
 static char ed_msg[ED_COLS + 1];
 static uint8_t ed_has_msg, ed_done;

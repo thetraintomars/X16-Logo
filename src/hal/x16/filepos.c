@@ -9,7 +9,9 @@
    (x16emu does too; the ROM's documentation: "once the EOF has been
    reached while reading, no further reads or writes are possible").
    So a file read to its end is opened again before its position is set
-   or told: each file's name and mode are kept here for that.
+   or told: each file's mode is kept here for that, and its name comes
+   from the core (hal.h file_path: the stream's, with SETPREFIX's folder;
+   2026-12-31, names up to 248 characters, so not a table here).
 
    Code bank 11 (BANK_SOUND; in 21 until 2026-12-20, when the editor
    needed 21). */
@@ -30,8 +32,7 @@
 #include "drive.h"
 #include "file.h"
 
-/* what each handle was opened as, to open it again */
-static char fname[HAL_FILES][HAL_NAME_MAX + 1] BANKED_DATA;
+/* how each handle was opened, to open it again */
 static char fmode[HAL_FILES] BANKED_DATA;
 
 /* send a command with binary bytes to the drive, and read its answer
@@ -105,10 +106,10 @@ static BANKED bool reopen(int8_t h)
 {
     uint8_t lfn = (uint8_t)(FIRST_LFN + h);
     cbm_k_close(lfn);
-    char nm[HAL_NAME_MAX + 5];   /* briefly, on the C stack */
-    uint8_t k = 0;
-    for (; fname[h][k]; ++k)
-        nm[k] = fname[h][k];
+    char *nm = DOS_NAME;   /* file.h: up to 248 + 4 characters */
+    uint8_t k = file_path(h, nm);
+    if (!k)   /* not a stream: nothing seeks those */
+        return false;
     if (fmode[h] == 'u') {   /* the others read (writing never ends) */
         nm[k++] = ',';
         nm[k++] = 'S';
@@ -158,12 +159,8 @@ static BANKED bool tell_b(int8_t h, uint32_t *pos)
 
 /* hal_fopen opened handle h: remember how; an update file starts at
    its end (UCBLogo) */
-static BANKED void opened_b(int8_t h, const char *name, char mode)
+static BANKED void opened_b(int8_t h, char mode)
 {
-    uint8_t k = 0;
-    for (; name[k] && k < HAL_NAME_MAX; ++k)
-        fname[h][k] = name[k];
-    fname[h][k] = 0;
     fmode[h] = mode;
     uint32_t size;
     if (mode == 'u' && in_use[h] == IN_DRIVE && ask_tell(h, NULL, &size))
@@ -172,7 +169,7 @@ static BANKED void opened_b(int8_t h, const char *name, char mode)
 
 /* ---- resident entry points (bank.h rule 2) --------------------------- */
 
-FARV_STUB(file_opened, (int8_t h, const char *name, char mode), (h, name, mode), BANK_SOUND, opened_b)
+FARV_STUB(file_opened, (int8_t h, char mode), (h, mode), BANK_SOUND, opened_b)
 
 FAR_STUB(bool, hal_ftell, (int8_t h, uint32_t *pos), (h, pos), BANK_SOUND, tell_b)
 

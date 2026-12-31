@@ -45,6 +45,10 @@
 /* the name of the stream on each HAL handle, NIL if the handle isn't a
    stream (a GC root: eval.c); the handle being read (-1: keyboard) */
 obj stream_name[HAL_FILES];
+/* the name each was opened with as the drive knows it (SETPREFIX's
+   folder in front), a string, for the X16 HAL to open it again
+   (hal.h file_path, core/fname.c; a GC root: eval.c) */
+obj stream_path[HAL_FILES];
 int8_t stream_reader = -1;
 static uint16_t opened[HAL_FILES], nopened;  /* opening order, for ALLOPEN */
 
@@ -96,10 +100,14 @@ static obj open_file(char mode)
     if (find(name) >= 0)
         err_file(name, 41, " already open");
     char *text = file_name_arg(0);
+    /* the path first: making it may collect garbage or run out of room,
+       which mustn't leave a file open with no stream */
+    obj path = name_string(text);
     int8_t h = hal_fopen(text, mode);
     if (h < 0)
         err_cant_open(text);
     stream_name[h] = name;
+    stream_path[h] = path;
     opened[h] = ++nopened;
     return NOVALUE;
 }
@@ -177,6 +185,7 @@ static uint8_t close_stream(int8_t h)
     if (h == con_output)
         con_output = -1;
     stream_name[h] = NIL;
+    stream_path[h] = NIL;
     return hal_fclose(h);
 }
 

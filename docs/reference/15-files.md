@@ -1,7 +1,12 @@
 # 15. Files and disk
 
 Saving and loading programs, folders, and reading and writing files
-of your own. File names can include a folder: `LOGOLIB/ARC.LG`.
+of your own. File names can include a folder: `LOGOLIB/ARC.LG`. A name
+can be up to 248 characters long, counting SETPREFIX's folder and its
+`/`: the X16's DOS takes 255 in all, with what Logo adds to say how a
+file is opened. (The x16emu emulator, when a folder of your computer is
+its SD card, `-fsroot`, takes fewer: 73 to write a file, 79 to read
+one. With an SD card image, `-sdcard`, it takes all 248.)
 
 Logo never fills the SD card: it stops writing 64 KB short, because
 writing to a full card can damage files already on it. SAVE and the
@@ -111,7 +116,9 @@ nothing here either, and the cartridge's copy stays.
 
 ### SETPREFIX, PREFIX
 `SETPREFIX "folder` · `PREFIX`
-Makes file names relative to a folder; `setprefix []` for none.
+Makes file names relative to a folder; `setprefix []` for none. A
+name starting with `/` isn't in it. In Logo with Forth, Forth's file
+words use the folder too.
 
 ## Reading and writing
 

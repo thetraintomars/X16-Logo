@@ -80,6 +80,7 @@
 #define BANK_MODULES 24 /* leaving modules out: LOGO.CFG, LOADMODULE ... (core/
                            module.c; phase C, 2026-12-26), beside the drums */
 #define BANK_DRUMS 24   /* the drum kit's names (prims/drums.c, 2026-12-23) */
+#define BANK_FNAME 24   /* long file names as strings (core/fname.c, 2026-12-31) */
 #define BANK_CASCADE 15 /* CASCADE (prims/cascade.c): bank 18 had no room; from 19 to 22 (2026-12-23) for the primitives' names, to 24 (2026-12-23) for the sound engine, to 15 (2026-12-26) to leave 24 to the sound module */
 #define BANK_EVALSLOW 19 /* evaluator's rare paths (core/evalslow.c) */
 #define BANK_EXTRA 20   /* (2026-12-18) the X16 line editor (x16/console.c

@@ -61,7 +61,9 @@ check_interrupt "clears whens" 'when [every 2] [make "n 1]\nsetspeed 50\nforever
     'Stopping...\n[] 0' 'print (list whens speed)\n'
 
 shopt -s nullglob
-for t in tests/*.lg; do
+# tests/sdcard/: long file names, which x16emu's -fsroot card can't take
+# (make emu-sdcard-test runs them on the ROM's own DOS); the host can
+for t in tests/*.lg tests/sdcard/*.lg; do
     exp="${t%.lg}.expected"
     [ -f "$exp" ] || { echo "skip  $t (no .expected)"; continue; }
     # a first line "; env: NAME=value ..." sets them for that test (host

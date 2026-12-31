@@ -4,4 +4,4 @@
 #if defined(__mos__)
 #define DOS_BANK 17
 #endif
-#define DOS_CMD_MAX 80
+#define DOS_CMD_MAX 243 /* names up to 248 characters (sys5.c FNAME_MAX), as the DOS's 255 allow */

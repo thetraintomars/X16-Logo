@@ -47,7 +47,6 @@
 
 #define CMD_LFN 15
 #define DRIVE 8
-#define FNAME_MAX 40
 
 #define IOR_IO 0xFFDB     /* -37 */
 #define IOR_NOFILE 0xFFDA /* -38 */
@@ -63,7 +62,8 @@ static uint8_t f_eof[NFILES] __attribute__((section(".fsys5.data"))), f_cr[NFILE
    drive command); set by opening and seeking */
 static uint32_t f_pos[NFILES] __attribute__((section(".fsys5.data")));
 uint32_t line_pos; /* where the line being included starts (sys2.c keeps it) */
-static char f_name[NFILES][FNAME_MAX + 1] __attribute__((section(".fsys5.data")));
+/* each file's path, to open it again, is the program's (fsys.h
+   fname_keep, fname_get): up to FNAME_MAX characters each */
 
 static void d_poke16(uint16_t a, uint16_t v)
 {
@@ -143,13 +143,22 @@ static uint16_t ior_of(uint8_t status) { return status == 62 ? IOR_NOFILE : IOR_
 
 /* a name from Forth (a, u: any memory) into nm with `pre` before it, 0
    ended; the length, or 0 if it doesn't fit */
+/* the DOS string pre (a command: "@:", "S:", "R:"), the folder names
+   are taken in (fsys.h fname_prefix: inside Logo, SETPREFIX's) unless
+   the name starts with /, and the name (a u, in data space) at nm, in
+   f_namebuf; its length, 0 if the path passes FNAME_MAX or the string,
+   with room for ",S,W", the buffer */
 static uint8_t take_name(uint16_t a, uint16_t u, const char *pre, char *nm)
 {
-    uint8_t n = 0, k;
+    uint8_t n = 0, k, p;
     if (!u || u > FNAME_MAX)
         return 0;
     while (*pre)
         nm[n++] = *pre++;
+    p = d_peek(a) == '/' ? 0 : fname_prefix(nm + n);
+    if (p + u > FNAME_MAX || (uint16_t)(nm - f_namebuf) + n + p + u + 5 > F_NAMEBUF_SIZE)
+        return 0;
+    n += p;
     for (k = 0; k < (uint8_t)u; k++)
         nm[n++] = (char)d_peek(a + k);
     nm[n] = 0;
@@ -194,14 +203,10 @@ static uint8_t exists(const char *nm)
    mode; 0 if it worked */
 static uint8_t reopen(int8_t h)
 {
-    char nm[FNAME_MAX + 6];
-    uint8_t n = 0, lfn = FIRST_LFN + h;
+    char *nm = f_namebuf;
+    uint8_t lfn = FIRST_LFN + h, n;
     cbm_k_close(lfn);
-    while (f_name[h][n]) {
-        nm[n] = f_name[h][n];
-        n++;
-    }
-    nm[n] = 0;
+    n = fname_get(h, nm);
     if (f_fam[h] != FAM_R)
         add_suffix(nm, n, 'M');
     if (open_lfn(lfn, nm) >= 20) {
@@ -216,8 +221,9 @@ static uint8_t reopen(int8_t h)
 /* OPEN-FILE and CREATE-FILE ( a u fam -- fileid ior ) */
 static void open_file(uint8_t create)
 {
-    char nm[FNAME_MAX + 8];
-    uint8_t fam = (uint8_t)pop() & 3, n, h, st, k;
+    char *nm = f_namebuf;
+    uint8_t fam = (uint8_t)pop() & 3, n, h, st;
+    uint8_t at = create ? 2 : 0; /* where the path starts: after "@:" */
     uint16_t u = pop(), a = pop();
     for (h = 0; h < NFILES && (f_open[h] || LFN_TAKEN_ELSEWHERE(h)); h++)
         ;
@@ -237,21 +243,21 @@ static void open_file(uint8_t create)
         }
         add_suffix(nm, n, 'M');
     }
+    n -= at; /* the path's length */
     st = open_lfn(FIRST_LFN + h, nm);
     if (st < 20 && create && fam != FAM_R) { /* R/W: read and write */
         cbm_k_close(FIRST_LFN + h);
         take_name(a, u, "", nm);
-        add_suffix(nm, (uint8_t)u, 'M');
+        add_suffix(nm, n, 'M');
         st = open_lfn(FIRST_LFN + h, nm);
+        at = 0;
     }
     if (st >= 20) {
         push(0);
         push(ior_of(st));
         return;
     }
-    for (k = 0; k < (uint8_t)u; k++)
-        f_name[h][k] = (char)d_peek(a + k);
-    f_name[h][k] = 0;
+    fname_keep(h, nm + at, n);
     f_open[h] = 1;
     f_eof[h] = f_cr[h] = 0;
     f_pos[h] = 0;
@@ -406,39 +412,20 @@ static uint16_t read_line_h(int8_t h, uint16_t a, uint16_t max, uint8_t *got)
 
 /* RESIZE-FILE. CMDR-DOS can't change a file's length, so: longer, 0s
    are written at its end; shorter, its first `len` bytes are copied to
-   a new file, which then takes its name. Either way the position is
-   kept (or is the new end, if that is before it). */
+   FORTH.TMP, then back over it (2026-12-31: not FORTH.TMP renamed to
+   its name, as the file may be in another folder, and "R:path=path"
+   for two long paths passes the DOS's 255 characters), and FORTH.TMP
+   is erased. Either way the position is kept (or is the new end, if
+   that is before it). */
 #define TMP_NAME "FORTH.TMP"
 #define SRC_LFN 13
 #define DST_LFN 12
 
-static uint16_t resize(int8_t h, uint32_t len)
+/* len bytes from SRC_LFN to DST_LFN, then both closed */
+static void copy_len(uint32_t len)
 {
-    uint32_t pos, size, n;
-    char nm[FNAME_MAX + 8], r[40];
-    uint8_t buf[32], k, c, q;
-    if (tell(h, &pos, &size))
-        return IOR_IO;
-    if (len >= size) { /* longer: 0s at the end */
-        if (ask_seek(h, size))
-            return IOR_IO;
-        cbm_k_chkout(FIRST_LFN + h);
-        for (n = size; n < len; n++)
-            cbm_k_ciout(0);
-        cbm_k_clrch();
-        return seek(h, pos);
-    }
-    /* shorter: copy, then delete and rename */
-    cbm_k_close(FIRST_LFN + h);
-    for (k = 0; f_name[h][k]; k++)
-        nm[k] = f_name[h][k];
-    nm[k] = 0;
-    if (open_lfn(SRC_LFN, nm) >= 20)
-        return IOR_IO;
-    if (open_lfn(DST_LFN, "@:" TMP_NAME ",S,W") >= 20) {
-        cbm_k_close(SRC_LFN);
-        return IOR_IO;
-    }
+    uint32_t n;
+    uint8_t buf[32], k, q;
     for (n = 0; n < len; n += q) {
         q = len - n > sizeof buf ? sizeof buf : (uint8_t)(len - n);
         cbm_k_chkin(SRC_LFN);
@@ -452,18 +439,46 @@ static uint16_t resize(int8_t h, uint32_t len)
     }
     cbm_k_close(SRC_LFN);
     cbm_k_close(DST_LFN);
-    nm[0] = 'S'; /* "S:name" */
-    nm[1] = ':';
-    for (k = 0; f_name[h][k]; k++)
-        nm[2 + k] = f_name[h][k];
-    c = 2 + k;
-    if (dos_send((const uint8_t *)nm, c, r, sizeof r) >= 20)
+}
+
+static uint16_t resize(int8_t h, uint32_t len)
+{
+    uint32_t pos, size, n;
+    char *nm = f_namebuf, r[40];
+    uint8_t k;
+    if (tell(h, &pos, &size))
         return IOR_IO;
-    nm[0] = 'R'; /* "R:name=FORTH.TMP" */
-    nm[c] = '=';
-    for (k = 0; TMP_NAME[k]; k++)
-        nm[c + 1 + k] = TMP_NAME[k];
-    if (dos_send((const uint8_t *)nm, c + 1 + k, r, sizeof r) >= 20)
+    if (len >= size) { /* longer: 0s at the end */
+        if (ask_seek(h, size))
+            return IOR_IO;
+        cbm_k_chkout(FIRST_LFN + h);
+        for (n = size; n < len; n++)
+            cbm_k_ciout(0);
+        cbm_k_clrch();
+        return seek(h, pos);
+    }
+    /* shorter: the start to FORTH.TMP, then back over the file */
+    cbm_k_close(FIRST_LFN + h);
+    fname_get(h, nm);
+    if (open_lfn(SRC_LFN, nm) >= 20)
+        return IOR_IO;
+    if (open_lfn(DST_LFN, "@:" TMP_NAME ",S,W") >= 20) {
+        cbm_k_close(SRC_LFN);
+        return IOR_IO;
+    }
+    copy_len(len);
+    nm[0] = '@'; /* "@:path,S,W" */
+    nm[1] = ':';
+    k = fname_get(h, nm + 2);
+    add_suffix(nm, 2 + k, 'W');
+    if (open_lfn(DST_LFN, nm) >= 20)
+        return IOR_IO;
+    if (open_lfn(SRC_LFN, TMP_NAME) >= 20) {
+        cbm_k_close(DST_LFN);
+        return IOR_IO;
+    }
+    copy_len(len);
+    if (dos_send((const uint8_t *)"S:" TMP_NAME, 2 + sizeof TMP_NAME - 1, r, sizeof r) >= 20)
         return IOR_IO;
     f_open[h] = 1;
     if (reopen(h))
@@ -605,7 +620,7 @@ BANKED_ENTRY void sys_dispatch5(uint8_t id)
         push(h < 0 ? IOR_IO : id == S_RESIZEFILE ? resize(h, pos) : seek(h, pos));
         break;
     case S_DELETEFILE: { /* ( a u -- ior ) */
-        char nm[FNAME_MAX + 4], r[40];
+        char *nm = f_namebuf, r[40];
         uint8_t n;
         u = pop();
         a = pop();
@@ -616,22 +631,25 @@ BANKED_ENTRY void sys_dispatch5(uint8_t id)
         push(v < 20 ? 0 : ior_of((uint8_t)v));
         break;
     }
-    case S_RENAMEFILE: { /* ( a1 u1 a2 u2 -- ior ): R:new=old */
-        char nm[2 * FNAME_MAX + 4], r[40];
-        uint8_t n;
+    case S_RENAMEFILE: { /* ( a1 u1 a2 u2 -- ior ): R:new=old, both
+                            paths in full (the DOS looks for old in the
+                            current folder otherwise), 255 in all */
+        char *nm = f_namebuf, r[40];
+        uint8_t n, m;
         uint16_t u2 = pop(), a2 = pop();
         u = pop();
         a = pop();
         n = take_name(a2, u2, "R:", nm);
         if (n) {
             nm[n] = '=';
-            n = take_name(a, u, "", nm + n + 1) ? n + 1 + (uint8_t)u : 0;
+            m = take_name(a, u, "", nm + n + 1);
+            n = m ? n + 1 + m : 0;
         }
         push(n && dos_send((const uint8_t *)nm, n, r, sizeof r) < 20 ? 0 : IOR_IO);
         break;
     }
     case S_FILESTATUS: { /* ( a u -- x ior ) */
-        char nm[FNAME_MAX + 1];
+        char *nm = f_namebuf;
         u = pop();
         a = pop();
         push(0);

@@ -33,8 +33,8 @@ is ignored, so `*.FS` matches every name: use a start, `B*`, or `?`).
 ## Settings (dos_config.h, optional)
 
 `DOS_BANK` (dos.c's code bank), `DOS_DRIVE` (8), `DOS_CMD_LFN` (15),
-`DOS_DIR_LFN` (11), `DOS_CMD_MAX` (80). `dos_place.h` says what each
-means.
+`DOS_DIR_LFN` (11), `DOS_CMD_MAX` (80), `DOS_CMD_BUF` (the command's
+buffer, if not the C stack). `dos_place.h` says what each means.
 
 ## Files
 

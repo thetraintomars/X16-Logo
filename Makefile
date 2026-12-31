@@ -10,6 +10,9 @@
 #   make emu-test     run SELFTEST.PRG in x16emu unattended
 #   make emu-logo-test  run tests/*.lg in x16emu and compare with the host results
 #   make emu-logoforth-test  the same for Logo with Forth inside (LOGO_FORTH=1): tests/logoforth/
+#   make emu-sdcard-test  long file names on the ROM's own DOS (an SD card
+#                     image; x16emu's -fsroot card takes 79 characters):
+#                     tests/sdcard, forth/tests/sdcard, tests/logoforth/sdcard
 #   make size         section sizes of the X16 build
 #   make ucb-compare  compare tests/*.lg with UCBLogo (docs/UCBLOGO.md)
 #
@@ -317,6 +320,35 @@ emu-cart-test:
 # broken one
 # The Forth prototype (forth/): its test build, and its golden-output
 # tests in the emulator
+# Long file names (2026-12-31: up to 248 characters) on the ROM's own
+# DOS: each test on a fresh copy of x16emu's SD card image, with the
+# build's files copied onto it (x16-kit/emutest EMU_SDCARD: mtools, or
+# macOS's hdiutil and mount), as x16emu's -fsroot stand-in takes names
+# of only 79 characters with "@:" and ",S,W". The three test builds:
+# FORTH.PRG's, Logo's and Logo with Forth's; Logo's on a card of only
+# LOGO.BNK and LOGOLIB (sd/: the build folder won't fit the image).
+X16EMU_SDCARD ?= $(dir $(shell command -v $(X16EMU)))sdcard.img.zip
+emu-sdcard-test: $(FORTH_HELP)
+	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth -DFORTH_TEST_FILE -Wa,--defsym,FORTH_TEST_STOP=1
+	@mkdir -p $(BUILD)/forth/card && cp $(BUILD)/forth/FORTH.PRG $(BUILD)/forth/FORTH.BNK $(BUILD)/forth/card/
+	@EMU_SDCARD="$(X16EMU_SDCARD)" X16EMU="$(X16EMU)" x16-kit/emutest/emutest.sh $(BUILD)/forth/card \
+		$(BUILD)/forth/card/FORTH.PRG forth/tests/sdcard/*.fs
+	@$(MAKE) --no-print-directory X16_DIR=$(BUILD)/x16test X16_EXTRA=-DLOGO_TEST_FILE $(BUILD)/x16test/LOGO.PRG
+	@mkdir -p $(BUILD)/x16test/LOGOLIB && rm -f $(BUILD)/x16test/LOGOLIB/*.LG \
+		&& cp $(LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16test/LOGOLIB/
+	@rm -rf $(BUILD)/x16test/sd && mkdir -p $(BUILD)/x16test/sd \
+		&& cp -R $(BUILD)/x16test/LOGO.BNK $(BUILD)/x16test/LOGOLIB $(BUILD)/x16test/sd/
+	@TESTS="$(wildcard tests/sdcard/*.lg)" EMU_SDCARD="$(X16EMU_SDCARD)" EMU_FSROOT=$(BUILD)/x16test/sd \
+		X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16test
+	@$(MAKE) --no-print-directory LOGO_FORTH=1 X16_DIR=$(BUILD)/x16forthtest \
+		X16_EXTRA=-DLOGO_TEST_FILE $(BUILD)/x16forthtest/LOGO.PRG
+	@mkdir -p $(BUILD)/x16forthtest/LOGOLIB && rm -f $(BUILD)/x16forthtest/LOGOLIB/*.LG \
+		&& cp $(LIB_FILES) $(FORTH_LIB_FILES) $(TEST_LIB_FILES) $(BUILD)/x16forthtest/LOGOLIB/
+	@rm -rf $(BUILD)/x16forthtest/sd && mkdir -p $(BUILD)/x16forthtest/sd \
+		&& cp -R $(BUILD)/x16forthtest/LOGO.BNK $(BUILD)/x16forthtest/LOGOLIB $(BUILD)/x16forthtest/sd/
+	@TESTS="$(wildcard tests/logoforth/sdcard/*.lg)" EMU_SDCARD="$(X16EMU_SDCARD)" \
+		EMU_FSROOT=$(BUILD)/x16forthtest/sd X16EMU="$(X16EMU)" tools/emu_logo_test.sh $(BUILD)/x16forthtest
+
 forth-test: $(FORTH_HELP)
 	@LLVM_MOS=$(LLVM_MOS) forth/build.sh $(BUILD)/forth -DFORTH_TEST_FILE -Wa,--defsym,FORTH_TEST_STOP=1
 	@mkdir -p $(BUILD)/forth/card && cp $(BUILD)/forth/FORTH.PRG $(BUILD)/forth/FORTH.BNK $(BUILD)/forth/card/

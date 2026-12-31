@@ -37,7 +37,7 @@
 #include "forth.h"
 #include "fsys.h"
 
-#define NAME_LEN 40
+#define NAME_LEN 254 /* a FAT name's 255, less the NUL (40 until 2026-12-31) */
 /* a listing's names, packed as they come (a byte, 1 for a folder, then
    the name and its NUL; none across a bank's end) in up to NAME_BANKS
    banks from the allocator, and an index of them in one more: a word a

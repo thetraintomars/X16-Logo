@@ -198,8 +198,9 @@ forth "|9 half . refill . cr|
 
 **Files.**
 
-- INCLUDE and Forth's file words work, but don't follow SETPREFIX:
-  their names are from the card's current folder. FORTHLOAD follows it.
+- INCLUDE and Forth's file words work, and their names are in
+  SETPREFIX's folder, as Logo's and FORTHLOAD's are (a name starting
+  with `/` isn't). Names can be up to 248 characters with the folder.
 - Forth's and Logo's open files share the X16's six: both can have
   files open at once, six in all. With six open, the next open fails
   in either (Logo: "I can't open file"; Forth: a nonzero ior), and

@@ -12,6 +12,11 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2026-12-31: long file names, SETPREFIX for Forth** (Tim). Names up
+to 248 characters with the folder, in Logo and Forth (the DOS's 255,
+measured on the ROM's DOS); Forth inside Logo follows SETPREFIX.
+FORTH.md, "Long file names". Open: Tim's read of the references.
+
 **2026-12-30: Forth inside Logo's differences documented** (Tim).
 docs/reference/16-forth.md's last section lists them all; Forth
 reference entries and FORTHHELP note them (FORTH.md, "How Forth inside

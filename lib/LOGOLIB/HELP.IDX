@@ -2,7 +2,7 @@
 abs
 1214 7
 allopen
-50216 4
+50311 4
 and
 5468 9
 apply
@@ -122,9 +122,9 @@ clearwhens
 clickpos
 32902 4
 close
-49983 5
+50078 5
 closeall
-49983 5
+50078 5
 co
 23790 5
 combine
@@ -176,7 +176,7 @@ do.until
 do.while
 18209 10
 dribble
-50249 5
+50344 5
 each
 30637 7
 ed
@@ -216,9 +216,9 @@ emptyp
 end
 14371 4
 eof?
-49803 4
+49898 4
 eofp
-49803 4
+49898 4
 equal?
 4084 12
 equalp
@@ -286,15 +286,15 @@ forever
 form
 2409 9
 forth
-50357 10
+50452 10
 forthcall
-51738 14
+51833 14
 forthdefine
-50969 23
+51064 23
 forthhelp
-52155 15
+52250 15
 forthload
-50664 11
+50759 11
 forward
 26481 7
 fput
@@ -488,7 +488,7 @@ nextpattern
 nodes
 24122 7
 nodribble
-50249 5
+50344 5
 not
 5758 7
 note
@@ -508,13 +508,13 @@ numberp
 op
 14416 11
 openappend
-49135 11
+49230 11
 openread
-49344 12
+49439 12
 openupdate
-49524 4
+49619 4
 openwrite
-49135 11
+49230 11
 or
 5662 8
 output
@@ -666,11 +666,11 @@ readchar
 readchars
 25939 4
 reader
-49727 5
+49822 5
 readlist
 25443 7
 readpos
-49860 5
+49955 5
 readrawline
 25736 4
 readword
@@ -774,9 +774,9 @@ setprefix
 setpulse
 36936 4
 setread
-49597 5
+49692 5
 setreadpos
-49860 5
+49955 5
 setres
 34559 5
 setscrunch
@@ -808,9 +808,9 @@ setwave
 setwobble
 38776 7
 setwrite
-49597 5
+49692 5
 setwritepos
-49860 5
+49955 5
 setx
 27248 5
 setxy
@@ -958,9 +958,9 @@ wordp
 wrap
 28197 9
 writepos
-49860 5
+49955 5
 writer
-49727 5
+49822 5
 xcor
 27580 13
 ycor
@@ -988,39 +988,39 @@ ycor
 /
 528 11
 0
-56356 20
+56451 20
 1
-52668 5
+52763 5
 10
-54485 6
+54580 6
 11
-54843 5
+54938 5
 12
-55123 5
+55218 5
 13
-55363 6
+55458 6
 14
-55723 5
+55818 5
 15
-56015 5
+56110 5
 16
-56259 5
+56354 5
 2
-52880 5
+52975 5
 3
-53012 6
+53107 6
 4
-53335 5
+53430 5
 5
-53552 5
+53647 5
 6
-53782 5
+53877 5
 7
-53977 5
+54072 5
 8
-54140 5
+54235 5
 9
-54286 5
+54381 5
 :
 13074 4
 <

@@ -418,3 +418,36 @@ BANKED_ENTRY obj lf_op_b(uint8_t op)
     default: return lf_xt();
     }
 }
+
+/* ---- file names (fsys.h) --------------------------------------------
+
+   Forth's open files' paths, for its file words to open them again, as
+   Logo strings (2026-12-31: up to FNAME_MAX, 248, characters each; a
+   table of them would want 1.5 KB of resident RAM, which Logo with
+   Forth hasn't got); and SETPREFIX's folder, which Forth's file names
+   are taken in, as Logo's are (core/prefix.c). Reached from sys5.c
+   (bank 30) through lforth.c's stubs. */
+obj forth_fname[NFILES]; /* GC roots: core/eval.c */
+
+/* fsys.h's fname_keep (op 0: file h's path, n characters at p),
+   fname_get (1: into p) and fname_prefix (2: the folder with its / at
+   p; obj_text's NUL lands where the / goes), through one stub */
+BANKED_ENTRY uint8_t lf_names_b(uint8_t op, uint8_t h, char *p, uint8_t n)
+{
+    if (op == 0) {
+        forth_fname[h] = str_new(p, n);
+        return 0;
+    }
+    if (op == 1) {
+        if (forth_fname[h] == NIL) {
+            p[0] = 0;
+            return 0;
+        }
+        return str_copy(forth_fname[h], p);
+    }
+    if (prefix_word == NIL)
+        return 0;
+    obj_text(prefix_word, p);
+    p[prefix_len] = '/';
+    return (uint8_t)(prefix_len + 1);
+}

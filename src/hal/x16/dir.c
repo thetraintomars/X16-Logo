@@ -76,11 +76,11 @@ static BANKED bool fdelete_b(const char *name)
     cbm_k_close(DIR_LFN);
     if (!there)
         return false;
-    char cmd[HAL_NAME_MAX + 3];   /* on the C stack: low RAM */
+    char *cmd = DOS_NAME;   /* file.h: "S:" and up to 248 */
     char *p = cmd;
     *p++ = 'S';
     *p++ = ':';
-    while (*name && p < cmd + sizeof cmd - 1)
+    while (*name && p < cmd + 2 + HAL_NAME_MAX)
         *p++ = *name++;
     *p = 0;
     dos_command_ok(cmd);

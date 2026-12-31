@@ -1332,7 +1332,7 @@ INCLUDE
 INCLUDE name ( -- )
 Reads a file of Forth and runs it, a line at a time, as if typed.
 
-In Logo with Forth the name isn't under Logo's SETPREFIX (FORTHLOAD's is), and it takes one of the six open files, as OPEN-FILE.
+In Logo with Forth the name is in Logo's SETPREFIX folder, as FORTHLOAD's is, unless it starts with /; it takes one of the six open files, as OPEN-FILE.
 
 INCLUDED
 INCLUDED ( addr u -- )
@@ -1364,7 +1364,8 @@ OPEN-FILE
 OPEN-FILE ( addr u mode -- fid ior )
 Opens a file that is there.
 
-In Logo with Forth: Forth's and Logo's open files share the six there can be, so with six open in all OPEN-FILE gives a nonzero ior. Names aren't under Logo's SETPREFIX.
+In Logo with Forth: Forth's and Logo's open files share the six there can be, so with six open in all OPEN-FILE gives a nonzero ior. Every file word's names are in Logo's SETPREFIX folder (the folder counts towards the 248 characters), unless they 
+start with /.
 
 CLOSE-FILE
 CLOSE-FILE ( fid -- ior )

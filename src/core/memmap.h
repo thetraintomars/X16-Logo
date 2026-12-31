@@ -26,7 +26,9 @@
                 the ROM player wants it in low RAM). PLAY never runs
                 while a word primitive is using txt_a/txt_b.
    $0700-$07FF  pbuf: the printer's word buffer (print.c), also the text
-                of a numeric word being read as a number (number.c) */
+                of a numeric word being read as a number (number.c). Not free
+                while a file is written: writing to a file read to its end
+                opens it again (x16/filepos.c), in the middle of printing */
 #define GOLDEN_SOUND 0x0400
 #define TXT_A        0x0500
 #define TXT_B        0x0600

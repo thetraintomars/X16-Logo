@@ -22,25 +22,27 @@
 #include "hal/hal.h"
 
 /* SETPREFIX: a folder that file names given to OPENREAD, LOAD, SAVE,
-   DRIBBLE ... are taken in (table.c file_name_arg), "" for none */
-static char prefix[HAL_NAME_MAX + 1]
-#if defined(HAL_X16)
-    __attribute__((section(".bank20.data")))   /* not resident RAM */
-#endif
-    ;
+   DRIBBLE ... are taken in (table.c file_name_arg), NIL for none; a word
+   (a GC root: eval.c), as its text can be up to HAL_NAME_MAX - 2 (246)
+   characters (2026-12-31; a 41-byte array in this bank before). Forth
+   inside Logo puts its file names in the same folder (src/forth/lforth.c
+   forth_prefix). */
+obj prefix_word;
+uint8_t prefix_len;   /* its length */
 
-/* name (txt_b) in the prefix's folder, unless it starts with / */
+/* name (txt_b, 256 bytes) in the prefix's folder, unless it starts with
+   /: moved along, then the prefix's text written in front (obj_text's
+   NUL lands where the / goes) */
 BANKED_ENTRY void prefix_apply_impl(char *name)
 {
-    uint8_t p = (uint8_t)strlen(prefix), n = (uint8_t)strlen(name);
-    if (p == 0 || name[0] == '/')
+    if (prefix_word == NIL || name[0] == '/')
         return;
+    uint8_t p = prefix_len, n = (uint8_t)strlen(name);
     if (p + 1 + n > HAL_NAME_MAX)
         err_cant_open(name);
     for (uint8_t i = n + 1; i--;)   /* not memmove: that would be resident */
         name[p + 1 + i] = name[i];
-    for (uint8_t i = 0; i < p; ++i)
-        name[i] = prefix[i];
+    obj_text(prefix_word, name);
     name[p] = '/';
 }
 
@@ -57,17 +59,12 @@ static obj setprefix(void)
         if (n > HAL_NAME_MAX - 2)
             err_bad_input(x);
     }
-    memcpy(prefix, txt_a, n);
-    prefix[n] = 0;
+    prefix_word = n ? intern(txt_a, n) : NIL;
+    prefix_len = n;
     return NOVALUE;
 }
 
-static obj prefix_get(void)
-{
-    uint8_t n = (uint8_t)strlen(prefix);
-    memcpy(txt_a, prefix, n);   /* intern reads it from resident RAM */
-    return n ? intern(txt_a, n) : NIL;
-}
+static obj prefix_get(void) { return prefix_word; }
 
 /* SETPREFIX (op 0) and PREFIX (op 1), from modstub.c */
 BANKED_ENTRY obj prefix_dispatch(uint8_t op)

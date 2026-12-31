@@ -40,8 +40,8 @@ t += b"' (edit-saveas) is edit-f9\n"
 t += b"edit T1.FS\n" + bytes([F9]) + b"T2.FS\n" + keys(F10)
 t += b's" T2.FS" included 4 cube . cr\n'
 t += b's" T2.FS" delete-file . cr\n'
-t += b"\\ a name too long for EDIT-RENAME\n"
-t += b": long edit-file drop 41 edit-rename ; ' long catch . cr\n"
+t += b"\\ a name too long for EDIT-RENAME (248 characters at most)\n"
+t += b": long edit-file drop 249 edit-rename ; ' long catch . cr\n"
 t += b's" T1.FS" delete-file . cr\n'
 here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, "edit.fs"), "wb") as f:

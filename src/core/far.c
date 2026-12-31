@@ -237,6 +237,13 @@ FAR_STUB(bool, num_mul_overflow_far, (int32_t a, int32_t b, int32_t *r), (a, b, 
 float atan2_impl(float y, float x);
 FAR_STUB(float, maths_atan2, (float y, float x), (y, x), BANK_MATHS, atan2_impl)
 
+/* long file names (core/fname.c, bank 24): hal.h file_path, and
+   prims.h name_string */
+uint8_t file_path_b(int8_t h, char *buf);
+FAR_STUB(uint8_t, file_path, (int8_t h, char *buf), (h, buf), BANK_FNAME, file_path_b)
+obj name_string_b(const char *s);
+FAR_STUB(obj, name_string, (const char *s), (s), BANK_FNAME, name_string_b)
+
 /* RT LT SETH (prims/graphics.c): an angle past +-TURTLE_LIMIT (prims/angle.c) */
 bool angle_big_impl(obj a, fix16 *r);
 __attribute__((noinline)) bool angle_big(obj a, fix16 *r) { return FAR(BANK_MORE, angle_big_impl(a, r)); }

@@ -227,6 +227,41 @@ extern uint8_t in_use[NFILES];
 #else
 #define LFN_TAKEN_ELSEWHERE(h) 0
 #endif
+/* file names (2026-12-31, Tim: as long as the X16's DOS allows, so no
+   file is out of reach): up to FNAME_MAX characters with the folder
+   (the DOS takes 255 in all, with "@:" and ",S,W"); the program keeps
+   them (FORTH.PRG fmain.c; inside Logo src/forth/lforth.c, in Logo's
+   heap, as Logo's C stack and banks are short of room):
+     f_namebuf           F_NAMEBUF_SIZE (256) bytes of low RAM (the
+                         KERNAL reads names there) where sys5.c builds a
+                         DOS string and sends it within one call (inside
+                         Logo, Logo's own: hal/x16/file.h DOS_NAME, the
+                         REPL line's top half, past tib and ACCEPT's
+                         line: neither is in use while a file word runs)
+     fname_keep(h, s, n) file h's path, n characters at s (in f_namebuf)
+     fname_get(h, buf)   file h's path into buf (NUL-ended), its length
+     fname_prefix(dst)   the folder names are taken in, with its /, into
+                         dst; its length (0: none; inside Logo,
+                         SETPREFIX's folder) */
+#define FNAME_MAX 248
+#define F_NAMEBUF_SIZE 256
+#if defined(FORTH_IN_LOGO)
+extern char repl_line[];
+#define f_namebuf (repl_line + 256)
+#else
+extern char f_namebuf[F_NAMEBUF_SIZE];
+#endif
+#if defined(FORTH_IN_LOGO)
+/* one way in for the three (src/forth/lforth.c), for Logo's resident RAM */
+uint8_t lf_names(uint8_t op, uint8_t h, char *p, uint8_t n);
+#define fname_keep(h, s, n) ((void)lf_names(0, (h), (char *)(s), (n)))
+#define fname_get(h, buf) lf_names(1, (h), (buf), 0)
+#define fname_prefix(dst) lf_names(2, 0, (dst), 0)
+#else
+void fname_keep(uint8_t h, const char *s, uint8_t n);
+uint8_t fname_get(uint8_t h, char *buf);
+uint8_t fname_prefix(char *dst);
+#endif
 
 extern uint32_t line_pos;         /* where the line being included starts */
 uint8_t b5_file_restore(uint32_t pos); /* RESTORE-INPUT in a file */
@@ -355,6 +390,8 @@ _Static_assert(S5_END_ <= 256, "bank 5's words run past 255");
      forth_trails            do now and then: FORTH.PRG draws the moving
                              turtles' trails
      con_readline            x16-kit/console's line editor, for ACCEPT
+     f_namebuf, fname_keep,  file names (above, with the files)
+     fname_get, fname_prefix
    Linking the core with only these (and a main) is how to check the
    list: anything else undefined is a new dependency. */
 extern const char x16_names[];

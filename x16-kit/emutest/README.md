@@ -127,6 +127,7 @@ Each script describes its settings at the top. The main ones:
 | `EMU_TIMEOUT` | emutest, emubench, emushot | seconds a run may take |
 | `EMU_CART` | emutest | boot a cartridge (`.crt`) instead of the PRG |
 | `EMU_PREPARE` | emutest | a program run before each test to put the files it needs on the card, or to skip it |
+| `EMU_SDCARD` | emutest | run on a fresh copy of an SD card image (or a `.zip` of one, as x16emu's `sdcard.img.zip`) with the card folder's files copied onto it, so the ROM's own DOS serves them: x16emu's `-fsroot` takes names of only 79 characters in all, the DOS 255 (needs mtools, or macOS's `hdiutil`) |
 | `HW_MAX`, `C_SPARE` | emutest | the stack limits |
 | `TOP`, `ADDRS` | emuprofile | lines per table; counts per instruction address |
 | `PYTHON` | emushot | a Python with Pillow (default `python3`) |

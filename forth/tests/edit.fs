@@ -30,6 +30,6 @@ edit T1.FS
 
 s" T2.FS" included 4 cube . cr
 s" T2.FS" delete-file . cr
-\ a name too long for EDIT-RENAME
-: long edit-file drop 41 edit-rename ; ' long catch . cr
+\ a name too long for EDIT-RENAME (248 characters at most)
+: long edit-file drop 249 edit-rename ; ' long catch . cr
 s" T1.FS" delete-file . cr

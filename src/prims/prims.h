@@ -376,8 +376,13 @@ obj p_dotedit(void);   /* repl.c; EDIT is lib/LOGOLIB/EDIT.LG */
 obj p_edtext(void);    /* edhook.c */
 obj p_edlines(void);
 extern obj ed_last;
+extern obj ed_fname;      /* EDITFILE's file, a string (repl.c) */
+extern obj prefix_word;   /* SETPREFIX's folder, or NIL (prefix.c) */
+extern uint8_t prefix_len;   /* its length */
 /* streams.c (bank 10) */
 extern obj stream_name[HAL_FILES];   /* GC roots, marked in eval.c */
+extern obj stream_path[HAL_FILES];   /* (streams.c) */
+obj name_string(const char *s);      /* a NUL-ended file name as a string (core/fname.c) */
 extern int8_t stream_reader;         /* SETREAD's file, -1: keyboard */
 obj p_openread(void);
 obj p_openwrite(void);

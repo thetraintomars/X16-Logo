@@ -12,5 +12,7 @@ void lf_put(char c);
 extern int8_t lf_file;  /* FORTHLOAD's file (hal.h), -1 if none */
 uint8_t lf_read_b(void);
 void lf_x16_b(uint8_t id);
+uint8_t lf_names_b(uint8_t op, uint8_t h, char *p, uint8_t n); /* file names (fsys.h) */
+extern obj forth_fname[6];   /* Forth's open files' paths: GC roots (eval.c) */
 
 #endif

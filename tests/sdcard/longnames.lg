@@ -1,0 +1,68 @@
+; Long file names (2026-12-31): up to 248 characters with SETPREFIX's
+; folder, as the X16's DOS takes 255 in all with "@:" and ",S,W".
+; Writing, reading, an update file opened again by its long name after
+; reading to its end, SAVE, ERASEFILE; the most allowed, one past it;
+; and SETPREFIX's folder counted in
+make "n "L
+repeat 195 [make "n word :n "x]
+make "n word :n ".txt
+print count :n
+openwrite :n
+setwrite :n
+print [a long name]
+setwrite []
+close :n
+openread :n
+setread :n
+print readlist
+setread []
+close :n
+openupdate :n
+setread :n
+setreadpos 0
+show readlist
+show eofp
+setwrite :n
+print "more
+setwrite []
+setreadpos 0
+show readlist
+show readlist
+setread []
+close :n
+to tiny
+end
+(save :n "quiet)
+print filep :n
+erasefile :n
+print filep :n
+; 248 characters is the most; 249 is too many
+make "m "M
+repeat 243 [make "m word :m "y]
+make "m word :m ".txt
+print count :m
+openwrite :m
+close :m
+print filep :m
+erasefile :m
+make "m word :m "z
+openwrite :m
+; in SETPREFIX's folder: the folder and its / count
+setprefix "logolib
+openwrite :n
+setwrite :n
+print [in the folder]
+setwrite []
+close :n
+setprefix []
+print filep word "logolib/ :n
+openread word "logolib/ :n
+setread word "logolib/ :n
+print readlist
+setread []
+close word "logolib/ :n
+erasefile word "logolib/ :n
+; 248 characters, but with the folder's 8 too many
+setprefix "logolib
+openwrite butlast :m
+setprefix []

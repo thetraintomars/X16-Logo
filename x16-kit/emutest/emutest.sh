@@ -31,6 +31,15 @@
 #                      stack unused (default 256)
 #   EMU_TAIL=N         lines of the screen to show when a test hangs
 #                      (default 5)
+#   EMU_SDCARD=img     run on an SD card image instead of the CARD
+#                      folder: for each test a fresh copy of img (a FAT32
+#                      image, or a .zip holding one, as x16emu's
+#                      sdcard.img.zip), CARD's files copied onto it, so
+#                      the ROM's own DOS serves them, not x16emu's
+#                      -fsroot stand-in (which takes names of only 79
+#                      characters in all, where the DOS takes 255).
+#                      Copies with mtools (mcopy) if it is there, else
+#                      with macOS's hdiutil and mount.
 # The stack limits apply only to a program that prints @@STACK@@
 # (emutest_report).
 set -u
@@ -56,6 +65,30 @@ pass=0
 fail=0
 skip=0
 
+# EMU_SDCARD: CARD's files onto a fresh copy of the image, as file $1
+sd_card() {
+    if [[ "$EMU_SDCARD" == *.zip ]]; then
+        unzip -p "$EMU_SDCARD" '*.img' >"$1"
+    else
+        cp "$EMU_SDCARD" "$1"
+    fi
+    if command -v mcopy >/dev/null; then
+        # the first partition's start, from the partition table
+        local lba
+        lba=$(od -An -t u4 -j 454 -N 4 "$1" | tr -d ' ')
+        mcopy -s -o -i "$1@@$((lba * 512))" "$CARD"/* ::/
+    else
+        local dev mnt
+        dev=$(hdiutil attach -nomount -imagekey diskimage-class=CRawDiskImage "$1" |
+              awk '/FAT_32/ {print $1}')
+        mnt=$(mktemp -d)
+        mount -t msdos "$dev" "$mnt" && cp -R "$CARD"/. "$mnt"/
+        umount "$mnt"
+        hdiutil detach "${dev%s[0-9]*}" >/dev/null
+        rmdir "$mnt"
+    fi
+}
+
 for t in "$@"; do
     if [ -n "${EMU_PREPARE:-}" ]; then
         why=$("$EMU_PREPARE" "$t" "$CARD")
@@ -74,7 +107,15 @@ for t in "$@"; do
     cp "$t" "$CARD/$INPUT"
     log=$(mktemp)
     start=$(date +%s)
-    "$X16EMU" -sound none -fsroot "$CARD" "${START[@]}" -echo iso -warp -ram "$RAM" \
+    if [ -n "${EMU_SDCARD:-}" ]; then
+        img=$(mktemp)
+        sd_card "$img"
+        DRIVE=(-sdcard "$img")
+    else
+        img=""
+        DRIVE=(-fsroot "$CARD")
+    fi
+    "$X16EMU" -sound none "${DRIVE[@]}" "${START[@]}" -echo iso -warp -ram "$RAM" \
         >"$log" 2>&1 &
     pid=$!
     for _ in $(seq $((TIMEOUT * 4))); do
@@ -110,7 +151,7 @@ for t in "$@"; do
         sed 's/^/      /' "$log.diff"
         fail=$((fail + 1))
     fi
-    rm -f "$log" "$log.diff"
+    rm -f "$log" "$log.diff" ${img:+"$img"}
 done
 [ -n "${EMU_PREPARE:-}" ] && "$EMU_PREPARE" --done "$CARD" >/dev/null
 rm -f "$CARD/$INPUT"

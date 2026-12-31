@@ -618,14 +618,19 @@ BANKED_ENTRY void edit_fill_impl(obj x)
    was (hal.h hal_room), and a failed write is reported (write_report). */
 static obj save(obj c, uint8_t name_arg, bool quiet)
 {
-    char name[HAL_NAME_MAX + 1];   /* printing may use txt_b */
-    memcpy(name, file_name_arg(name_arg), sizeof name);   /* (txt_b: 256 bytes) */
+    /* the name kept as a string, as printing may use txt_b and it can be
+       HAL_NAME_MAX (248) characters: too long for the C stack (2026-12-31) */
+    char *name;
     PROTECT(c);
+    obj nm = name_string(file_name_arg(name_arg));
+    PROTECT(nm);
     int8_t was = con_output;
     con_count = 0;
     con_output = CON_TO_COUNT;
     printout(c, false);
     con_output = was;
+    str_copy(nm, txt_b);   /* the name again: printing may have used txt_b */
+    name = txt_b;
     write_room(name, con_count);
     int8_t h = hal_fopen(name, 'w');
     if (h < 0)
@@ -647,13 +652,14 @@ static obj save(obj c, uint8_t name_arg, bool quiet)
     uint8_t r = hal_fclose(h);
     memcpy(err_jmp, outer, sizeof outer);
     err_bank = outer_bank;
-    write_report_text(r, name);
+    str_copy(nm, txt_b);
+    write_report_text(r, txt_b);
     if (!quiet)   /* "x saved", as LOAD says "x defined" */
         for (obj l = car(c); l != NIL; l = cdr(l)) {
             print_obj(car(l), false, OUT);
             puts_(BSTR(" saved\n"));
         }
-    UNPROTECT(1);
+    UNPROTECT(2);
     return NOVALUE;
 }
 

@@ -30,6 +30,7 @@ obj p_closeall(void)
         if (h == con_output)
             con_output = -1;
         stream_name[h] = NIL;
+        stream_path[h] = NIL;
         uint8_t r = hal_fclose(h);
         if (r)
             bad = r, bad_name = name;

@@ -44,16 +44,19 @@
 
 #define LINE_MAX 512   /* one physical line; instructions can span lines */
 
-#if defined(LOGO_FORTH)
-/* with Forth's core (make LOGO_FORTH=1): global, as Forth's input line,
-   ACCEPT's line and its name buffers are in it (the Makefile's --defsym
-   tib=repl_line ...): a FORTH call runs after its line was read and
-   parsed, so `line` is idle until the next is read */
+/* global: it is idle while a program runs (a line is read and parsed
+   before it runs, and READLIST parses what it reads before going on),
+   so others borrow it then: the X16 HAL builds DOS strings in its top
+   half (hal/x16/file.h DOS_NAME, 2026-12-31: names up to 248
+   characters, with no resident RAM to spare for them); with Forth's
+   core (make LOGO_FORTH=1), Forth's input line, ACCEPT's line and its
+   name buffers are its first 384 bytes (the Makefile's --defsym
+   tib=repl_line ...), and Forth's file words build their DOS strings
+   in the same top half (forth/src/fsys.h f_namebuf). Nothing runs while
+   a line is typed but the moving turtles' trails (x16/system.c
+   x16_frame). */
 __attribute__((used)) char repl_line[LINE_MAX];
 #define line repl_line
-#else
-static char line[LINE_MAX];
-#endif
 static bool interactive;
 /* the file being read (read_file), -1 for the console; and whether it
    is a LOAD (procedures keep their source, aren't buried, nothing is
@@ -473,21 +476,20 @@ BANKED_ENTRY obj p_dotload(void)
    isn't there yet); F2 writes the text back to the file, then reads it
    as above. (.EDIT []) after that edits the same file again. */
 obj ed_last;   /* the last contents edited (a GC root, eval.c) */
-static bool ed_file   /* ed_last was a file: its name is in ed_fname */
+static bool ed_file   /* ed_last was a file: its name is ed_fname */
 #if defined(HAL_X16)
     __attribute__((section(".bank7.data")))
 #endif
     ;
-static char ed_fname[HAL_NAME_MAX + 1]   /* as given, SETPREFIX applied */
-#if defined(HAL_X16)
-    __attribute__((section(".bank7.data")))
-#endif
-    ;
+/* the file's name, as given, SETPREFIX applied: a string (a GC root,
+   eval.c), as it can be HAL_NAME_MAX (248) characters (2026-12-31; a
+   bank 7 array of 41 before) */
+obj ed_fname;
 
-/* open ed_fname (hal_fopen can't read bank 7's data: copy it to txt_b) */
+/* open ed_fname (its text in txt_b: low RAM, for hal_fopen) */
 static int8_t ed_fopen(char mode)
 {
-    memcpy(txt_b, ed_fname, sizeof ed_fname);
+    str_copy(ed_fname, txt_b);
     return hal_fopen(txt_b, mode);
 }
 
@@ -497,7 +499,7 @@ BANKED_ENTRY obj p_dotedit(void)
     if (x != NIL) {
         ed_file = pargc > 1;
         if (ed_file)
-            memcpy(ed_fname, file_name_arg(0), sizeof ed_fname);
+            ed_fname = name_string(file_name_arg(0));
         ed_last = x;
     }
     x = ed_last;
@@ -551,7 +553,7 @@ run:
         }
         err_bank = mem_bank_get();
         if (ed_file) {   /* write the text back (an error shows in the editor) */
-            memcpy(txt_b, ed_fname, sizeof ed_fname);
+            str_copy(ed_fname, txt_b);
             write_room(txt_b, edit_size());   /* the file kept if it won't fit */
             int8_t h = ed_fopen('w');
             if (h < 0)

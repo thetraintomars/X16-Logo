@@ -81,7 +81,11 @@ static void dir_close_cd(void)
 
 __attribute__((noinline)) bool dos_dir_open(const char *path, const char *pattern, bool dirs_only)
 {
+#if defined(DOS_CMD_BUF)
+    char *cmd = DOS_CMD_BUF; /* the program's (dos_place.h) */
+#else
     char cmd[DOS_CMD_MAX + 12]; /* briefly, on the C stack */
+#endif
     char *p = cmd;
     dir_depth = 0;
     if (*path) { /* CD:path */

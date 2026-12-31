@@ -77,6 +77,11 @@ uint8_t forth_read_line(void) { return lf_file < 0 ? 0 : lf_read(); }
    way (lforth.s lfx_slow): lforth31.c lf_x16_b */
 FARV_STUB(forth_x16_word, (uint8_t id), (id), SYS18_BANK, lf_x16_b)
 
+/* file names (fsys.h): Forth's paths and SETPREFIX's folder, in Logo's
+   heap (lforth31.c); the DOS string is built in Logo's DOS_NAME
+   (hal/x16/file.h, fsys.h f_namebuf) */
+FAR_STUB(uint8_t, lf_names, (uint8_t op, uint8_t h, char *p, uint8_t n), (op, h, p, n), SYS18_BANK, lf_names_b)
+
 /* the X16 words' table (fsys.h): their names, each NUL-ended, and
    numbers, FORTH.PRG's (fsys.h's X_ list), so sys2.c makes them and
    compiled code calls f_x16 with them. For now SETPIXEL and PIXEL. */

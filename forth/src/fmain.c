@@ -205,6 +205,35 @@ void forth_x16_word(uint8_t id)
 const struct forth_prelude forth_preludes[] = {{SYS9_BANK, edit_prelude}, {SYS18_BANK, help_prelude}};
 const uint8_t forth_npreludes = sizeof forth_preludes / sizeof forth_preludes[0];
 
+/* file names (fsys.h): FORTH.PRG keeps them in resident RAM, which it
+   has room for (its C stack is about 10 KB); no folder of its own (its
+   CD changes the DOS's) */
+char f_namebuf[256];
+static char f_path[NFILES][FNAME_MAX + 1];
+
+void fname_keep(uint8_t h, const char *s, uint8_t n)
+{
+    uint8_t k;
+    for (k = 0; k < n; k++)
+        f_path[h][k] = s[k];
+    f_path[h][n] = 0;
+}
+
+uint8_t fname_get(uint8_t h, char *buf)
+{
+    uint8_t k;
+    for (k = 0; f_path[h][k]; k++)
+        buf[k] = f_path[h][k];
+    buf[k] = 0;
+    return k;
+}
+
+uint8_t fname_prefix(char *dst)
+{
+    (void)dst;
+    return 0;
+}
+
 /* the next line into tib (fcore.c's refill): the test file's, or the
    console's line editor's (fcon.c) */
 uint8_t forth_read_line(void)

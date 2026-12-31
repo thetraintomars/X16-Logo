@@ -57,8 +57,10 @@ int  con_history(uint8_t back, char *buf, uint16_t max);
 /* ---- files ------------------------------------------------------------
  * Text files, up to HAL_FILES open at once, each reading or writing.
  * Names are relative to the program's directory, e.g. "LOGOLIB/MAP.LG"
- * (X16: next to LOGO.PRG, at most HAL_NAME_MAX characters; host: under
- * $LOGO_FSROOT, default "lib"). Mode 'r' reads, 'w' writes (replacing
+ * (X16: next to LOGO.PRG; host: under $LOGO_FSROOT, default "lib"), at
+ * most HAL_NAME_MAX characters with SETPREFIX's folder: the X16's DOS
+ * takes 255 in all, and the X16 HAL adds "@:" and ",S,W" (2026-12-31,
+ * Tim: as long as the DOS allows, so no file is out of reach; 40 before). Mode 'r' reads, 'w' writes (replacing
  * the file), 'a' adds to its end, 'u' reads and writes (OPENUPDATE: the
  * file is made if it isn't there, and the position starts at its end).
  * A file has one position, counted in bytes from 0, for reading and
@@ -66,7 +68,12 @@ int  con_history(uint8_t back, char *buf, uint16_t max);
  * hal_freadline ends a line at '\n' or '\r'. X16 cartridge build: a file to read
  * that isn't on the drive may come from the cartridge (x16/file.c). */
 #define HAL_FILES    6   /* Tim, 2026-12-11; X16: logical files 4-9 */
-#define HAL_NAME_MAX 40
+#define HAL_NAME_MAX 248
+/* the core's copy of the name stream handle h was opened with (with
+   SETPREFIX's folder), into buf (256 bytes), its length; 0 if h isn't a
+   stream (prims/streams.c). The X16 HAL opens a file again with it after
+   the drive closed it at its end (x16/filepos.c), so it keeps no copy. */
+uint8_t file_path(int8_t h, char *buf);
 int8_t hal_fopen(const char *name, char mode);   /* handle, or -1        */
 int    hal_freadline(int8_t h, char *buf, uint16_t max); /* like con_readline;
                                      a longer line is cut, HAL_LONG added */

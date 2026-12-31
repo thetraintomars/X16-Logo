@@ -1212,8 +1212,8 @@ every figure was run twice.
     words kept; Ctrl+C not caught by CATCH "ERROR; Logo's WHEN waits
     for the word; output on Logo's console (Logo's MORE pages it).
   - Files: Forth's file words open with the KERNAL directly, so they
-    ignore Logo's SETPREFIX (FORTHLOAD goes through Logo's file HAL and
-    follows it). The two kept separate tables over the same logical
+    ignored Logo's SETPREFIX (FORTHLOAD goes through Logo's file HAL and
+    follows it); fixed with the long names below. The two kept separate tables over the same logical
     file numbers 4-9, so a file open in one made opening in the other
     fail. Fixed the same day (Tim: "fix the file clash"): each side's
     search skips the numbers the other has open (Forth's open_file
@@ -1228,6 +1228,71 @@ every figure was run twice.
     set >IN to 0, so the line ran again from its start (a loop that
     ended "Stack full"); now >IN stays and the line goes on (hdr18.c
     refill_b).
+- **Long file names, and SETPREFIX for Forth inside Logo (2026-12-31,
+  Tim: "Can the limit be raised to 255 to match the host system?
+  Otherwise users could be locked out of their own files").** Measured
+  on the ROM's own DOS (R49, x16emu -sdcard, not -fsroot's stand-in):
+  the KERNAL passes at most 255 characters (SETNAM's length is a byte),
+  and the DOS takes them all: a 251-character name with ",S,W" and a
+  251-character path wrote and read back; FAT names go to 255. Paths
+  work as "dir/name" (what Logo's SETPREFIX makes) and CMD's
+  "//dir/:name", in OPEN, "S:" and "R:", but "R:" wants both names in
+  full ("R//SUB/:NEW=OLD" looks for OLD in the current folder), and "@:"
+  with the "//dir/:" form is a syntax error. So names are now up to 248
+  characters with the folder (255 less "@:" and ",S,W"), in Logo
+  (hal.h HAL_NAME_MAX, 40 before) and Forth (fsys.h FNAME_MAX, 40).
+  - Where the long names live, as banks 10-12, 15 and 20 are full and
+    Logo with Forth has no resident RAM or C stack to spare (its bank
+    check wants 1 KB of C stack): DOS strings are built in the top half
+    of Logo's 512-byte REPL line (repl.c repl_line, idle while a program
+    runs; hal/x16/file.h DOS_NAME), not on the C stack; inside Logo
+    Forth's file words build there too (past tib and ACCEPT's line,
+    which aren't in use while a file word runs). Not pbuf: writing to a
+    file read to its end reopens it in the middle of printing a word
+    from pbuf (tests/filepos.lg caught it). Not a resident buffer: that
+    left 959 bytes of C stack. x16-kit/dos takes DOS_CMD_BUF for its
+    listing's command. FORTH.PRG builds in its own resident f_namebuf
+    (it has 10 KB of C stack). Inside Logo the three name hooks share
+    one stub (fsys.h lf_names), for resident RAM.
+  - Names kept for reopening: Logo's streams keep their path as a heap
+    string (streams.c stream_path; filepos.c asks through hal.h
+    file_path, so it keeps no table); SETPREFIX's folder (prefix.c
+    prefix_word) and EDITFILE's file (repl.c ed_fname) are heap words
+    too; SAVE keeps its name as one while it prints. core/fname.c
+    (bank 24) has the helpers, as banks 10 and 12 had no room. Forth's
+    paths are the program's (fsys.h fname_keep/fname_get): FORTH.PRG a
+    resident table, inside Logo strings in Logo's heap (lforth31.c
+    forth_fname, GC roots).
+  - SETPREFIX inside Logo: sys5.c take_name puts fsys.h fname_prefix's
+    folder (Logo's, lforth31.c) before every name that doesn't start
+    with /: OPEN-FILE, CREATE-FILE, INCLUDE, DELETE-FILE, RENAME-FILE
+    (both names), FILE-STATUS. FORTH.PRG's has none (its CD moves the
+    DOS's folder).
+  - RESIZE-FILE shorter now copies FORTH.TMP back over the file instead
+    of renaming it (a rename across folders, and two long paths in one
+    255-character command, would fail). Forth's DIR lists names up to
+    254 characters (was 40), EDIT edits names up to 248.
+  - x16emu's -fsroot card (its stand-in for the DOS, reading a folder
+    of the host) takes only 79 characters in all: a 73-character name
+    with "@:" and ",S,W" writes, 74 doesn't. So the long names are
+    tested on the ROM's own DOS: `make emu-sdcard-test` runs
+    tests/sdcard, forth/tests/sdcard and tests/logoforth/sdcard on a
+    fresh copy of x16emu's sdcard.img.zip for each test, the card's
+    files copied onto it (x16-kit/emutest's new EMU_SDCARD: mtools, or
+    macOS's hdiutil and mount; Logo's from a card of LOGO.BNK and
+    LOGOLIB only, as its build folder won't fit the 100 MB image). The
+    host suite runs tests/sdcard too. tests/logoforth/forthprefix.lg
+    (routine, -fsroot) uses names that fit the emulator's card.
+  - Costs: plain Logo's C stack 4,510 -> 4,450 bytes; Logo with Forth's
+    1,345 -> 1,227 (its test build 1,146 -> 1,036, over the bank
+    check's 1,024); FORTH.PRG's 12,104 -> 9,991 (its tables); bank 24
+    +~100 bytes.
+  - Limits left: REQUIRE remembers names as typed, so after SETPREFIX
+    to another folder it takes a same-named file there as included;
+    Logo's (FILES) with no input still lists the current folder, not
+    SETPREFIX's (as before). A Logo heap string is made when Forth
+    opens a file inside Logo: with the heap full, that is Logo's out of
+    room error in the middle of a Forth word (as any Logo error there).
 - **The STOP key (2026-12-30), FORTH.PRG and inside Logo.** Ctrl+C or
   Pause/Break stops a running word: "Stopped" and back to the prompt in
   FORTH.PRG (CATCH sees -28, user interrupt), Logo's own "Stopping..."

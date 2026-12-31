@@ -1,0 +1,26 @@
+; Forth's long file names inside Logo (2026-12-31), on the ROM's own
+; DOS (make emu-sdcard-test: x16emu's -fsroot card takes only 79
+; characters in all): 200 characters in SETPREFIX's folder, opened
+; again after reading to the end by the path Logo keeps for Forth;
+; RENAME-FILE with two 100-character names, both in full; 241 and the
+; folder's 8 too many
+forth "|variable fid  create nm 260 allot  variable ln|
+forth "|: longname ( n c -- nm n ) >r dup ln ! nm swap 4 - r> fill|
+forth "|  s" .TXT" drop nm ln @ + 4 - 4 move  nm ln @ ;|
+; 200 characters in the folder (208 with it)
+setprefix "logolib
+forth "|200 char L longname w/o create-file . fid !|
+forth "|s" long" fid @ write-line . fid @ close-file . cr|
+forth "|200 char L longname r/o open-file . fid !|
+forth "|pad 80 fid @ read-line . . pad swap type cr|
+forth "|pad 80 fid @ read-line . . . fid @ file-position . d. cr|
+forth "|fid @ close-file . 200 char L longname delete-file . cr|
+; renamed in the folder: both names in full
+forth "|100 char R longname w/o create-file . close-file .|
+forth "|100 char R longname pad swap move|
+forth "|pad 100 100 char S longname rename-file .|
+forth "|100 char S longname file-status . drop|
+forth "|100 char S longname delete-file . cr|
+; 241 characters and the folder's 8 are too many
+forth "|241 char T longname w/o create-file . drop cr|
+setprefix []
