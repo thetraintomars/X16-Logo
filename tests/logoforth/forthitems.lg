@@ -1,0 +1,61 @@
+; Logo's arrays from Forth (trial, branch try-forth-arrays): ITEM@
+; ITEM! ITEMS, 2ITEM@ 2ITEM! 3ITEM@ 3ITEM!; by reference (Logo sees the
+; changes); indexes from 0 whatever the origin; MDARRAY's arrays of
+; arrays; numbers past Logo's small ones; FORTHDEFINE's kinds list;
+; the errors
+make "a {10 20 30}
+forth "|: total ( arr -- n ) 0 over items 0 do over i item@ + loop nip ;|
+forthdefine "total [array]
+print total :a
+forth "|: double ( arr -- ) dup items 0 do dup i item@ 2* over i item! loop drop ;|
+forthdefine "double [array]
+double :a
+show :a
+; another origin: still from 0
+make "b (listtoarray [5 6 7] 0)
+print total :b
+make "c (listtoarray [5 6 7] 9)
+print total :c
+; numbers bigger than Logo's small ones, both ways
+forth "|: big ( arr -- ) 30000 over 0 item! -20000 swap 1 item! ;|
+forthdefine "big [array]
+big :a
+show :a
+print (item 1 :a) + 1
+print total {16000 1}
+; 2-D and 3-D
+make "m (mdarray [3 4] 0)
+forth "|: fill2 ( arr -- ) 3 0 do 4 0 do i j 10 * + over j i 2item! loop loop drop ;|
+forthdefine "fill2 [array]
+fill2 :m
+show :m
+print (forthcall "2item@ :m 2 3)
+forth "|: rows ( arr -- n ) dup 1 item@ items swap items * ;|
+print (forthcall "rows :m)
+make "t (mdarray [2 2 2] 0)
+forth "|: ijk ( n -- i j k ) dup 4 / swap dup 2/ 1 and swap 1 and ;|
+forth "|: fill3 ( arr -- ) 8 0 do i ijk rot 100 * rot 10 * + + over i ijk 3item! loop drop ;|
+forthdefine "fill3 [array]
+fill3 :t
+show :t
+print (forthcall "3item@ :t 1 0 1)
+; FORTHDEFINE's kinds: number and array, counted
+forth "|: nth ( arr n -- x ) item@ ;|
+forthdefine "nth [array number]
+print nth {7 8 9} 2
+; FORTHCALL by what it's given
+print (forthcall "items {1 2 3 4})
+; errors
+print nth {7 8 9} 3
+print (forthcall "items 5)
+print (forthcall "item@ {1.5 2} 0)
+print (forthcall "item@ {a b} 0)
+print (forthcall "item@ (array 2) 0)
+forthdefine "nth [array text]
+; the caller's array survives a collection while Forth makes nodes
+make "d (array 300)
+forth "|: fillbig ( arr -- ) dup items 0 do 20000 i + over i item! loop drop ;|
+forthdefine "fillbig [array]
+recycle
+fillbig :d
+print (item 1 :d) + (item 300 :d)

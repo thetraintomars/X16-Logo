@@ -1556,6 +1556,54 @@ end
 : flakes.step ( arr -- )  dup items 0 do dup i flake loop drop ;
 ```
 
+### Trial of A1 (2026-12-31, branch try-forth-arrays)
+
+Tim's answers: A1 first, on a branch; indexes from 0; the kinds'
+names as proposed; floats by an explicit conversion. Built: ITEM@
+ITEM! ITEMS 2ITEM@ 2ITEM! 3ITEM@ 3ITEM! (lforth31.c, bank 31: 7,561
+of 8,188 bytes), arrays passed by FORTHCALL as their handles, and
+FORTHDEFINE's kinds list (`number` and `array` for now). Two errors of
+Logo with Forth's own: "Not a Logo array", "No such item, or not a
+whole number". tests/logoforth/forthitems.lg. Cost: 2 resident bytes
+(the error codes' table): the test build's C stack 1,034 (minimum
+1,024), the ordinary one 1,242, FORTH.PRG 9,989.
+
+Found on the way: a table in lforth31.c equal to array.c's pow3 was
+merged with it by the link-time optimiser, into bank 31, and Logo's
+own arrays (bank 6) read garbage; and a switch's jump table, or tests
+the compiler turns into a lookup table, go into resident .rodata
+whatever the bank (the new errors are said in sys2.c's logo_error,
+before on_error's switch, and the words are told apart by arithmetic).
+
+Measured (x16emu, TIMER, 100 flakes in an MDARRAY, one pixel each a
+step, as the sketch above):
+
+| | a step | per flake |
+|---|---|---|
+| Logo's loop (MDITEM, MDSETITEM, SETPIXEL) | 0.86 s | 8.6 ms |
+| Forth's loop with 2ITEM@ and 2ITEM! | 0.21 s | 2.1 ms |
+| Forth's loop over its own table (baseline) | 0.025 s | 0.25 ms |
+
+One access: ITEMS 0.12 ms (the far call into bank 31 and back),
+ITEM@ 0.28 ms on a 3-member array and 0.42 ms on 100, 2ITEM@ 0.67 ms,
+2ITEM! 0.68 ms; SETPIXEL 0.03-0.05 ms. So A1 is 4 times Logo's speed,
+and the cost is the fixed part of each access, not the tree walk (a
+largest-first table in place of the powers worked out: 4%, reverted).
+Faster needs fewer calls: copying a whole array into a Forth table and
+back in one call each (A3 below), or A2.
+
+**A3, proposed after the trial: copy in, work, copy back.**
+`ITEMS>CELLS ( arr addr -- )` copies an array's members (all of them,
+row after row for an array of arrays) into cells at addr, and
+`CELLS>ITEMS ( addr arr -- )` copies them back. One call each, walking
+the tree once in order (a leaf's three members together), perhaps
+0.03-0.05 ms a member, then the work at full speed: for the snow
+about 10 ms of copying and 25 ms of work a step, 20 or more times
+Logo's speed. This is also where Tim's explicit conversion of floats
+fits: `FX-ITEMS>CELLS` and `CELLS>FX-ITEMS`, the same with each member
+times 4096 on the way in and divided on the way out (Logo's FX and
+UNFX), or a Logo library FXARRAY that makes a converted copy first.
+
 ### Questions for Tim
 
 1. A1 first, measured on the snow, and A2 only if needed?

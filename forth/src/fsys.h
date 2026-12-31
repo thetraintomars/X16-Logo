@@ -467,6 +467,17 @@ enum {
     X_LABEL, X_FILLED, X_TELL, X_WHO, X_SETSPEED, X_SETVELOCITY, X_SPEED, X_VELOCITY, X_SETTRAIL,
     X11_END_
 };
+/* Logo with Forth's own (lforth31.c, bank 31; trial 2026-12-31, branch
+   try-forth-arrays): Logo's arrays reached from Forth. FORTH.PRG has
+   no names for them. */
+#define XL_FIRST 240
+enum {
+    X_ITEMSN = XL_FIRST, /* ITEMS; then each @ and its !, by depth (lforth31.c
+                            works out which from the number: no table) */
+    X_ITEMF, X_ITEMS_, X_2ITEMF, X_2ITEMS, X_3ITEMF, X_3ITEMS,
+    XL_END_
+};
+_Static_assert(X11_END_ <= XL_FIRST, "bank 11's X16 words overlap Logo's");
 _Static_assert(X6_END_ <= X8_FIRST, "bank 6's X16 words overlap bank 8's");
 _Static_assert(X8_END_ <= X9_FIRST, "bank 8's X16 words overlap bank 9's");
 _Static_assert(X9_END_ <= XS_FIRST, "bank 9's X16 words overlap bank 16's");

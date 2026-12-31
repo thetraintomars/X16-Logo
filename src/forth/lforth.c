@@ -86,8 +86,10 @@ FAR_STUB(uint8_t, lf_names, (uint8_t op, uint8_t h, char *p, uint8_t n), (op, h,
    numbers, FORTH.PRG's (fsys.h's X_ list), so sys2.c makes them and
    compiled code calls f_x16 with them. For now SETPIXEL and PIXEL. */
 #define LF_TABLE __attribute__((section(".fsys1.rodata.lforth")))
-const char x16_names[] LF_TABLE = "setpixel\0pixel";
-const uint8_t x16_ids[] LF_TABLE = {X_SETPIXEL, X_PIXEL};
+const char x16_names[] LF_TABLE = "setpixel\0pixel\0"
+    "item@\0item!\0items\0" "2item@\0" "2item!\0" "3item@\0" "3item!";
+const uint8_t x16_ids[] LF_TABLE = {X_SETPIXEL, X_PIXEL, X_ITEMF, X_ITEMS_, X_ITEMSN,
+                                    X_2ITEMF, X_2ITEMS, X_3ITEMF, X_3ITEMS};
 const uint8_t x16_count[2] LF_TABLE = {sizeof x16_ids, 0};
 const struct forth_prelude forth_preludes[1] = {{0, 0}};
 const uint8_t forth_npreludes = 0;

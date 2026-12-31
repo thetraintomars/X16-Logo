@@ -337,6 +337,8 @@ err_std:
         .byte -21               ; 32 ERR_SPRITE: unsupported operation (no room)
         .byte -9                ; 33 ERR_FARADDR: invalid memory address
         .byte -28               ; 34 ERR_STOP: user interrupt (the STOP key)
+        .byte -9                ; 35 ERR_NOTARRAY: invalid memory address
+        .byte -24               ; 36 ERR_ITEM: invalid numeric argument
 
 ; ---- DOES> ---------------------------------------------------------------
 ; Compiled by DOES>: jsr r_does, and the DOES> part straight after it.

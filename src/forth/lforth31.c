@@ -183,6 +183,8 @@ static obj lf_run(uint16_t xt, uint8_t from, obj who)
         int16_t v;
         if (IS_FIX(x)) {
             v = fixval(x);
+        } else if (is_array(x)) {
+            v = (int16_t)x;   /* the array itself, for ITEM@ and the rest */
         } else {
             num nv;
             int32_t w;
@@ -247,7 +249,22 @@ static obj lf_define(void)
     obj name = pargs[0];
     if (!is_word(name) || IS_FIX(name) || num_is_number_obj(name))
         err_bad_input(name);
-    int32_t n = arg_int(1);
+    int32_t n;
+    if (is_list(pargs[1])) {
+        /* a list of the inputs' kinds (trial: number and array; FORTHCALL
+           passes each by what it is, so the kinds count them and are
+           checked, no more) */
+        obj num = intern_cstr(BSTR("number")), arr = intern_cstr(BSTR("array"));
+        n = 0;
+        for (obj k = pargs[1]; k != NIL; k = cdr(k)) {
+            obj c = is_word(car(k)) ? word_canon(car(k)) : NIL;
+            if (c != num && c != arr)
+                err_bad_input(car(k));
+            ++n;
+        }
+    } else {
+        n = arg_int(1);
+    }
     if (n < 0 || n > LF_INPUTS)
         err_bad_input(pargs[1]);
     if (lf_find(name) < 0)
@@ -380,12 +397,161 @@ static obj lf_load(void)
     return NOVALUE;
 }
 
+/* ---- Logo's arrays from Forth (trial, 2026-12-31: branch
+   try-forth-arrays; docs/FORTH.md, "Proposal: arrays ...", way 1) ----
+
+   A Logo array given to a Forth word arrives as one cell, its handle
+   (lf_run). ITEM@ ( arr i -- x ), ITEM! ( x arr i -- ), ITEMS ( arr --
+   n ), 2ITEM@ ( arr i j -- x ), 2ITEM! ( x arr i j -- ), 3ITEM@ ( arr i
+   j k -- x ), 3ITEM! ( x arr i j k -- ) read and write it where it is,
+   so Logo sees every change: by reference. Indexes count from 0,
+   whatever the array's origin (Tim). A member must be a whole number
+   from -32768 to 32767, or an array (MDARRAY's arrays of arrays: ITEM@
+   gives its handle, so ITEM@ chains to any depth; 2ITEM@ and 3ITEM@ do
+   two and three levels in one call). The arrays given are pargs, so
+   the collector keeps them while the word runs; a handle kept in a
+   Forth variable for later may be stale, so every one is checked: a
+   node in one of the heap's banks, tagged T_ARRAY. The tree walk is
+   prims/array.c's (bank 6 has no room for an entry), through heap.h's
+   node functions. */
+/* (no table of powers of 3: one the same as array.c's pow3 was merged
+   with it by the link-time optimiser, into this bank, and Logo's own
+   arrays in bank 6 read garbage; worked out each time instead, la_leaf) */
+
+extern uint8_t heap_banks[32]; /* core/heap.c: 0 past the heap's end */
+
+static obj la_array(uint16_t a)
+{
+    obj o = (obj)a;
+    if (!is_node(o) || heap_banks[(uint8_t)(o >> 10)] == 0 || !is_array(o))
+        f_abort(ERR_NOTARRAY);
+    return o;
+}
+
+/* the node holding member i (0-based) of array a, its slot in *d; with
+   make, tree nodes made where there are none (else NIL if none) */
+static obj la_leaf(obj a, uint16_t i, uint8_t *d, bool make)
+{
+    if (i >= array_len(a))
+        f_abort(ERR_ITEM);
+    uint8_t h = node_extra(a);
+    obj parent = a;
+    uint8_t pd = 2;   /* the root hangs off the header's c */
+    for (;;) {
+        obj n;
+        if (pd == 0)
+            n = node_a(parent);
+        else if (pd == 1)
+            n = node_b(parent);
+        else
+            n = node_c(parent);
+        if (n == NIL) {
+            if (!make)
+                return NIL;
+            n = node_new(T_AVEC, NIL, NIL, NIL);   /* reachable from a */
+            if (pd == 0)
+                node_set_a(parent, n);
+            else if (pd == 1)
+                node_set_b(parent, n);
+            else
+                node_set_c(parent, n);
+        }
+        uint16_t p = 1;   /* 3^h members under each slot here */
+        for (uint8_t e = h; e; --e)
+            p *= 3;
+        uint8_t k = 0;
+        while (i >= p) {
+            i -= p;
+            ++k;
+        }
+        if (h-- == 0) {
+            *d = k;
+            return n;
+        }
+        parent = n;
+        pd = k;
+    }
+}
+
+static obj la_get(obj a, uint16_t i)
+{
+    uint8_t d;
+    obj n = la_leaf(a, i, &d, false);
+    if (n == NIL)
+        return NIL;
+    if (d == 0)
+        return node_a(n);
+    if (d == 1)
+        return node_b(n);
+    return node_c(n);
+}
+
+/* member i of a as a cell: a whole number, or an array's handle */
+static uint16_t la_cell(obj a, uint16_t i)
+{
+    obj m = la_get(a, i);
+    if (IS_FIX(m))
+        return (uint16_t)fixval(m);
+    if (is_array(m))
+        return m;
+    num nv;
+    int32_t w;
+    if (m == NIL || !num_of(m, &nv) || !num_to_int(&nv, &w) || w < -32768 || w > 32767)
+        f_abort(ERR_ITEM);
+    return (uint16_t)w;
+}
+
+static void la_put(obj a, uint16_t i, int16_t v)
+{
+    obj x = v >= FIX_MIN && v <= FIX_MAX ? mkfix(v) : num_from_i32(v);
+    PROTECT(x);
+    uint8_t d;
+    obj n = la_leaf(a, i, &d, true);
+    if (d == 0)
+        node_set_a(n, x);
+    else if (d == 1)
+        node_set_b(n, x);
+    else
+        node_set_c(n, x);
+    UNPROTECT(1);
+}
+
+/* (no switch, and no tests the compiler turns into a lookup table:
+   with LTO their tables go into resident .rodata, which Logo with Forth
+   hasn't room for; the word's number says it all, fsys.h) */
+static void la_word(uint8_t id)
+{
+    if (id == X_ITEMSN) {
+        push(array_len(la_array(pop())));
+        return;
+    }
+    uint8_t k = (uint8_t)(id - X_ITEMF);   /* 0 ITEM@, 1 ITEM!, 2 2ITEM@ ... */
+    bool store = k & 1;
+    uint8_t depth = (uint8_t)((k >> 1) + 1);
+    uint16_t ix[3];
+    for (uint8_t k = depth; k-- > 0;)
+        ix[k] = pop();
+    obj a = (obj)pop();
+    int16_t v = store ? (int16_t)pop() : 0;   /* the number under the array */
+    a = la_array(a);
+    for (uint8_t k = 0; k + 1 < depth; ++k)
+        a = la_array(la_cell(a, ix[k]));
+    if (store)
+        la_put(a, ix[depth - 1], v);
+    else
+        push(la_cell(a, ix[depth - 1]));
+}
+
 /* the X16 words, the usual way (lforth.c forth_x16_word): as Logo's
    SETPIXEL (prims/draw.c: a text-only screen splits to show the
    drawing; PENREVERSE is the turtle's, so the pixel is set, not XOR'd)
    and PIXEL (but 0 off the screen, as FORTH.PRG's) */
 BANKED_ENTRY void lf_x16_b(uint8_t id)
 {
+    if (id >= XL_FIRST) {   /* (not in the switch: its jump table would be resident) */
+        la_word(id);
+        return;
+    }
     switch (id) {
     case X_SETPIXEL: {
         uint16_t c = pop();

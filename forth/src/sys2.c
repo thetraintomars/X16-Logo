@@ -685,12 +685,33 @@ BANKED_ENTRY void sys_dispatch2(uint8_t id)
         included(a, u);
 }
 
+#ifdef FORTH_IN_LOGO
+/* Logo with Forth's own errors (lforth31.c: Logo's arrays), said here,
+   not as cases of on_error's switch: its jump table is resident, and
+   every case past the last makes it longer (inlined, the compiler folds
+   the tests into the switch). FORTH.PRG never raises them, and its bank
+   2 is full. True if e was one of them. */
+__attribute__((noinline)) static bool logo_error(uint8_t e)
+{
+    if (e == ERR_NOTARRAY)
+        say(BSTR("Not a Logo array"));
+    else if (e == ERR_ITEM)
+        say(BSTR("No such item, or not a whole number"));
+    else
+        return false;
+    return true;
+}
+#endif
+
 /* After an error: say what it was, and start again: empty stacks, and
    any definition being compiled undone. */
 BANKED_ENTRY void on_error(void)
 {
     uint8_t e = f_err;
     con_more_end(); /* the message isn't paged (or dropped, after MORE's Q) */
+#ifdef FORTH_IN_LOGO
+    if (!logo_error(e))
+#endif
     switch (e) {
     case ERR_LOOPS: say(BSTR("Too many loops inside each other")); break;
     case ERR_DIV0: say(BSTR("Division by zero")); break;

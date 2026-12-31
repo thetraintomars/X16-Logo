@@ -83,7 +83,9 @@
 #define ERR_SPRITE 32   /* SPRITE-LOAD: no room left in VRAM for images */
 #define ERR_FARADDR 33  /* FAR@ ... FAR-FILL: no such bank (resident.s r_ferr) */
 #define ERR_STOP 34     /* the STOP key, Ctrl+C or Pause/Break (resident.s r_keyhdl) */
-#define ERR_LAST 34     /* resident.s's err_std has one code for each */
+#define ERR_NOTARRAY 35 /* ITEM@ ... inside Logo: not a Logo array (lforth31.c) */
+#define ERR_ITEM 36     /* ITEM@ ...: no such member, or not a whole number */
+#define ERR_LAST 36     /* resident.s's err_std has one code for each */
 
 /* header flags */
 #define F_IMM 1         /* runs while compiling */
