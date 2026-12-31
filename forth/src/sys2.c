@@ -297,12 +297,12 @@ static const uint8_t sys_flags[] = {SYSWORDS(SW_FLAGS)};
     X("j", fk_j, fk_j_end, F_INLINE) \
     X("unloop", fk_unloop, fk_unloop_end, F_INLINE) \
     X("m+", fk_mplus, fk_mplus_end, F_INLINE) \
-    X("f@", fk_ffetch, fk_ffetch_end, F_INLINE) /* far memory (resident.s) */ \
-    X("f!", fk_fstore, fk_fstore_end, F_INLINE) \
-    X("fc@", fk_fcfetch, fk_fcfetch_end, F_INLINE) \
-    X("fc!", fk_fcstore, fk_fcstore_end, F_INLINE) \
-    X("fmove", fk_fmove, fk_fmove_end, F_INLINE) \
-    X("ffill", fk_ffill, fk_ffill_end, F_INLINE) \
+    X("far@", fk_ffetch, fk_ffetch_end, F_INLINE) /* far memory (resident.s) */ \
+    X("far!", fk_fstore, fk_fstore_end, F_INLINE) \
+    X("far-c@", fk_fcfetch, fk_fcfetch_end, F_INLINE) \
+    X("far-c!", fk_fcstore, fk_fcstore_end, F_INLINE) \
+    X("far-move", fk_fmove, fk_fmove_end, F_INLINE) \
+    X("far-fill", fk_ffill, fk_ffill_end, F_INLINE) \
     X("cells", fk_2star, fk_2star_end, F_INLINE) \
     X(">r", fk_tor, fk_tor_end, F_INLINE | F_CONLY) \
     X("r>", fk_rfrom, fk_rfrom_end, F_INLINE | F_CONLY) \

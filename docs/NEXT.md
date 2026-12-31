@@ -41,9 +41,12 @@ later; the games plan** (Tim).
   lib/FORTHLIB. make_guide_page.py links to another guide's chapter.
   Screenshots there get 900 s (EMU_TIMEOUT).
 - *Floats:* not for the release; FORTH.md, "Later: floating point",
-  has how, if users ask. Open question for Tim there: far memory's
-  `F@ F!` are standard float names; rename them before the release if
-  floats are at all likely.
+  has how, if users ask. Far memory's words renamed the same day to
+  leave the standard float names free (Tim): `F@ F! FC@ FC! FMOVE
+  FFILL` are now `FAR@ FAR! FAR-C@ FAR-C! FAR-MOVE FAR-FILL`, with
+  `FAR-BUFFER:` and `FAR-UNUSED`; no old names kept. Changed: sys2.c's
+  table, comments, the reference (06), the guide's chapter 11,
+  forth/tests/far.fs, bench/farloop.fs, FHELP.
 - *Games:* PLAN.md 9g. The city builder dropped (Tim still planning
   it). Next: revisit the games we have one at a time (noughts and
   crosses, worm, duel, orbits, duel 2), each in Logo, in Forth, and in

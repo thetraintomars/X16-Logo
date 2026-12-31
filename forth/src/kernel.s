@@ -1588,32 +1588,32 @@ fk_mplus_end:
 
 ; ---- far memory: resident.s does the work (it maps the banks; this code
 ; runs in a bank) ------------------------------------------------------
-        .globl fk_ffetch, fk_ffetch_end   ; F@ ( fa -- x ) INLINE
+        .globl fk_ffetch, fk_ffetch_end   ; FAR@ ( fa -- x ) INLINE
 fk_ffetch:
         jsr r_ffetch
         rts
 fk_ffetch_end:
-        .globl fk_fstore, fk_fstore_end   ; F! ( x fa -- ) INLINE
+        .globl fk_fstore, fk_fstore_end   ; FAR! ( x fa -- ) INLINE
 fk_fstore:
         jsr r_fstore
         rts
 fk_fstore_end:
-        .globl fk_fcfetch, fk_fcfetch_end ; FC@ ( fa -- c ) INLINE
+        .globl fk_fcfetch, fk_fcfetch_end ; FAR-C@ ( fa -- c ) INLINE
 fk_fcfetch:
         jsr r_fcfetch
         rts
 fk_fcfetch_end:
-        .globl fk_fcstore, fk_fcstore_end ; FC! ( c fa -- ) INLINE
+        .globl fk_fcstore, fk_fcstore_end ; FAR-C! ( c fa -- ) INLINE
 fk_fcstore:
         jsr r_fcstore
         rts
 fk_fcstore_end:
-        .globl fk_fmove, fk_fmove_end     ; FMOVE ( fa1 fa2 u -- ) INLINE
+        .globl fk_fmove, fk_fmove_end     ; FAR-MOVE ( fa1 fa2 u -- ) INLINE
 fk_fmove:
         jsr r_fmove
         rts
 fk_fmove_end:
-        .globl fk_ffill, fk_ffill_end     ; FFILL ( fa u c -- ) INLINE
+        .globl fk_ffill, fk_ffill_end     ; FAR-FILL ( fa u c -- ) INLINE
 fk_ffill:
         jsr r_ffill
         rts

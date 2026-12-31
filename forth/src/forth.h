@@ -81,7 +81,7 @@
 #define ERR_SONG 30     /* PATTERN ...: a mistake in a pattern, too many, or no room */
 #define ERR_FENCE 31    /* a turtle move FENCE (or the limit) refuses */
 #define ERR_SPRITE 32   /* SPRITE-LOAD: no room left in VRAM for images */
-#define ERR_FARADDR 33  /* F@ ... FFILL: no such bank (resident.s r_ferr) */
+#define ERR_FARADDR 33  /* FAR@ ... FAR-FILL: no such bank (resident.s r_ferr) */
 #define ERR_STOP 34     /* the STOP key, Ctrl+C or Pause/Break (resident.s r_keyhdl) */
 #define ERR_LAST 34     /* resident.s's err_std has one code for each */
 

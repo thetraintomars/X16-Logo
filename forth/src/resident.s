@@ -930,7 +930,7 @@ r_pstore:
         rts
 
 ; ---- far memory (2026-12-29) -------------------------------------------
-; F@ F! FC@ FC! FMOVE FFILL (kernel.s's words call these; far17.c has
+; FAR@ FAR! FAR-C@ FAR-C! FAR-MOVE FAR-FILL (kernel.s's words call these; far17.c has
 ; FAR-BUFFER: and FAR-UNUSED). A far address is a double, its high cell
 ; on top: byte offset o of RAM bank b is b * 8192 + o, so the bank is
 ; the high cell * 8 + the low cell's top 3 bits, seen at $A000 + the
@@ -964,10 +964,10 @@ r_ffill:
         .section .bss.forth,"aw",@nobits
 fp_b:   .zero 1         ; r_fplace's bank, and its address's kind:
 fp_n:   .zero 1         ;   1 an ordinary one (high cell 0), 0 far
-fm_sb:  .zero 1         ; FMOVE's source bank and kind
+fm_sb:  .zero 1         ; FAR-MOVE's source bank and kind
 fm_sn:  .zero 1
-fm_back: .zero 1        ; FMOVE: 1 from the last byte back
-fm_c:   .zero 1         ; FFILL's byte
+fm_back: .zero 1        ; FAR-MOVE: 1 from the last byte back
+fm_c:   .zero 1         ; FAR-FILL's byte
 
         .section .text.forth_res,"ax",@progbits
 
@@ -1106,7 +1106,7 @@ r_fdone:
         rts
 
         .globl r_ffetch, r_fcfetch, r_fstore, r_fcstore, r_fmove, r_ffill
-r_ffetch:                       ; F@ ( fa -- x )
+r_ffetch:                       ; FAR@ ( fa -- x )
         jsr r_fat
         dex                     ; the cell
         dex
@@ -1119,7 +1119,7 @@ r_ffetch:                       ; F@ ( fa -- x )
         sta DS+1,x
         jmp r_fdone
 
-r_fcfetch:                      ; FC@ ( fa -- c )
+r_fcfetch:                      ; FAR-C@ ( fa -- c )
         jsr r_fat
         dex
         dex
@@ -1128,7 +1128,7 @@ r_fcfetch:                      ; FC@ ( fa -- c )
         stz DS+1,x
         jmp r_fdone
 
-r_fstore:                       ; F! ( x fa -- )
+r_fstore:                       ; FAR! ( x fa -- )
         jsr r_fat
         lda DS+0,x
         sta (f_tmp)
@@ -1141,7 +1141,7 @@ r_fstore:                       ; F! ( x fa -- )
         inx
         jmp r_fdone
 
-r_fcstore:                      ; FC! ( c fa -- )
+r_fcstore:                      ; FAR-C! ( c fa -- )
         jsr r_fat
         lda DS+0,x
         sta (f_tmp)
@@ -1149,7 +1149,7 @@ r_fcstore:                      ; FC! ( c fa -- )
         inx
         jmp r_fdone
 
-; FMOVE ( fa1 fa2 u -- ): u bytes from fa1 to fa2, as MOVE: from the
+; FAR-MOVE ( fa1 fa2 u -- ): u bytes from fa1 to fa2, as MOVE: from the
 ; last byte back when fa2 is above fa1 (compared as 32-bit numbers;
 ; an ordinary address and a far one never overlap, either way does).
 ; f_tmp the source, f_tmp+2 the destination, f_tmp+4 the count.
@@ -1258,7 +1258,7 @@ r_fmove:
         tax
         jmp r_fdone
 
-; FFILL ( fa u c -- ): u bytes at fa set to c
+; FAR-FILL ( fa u c -- ): u bytes at fa set to c
 r_ffill:
         lda RAM_BANK
         sta f_savb

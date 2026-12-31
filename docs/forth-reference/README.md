@@ -3,7 +3,7 @@
 Every word in X16 Forth (FORTH.PRG), each in a few lines with an
 example. It's for when you know what you want to do and need the exact
 name or the order of the stack: what `/STRING` leaves, which way round
-`FMOVE` takes its addresses. To learn Forth from the start, read
+`FAR-MOVE` takes its addresses. To learn Forth from the start, read
 [Learning X16 Forth](../forth-guide/README.md) instead.
 
 The same text is built into X16 Forth: `HELP DUP` shows one entry,
@@ -34,7 +34,8 @@ page lists every difference.
 4. [Double numbers](04-doubles.md): D. D+ M+, 2CONSTANT 2VARIABLE
 5. [Memory](05-memory.md): @ ! C@ C! +!, VARIABLE CONSTANT VALUE,
    CREATE ALLOT , HERE, FAST, FILL MOVE DUMP, structures
-6. [Far memory](06-far-memory.md): FAR-BUFFER: F@ F! FC@ FC! FMOVE
+6. [Far memory](06-far-memory.md): FAR-BUFFER: FAR-UNUSED FAR@ FAR!
+   FAR-C@ FAR-C! FAR-MOVE FAR-FILL
 7. [Control](07-control.md): IF ELSE THEN, CASE, DO LOOP, BEGIN
    UNTIL, WHILE REPEAT, EXIT RECURSE
 8. [Defining words and the compiler](08-defining.md): `:` `;`,

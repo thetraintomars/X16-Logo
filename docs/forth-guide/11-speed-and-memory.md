@@ -112,15 +112,15 @@ address can reach. X16 Forth gives every bank it isn't using itself to
 A far address is a double number (chapter 8): two cells, enough for
 any byte of those megabytes. `FAR-BUFFER:` ( u "name" -- ) takes u bytes
 of far memory and names them; the name gives the far address of the
-first. `FC@` `FC!` fetch and store bytes there, and `F@` `F!` cells, as
+first. `FAR-C@` `FAR-C!` fetch and store bytes there, and `FAR@` `FAR!` cells, as
 `C@ C! @ !` do in data space:
 
 ```forth
 40000 far-buffer: big
-65 big fc!
-big fc@ .
-1234 big 100 m+ f!
-big 100 m+ f@ .
+65 big far-c!
+big far-c@ .
+1234 big 100 m+ far!
+big 100 m+ far@ .
 ```
 
 ```text
@@ -144,12 +144,12 @@ far-unused d.
 ```
 
 (On a 2 MB X16; the number is the bytes of far memory left.)
-`FFILL` ( fa u c -- ) and `FMOVE` ( fa1 fa2 u -- ) fill and copy far
+`FAR-FILL` ( fa u c -- ) and `FAR-MOVE` ( fa1 fa2 u -- ) fill and copy far
 memory, the far `FILL` and `MOVE`:
 
 ```forth
-big 40000 0 ffill
-big 39999 0 d+ fc@ .
+big 40000 0 far-fill
+big 39999 0 d+ far-c@ .
 ```
 
 ```text
@@ -175,10 +175,10 @@ y starts y times 256 bytes in, so tile (x, y) is y × 256 + x bytes in:
 256 160 * constant map-size
 map-size far-buffer: world
 : tile ( x y -- fa )  256 * +  0 world d+ ;
-world map-size 1 ffill
-2 30 100 tile fc!
-30 100 tile fc@ .
-31 100 tile fc@ .
+world map-size 1 far-fill
+2 30 100 tile far-c!
+30 100 tile far-c@ .
+31 100 tile far-c@ .
 ```
 
 ```text
@@ -186,15 +186,15 @@ world map-size 1 ffill
 1
 ```
 
-`FFILL` made every tile 1 (grass, say), and one byte at (30, 100) was
+`FAR-FILL` made every tile 1 (grass, say), and one byte at (30, 100) was
 changed to 2 (water). `256 * +` gives a number up to 40,959, too big
 for `M+`, so `0` makes it a double and `D+` adds it. A word to draw a
 wall of tiles across one row:
 
 ```forth
-: wall ( y -- )  256 0 do  5 i 2 pick tile fc!  loop drop ;
+: wall ( y -- )  256 0 do  5 i 2 pick tile far-c!  loop drop ;
 50 wall
-200 50 tile fc@ .
+200 50 tile far-c@ .
 ```
 
 ```text
@@ -215,15 +215,15 @@ letters, room for 100 names:
 2variable spot
 : name! ( addr len n -- )
   name spot 2!  31 min
-  dup spot 2@ fc!
-  >r 0 spot 2@ 1 m+ r> fmove ;
+  dup spot 2@ far-c!
+  >r 0 spot 2@ 1 m+ r> far-move ;
 : name@ ( n -- addr len )
-  name 2dup fc@ >r  1 m+ pad 0 r@ fmove  pad r> ;
+  name 2dup far-c@ >r  1 m+ pad 0 r@ far-move  pad r> ;
 ```
 
 `NAME!` stores a string as record n: the length in its first byte,
-then `FMOVE` copies the letters. An address in data space, with a 0
-added as its high cell, is a far address too, so `FMOVE` copies between
+then `FAR-MOVE` copies the letters. An address in data space, with a 0
+added as its high cell, is a far address too, so `FAR-MOVE` copies between
 data space and far memory either way. `NAME@` copies a name back into
 `PAD`, a scratch area of data space Forth keeps for such things, and
 gives it as address and length, ready for `TYPE`:
@@ -241,7 +241,7 @@ Ada
 ```
 
 Records can mix things. A high score table might give each record 34
-bytes: a score in the first two (`F!`), then a name as above. The same
+bytes: a score in the first two (`FAR!`), then a name as above. The same
 idea makes a list of a game's levels, the lines of a long story, or
 the notes of a song: decide how many bytes each one takes, and write
 the word that finds the nth.

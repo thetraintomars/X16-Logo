@@ -51,7 +51,7 @@ it (the Forth 2012 words), with only what it needs of X16 Forth's own
 | 8 | Text | characters and `EMIT CHAR [CHAR]`, strings as address and length, `S" TYPE`, `ACCEPT`, comparing and copying strings, number formatting `<# # #S #>`, `BASE HEX DECIMAL` | a name greeter, a times table in columns, hex and binary |
 | 9 | When things go wrong | Forth's messages, the stack after a mistake, testing a word at a time with `.S`, `DEPTH`, `CATCH THROW ABORT"`, the STOP key again (FORTH.PRG has no `SEE`) | finding and fixing bugs in small words |
 | 10 | How Forth works | the dictionary, interpreting and compiling, `STATE`, `IMMEDIATE`, `POSTPONE`, `'` and `EXECUTE`, `DEFER IS`, defining words with `CREATE DOES>`, `RECURSE` | a counter maker, a tiny menu of words |
-| 11 | Speed and memory | how fast words are (measuring with the clock), why the stack is fast, `FAST` (X16 Forth's fast area), data space and far memory (`FAR-BUFFER:`, `F@ F!`), the room left | timing a loop, a big table in far memory |
+| 11 | Speed and memory | how fast words are (measuring with the clock), why the stack is fast, `FAST` (X16 Forth's fast area), data space and far memory (`FAR-BUFFER:`, `FAR@ FAR!`), the room left | timing a loop, a big table in far memory |
 
 ## Part 2: The X16
 

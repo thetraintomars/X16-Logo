@@ -8,7 +8,7 @@
    A far address is a double cell: byte offset o of RAM bank b is
    b * 8192 + o, so a far address counts on across the banks (M+ and D+
    step through it). One whose high cell is 0 is an ordinary address
-   (data space, the fast area, any RAM below $A000), so FMOVE and FFILL
+   (data space, the fast area, any RAM below $A000), so FAR-MOVE and FAR-FILL
    work on all three: `addr 0` (or S>D) makes one.
 
      FAR-BUFFER: ( u "name" -- )  u bytes of far memory, from the
@@ -17,20 +17,22 @@
                          ( -- fa ). Each buffer follows the last, so
                          two in a row are one run of bytes. As BUFFER:,
                          the bytes aren't cleared. -8 if there's no room.
-     F@ ( fa -- x ), F! ( x fa -- )    a cell (low byte first, as @)
-     FC@ ( fa -- c ), FC! ( c fa -- )  a byte
-     FMOVE ( fa1 fa2 u -- )  u bytes from fa1 to fa2 (as MOVE: they may
+     FAR@ ( fa -- x ), FAR! ( x fa -- )    a cell (low byte first, as @)
+     FAR-C@ ( fa -- c ), FAR-C! ( c fa -- )  a byte
+     FAR-MOVE ( fa1 fa2 u -- )  u bytes from fa1 to fa2 (as MOVE: they may
                              overlap)
-     FFILL ( fa u c -- )     u bytes at fa set to c
+     FAR-FILL ( fa u c -- )     u bytes at fa set to c
      FAR-UNUSED ( -- ud )    the far bytes still free (2 MB: about 1.8 MB)
 
    MARKER gives back the far memory made after it. FAR-BUFFER: is Forth
-   (far_prelude), over (FAR-ALLOT) ( u -- fa ). F@ F! FC@ FC! FMOVE and
-   FFILL are kernel words (kernel.s) over resident.s's r_ffetch and the
+   (far_prelude), over (FAR-ALLOT) ( u -- fa ). FAR@ FAR! FAR-C@ FAR-C! FAR-MOVE and
+   FAR-FILL are kernel words (kernel.s) over resident.s's r_ffetch and the
    rest: they map other banks at $A000, where this code runs, a byte at
-   a time (FMOVE about 70 cycles a byte); the handing out is here: far memory starts at bank
-   FIXED_BANKS, offset 0 (fbank.c's bank_init). Note: Forth 2012's Floating-Point word set has F@
-   and F! too (for floats); this Forth has no floats. */
+   a time (FAR-MOVE about 70 cycles a byte); the handing out is here: far memory starts at bank
+   FIXED_BANKS, offset 0 (fbank.c's bank_init). The words were F@ F! FC@ FC! FMOVE
+   FFILL until 2026-12-31: renamed so that Forth 2012's Floating-Point
+   word set, whose F@ and F! are for floats, could come in later
+   (docs/FORTH.md, "Later: floating point"). */
 #pragma clang section text = ".ffar.text" rodata = ".ffar.rodata"
 
 #include <stdbool.h>

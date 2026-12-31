@@ -135,7 +135,7 @@ void b13_turtle_word(uint8_t id); /* turtle13.c: LABEL FILLED TELL WHO DISTANCE 
 void b13_gfx_word(uint8_t id); /* gfx13.c: SETXOR FILLRECT LABELAT FILLPOLY */
 void b17_dos_word(uint8_t id); /* dos17.c: DIR FILES DIRS (DIR) (CD) DOS DOS-STATUS DOS-MESSAGE */
 void far_back(uint8_t hb, uint16_t ho); /* far17.c: MARKER's (b_far_back) */
-void far_word(uint8_t id);     /* far17.c (FAR_BANK): (FAR-ALLOT) FAR-UNUSED (F@ and the rest: kernel.s) */
+void far_word(uint8_t id);     /* far17.c (FAR_BANK): (FAR-ALLOT) FAR-UNUSED (FAR@ and the rest: kernel.s) */
 void b_far_word(uint8_t id);   /* fcore.c's stub into it */
 extern const char far_prelude[]; /* far17.c, in bank 17: FAR-BUFFER:, in Forth */
 void b16_tm(uint8_t op);

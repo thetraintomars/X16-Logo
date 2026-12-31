@@ -32,53 +32,53 @@ far-unused 100000. d< .
 
 In Logo with Forth, always 0: there is no far memory.
 
-### `FC@` `FC!`
-`FC@ ( fa -- c )` · `FC! ( c fa -- )`
+### `FAR-C@` `FAR-C!`
+`FAR-C@ ( fa -- c )` · `FAR-C! ( c fa -- )`
 Fetch and store a byte at a far address.
 
 ```forth
 1000 far-buffer: bytes
-65 bytes fc!  bytes fc@ emit
+65 bytes far-c!  bytes far-c@ emit
 ```
 ```text
 A
 ```
 
-### `F@` `F!`
-`F@ ( fa -- x )` · `F! ( x fa -- )`
+### `FAR@` `FAR!`
+`FAR@ ( fa -- x )` · `FAR! ( x fa -- )`
 Fetch and store a cell (low byte first, as `@`).
 
 ```forth
 100 far-buffer: cells-far
-1234 cells-far 10 m+ f!  cells-far 10 m+ f@ .
+1234 cells-far 10 m+ far!  cells-far 10 m+ far@ .
 ```
 ```text
 1234
 ```
 
-### `FFILL`
-`FFILL ( fa u c -- )`
+### `FAR-FILL`
+`FAR-FILL ( fa u c -- )`
 Stores c in u bytes from fa.
 
 ```forth
 100 far-buffer: blanks
-blanks 100 32 ffill  blanks 99 m+ fc@ .
+blanks 100 32 far-fill  blanks 99 m+ far-c@ .
 ```
 ```text
 32
 ```
 
-### `FMOVE`
-`FMOVE ( fa1 fa2 u -- )`
+### `FAR-MOVE`
+`FAR-MOVE ( fa1 fa2 u -- )`
 Copies u bytes from fa1 to fa2; they may overlap. An address in data
 space with a 0 added (`addr 0`) is a far address, so this copies in
 and out of data space.
 
 ```forth
 100 far-buffer: words-far
-: keep ( addr u -- )  >r 0 words-far r> fmove ;
+: keep ( addr u -- )  >r 0 words-far r> far-move ;
 s" hello" keep
-words-far pad 0 5 fmove  pad 5 type
+words-far pad 0 5 far-move  pad 5 type
 ```
 ```text
 hello

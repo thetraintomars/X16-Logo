@@ -16,7 +16,7 @@ create table 10 cells allot
 map-size far-buffer: world
 : tile ( x y -- fa )  256 * +  0 world d+ ;
 
-: wall ( y -- )  256 0 do  5 i 2 pick tile fc!  loop drop ;
+: wall ( y -- )  256 0 do  5 i 2 pick tile far-c!  loop drop ;
 
 32 constant name-size
 100 name-size * far-buffer: names
@@ -24,7 +24,7 @@ map-size far-buffer: world
 2variable spot
 : name! ( addr len n -- )
   name spot 2!  31 min
-  dup spot 2@ fc!
-  >r 0 spot 2@ 1 m+ r> fmove ;
+  dup spot 2@ far-c!
+  >r 0 spot 2@ 1 m+ r> far-move ;
 : name@ ( n -- addr len )
-  name 2dup fc@ >r  1 m+ pad 0 r@ fmove  pad r> ;
+  name 2dup far-c@ >r  1 m+ pad 0 r@ far-move  pad r> ;

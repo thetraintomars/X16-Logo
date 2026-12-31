@@ -31,7 +31,7 @@ x16-kit/emutest's tools.
 
 | Where | What |
 |---|---|
-| Resident (`main.c`, `resident.s`, `fbank.c`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers, the far memory bytes (F@ ... FFILL), the bank allocator; the fast area (8 KB) |
+| Resident (`main.c`, `resident.s`, `fbank.c`) | loading, reading lines, the routines that reach the word headers, error frames, calls between banks, the data-bank helpers, the far memory bytes (FAR@ ... FAR-FILL), the bank allocator; the fast area (8 KB) |
 | Bank 1 (`sys.c`, C) | the outer interpreter, the code-making helpers and the peephole, control structures |
 | Bank 2 (`sys2.c`, C) | start-up, `WORDS`, error messages, `INCLUDE-FILE INCLUDED INCLUDE REQUIRED REQUIRE` |
 | Bank 3 (`sys3.c`, C) | the C words that don't compile: output, numbers, data space, `BASE`, `DEPTH`, ... |
@@ -102,18 +102,19 @@ x16-kit/emutest's tools.
   (data space, the fast area, RAM below $A000), so the words below move
   between all three. `FAR-BUFFER: ( u "name" -- )` makes u bytes (not
   cleared), name gives their far address, each buffer after the last;
-  -8 when there's no room. `F@ F! FC@ FC!` (a cell low byte first, as
-  `@`; one across a bank's end is fine), `FMOVE ( fa1 fa2 u -- )` (as
-  MOVE: overlapping is fine), `FFILL ( fa u c -- )`, `FAR-UNUSED ( -- ud
+  -8 when there's no room. `FAR@ FAR! FAR-C@ FAR-C!` (a cell low byte first, as
+  `@`; one across a bank's end is fine), `FAR-MOVE ( fa1 fa2 u -- )` (as
+  MOVE: overlapping is fine), `FAR-FILL ( fa u c -- )`, `FAR-UNUSED ( -- ud
   )`. A far address past the machine's banks (on 512 KB, bank 64 and up
   would be bank 0's again, the KERNAL's), or an ordinary run past $FFFF,
   is -9 "No such far address", before a byte is touched. Far addresses
   below bank 33 reach the system's own banks: reading is harmless,
   writing breaks Forth. MARKER gives far memory back. The bytes are resident assembly
   (resident.s r_ffetch ...: kernel words call them, as they map other
-  banks): a loop of 10,000 `F@ F!` pairs with its address arithmetic
-  takes 1.27 s, and FMOVE about 14 µs a byte. F@ and F! are also
-  Floating-Point names in Forth 2012; this Forth has no floats.
+  banks): a loop of 10,000 `FAR@ FAR!` pairs with its address arithmetic
+  takes 1.27 s, and FAR-MOVE about 14 µs a byte. (Called F@ F! FC@ FC!
+  FMOVE FFILL until 2026-12-31: renamed, as F@ and F! are Forth 2012's
+  Floating-Point names; "Later: floating point", below.)
 - **The bank allocator** (fbank.c, resident): the banks past the fixed
   ones (to 32) are handed out and given back. Far memory grows up from
   bank 33; the system's scratch takes the highest free run, so the two
@@ -972,9 +973,9 @@ every figure was run twice.
      pages) stays about 3% slower (1.61-1.63 s -> 1.68-1.69 s).
   3. FAST and BANKED, with MARKER (forth/tests/fast.fs).
   4. The far words (forth/tests/far.fs: across bank ends, both ways of
-     an overlapping FMOVE, to and from data space, MARKER, -8 when
+     an overlapping FAR-MOVE, to and from data space, MARKER, -8 when
      full). In C the bytes cost 1 KB resident and ran 3-4 times slower
-     (4.10 s for bench/farloop's F@ F! loop, 4.44 s for its FMOVEs):
+     (4.10 s for bench/farloop's F@ F! loop, 4.44 s for its FMOVEs: the names then):
      in assembly 500 bytes, 1.27 s and 1.14 s.
   5. DIR's names packed in banks, heapsorted: 4,096 names, not 200
      (forth/tests/dirmany.fs: 300 files).
@@ -1402,12 +1403,13 @@ What adding them would mean, worked out 2026-12-31:
   FLOAT+ FALIGN`, and the extension's `FSQRT FSIN FCOS FATAN2 FEXP FLN
   F**`. Literals need an exponent (`1.5e0`, `1e`): `1.5` stays a
   double integer's form, which X16 Forth doesn't read today either.
-- **A name clash:** X16 Forth's far memory words are `F@` and `F!`
-  (and `FC@ FC! FMOVE FFILL`). Standard floats need `F@ F!`, so far
-  memory's would have to be renamed (`FAR@ FAR!`, say) before floats
-  could come in, breaking programs written before. Worth deciding
-  before the release, if floats are at all likely: renaming later is
-  harder than renaming now.
+- **The name clash, settled (Tim, 2026-12-31):** far memory's words
+  were `F@ F! FC@ FC! FMOVE FFILL`, and standard floats need `F@` and
+  `F!`. Renamed before the release to `FAR@ FAR! FAR-C@ FAR-C!
+  FAR-MOVE FAR-FILL`, one family with `FAR-BUFFER:` and `FAR-UNUSED`
+  (`L@` and `W@` avoided: a Forth 200x proposal's, for fixed-size
+  memory access; `X...` is the extended characters'). No old names
+  kept: nothing had been released with them.
 - **The arithmetic, two ways:**
   1. llvm-mos's soft-float, 32-bit IEEE `float`: the same format and
      the same results as Logo's decimals (src/core/number.h), so
