@@ -1556,6 +1556,10 @@ end
 : flakes.step ( arr -- )  dup items 0 do dup i flake loop drop ;
 ```
 
+Status (2027-01-01): A1, A3, A2 and FORTHFREE below were tried on
+branch try-forth-arrays, merged into main as they are, and documented
+in both guides and the reference (Tim). B and C are not built.
+
 ### Trial of A1 (2026-12-31, branch try-forth-arrays)
 
 Tim's answers: A1 first, on a branch; indexes from 0; the kinds'

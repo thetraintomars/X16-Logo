@@ -14,13 +14,15 @@ X16 Logo*, teaches Logo itself.
 
 ## Forth inside Logo
 
-In Logo with Forth inside, Logo has four words for Forth:
+In Logo with Forth inside, Logo has these words for Forth:
 
 - `FORTH "|text|` runs a line of Forth.
 - `FORTHLOAD "file` reads a file of Forth, as `INCLUDE` does.
 - `FORTHDEFINE "name n` makes a Forth word into a Logo procedure with n
   inputs.
 - `FORTHCALL "name ...` runs a Forth word without defining anything.
+- `FORTHARRAY size` makes a Logo array kept in Forth's data space, and
+  `FORTHFREE array` gives its room back (Arrays from Logo, below).
 
 Forth inside Logo is the language of part 1 of this guide, but for
 `HELP` (Logo's `FORTHHELP "dup` instead), `EDIT` (Logo's `EDITFILE`,
@@ -28,8 +30,9 @@ then `FORTHLOAD`), the fast area and far memory. Of part 2 it has, for
 now, `SETPIXEL` and `PIXEL` (fast, as in X16 Forth), and `INCLUDE` and
 the file words; the rest of the X16's words (the turtle, sound,
 sprites, `DIR`) are Logo's to do. There is no `ok` prompt: each
-`FORTH` runs a line, and a mistake is a Logo error. The *X16 Logo
-reference* lists every difference, at the end of its Forth page.
+`FORTH` runs a line, and a mistake is a Logo error. It has words of
+its own too, for Logo's arrays (below). The *X16 Logo reference* lists
+every difference, at the end of its Forth page.
 
 ## Inputs and outputs
 
@@ -159,11 +162,83 @@ in memory can be written over (chapter 8). In Logo, a word or a list
 never changes: every operation makes a new one, so Logo shares one
 copy freely; only arrays, variables and property lists change.
 
-Between them, only numbers cross, and they cross as copies: a Forth
-word gets the numbers on its stack, and nothing it does reaches
-Logo's words, lists or arrays. What it leaves is Logo's output, new
-numbers for Logo to keep. (The screen is the exception: both draw on
-the same pixels.)
+Between them, numbers cross as copies: a Forth word gets the numbers
+on its stack, and nothing it does to them reaches Logo's words or
+lists. What it leaves is Logo's output, new numbers for Logo to keep.
+Arrays are the exception, with the screen (both draw on the same
+pixels): an array crosses by reference, so a Forth word works on
+Logo's array itself, and Logo sees what it changes.
+
+## Arrays from Logo
+
+A Logo array given to a Forth word arrives as one cell on the stack.
+What that cell is depends on where the array keeps its members.
+
+**A FORTHARRAY** keeps them in Forth's data space, side by side, a
+cell each, as a table made with `CREATE` and `ALLOT`. The cell is the
+first member's address, and `@`, `!` and `CELL+` do the rest, at full
+speed. BONUS adds 10 to every member:
+
+```logo
+make "scores fortharray 5
+setitem 2 :scores 7
+forth "|: bonus ( addr n -- ) 0 do dup @ 10 + over ! cell+ loop drop ;|
+forthdefine "bonus [array number]
+bonus :scores 5
+show :scores
+```
+
+```text
+{10 17 10 10 10}
+```
+
+Logo counts from 1 (SETITEM 2 is the second member), and Forth from
+the address: the second member is one cell along. A FORTHARRAY of two
+or three dimensions is one table, row after row, so in `fortharray
+[3 4]` the member in row r and column c, counting from 0, is `r 4 * c
++` cells along:
+
+```logo
+make "grid fortharray [3 4]
+forth "|: at ( addr r c -- addr' ) swap 4 * + cells + ;|
+forth "|: mark ( addr -- ) 1 2 at 99 swap ! ;|
+forthdefine "mark [array]
+mark :grid
+show :grid
+```
+
+```text
+{{0 0 0 0} {0 0 99 0} {0 0 0 0}}
+```
+
+A FORTHARRAY's members can only be Forth's numbers, whole ones from
+-32768 to 32767, and its room stays taken until Logo gives it back
+with `FORTHFREE`, as `free()` does in C. Afterwards the array is empty,
+`{}`, in Logo; a Forth word that kept its address in a variable must
+not use it again.
+
+**Any other Logo array**, made with ARRAY, MDARRAY or `{}`, is kept
+in Logo's own way, not as a table, and the cell is a number that
+stands for it. Forth inside Logo has words for these: `ITEM@` ( arr i
+-- x ), `ITEM!` ( x arr i -- ) and `ITEMS` ( arr -- n ), counting from
+0, and `2ITEM@`, `3ITEM@` and the rest for MDARRAY's arrays of arrays:
+
+```logo
+forth "|: biggest ( arr -- n ) dup 0 item@ over items 1 ?do over i item@ max loop nip ;|
+forthdefine "biggest [array]
+print biggest {3 9 4}
+```
+
+```text
+9
+```
+
+They find each member as Logo does, a third of a millisecond or more
+each, much slower than `@`. For a lot of work on such an array, `ITEMS>CELLS` (
+arr addr -- ) copies it into a table, and `CELLS>ITEMS` ( addr arr --
+) copies the table back. The Logo guide's chapter 55, [Faster with
+Forth](../guide/55-forth.md), has a bigger example, and the *X16 Logo
+reference* has every word.
 
 ## Fractions between Logo and Forth
 
@@ -222,3 +297,5 @@ of the program doesn't change at all.
    the screen.
 4. Write a Forth word that leaves two numbers, and see the list Logo
    gets back.
+5. Make a `fortharray [8 8]` board in Logo, and write a Forth word
+   that fills it as a chessboard, 1 and 0 in turn.

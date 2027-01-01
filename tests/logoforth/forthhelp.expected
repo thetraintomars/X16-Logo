@@ -30,6 +30,14 @@ JOYSTICK JOYSTICK? JOY-UP JOY-DOWN JOY-LEFT JOY-RIGHT JOY-A JOY-B JOY-X JOY-Y JO
 Type HELP and a name for one of them (in Logo, FORTHHELP "name).
 
 No Forth help for no.such.word
+ITEMS
+ITEMS ( arr -- n )
+A Forth word, in Logo with Forth only: how many members a Logo array has, as Logo's COUNT.
+
+  print (forthcall "items {4 5 6})
+  ; 3
+
+No Forth help for fortharray
 MIDI
 MIDI ( n -- pitch )
 A MIDI note number as a pitch: 60 is middle C, each one up a semitone.

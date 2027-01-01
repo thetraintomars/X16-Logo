@@ -283,10 +283,10 @@ to try, below).
 
 ## What goes across
 
-Only whole numbers cross between the two languages: Logo's words,
-lists and decimals stay in Logo. What a Forth word leaves on the stack
-becomes its output in Logo: nothing, a number, or, if it leaves more
-than one, a list of them.
+Whole numbers cross between the two languages, and arrays of them
+(below): Logo's words, lists and decimals stay in Logo. What a Forth
+word leaves on the stack becomes its output in Logo: nothing, a
+number, or, if it leaves more than one, a list of them.
 
 A Forth word that leaves two numbers gives Logo a list:
 
@@ -390,11 +390,191 @@ print multiply 0.5 -3
 -1.5
 ```
 
+## Arrays: many numbers at once
+
+A Forth word's inputs are a few numbers on the stack. A program with a
+hundred snowflakes, each with an x and a y, has two hundred numbers:
+too many for the stack, but just right for an array (chapter 20). An
+array goes across to Forth whole, and not as a copy: Forth works on
+Logo's array itself, and Logo sees every change.
+
+Here is the snow in Logo. `MDARRAY [100 2]` makes an array of 100
+rows of 2 boxes each, and `MDITEM [5 2]` and `MDSETITEM [5 2]` read
+and change row 5's second box. Each row is a flake, its x then its y.
+FALL moves every flake down a pixel, rubbing it out and drawing it
+again, and one that reaches the bottom starts again at the top:
+
+```logo
+to newsnow :n
+localmake "s mdarray list :n 2
+for (list "i 1 :n) [
+  mdsetitem (list :i 1) :s random 320
+  mdsetitem (list :i 2) :s random 240
+]
+output :s
+end
+
+to fall :s :n
+for (list "i 1 :n) [
+  localmake "x mditem (list :i 1) :s
+  localmake "y mditem (list :i 2) :s
+  (setpixel :x :y 0)
+  make "y remainder :y + 1 240
+  (setpixel :x :y 7)
+  mdsetitem (list :i 2) :s :y
+]
+end
+```
+
+```logo norun
+make "snow newsnow 100
+clearscreen hideturtle
+timeit [repeat 10 [fall :snow 100]]
+```
+
+```text
+8.65 seconds
+```
+
+Nearly a second for every step of the snow: far too slow to watch.
+
+### An array kept for Forth
+
+`FORTHARRAY` makes an array that lives in Forth's own memory. Give it
+the size as MDARRAY is given it. To Logo it is an array like any
+other, which MDITEM and MDSETITEM read and change, and SHOW shows:
+
+```logo
+make "snow fortharray [100 2]
+for [i 1 100] [
+  mdsetitem (list :i 1) :snow random 320
+  mdsetitem (list :i 2) :snow random 240
+]
+print count :snow
+```
+
+```text
+100
+```
+
+Its members can only be Forth's kind of number, whole ones from
+-32768 to 32767:
+
+```logo error
+mdsetitem [1 1] :snow 2.5
+```
+
+```text
+mdsetitem doesn't like 2.5 as input
+```
+
+To Forth, it is a table of numbers in memory, like the corners in
+`CHAOS.FS`: the first flake's x, then its y, then the next flake's x
+and y, and so on, each number one *cell* (two bytes) along from the
+one before. A Forth word given the array gets where the table starts,
+and `@` and `!` read and write it:
+
+```forth file=SNOW.FS
+\ SNOW.FS: the snow falling, for chapter 55
+
+\ FALL ( addr n -- ) moves n flakes, from the table at addr, down a
+\ pixel: x then y for each flake, a cell each
+: fall ( addr n -- )
+  0 do
+    dup @  over cell+ @        \ this flake's x and y
+    2dup 0 setpixel            \ rubbed out
+    1+ dup 240 = if drop 0 then
+    tuck 7 setpixel            \ drawn again, a pixel down
+    over cell+ !               \ its new y into the table
+    2 cells +                  \ on to the next flake
+  loop drop ;
+```
+
+`FORTHDEFINE` can be given a list of the inputs' kinds instead of how
+many there are: here an array and a number. The Forth FALL takes the
+place of the Logo one, and is used the same way:
+
+```logo
+forthload "SNOW.FS
+forthdefine "fall [array number]
+clearscreen hideturtle
+repeat 240 [fall :snow 100]
+```
+
+```logo norun
+timeit [repeat 10 [fall :snow 100]]
+```
+
+```text
+0.14 seconds
+```
+
+About 60 times faster: the snow falls smoothly now. And the array is
+still Logo's too. Logo made the flakes, and can look at them any time:
+after 240 steps, each is back where it started.
+
+### An array you already have
+
+Any Logo array can go to a Forth word, not only a FORTHARRAY: a
+program may already have one, made with ARRAY, MDARRAY or `{}`. Forth
+can't read such an array with `@`, because Logo keeps it in its own
+way, so Forth inside Logo has words of its own for it:
+
+| Forth | What it does | In Logo |
+|---|---|---|
+| `arr i item@` | member i | `item :i :arr` |
+| `x arr i item!` | puts x in member i | `setitem :i :arr :x` |
+| `arr items` | how many members | `count :arr` |
+| `arr i j 2item@` | a member of an array of arrays | `mditem (list :i :j) :arr` |
+
+Forth counts members from 0, so member 0 is Logo's first, whatever
+the array's origin. TOTAL adds up an array:
+
+```logo
+forth "|: total ( arr -- n ) 0 over items 0 do over i item@ + loop nip ;|
+forthdefine "total [array]
+print total {10 20 30}
+```
+
+```text
+60
+```
+
+These words find each member as Logo does, so they are slower than
+`@`: the snow's FALL written with them (the first program's MDARRAY,
+with `2ITEM@` and `2ITEM!`) takes 0.25 seconds a step, about 3 times
+faster than Logo, where the FORTHARRAY took 0.014. The X16 Logo
+reference's Forth page has the rest of them, among them `ITEMS>CELLS`
+and `CELLS>ITEMS`, which copy a whole array into a Forth table and
+back.
+
+### Giving the room back
+
+A FORTHARRAY takes room in Forth's memory, and Logo's RECYCLE can't
+give it back, because Logo doesn't look after that memory. When a
+program has finished with one, `FORTHFREE` gives its room back, for
+the next FORTHARRAY to use. The array becomes empty, so it can't be
+used by mistake:
+
+```logo
+make "old fortharray 1000
+forthfree :old
+show :old
+```
+
+```text
+{}
+```
+
+A program that makes its arrays once, at the start, doesn't need
+FORTHFREE. One that keeps making new ones does, or Forth's memory runs
+out ("Forth: Data space full").
+
 ## Which language for what
 
 | Logo | Forth |
 |---|---|
-| words, sentences and lists | whole numbers, tables of them |
+| words, sentences and lists | whole numbers, tables of them (FORTHARRAY) |
 | numbers of any size, and decimals | -32768 to 32767, and fractions in fixed point (FX, UNFX) |
 | the turtle, sound, sprites and files | pixels and arithmetic, many times over |
 | trying ideas out, programs that read like English | speed |
@@ -423,7 +603,11 @@ and all in Forth.
    variable, as `X` and `Y` are kept.)
 3. Make a Logo procedure that draws ten small triangles in random
    places with `TRIANGLE` and `DOTS`.
-4. Time chapter 42's MANDELBROT procedure for a few rows. Why would it
+4. Give each flake a speed of its own: keep a third number for each
+   flake in the FORTHARRAY, 1 or 2 (`fortharray [100 3]`, and `3
+   cells +` on to the next flake), and make FALL add it to y. Keep
+   the y under 240 with `240 mod` instead of the test for 240.
+5. Time chapter 42's MANDELBROT procedure for a few rows. Why would it
    be harder to move into Forth? (Think about its numbers.) Chapter 18
    of *Learning X16 Forth* shows how, and its last exercise is the
    Mandelbrot set in Forth: try it, then make it a Logo procedure with

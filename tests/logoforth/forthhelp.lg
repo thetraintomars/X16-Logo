@@ -7,6 +7,10 @@ forthhelp "|[']|
 forthhelp [."]
 forthhelp 15
 forthhelp "no.such.word
+; a Forth word only Forth inside Logo has: from Logo's reference; a
+; Logo command that isn't a Forth word: none
+forthhelp "items
+forthhelp "fortharray
 ; a word only FORTH.PRG has: a line says so
 forthhelp "midi
 forthhelp "bye

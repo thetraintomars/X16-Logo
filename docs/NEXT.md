@@ -13,6 +13,23 @@ phase 4, Forth inside Logo. All tests pass on host and x16emu 2 MB /
 
 ## Resume here
 
+**2027-01-01: Logo's arrays in Forth, merged into main and in the
+guides** (Tim). Branch try-forth-arrays merged (fast-forward) and
+deleted: ITEM@ ITEM! ITEMS 2ITEM@ 2ITEM! 3ITEM@ 3ITEM! for any Logo
+array; ITEMS>CELLS, CELLS>ITEMS to copy one whole; FORTHARRAY (members
+in Forth's data space, for @ and !) and FORTHFREE (its room back, to a
+table of free ranges in bank 31). FORTH.md, the trials and FORTHFREE
+sections, has the design and measurements. Documented: Logo guide
+chapter 55, "Arrays: many numbers at once" (the snow: Logo 8.65 s for
+10 steps of 100 flakes, Forth on a FORTHARRAY 0.14 s; SNOW.FS);
+reference 16-forth, "Arrays and Forth" (an entry for each, so HELP
+has them, and FORTHDEFINE's kinds list); Forth guide chapter 19,
+"Arrays from Logo" (its Logo examples run by hand: no checker runs
+that chapter's Logo). FORTHHELP falls back to Logo's HELP files for
+Forth's words only Logo has (ITEMS ...). Room: the test build's C
+stack 1,026 (the minimum 1,024), bank 31 12 bytes free. Open: words
+(B) and lists (C) from the proposal; FX for arrays.
+
 **2026-12-31: mutability in both guides; a proposal for arrays, words
 and lists into Forth** (Tim). Logo guide chapter 36: "A word is never
 changed either" and a table of what can change; Forth guide chapter 8:

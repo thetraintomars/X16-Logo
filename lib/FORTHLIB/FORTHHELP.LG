@@ -6,7 +6,9 @@
 ; parentheses goes in bars, FORTHHELP "|[']|, or a list, FORTHHELP [."].
 ; F1 in EDITFILE on a .FS file uses it (EDIT.F1). The reference is
 ; FORTH.PRG's: after an entry for a word Forth inside Logo hasn't got
-; (most of the X16's words, EDIT, DIR ...), a line says so.
+; (most of the X16's words, EDIT, DIR ...), a line says so. Forth's
+; words that only Forth inside Logo has (ITEM@ and the rest, for Logo's
+; arrays) are in Logo's own reference, so HELP's files are read for them.
 to forthhelp [:help.name 0] 1
   if listp :help.name [make "help.name first :help.name]
   if not filep "LOGOLIB/FHELP.IDX [
@@ -14,6 +16,10 @@ to forthhelp [:help.name 0] 1
     stop
   ]
   if not lib.help :help.name "LOGOLIB/FHELP.TXT "LOGOLIB/FHELP.IDX [
+    ; Forth's words only inside Logo (ITEM@ ...) are in Logo's reference
+    if and wordp :help.name forthhelp.here :help.name [
+      if lib.help :help.name "LOGOLIB/HELP.TXT "LOGOLIB/HELP.IDX [stop]
+    ]
     (print "|No Forth help for| :help.name)
     stop
   ]

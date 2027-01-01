@@ -25,3 +25,23 @@ end
 to multiply :a :b
 output unfx fxmul fx :a fx :b
 end
+
+to newsnow :n
+localmake "s mdarray list :n 2
+for (list "i 1 :n) [
+  mdsetitem (list :i 1) :s random 320
+  mdsetitem (list :i 2) :s random 240
+]
+output :s
+end
+
+to fall :s :n
+for (list "i 1 :n) [
+  localmake "x mditem (list :i 1) :s
+  localmake "y mditem (list :i 2) :s
+  (setpixel :x :y 0)
+  make "y remainder :y + 1 240
+  (setpixel :x :y 7)
+  mdsetitem (list :i 2) :s :y
+]
+end

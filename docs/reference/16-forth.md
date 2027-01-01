@@ -4,11 +4,13 @@
 
 Only in Logo with Forth inside, a separate version of X16 Logo
 (ordinary Logo says it doesn't know how to FORTH). Forth is the X16
-Forth language, with the words of part 1 of *Learning X16 Forth*, and
-SETPIXEL and PIXEL from its part 2; the end of this page lists how it
+Forth language, with the words of part 1 of *Learning X16 Forth*,
+SETPIXEL and PIXEL from its part 2, and words of its own for Logo's
+arrays (ITEM@ and the rest, below); the end of this page lists how it
 differs from X16 Forth on its own (FORTH.PRG).
 
-Only whole numbers cross between the two languages, -32768 to 65535.
+Whole numbers cross between the two languages, -32768 to 65535, and
+arrays, which Forth works on where they are (Arrays and Forth, below).
 A mistake in Forth is a Logo error whose message starts with
 `Forth:`, and CATCH "ERROR catches it. Ctrl+C stops a Forth word.
 
@@ -52,9 +54,11 @@ forth "|4 cube . cr|
 ## Forth words as procedures
 
 ### FORTHDEFINE
-`FORTHDEFINE "name inputs`
+`FORTHDEFINE "name inputs` · `FORTHDEFINE "name [kinds]`
 Makes the Forth word called name into a Logo procedure with that many
-inputs (0 to 16). Its inputs go onto Forth's stack, the first deepest;
+inputs (0 to 16), or one for each word in the list of kinds: NUMBER
+or ARRAY, to say what each input is for (each goes to Forth as what
+it is, whatever the list says). Its inputs go onto Forth's stack, the first deepest;
 what the word leaves is the output: nothing, a number, or a list of
 two or more, the deepest first. If the Forth word is defined again,
 the procedure runs the new one. SAVE leaves these procedures out: run
@@ -112,6 +116,165 @@ show forthcall "answer
 ```
 ```text
 42
+```
+
+## Arrays and Forth
+
+An array given to a Forth word goes by reference: the word works on
+the array itself, not a copy, and Logo sees what it changes. A
+FORTHARRAY keeps its members in Forth's data space, and Forth is given
+their address, for `@` and `!`: as fast as a Forth table. Any other
+array (ARRAY, MDARRAY, LISTTOARRAY, `{}`) stays in Logo's memory, and
+Forth is given a number that stands for it, for the ITEM words: 0.3
+to 0.5 ms a member.
+
+### FORTHARRAY
+`FORTHARRAY size` · `(FORTHARRAY size origin)`
+An array whose members are cells in Forth's data space, all 0 to
+start: size a number, or a list of two or three, as MDARRAY's; origin
+the first member's index (1 unless given). Logo's array commands work
+on it as on any array, but a member can only be a whole number from
+-32768 to 32767. Forth is given the first member's address, the rest
+following a cell (2 bytes) apart, rows one after another. At most
+12,288 members, and as many as Forth's data space has room for
+("Forth: Data space full"). FORTHFREE gives the room back.
+
+```logo
+make "a fortharray 3
+setitem 1 :a 7
+show :a
+forth "|: first! ( n addr -- ) ! ;|
+forthdefine "first! [number array]
+first! 5 :a
+show :a
+```
+```text
+{7 0 0}
+{5 0 0}
+```
+
+Two dimensions, filled by Forth:
+
+```logo
+forth "|: nums ( addr -- ) 6 0 do|
+forth "|i over ! cell+ loop drop ;|
+forthdefine "nums [array]
+make "m fortharray [2 3]
+nums :m
+show :m
+print mditem [2 1] :m
+```
+```text
+{{0 1 2} {3 4 5}}
+3
+```
+
+```logo error
+setitem 2 :a 2.5
+```
+```text
+setitem doesn't like 2.5 as input
+```
+
+### FORTHFREE
+`FORTHFREE array`
+Gives a FORTHARRAY's room in Forth's data space back, for the next
+FORTHARRAY, and empties the array, `{}`, in every name that holds it.
+For two or three dimensions, the whole array, or one row of it. An
+error for any other array, or one already freed. A Forth word that
+kept the members' address must not use it again. (HERE doesn't come
+back down: the room is kept for FORTHARRAY.)
+
+```logo
+make "b fortharray 100
+forthfree :b
+show :b
+```
+```text
+{}
+```
+
+```logo error
+forthfree :b
+```
+```text
+forthfree doesn't like {} as input
+```
+
+### ITEM@, ITEM!
+`ITEM@ ( arr i -- x )` · `ITEM! ( x arr i -- )`
+Forth words, in Logo with Forth only: member i of a Logo array given
+to the word, read or changed where it is. i counts from 0, whatever
+the array's origin. A member must be a whole number, -32768 to 32767,
+or an array (ITEM@ gives it, for the ITEM words again): else "Forth:
+No such item, or not a whole number". For a FORTHARRAY, or anything
+that isn't an array, "Forth: Not a Logo array": use `@` and `!`.
+
+```logo
+forth "|: mid ( arr -- x ) 1 item@ ;|
+forthdefine "mid [array]
+print mid {4 5 6}
+forth "|: zap 0 swap 0 item! ;|
+forthdefine "zap [array]
+make "z {4 5 6}
+zap :z
+show :z
+```
+```text
+5
+{0 5 6}
+```
+
+### ITEMS
+`ITEMS ( arr -- n )`
+A Forth word, in Logo with Forth only: how many members a Logo array
+has, as Logo's COUNT.
+
+```logo
+print (forthcall "items {4 5 6})
+```
+```text
+3
+```
+
+### 2ITEM@, 2ITEM!, 3ITEM@, 3ITEM!
+`2ITEM@ ( arr i j -- x )` · `2ITEM! ( x arr i j -- )` · `3ITEM@ ( arr i j k -- x )` · `3ITEM! ( x arr i j k -- )`
+Forth words, in Logo with Forth only: ITEM@ and ITEM! for MDARRAY's
+arrays of two and three dimensions, as MDITEM and MDSETITEM, each
+index from 0.
+
+```logo
+make "g (mdarray [2 2] 0)
+mdsetitem [1 0] :g 9
+print (forthcall "2item@ :g 1 0)
+```
+```text
+9
+```
+
+### ITEMS>CELLS, CELLS>ITEMS
+`ITEMS>CELLS ( arr addr -- )` · `CELLS>ITEMS ( addr arr -- )`
+Forth words, in Logo with Forth only: every member of a Logo array
+copied to cells at addr, one after another, rows in order, or back
+from them into the array. For an array a program already has: copy it
+into a Forth table, work on the table at full speed, and copy it back.
+The members must be whole numbers, -32768 to 32767.
+
+```logo
+forth "|create t 6 allot|
+forth "|: out t items>cells ;|
+forthdefine "out [array]
+out {4 5 6}
+forth "|t cell+ @ . cr|
+forth "|: in t swap cells>items ;|
+forthdefine "in [array]
+make "k (array 3)
+in :k
+show :k
+```
+```text
+5
+{4 5 6}
 ```
 
 ### FX
@@ -199,6 +362,9 @@ a few act differently. FORTHHELP's entries say so too.
   FORTHLOAD it.
 - DIR, DIR", DIRS, FILES, CD, DOS, DOS", DOS-STATUS, DOS-MESSAGE: use
   Logo's DIR, DIRS, FILES and SETPREFIX.
+
+**Words only here.** ITEM@, ITEM!, ITEMS, 2ITEM@, 2ITEM!, 3ITEM@,
+3ITEM!, ITEMS>CELLS and CELLS>ITEMS, for Logo's arrays (above).
 
 **Memory.**
 
