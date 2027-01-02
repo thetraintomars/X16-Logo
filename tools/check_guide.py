@@ -62,7 +62,10 @@ PICTURE = re.compile(r'^<!--\s*picture:\s*([\w-]+)(\s+turtles)?\s*-->\s*$')
 INPUT = re.compile(r'^<!--\s*input:\s?(.*?)\s*-->\s*$')
 BUILD = re.compile(r'^<!--\s*build:\s*(\w+)\s*-->\s*$')
 FORTH_DIR = os.path.join(ROOT, 'build', 'x16forthtest')
-X16EMU = os.environ.get('X16EMU') or shutil.which('x16emu')
+# a name or a path, found on the PATH or checked to be there: the
+# Makefile passes its default (x16emu) even where there is none, as on
+# GitHub's CI, which must skip the emulator's chapters, not fail
+X16EMU = shutil.which(os.environ.get('X16EMU') or 'x16emu')
 
 
 class Block:

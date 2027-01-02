@@ -62,7 +62,10 @@ HELP_FILES = [os.path.join(ROOT, 'forth', 'help', f) for f in ('FHELP.TXT', 'FHE
 CLEAR = ': @@clear depth 0 ?do drop loop ;\n'
 
 BUILD = os.path.join(ROOT, 'build', 'forthguide')
-X16EMU = os.environ.get('X16EMU') or shutil.which('x16emu')
+# a name or a path, found on the PATH or checked to be there: the
+# Makefile passes its default (x16emu) even where there is none, as on
+# GitHub's CI, which must skip the emulator's chapters, not fail
+X16EMU = shutil.which(os.environ.get('X16EMU') or 'x16emu')
 DEFINES = re.compile(r'^\s*(:|variable\b|2variable\b|constant\b|2constant\b|value\b|create\b|marker\b)',
                      re.I)
 # the defining words that make data (anywhere in a line: 3 constant max)
