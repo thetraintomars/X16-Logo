@@ -169,6 +169,50 @@ Arrays are the exception, with the screen (both draw on the same
 pixels): an array crosses by reference, so a Forth word works on
 Logo's array itself, and Logo sees what it changes.
 
+## Names on each side
+
+Each language keeps its own names. A Forth word can't see Logo's
+variables, nor the inputs of the Logo procedure that called it: what
+it needs comes in on the stack. `FORTH "|size .|` after Logo's
+`make "size 10` is "Forth: size isn't defined".
+
+Logo has local variables (`LOCAL`, and every procedure's inputs), and
+finds a variable among the procedures running at the moment: a
+procedure sees its caller's variables. This is *dynamic scope* (the
+Logo guide's chapter 36). Forth has only global variables (chapter 6),
+so a Forth word called from a Logo procedure that calls itself shares
+its variables among all the calls:
+
+```logo
+forth "|variable calls  : tally ( -- n ) 1 calls +! calls @ ;|
+forthdefine "tally 0
+to down :n
+if :n = 0 [stop]
+print (list :n tally)
+down :n - 1
+end
+down 3
+```
+
+```text
+3 1
+2 2
+1 3
+```
+
+Each `DOWN` has its own `:n`; all three share `CALLS`.
+
+The two also find a name's meaning at different times. A Forth word
+is compiled with the words defined before it, and keeps them (chapter
+3). Logo looks a procedure up each time it runs, so a `FORTHDEFINE`
+procedure runs the newest Forth word of its name: define `GROW` again
+in Forth, and Logo's `GROW` does the new thing. A `FORTHDEFINE`
+procedure takes the place of a Logo procedure of the same name, but
+not of a primitive: `forthdefine "count 1` is "count is a primitive",
+though Forth has its own `COUNT`. Case doesn't matter on either side.
+Logo's `ERALL` leaves `FORTHDEFINE` procedures, and Forth's words,
+alone.
+
 ## Arrays from Logo
 
 A Logo array given to a Forth word arrives as one cell on the stack.

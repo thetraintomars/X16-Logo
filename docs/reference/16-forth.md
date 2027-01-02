@@ -62,7 +62,12 @@ it is, whatever the list says). Its inputs go onto Forth's stack, the first deep
 what the word leaves is the output: nothing, a number, or a list of
 two or more, the deepest first. If the Forth word is defined again,
 the procedure runs the new one. SAVE leaves these procedures out: run
-FORTHLOAD and FORTHDEFINE again in a new session.
+FORTHLOAD and FORTHDEFINE again in a new session. ERALL leaves them
+alone, as it does primitives. The procedure takes the place of a Logo
+procedure of the same name; a primitive's name is an error ("count is
+a primitive"). The Forth word can't see Logo's variables, nor its
+caller's inputs: only what is on the stack. Forth's variables are
+global, one shared by every call, whichever Logo procedure makes it.
 
 ```logo
 forthdefine "sq 1

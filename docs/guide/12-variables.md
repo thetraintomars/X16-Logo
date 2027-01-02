@@ -162,6 +162,11 @@ way: they belong to their procedure.
 
 `localmake "half :size / 2` does `local` and `make` in one go.
 
+Which boxes a procedure can see is called its **scope**. A procedure
+sees its own inputs and LOCAL boxes, and the global ones. It can also
+see the boxes of the procedure that called it: chapter 36 ("A
+procedure can see its caller's boxes") shows how.
+
 ## Things to try
 
 - Make a variable holding your name and your age, and print a sentence

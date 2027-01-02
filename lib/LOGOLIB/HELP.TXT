@@ -2571,7 +2571,8 @@ FORTHDEFINE "name inputs
 FORTHDEFINE "name [kinds]
 Makes the Forth word called name into a Logo procedure with that many inputs (0 to 16), or one for each word in the list of kinds: NUMBER or ARRAY, to say what each input is for (each goes to Forth as what it is, whatever the list says). Its inputs 
 go onto Forth's stack, the first deepest; what the word leaves is the output: nothing, a number, or a list of two or more, the deepest first. If the Forth word is defined again, the procedure runs the new one. SAVE leaves these procedures out: run 
-FORTHLOAD and FORTHDEFINE again in a new session.
+FORTHLOAD and FORTHDEFINE again in a new session. ERALL leaves them alone, as it does primitives. The procedure takes the place of a Logo procedure of the same name; a primitive's name is an error ("count is a primitive"). The Forth word can't see 
+Logo's variables, nor its caller's inputs: only what is on the stack. Forth's variables are global, one shared by every call, whichever Logo procedure makes it.
 
   forthdefine "sq 1
   print sq 12

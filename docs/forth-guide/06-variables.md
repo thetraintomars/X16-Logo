@@ -161,6 +161,15 @@ the settings, the state of a game. A word that only uses the stack can
 be tested on its own, with any numbers you like, and two of them can
 never get in each other's way.
 
+Every variable, constant and value is *global*: there is one of it,
+in the dictionary, and every word defined after it can use it. X16
+Forth has no local variables, the kind that belong to one call of a
+word and go when it ends. The stack takes their place: each call of a
+word has its own numbers there, which is why a word that calls itself
+(chapter 10) keeps its numbers on the stack, not in a variable. Which
+`SCORE` a word uses is settled when the word is compiled: the newest
+one defined by then (chapter 3, "Changing your mind").
+
 ## Things to try
 
 1. Make a variable `TOTAL`, and a word `ADD` ( n -- ) that adds n to

@@ -390,6 +390,85 @@ print multiply 0.5 -3
 -1.5
 ```
 
+## Whose names are whose
+
+Logo and Forth keep their names apart. A Forth word can't see Logo's
+boxes, not even the inputs of the procedure that called it. What it
+needs has to come in as inputs, on the stack:
+
+```logo error
+make "size 10
+forth "|size .|
+```
+
+```text
+Forth: size isn't defined
+```
+
+Forth's variables are all global, like the boxes MAKE makes outside a
+procedure (chapter 12): Forth has nothing like LOCAL. So a Forth
+variable is shared by every call of a word, even when the calls come
+from a Logo procedure that calls itself (chapter 10):
+
+```logo
+forth "|variable calls  : tally ( -- n ) 1 calls +! calls @ ;|
+forthdefine "tally 0
+```
+
+```logo
+to down :n
+if :n = 0 [stop]
+print (list :n tally)
+down :n - 1
+end
+```
+
+```logo
+down 3
+```
+
+```text
+3 1
+2 2
+1 3
+```
+
+Each DOWN has its own `:n`, but all three share `CALLS`. A number that
+belongs to one call should go to Forth as an input, not in a variable.
+
+A FORTHDEFINE procedure lives among Logo's names. It takes the place
+of a Logo procedure with the same name, but it can't have a
+primitive's name. Forth has a word called COUNT, and so does Logo:
+
+```logo error
+forthdefine "count 1
+```
+
+```text
+count is a primitive
+```
+
+The two languages also find a name's meaning at different times.
+Logo looks each time the procedure runs, so a FORTHDEFINE procedure
+always runs the newest Forth word of its name:
+
+```logo
+forth "|: grow ( n -- n ) 2 * ;|
+forthdefine "grow 1
+print grow 5
+forth "|: grow ( n -- n ) 10 * ;|
+print grow 5
+```
+
+```text
+10
+50
+```
+
+Forth looks when a word is compiled: a Forth word that used the first
+GROW keeps using it. ERALL leaves FORTHDEFINE procedures alone, as it
+leaves primitives, and Forth's words too.
+
 ## Arrays: many numbers at once
 
 A Forth word's inputs are a few numbers on the stack. A program with a

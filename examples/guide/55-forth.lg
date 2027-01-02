@@ -26,6 +26,12 @@ to multiply :a :b
 output unfx fxmul fx :a fx :b
 end
 
+to down :n
+if :n = 0 [stop]
+print (list :n tally)
+down :n - 1
+end
+
 to newsnow :n
 localmake "s mdarray list :n 2
 for (list "i 1 :n) [
